@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Sab39.Core.Components;
 
 using nkast.Aether.Physics2D.Collision.Shapes;
@@ -117,6 +119,9 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         if (Pregnancy is { } pregnancy) Energy -= pregnancy.Advance(seconds);
 
         MatingCooldown = float.Max(0, MatingCooldown - seconds);
+        Mothering?.Advance(seconds);
+        FatheredBy?.Advance(seconds);
+        UnpairedFathering?.Advance(seconds);
     }
 
     public void Eat(Plant plant) => Energy = float.Min(Capacity, Energy + plant.Energy);
@@ -142,6 +147,46 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     {
         Energy -= WorldRules.MatingCostFraction * Capacity;
         MatingCooldown = FixedForNow.MatingCooldown;
+    }
+
+    // The signs of trying to mate, kept only to be shown. Paired signals both show in the mother,
+    // so they move and turn with her; an unpaired try at fathering is left in the world.
+
+    /// <summary>
+    /// The last time it tried to mother, towards the partner it tried with.
+    /// </summary>
+    public MatingSignal? Mothering { get; private set; }
+
+    /// <summary>
+    /// The last time a partner it was paired with tried to father with it, from the side the
+    /// partner was on.
+    /// </summary>
+    public MatingSignal? FatheredBy { get; private set; }
+
+    /// <summary>
+    /// The last time it tried to father without a partner willing to mother.
+    /// </summary>
+    public UnpairedFatheringSignal? UnpairedFathering { get; private set; }
+
+    public void SignalMothering(Sabpole partner) => Mothering = new(LocalAngleTowards(partner), Genome.Hue);
+
+    public void SignalFatheredBy(Sabpole father) => FatheredBy = new(LocalAngleTowards(father), father.Genome.Hue);
+
+    public void SignalUnpairedFathering(Sabpole partner)
+    {
+        var offset = partner.Position - Position;
+        var direction = offset.LengthSquared() > 0 ? Vector2.Normalize(offset) : Vector2.UnitX;
+
+        UnpairedFathering = new(Position + (direction * Radius * 0.9f), direction, Radius);
+    }
+
+    /// <summary>
+    /// The direction of <paramref name="other"/> relative to the way this one is facing.
+    /// </summary>
+    private float LocalAngleTowards(Sabpole other)
+    {
+        var offset = other.Position - Position;
+        return float.Atan2(offset.Y, offset.X) - Rotation;
     }
 
     public void Conceive(Genome childGenome) => Pregnancy = new(childGenome);

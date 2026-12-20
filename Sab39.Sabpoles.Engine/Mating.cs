@@ -21,8 +21,11 @@ public static class Mating
         var secondMothers = second.MatingExcess(second.WillingnessToMother);
         var secondFathers = second.MatingExcess(second.WillingnessToFather);
 
-        if (firstMothers is not null || firstFathers is not null) first.PayForMating();
-        if (secondMothers is not null || secondFathers is not null) second.PayForMating();
+        var firstTries = firstMothers is not null || firstFathers is not null;
+        var secondTries = secondMothers is not null || secondFathers is not null;
+
+        if (firstTries) first.PayForMating();
+        if (secondTries) second.PayForMating();
 
         var firstCanMother = firstMothers is not null && secondFathers is not null;
         var secondCanMother = secondMothers is not null && firstFathers is not null;
@@ -37,11 +40,36 @@ public static class Mating
             (false, false) => null,
         };
 
-        if (pair is not (var mother, var father)) return;
+        if (pair is not (var mother, var father))
+        {
+            if (firstTries) SignalUnpaired(first, second, firstMothers, firstFathers);
+            if (secondTries) SignalUnpaired(second, first, secondMothers, secondFathers);
+            return;
+        }
+
+        mother.SignalMothering(father);
+        mother.SignalFatheredBy(father);
 
         var infertility = mother.Genome.DistanceTo(father.Genome) / WorldRules.InfertileDistance;
         if (Randomness.Chance(infertility)) return;
 
         mother.Conceive(Genome.Cross(mother.Genome, father.Genome));
+    }
+
+    /// <summary>
+    /// Shows a try that found no partner for it: only the role it was furthest over the threshold
+    /// for, and a coin toss between equally keen ones.
+    /// </summary>
+    private static void SignalUnpaired(Sabpole sabpole, Sabpole partner, float? mothers, float? fathers)
+    {
+        var asMother = (mothers, fathers) switch
+        {
+            (null, _) => false,
+            (_, null) => true,
+            ({ } m, { } f) when m == f => Randomness.Chance(0.5f),
+            ({ } m, { } f) => m > f,
+        };
+
+        if (asMother) sabpole.SignalMothering(partner); else sabpole.SignalUnpairedFathering(partner);
     }
 }

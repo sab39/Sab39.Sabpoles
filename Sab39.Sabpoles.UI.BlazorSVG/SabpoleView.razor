@@ -4,7 +4,11 @@
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
    shapes themselves never change. A body, a tapering tail behind it, and one eyeball - the
    boring blob every sabpole starts out as. Its colour fades towards grey as it runs out of
-   energy, and a pregnancy shows in the belly, in the child's own colour. *@
+   energy, and a pregnancy shows in the belly, in the child's own colour.
+
+   Tries at mating show as one sign each, fading out fast. Inside the body, so they move and turn
+   with it: a circle swelling inward from the skin on the partner's side when it tries to mother,
+   and a little ellipse in the father's colour travelling in from a paired father's side. *@
 <g transform="@Transform">
     <path class="sabpole-tail" d="M -0.6 -0.55 Q -1.9 -0.35 -3.2 0 Q -1.9 0.35 -0.6 0.55 Z" style="fill: @Fill" />
     <ellipse class="sabpole-body" cx="0" cy="0" rx="1.15" ry="1" style="fill: @Fill" />
@@ -12,9 +16,27 @@
     {
         <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@FetusRadius(pregnancy)" style="fill: @FetusFill(pregnancy)" />
     }
+    @if (GameObject.Mothering is { Age: < MotherSignalDuration } mothering)
+    {
+        <circle class="sabpole-signal" cx="0" cy="0" r="@MotherSignalRadius(mothering)"
+                transform="@MotherSignalTransform(mothering)" style="@SignalStyle(mothering.Hue, mothering.Age / MotherSignalDuration)" />
+    }
+    @if (GameObject.FatheredBy is { Age: < FatherSignalDuration } fatheredBy)
+    {
+        <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
+                 transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
+    }
     <circle class="sabpole-eye" cx="0.45" cy="0" r="0.38" />
     <circle class="sabpole-pupil" cx="0.6" cy="0" r="0.18" />
 </g>
+
+@* A try at fathering that found no partner to mother stays in the world where it was made, at the
+   scale of the father that made it. *@
+@if (GameObject.UnpairedFathering is { Age: < FatherSignalDuration } unpaired)
+{
+    <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
+             transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Genome.Hue, unpaired.Age / FatherSignalDuration)" />
+}
 
 @code {
     private const float FullSaturation = 65;
@@ -33,4 +55,62 @@
 
     private string FetusFill(Pregnancy pregnancy)
         => string.Create(CultureInfo.InvariantCulture, $"hsl({pregnancy.ChildGenome.Hue} {FullSaturation}% 70%)");
+
+    // Everything below is in body-radius units. Durations are seconds of simulation time, so a
+    // paused simulation holds the signs where they are.
+    private const float FatherSignalDuration = 0.6f;
+    private const float MotherSignalDuration = 0.6f;
+
+    private const float FatherSignalLength = 0.28f;
+    private const float FatherSignalWidth = 0.12f;
+
+    // The ellipse's path, from just inside the skin to near the middle.
+    private const float FatherSignalStart = 0.9f;
+    private const float FatherSignalEnd = 0.15f;
+
+    // Growing to half the radius with its edge held against the skin, so at the end it reaches from
+    // the skin to the middle.
+    private static float MotherSignalRadius(MatingSignal mothering)
+        => float.Lerp(0.1f, 0.5f, mothering.Age / MotherSignalDuration);
+
+    private static string MotherSignalTransform(MatingSignal mothering)
+        => Placed(1 - MotherSignalRadius(mothering), mothering.LocalAngle);
+
+    private static string FatheredByTransform(MatingSignal fatheredBy)
+        => Placed(float.Lerp(FatherSignalStart, FatherSignalEnd, fatheredBy.Age / FatherSignalDuration), fatheredBy.LocalAngle);
+
+    /// <summary>
+    /// <paramref name="distance"/> out from the middle in the direction <paramref name="angle"/>,
+    /// turned to point along it.
+    /// </summary>
+    private static string Placed(float distance, float angle)
+    {
+        var (sin, cos) = float.SinCos(angle);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"translate({cos * distance} {sin * distance}) rotate({float.RadiansToDegrees(angle)})");
+    }
+
+    /// <summary>
+    /// Out from where the father's skin was, towards the partner, at the speed and scale a paired
+    /// signal travels inside a body of the father's size.
+    /// </summary>
+    private static string UnpairedFatheringTransform(UnpairedFatheringSignal unpaired)
+    {
+        var travelled = (FatherSignalStart - FatherSignalEnd) * unpaired.Age / FatherSignalDuration;
+        var position = unpaired.Origin + (unpaired.Direction * travelled * unpaired.SenderRadius);
+        var angle = float.RadiansToDegrees(float.Atan2(unpaired.Direction.Y, unpaired.Direction.X));
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"translate({position.X} {position.Y}) rotate({angle}) scale({unpaired.SenderRadius})");
+    }
+
+    /// <summary>
+    /// A pale tint of the sender's colour, fading out as <paramref name="progress"/> goes from 0
+    /// to 1.
+    /// </summary>
+    private static string SignalStyle(float hue, float progress)
+        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl({hue} 80% 85%); opacity: {0.9f * (1 - progress)}");
 }
