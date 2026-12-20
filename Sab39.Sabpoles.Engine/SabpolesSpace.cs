@@ -19,11 +19,16 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
     /// </remarks>
     public static Vector2 WorldSize => new(300, 200);
 
+    public BrainEffect Brains => field ??= new();
+
     /// <summary>
-    /// Fills the arena with a starting population and half the plants it can hold.
+    /// Fills the arena with a starting population and half the plants it can hold, and sets their
+    /// brains running.
     /// </summary>
     public void Populate()
     {
+        AddEffect(Brains);
+
         for (var i = 0; i < WorldRules.StartingPopulation; i++) Add(NewFounder());
         for (var i = 0; i < WorldRules.MaxPlants / 2; i++) Add(NewPlant());
     }
@@ -53,14 +58,15 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
     private static Vector2 RandomPosition() => new Vector2(Random.Shared.NextSingle(), Random.Shared.NextSingle()) * WorldSize;
 
     /// <summary>
-    /// Sets a sabpole swimming in a random direction.
+    /// Points a sabpole in a random direction, already moving the way the starting brain swims, so
+    /// it doesn't have to get up to speed from a standstill.
     /// </summary>
     private static Sabpole Swimming(Sabpole sabpole)
     {
         var heading = Random.Shared.NextSingle() * float.Tau;
 
         sabpole.Rotation = heading;
-        sabpole.Velocity = Heading(heading) * WorldRules.SwimSpeed;
+        sabpole.Velocity = Heading(heading) * WorldRules.StartingSwimSpeed;
 
         return sabpole;
     }
@@ -101,13 +107,7 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
 
         if (sabpole.IsDueToGiveBirth) Add(Born(sabpole, sabpole.GiveBirth()));
 
-        if (sabpole.IsDead)
-        {
-            Remove(sabpole);
-            return;
-        }
-
-        KeepSwimming(sabpole);
+        if (sabpole.IsDead) Remove(sabpole);
     }
 
     /// <summary>
@@ -117,23 +117,6 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
     {
         child.Position = mother.Position - (Heading(mother.Rotation) * (mother.Radius + child.Radius));
         return Swimming(child);
-    }
-
-    /// <summary>
-    /// Holds a sabpole at swimming speed, facing the way it is going.
-    /// </summary>
-    /// <remarks>
-    /// A collision changes its direction and its speed; only the direction is kept. A head-on stop
-    /// leaves no direction to keep, so it carries on the way it was facing.
-    /// </remarks>
-    private static void KeepSwimming(Sabpole sabpole)
-    {
-        var direction = sabpole.Velocity.LengthSquared() > 0.0001f
-            ? Vector2.Normalize(sabpole.Velocity)
-            : Heading(sabpole.Rotation);
-
-        sabpole.Velocity = direction * WorldRules.SwimSpeed;
-        sabpole.Rotation = float.Atan2(direction.Y, direction.X);
     }
 
     private void GrowPlants(float seconds)
@@ -171,8 +154,15 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
         }
     }
 
+    /// <remarks>
+    /// A sabpole that isn't hungry enough swims straight through: a plant is a sensor, so touching
+    /// one does nothing else. It only gets the chance once per touch, so one that becomes hungry
+    /// while still overlapping the plant has to come back for it.
+    /// </remarks>
     private void Eat(Sabpole sabpole, Plant plant)
     {
+        if (!sabpole.WantsToEat) return;
+
         sabpole.Eat(plant);
         Remove(plant);
     }

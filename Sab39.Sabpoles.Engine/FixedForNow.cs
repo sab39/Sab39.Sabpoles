@@ -13,4 +13,25 @@ public static class FixedForNow
     /// How long after trying to mate a sabpole has to wait before it can try again, in seconds.
     /// </summary>
     public const float MatingCooldown = 5;
+
+    /// <summary>
+    /// How many times a second a brain steps.
+    /// </summary>
+    public const float BrainStepsPerSecond = 20;
+
+    /// <summary>
+    /// The standard deviation of the change a mutation makes to each brain bias and weight.
+    /// </summary>
+    public const float BrainMutationSize = 0.05f;
+
+    /// <summary>
+    /// How strongly the tail's drag turns a sabpole to face the way it is moving, in radians per
+    /// second squared per unit of sideways speed.
+    /// </summary>
+    /// <remarks>
+    /// Sideways speed being speed times the sine of the angle between facing and moving, so a
+    /// sabpole knocked side-on at full speed swings round hard, and one barely drifting barely
+    /// turns. As a gene, it would be tail length.
+    /// </remarks>
+    public const float TailStability = 0.5f;
 }

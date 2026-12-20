@@ -4,10 +4,10 @@ An evolution sim in the vein of Bibites, built on Sabric with the Aether backend
 follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
-What runs so far has no brain: sabpoles swim at a fixed speed, bouncing off each other, eating
-plants on contact, growing, mating, giving birth and starving, with every willingness standing in
-at an average 0.5. Inheritance is a plain midpoint blend plus mutation. The world's tunable numbers
-are in `WorldRules`; gene candidates are in `FixedForNow`.
+What runs so far: sabpoles bounce off each other, eat plants, grow, mate, give birth and starve.
+Each has a brain with outputs but no inputs, hidden nodes, learning or structural mutation; biases
+and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
+world's tunable numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Existing libraries
 
@@ -29,6 +29,9 @@ Currently on the list:
 - How often the brain steps.
 - Where learned-weight drift starts being damped, and how steeply.
 - How long the mating cooldown lasts.
+- How much a mutation changes each brain bias and weight.
+- Tail length, which sets how strongly the tail turns a sabpole to face the way it is moving. As a
+  gene, it would be drawn to match.
 
 ## World
 
@@ -203,13 +206,36 @@ infertile outright.
 
 ## Starting creature
 
-A minimal but functional set of behaviours. With one non-directional eye it can't steer toward
-what it sees, so it runs and tumbles: it turns steadily while it sees nothing and swims straight
-when it does, which with a narrow field of view homes in on food. Splitting the eye into left and
-right is the obvious first step toward real steering. Eating is automatic on contact.
+Just swimming forward turns out to be a viable strategy in this world, so the starting brain does
+exactly that and nothing else: thrust's bias is set so it holds a steady speed against the water's
+drag, regardless of any input. Every other output has no bias and no connections, so the
+willingnesses sit at an "average" level and it doesn't turn.
 
-The willingness and satisfaction outputs have no connections, so they sit at an "average" or
-neutral level.
+## Swimming and eating
+
+The water drags against moving and turning, so speed and turning come from thrust and turn outputs
+pushing against it. Thrust only pushes forward. Swimming costs energy in proportion to thrust, on
+top of a fixed metabolism.
+
+The tail's drag turns a sabpole to face the way it is moving, in proportion to its sideways speed,
+so after a collision it swings round passively rather than holding its heading. Deliberate turning
+works against that.
+
+**Willingness to eat.** A sabpole eats food it touches when its energy is at or below a threshold
+its willingness sets: 20% at no willingness, 60% at average, and anything at full willingness.
+
+## Next: making the brains real
+
+Stuart's plan for the next step, not yet built or worked through in detail:
+
+- **Inputs:** eyes, energy level, pregnancy level, movement speed, turn speed, and maybe each of
+  those compared to its recent average.
+- **Outputs:** thrust, turn, the willingnesses, and satisfaction.
+- **Zero weights are absence.** Inputs start with weight 0. A zero weight can't be perturbed to
+  nonzero during life, only on reproduction, and becoming nonzero is relatively rare, like a node
+  split. On reproduction, zero versus nonzero is treated more like existence versus nonexistence
+  than simply averaged, even when behavioural dimorphism is low.
+- **Complexity** gets a visual representation and has a cost.
 
 ## Open questions
 

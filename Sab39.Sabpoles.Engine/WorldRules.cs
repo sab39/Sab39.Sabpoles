@@ -15,9 +15,38 @@ public static class WorldRules
     public const int StartingPopulation = 30;
 
     /// <summary>
-    /// How fast every sabpole swims, in world units per second.
+    /// How fast the starting brain swims, in world units per second. Founders and newborns start
+    /// out moving at this speed too.
     /// </summary>
-    public const float SwimSpeed = 15;
+    public const float StartingSwimSpeed = 15;
+
+    /// <summary>
+    /// How strongly the water slows moving and turning, as the fraction of speed lost per second.
+    /// </summary>
+    /// <remarks>
+    /// A sabpole's top speed is its thrust's acceleration divided by this.
+    /// </remarks>
+    public const float WaterDrag = 1;
+
+    /// <summary>
+    /// How hard full thrust accelerates a sabpole forward, in world units per second squared,
+    /// whatever its size.
+    /// </summary>
+    public const float MaxSwimAcceleration = 30;
+
+    /// <summary>
+    /// How hard a full turn spins a sabpole, in radians per second squared.
+    /// </summary>
+    public const float MaxTurnAcceleration = 10;
+
+    /// <summary>
+    /// How strongly the water slows turning, as the fraction of turning speed lost per second.
+    /// </summary>
+    /// <remarks>
+    /// Separate from <see cref="WaterDrag"/>, and high enough that the tail swinging a sabpole
+    /// round settles with only a slight overshoot rather than wagging back and forth.
+    /// </remarks>
+    public const float TurnDrag = 5;
 
     /// <summary>
     /// How much energy a sabpole can hold per unit of body area.
@@ -25,12 +54,25 @@ public static class WorldRules
     public const float EnergyPerArea = 1;
 
     /// <summary>
-    /// How much energy staying alive costs, per unit of body area per second.
+    /// How much energy staying alive costs, per unit of body area per second, before swimming.
     /// </summary>
     /// <remarks>
-    /// One sixtieth of capacity, so a full sabpole that never eats lasts a minute.
+    /// Together with swimming at the starting thrust, one sixtieth of capacity, so a full sabpole
+    /// with the starting brain that never eats lasts a minute.
     /// </remarks>
-    public const float MetabolismPerArea = EnergyPerArea / 60;
+    public const float MetabolismPerArea = EnergyPerArea / 120;
+
+    /// <summary>
+    /// How much energy swimming at full thrust costs, per unit of body area per second. Less thrust
+    /// costs proportionally less.
+    /// </summary>
+    public const float SwimCostPerArea = EnergyPerArea / 60;
+
+    /// <summary>
+    /// The energy level, as a fraction of capacity, that a sabpole with no willingness to eat waits
+    /// to fall to before it eats.
+    /// </summary>
+    public const float LeastHunger = 0.2f;
 
     /// <summary>
     /// How much energy growing costs, per unit of body area gained. Charged to the mother for a

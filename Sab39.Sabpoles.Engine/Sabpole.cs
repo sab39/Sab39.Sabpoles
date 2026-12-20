@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Core.Components;
+using Sab39.Sabpoles.Engine.Brains;
 
 using nkast.Aether.Physics2D.Collision.Shapes;
 using nkast.Aether.Physics2D.Dynamics;
@@ -59,13 +60,61 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// </summary>
     public float MatingCooldown { get; private set; }
 
-    // A stand-in for the brain's outputs, until there is a brain: every willingness at an average
-    // level.
-    private const float StandInWillingness = 0.5f;
+    /// <summary>
+    /// The brain it was born with, as it is now.
+    /// </summary>
+    public Brain Brain { get; } = new(genome.Brain);
 
-    public float WillingnessToFather => StandInWillingness;
-    public float WillingnessToMother => StandInWillingness;
-    public float WillingnessToGiveBirth => StandInWillingness;
+    /// <summary>
+    /// Time owed to thinking that hasn't added up to a whole brain step yet, in seconds.
+    /// </summary>
+    private float thinkingDue;
+
+    /// <summary>
+    /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
+    /// thinking rate.
+    /// </summary>
+    public void Think(float seconds)
+    {
+        const float stepLength = 1 / FixedForNow.BrainStepsPerSecond;
+
+        this.thinkingDue += seconds;
+        while (this.thinkingDue >= stepLength)
+        {
+            Brain.Step();
+            this.thinkingDue -= stepLength;
+        }
+    }
+
+    /// <summary>
+    /// How hard it is swimming forward, from 0 to 1.
+    /// </summary>
+    public float Thrust => float.Max(0, Brain[Outputs.Thrust]);
+
+    /// <summary>
+    /// How hard it is turning, from -1 to 1: positive is clockwise on screen.
+    /// </summary>
+    public float Turn => Brain[Outputs.Turn];
+
+    // Every willingness is an output from -1 to 1 read as 0 to 1, so an output at rest is an
+    // average 0.5.
+    private float Willingness(NodeId output) => (Brain[output] + 1) / 2;
+
+    public float WillingnessToFather => Willingness(Outputs.WillingnessToFather);
+    public float WillingnessToMother => Willingness(Outputs.WillingnessToMother);
+    public float WillingnessToGiveBirth => Willingness(Outputs.WillingnessToGiveBirth);
+    public float WillingnessToEat => Willingness(Outputs.WillingnessToEat);
+
+    /// <summary>
+    /// Whether it eats food it touches: when its energy is at or below a level its willingness
+    /// sets.
+    /// </summary>
+    /// <remarks>
+    /// From <see cref="WorldRules.LeastHunger"/> at no willingness up through all of capacity at
+    /// full willingness, so average willingness eats below 60% and full willingness eats anything.
+    /// </remarks>
+    public bool WantsToEat
+        => EnergyFraction <= float.Lerp(WorldRules.LeastHunger, 1, WillingnessToEat);
 
     /// <summary>
     /// Whether it gives birth now: once the pregnancy has cost as much as its willingness allows.
@@ -81,24 +130,22 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     protected override void InitializeBody()
     {
-        // Nothing slows it and nothing puts it to sleep: it swims at whatever speed it is given.
-        Body.LinearDamping = 0;
-        Body.AngularDamping = 0;
+        // The water drags against moving and turning alike, so a sabpole that stops swimming
+        // drifts to a halt. Never asleep: its brain decides when it moves, not Aether.
+        Body.LinearDamping = WorldRules.WaterDrag;
+        Body.AngularDamping = WorldRules.TurnDrag;
         Body.SleepingAllowed = false;
 
-        // Which way it faces is set from which way it is going, so collisions mustn't spin it.
-        Body.FixedRotation = true;
-
-        // Fully elastic and frictionless, so two sabpoles bounce apart. Aether's default restitution
-        // of zero cancels their approach and leaves only the sideways part of their motion, which
-        // swimming then scales back up - sending them off together in parallel.
+        // Fully elastic and frictionless, so two sabpoles bounce apart, and a glancing blow doesn't
+        // spin either of them.
         var fixture = Body.CreateFixture(new CircleShape(Radius, 1));
         fixture.Restitution = 1;
         fixture.Friction = 0;
     }
 
     /// <summary>
-    /// Lives for <paramref name="seconds"/>: pays for staying alive, grows, and carries any child.
+    /// Lives for <paramref name="seconds"/>: pays for staying alive and for swimming, grows, and
+    /// carries any child.
     /// </summary>
     /// <remarks>
     /// Growth only happens while there is energy to pay for it, so a starving sabpole stops growing
@@ -106,7 +153,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// </remarks>
     public void Live(float seconds)
     {
-        Energy -= WorldRules.MetabolismPerArea * Area * seconds;
+        Energy -= (WorldRules.MetabolismPerArea + (WorldRules.SwimCostPerArea * Thrust)) * Area * seconds;
 
         var grown = Growth.Grow(Radius, Genome, seconds);
         var growthCost = Growth.Cost(Radius, grown);
