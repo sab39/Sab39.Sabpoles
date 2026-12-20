@@ -4,18 +4,19 @@
 @inherits GameObjectViewBase<Sabpole>
 
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
-   shapes themselves never change. A body, a tapering tail behind it, and one eyeball - the
-   boring blob every sabpole starts out as. Its colour fades towards grey as it runs out of
-   energy, and a pregnancy shows in the belly, in the child's own colour.
+   shapes themselves never change. A body, a tapering tail behind it, and two eyeballs on the
+   skin, each looking the way that eye's field of view points and brighter the more it sees. Its
+   colour fades towards grey as it runs out of energy, and a pregnancy shows in the belly, in the
+   child's own colour.
 
    Tries at mating show as one sign each, fading out fast. Inside the body, so they move and turn
    with it: a circle swelling inward from the skin on the partner's side when it tries to mother,
    and a little ellipse in the father's colour travelling in from a paired father's side.
 
-   Its brain shows as lines across a small circle behind the eye, one for each connection. *@
+   Its brain shows as lines across a small circle in the front of the body, clear of the belly. *@
 <g transform="@Transform">
     <path class="sabpole-tail" d="M -0.6 -0.55 Q -1.9 -0.35 -3.2 0 Q -1.9 0.35 -0.6 0.55 Z" style="fill: @Fill" />
-    <ellipse class="sabpole-body" cx="0" cy="0" rx="1.15" ry="1" style="fill: @Fill" />
+    <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
     @if (GameObject.Pregnancy is { } pregnancy)
     {
         <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@FetusRadius(pregnancy)" style="fill: @FetusFill(pregnancy)" />
@@ -34,8 +35,14 @@
     {
         <line class="sabpole-brain" x1="@start.X" y1="@start.Y" x2="@end.X" y2="@end.Y" style="@BrainLineStyle(weight)" />
     }
-    <circle class="sabpole-eye" cx="0.45" cy="0" r="0.38" />
-    <circle class="sabpole-pupil" cx="0.6" cy="0" r="0.18" />
+    <g transform="@EyeTransform(-FixedForNow.EyeAngle)">
+        <circle class="sabpole-eye" cx="0" cy="0" r="@EyeRadius" style="@EyeStyle(GameObject.LeftSight)" />
+        <circle class="sabpole-pupil" cx="@PupilOffset" cy="0" r="@PupilRadius" />
+    </g>
+    <g transform="@EyeTransform(FixedForNow.EyeAngle)">
+        <circle class="sabpole-eye" cx="0" cy="0" r="@EyeRadius" style="@EyeStyle(GameObject.RightSight)" />
+        <circle class="sabpole-pupil" cx="@PupilOffset" cy="0" r="@PupilRadius" />
+    </g>
 </g>
 
 @* A try at fathering that found no partner to mother stays in the world where it was made, at the
@@ -115,14 +122,41 @@
             $"translate({position.X} {position.Y}) rotate({angle}) scale({unpaired.SenderRadius})");
     }
 
-    // The brain is drawn on a small circle behind the eye, with a point on its rim for each node,
+    // The body ellipse's half-widths along and across.
+    private const float BodyHalfLength = 1.15f;
+    private const float BodyHalfWidth = 1;
+
+    private const float EyeRadius = 0.3f;
+    private const float PupilRadius = 0.14f;
+    private const float PupilOffset = 0.12f;
+
+    /// <summary>
+    /// Centred on the skin in the direction <paramref name="angle"/>, turned to look that way.
+    /// </summary>
+    private static string EyeTransform(float angle)
+    {
+        var (sin, cos) = float.SinCos(angle);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"translate({cos * BodyHalfLength} {sin * BodyHalfWidth}) rotate({float.RadiansToDegrees(angle)})");
+    }
+
+    /// <summary>
+    /// From #aaa seeing nothing to white seeing 1 or more.
+    /// </summary>
+    private static string EyeStyle(float sight)
+        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl(0 0% {float.Lerp(200f / 3, 100, float.Clamp(sight, 0, 1))}%)");
+
+    // The brain is drawn on a small circle in the front of the body, where a single eye would be,
+    // with a point on its rim for each node,
     // evenly spaced: inputs at the front, outputs at the back, and hidden nodes split between the
     // two sides. Each connection whose weight is far enough from zero to matter is a line between
     // its two points: positive from #aaa at the threshold to white at 1 or more, negative from #555
     // at the threshold to black at -1 or less. A connection from a node to itself has no length, so
     // it doesn't show.
-    private const float BrainCentreX = -0.35f;
-    private const float BrainRadius = 0.32f;
+    private const float BrainCentreX = 0.45f;
+    private const float BrainRadius = 0.3f;
 
     /// <summary>
     /// How far from zero a weight has to be to be drawn. Modest, because mutation and learning

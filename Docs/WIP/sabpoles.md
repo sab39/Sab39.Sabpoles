@@ -161,7 +161,7 @@ networks equivalent:
 
 Creatures are tadpole-shaped, not purely circular, to fit the name.
 
-They start out as fairly boring blobs with one eyeball, and grow personality by evolving more
+They start out as fairly boring blobs with two eyeballs, and grow personality by evolving more
 complex features, such as eyeballs and fins parameterised by their genes.
 
 They have a colour, and can evolve spots and stripes of other colours. Perceiving spots, stripes
@@ -214,9 +214,10 @@ infertile outright.
 ## Starting creature
 
 Just swimming forward turns out to be a viable strategy in this world, so the starting brain does
-exactly that and nothing else: thrust's bias is set so it holds a steady speed against the water's
-drag, regardless of any input. Every other bias and every weight except the path from energy to
-satisfaction (below) is zero, so the willingnesses sit at an "average" level and it doesn't turn.
+exactly that, regardless of any input: the second hidden node's bias, through a weight of 1 to
+thrust, holds a steady speed against the water's drag. The only other non-zero values are the path
+from energy to satisfaction (below), so the willingnesses sit at an "average" level, it doesn't
+turn, and the starting brain draws as three lines.
 
 **The starting brain, before splitting.** Until splits exist, the brain stands in for what they
 would grow: two eyes instead of one, and four hidden nodes. The inputs are the two eyes and energy
@@ -224,19 +225,20 @@ would grow: two eyes instead of one, and four hidden nodes. The inputs are the t
 every hidden node (itself included) and every output. Energy is routed to satisfaction through the
 first hidden node (energy to it at 1, its bias 1, it to satisfaction at 0.6), so that even the
 founders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
-when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while starving just to
-learn that starving is bad would be cruel. That hidden node starts out different from the others. Each
-eye has a
-90° field of view, turned 22.5° to its own side so the two overlap by 45°, and reads the sum over
-everything in view of proximity times centrality, plants and sabpoles alike. Zero isn't special
-yet: every connection exists in every brain, so all brains are topologically identical and crossing
-them is a plain blend.
+when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
+starving just to learn that starving is bad would be cruel. So two hidden nodes start out different
+from the others. Each eye has a 90° field of view, turned 22.5° to its own side so the two overlap
+by 45°, and reads the sum over everything in view of proximity times centrality, plants and
+sabpoles alike. Zero isn't special yet: every connection exists in every brain, so all brains are
+topologically identical and crossing them is a plain blend.
 
-**Showing the brain.** A small circle behind the eye has a point on its rim for each node, evenly
-spaced: inputs at the front, outputs at the back, hidden nodes between. Each connection whose
-current weight is at least 0.1 from zero is a line between its points, kept modest so anything shows
-at all: positive from #aaa up to white at 1, negative from #555 down to black at -1. Dots showing
-each node's live value might come later.
+**Showing the brain and eyes.** The two eyes sit centred on the skin, each in the direction its
+field of view points, from #aaa seeing nothing to white seeing 1 or more. A small circle in the
+front of the body, clear of the belly, has a point on its rim for each node, evenly spaced: inputs
+at the front, outputs at the back, hidden nodes between. Each connection whose current weight is at
+least 0.1 from zero is a line between its points, kept modest so anything shows at all: positive
+from #aaa up to white at 1, negative from #555 down to black at -1. Dots showing each node's live
+value might come later.
 
 ## Swimming and eating
 

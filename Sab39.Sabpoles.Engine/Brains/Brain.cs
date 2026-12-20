@@ -49,8 +49,10 @@ public sealed class Brain
         this.activations = new float[this.biases.Length];
         this.next = new float[this.biases.Length];
 
-        // Once straight away, so a newborn's outputs are what its brain says rather than all zero
-        // until its first step comes round.
+        // Straight away, so a newborn's outputs are what its brain says rather than all zero until
+        // its first steps come round. Twice, because in the starting brain everything reaches an
+        // output through one hidden node.
+        Step();
         Step();
     }
 

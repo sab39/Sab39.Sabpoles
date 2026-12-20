@@ -66,6 +66,16 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public Brain Brain { get; } = new(genome.Brain);
 
     /// <summary>
+    /// What the left eye saw the last time the brain looked: see <see cref="Vision"/>.
+    /// </summary>
+    public float LeftSight { get; private set; }
+
+    /// <summary>
+    /// What the right eye saw the last time the brain looked: see <see cref="Vision"/>.
+    /// </summary>
+    public float RightSight { get; private set; }
+
+    /// <summary>
     /// Time owed to thinking that hasn't added up to a whole brain step yet, in seconds.
     /// </summary>
     private float thinkingDue;
@@ -84,9 +94,9 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         this.thinkingDue += seconds;
         while (this.thinkingDue >= stepLength)
         {
-            var (left, right) = look();
-            Brain.SetInput(Inputs.LeftEye, left);
-            Brain.SetInput(Inputs.RightEye, right);
+            (LeftSight, RightSight) = look();
+            Brain.SetInput(Inputs.LeftEye, LeftSight);
+            Brain.SetInput(Inputs.RightEye, RightSight);
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
 
             Brain.Step();

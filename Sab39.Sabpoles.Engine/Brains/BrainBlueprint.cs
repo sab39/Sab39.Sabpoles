@@ -36,46 +36,56 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
     /// included) and every output, and nothing else is connected. Since every founder has the same
     /// connections, every brain has the same topology, and crossing them is just matching IDs.
     ///
-    /// Thrust's bias is set so that the push it gives exactly balances the water's drag at
-    /// <see cref="WorldRules.StartingSwimSpeed"/>, so the founders swim straight ahead at a steady
-    /// speed, paying no attention to anything, and every willingness sits at average, until
-    /// mutation and learning move the weights away from zero.
+    /// Two of the hidden nodes start out different from the rest, so that the starting brain is
+    /// three lines when drawn.
     ///
-    /// The other non-zero values route energy to satisfaction through the first hidden node, so
-    /// that even the founders learn something meaningful: being fed keeps whatever they just
-    /// changed, and the hungrier they get the less they keep. That makes the first hidden node start
-    /// out different from the rest.
+    /// The second hidden node drives thrust, its bias set so that the push it gives exactly
+    /// balances the water's drag at <see cref="WorldRules.StartingSwimSpeed"/>. So the founders
+    /// swim straight ahead at a steady speed, paying no attention to anything, and every
+    /// willingness sits at average, until mutation and learning move the weights away from zero.
     ///
-    /// Its bias offsets energy's -1 for empty, so an empty sabpole is merely unsatisfied rather
-    /// than dissatisfied: dissatisfaction costs energy to learn from, and a starving sabpole has
-    /// none to spare. Satisfaction is about 0.43 at half full and 0.52 when full, so half full is
-    /// almost as satisfying as full.
+    /// The first routes energy to satisfaction, so that even the founders learn something
+    /// meaningful: being fed keeps whatever they just changed, and the hungrier they get the less
+    /// they keep. Its bias offsets energy's -1 for empty, so an empty sabpole is merely
+    /// unsatisfied rather than dissatisfied: dissatisfaction costs energy to learn from, and a
+    /// starving sabpole has none to spare. Satisfaction is about 0.43 at half full and 0.52 when
+    /// full, so half full is almost as satisfying as full.
     /// </remarks>
     public static BrainBlueprint Starting { get; } = CreateStarting();
 
     private const int StartingHiddenCount = 4;
 
     private const float StartingEnergyToHidden = 1;
-    private const float StartingHiddenBias = 1;
+    private const float StartingSatisfactionHiddenBias = 1;
     private const float StartingHiddenToSatisfaction = 0.6f;
+
+    private const float StartingHiddenToThrust = 1;
 
     private static BrainBlueprint CreateStarting()
     {
         ImmutableArray<NodeId> hidden = [.. Enumerable.Range(0, StartingHiddenCount).Select(i => new NodeId($"hidden{i}"))];
+        var satisfactionHidden = hidden[0];
+        var thrustHidden = hidden[1];
 
         float startingWeight(NodeId source, NodeId target)
             => (source, target) switch
             {
-                _ when source == Inputs.Energy && target == hidden[0] => StartingEnergyToHidden,
-                _ when source == hidden[0] && target == Outputs.Satisfaction => StartingHiddenToSatisfaction,
+                _ when source == Inputs.Energy && target == satisfactionHidden => StartingEnergyToHidden,
+                _ when source == satisfactionHidden && target == Outputs.Satisfaction => StartingHiddenToSatisfaction,
+                _ when source == thrustHidden && target == Outputs.Thrust => StartingHiddenToThrust,
                 _ => 0,
             };
+
+        float startingHiddenBias(NodeId id)
+            => id == satisfactionHidden ? StartingSatisfactionHiddenBias
+                : id == thrustHidden ? startingThrustHiddenBias
+                : 0;
 
         ImmutableArray<NodeGene> nodes =
         [
             .. Inputs.All.Select(id => new NodeGene(id, NodeKind.Input, 0)),
-            .. hidden.Select(id => new NodeGene(id, NodeKind.Hidden, id == hidden[0] ? StartingHiddenBias : 0)),
-            .. Outputs.All.Select(id => new NodeGene(id, NodeKind.Output, id == Outputs.Thrust ? startingThrustBias : 0)),
+            .. hidden.Select(id => new NodeGene(id, NodeKind.Hidden, startingHiddenBias(id))),
+            .. Outputs.All.Select(id => new NodeGene(id, NodeKind.Output, 0)),
         ];
 
         // Inputs only reach the hidden nodes; hidden nodes reach everything but the inputs.
@@ -87,8 +97,12 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
         return new(nodes, [.. connections]);
     }
 
-    private static float startingThrustBias
-        => float.Atanh(WorldRules.StartingSwimSpeed * WorldRules.WaterDrag / WorldRules.MaxSwimAcceleration);
+    /// <summary>
+    /// The bias that makes thrust, two tanhs and a weight later, come out at the thrust that holds
+    /// <see cref="WorldRules.StartingSwimSpeed"/> against drag.
+    /// </summary>
+    private static float startingThrustHiddenBias
+        => float.Atanh(float.Atanh(WorldRules.StartingSwimSpeed * WorldRules.WaterDrag / WorldRules.MaxSwimAcceleration) / StartingHiddenToThrust);
 
     /// <summary>
     /// A child's blueprint: every bias and weight the midpoint of its parents', then mutated.
