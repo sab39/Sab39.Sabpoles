@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -27,7 +25,7 @@ public static class Vision
         {
             if (other == viewer) continue;
 
-            var offset = WrappedOffset(other.Position - viewer.Position);
+            var offset = SabpolesSpace.Offset(viewer.Position, other.Position);
             var distance = offset.Length();
             if (distance >= FixedForNow.SightRange) continue;
 
@@ -53,12 +51,4 @@ public static class Vision
     /// An angle brought into -π to π.
     /// </summary>
     private static float Normalized(float angle) => float.Ieee754Remainder(angle, float.Tau);
-
-    /// <summary>
-    /// An offset shortened to the way round the wrapping world that is shortest on each axis.
-    /// </summary>
-    private static Vector2 WrappedOffset(Vector2 offset)
-        => new(
-            float.Ieee754Remainder(offset.X, SabpolesSpace.WorldSize.X),
-            float.Ieee754Remainder(offset.Y, SabpolesSpace.WorldSize.Y));
 }

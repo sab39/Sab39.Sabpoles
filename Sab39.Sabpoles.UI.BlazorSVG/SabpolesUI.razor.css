@@ -26,6 +26,10 @@
     justify-content: center;
 }
 
+.sabpoles-column {
+    fill: rgb(10 30 36);
+}
+
 svg {
     max-height: 100vh;
     margin-left: auto;

@@ -31,15 +31,29 @@ public static class FixedForNow
 
     /// <summary>
     /// How far a weight can drift from its birth value before learning that would take it further
-    /// away starts being damped.
+    /// away starts being damped, as a fraction of the birth value's size. On top of
+    /// <see cref="DriftDampingFloor"/>.
     /// </summary>
-    public const float DriftDampingStart = 0.25f;
+    /// <remarks>
+    /// So a weight born near zero is likely to stay near zero, and one born large has more room to
+    /// learn.
+    /// </remarks>
+    public const float DriftDampingFraction = 0.25f;
 
     /// <summary>
-    /// How steeply learning that takes a weight further away is damped past
-    /// <see cref="DriftDampingStart"/>: the change is scaled by e to the minus this times how far
-    /// past it the weight already is.
+    /// How far even a weight born at zero can drift before learning starts being damped.
     /// </summary>
+    public const float DriftDampingFloor = 0.05f;
+
+    /// <summary>
+    /// How steeply learning that takes a weight further away is damped past where damping starts:
+    /// the change is scaled by e to the minus this times how far past it the weight already is, as
+    /// a multiple of how far that start is from the birth value.
+    /// </summary>
+    /// <remarks>
+    /// Relative to the start, like the start itself, so every weight is held as tightly for its
+    /// own size.
+    /// </remarks>
     public const float DriftDampingSteepness = 4;
 
     /// <summary>
@@ -64,15 +78,12 @@ public static class FixedForNow
     public const float LearnedInheritance = 0.5f;
 
     /// <summary>
-    /// How strongly the tail's drag turns a sabpole to face the way it is moving, in radians per
-    /// second squared per unit of sideways speed.
+    /// How long aging takes to multiply every cost by e and divide every effect by it, in seconds.
     /// </summary>
     /// <remarks>
-    /// Sideways speed being speed times the sine of the angle between facing and moving, so a
-    /// sabpole knocked side-on at full speed swings round hard, and one barely drifting barely
-    /// turns. As a gene, it would be tail length.
+    /// Exponential, so it's barely noticeable for a while and then gets steep.
     /// </remarks>
-    public const float TailStability = 0.5f;
+    public const float AgingTimescale = 300;
 
     /// <summary>
     /// How wide each eye's field of view is, in radians.

@@ -99,10 +99,18 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
 
     /// <summary>
     /// The bias that makes thrust, two tanhs and a weight later, come out at the thrust that holds
-    /// <see cref="WorldRules.StartingSwimSpeed"/> against drag.
+    /// <see cref="WorldRules.StartingSwimSpeed"/> against drag with the founders' muscles.
     /// </summary>
     private static float startingThrustHiddenBias
-        => float.Atanh(float.Atanh(WorldRules.StartingSwimSpeed * WorldRules.WaterDrag / WorldRules.MaxSwimAcceleration) / StartingHiddenToThrust);
+    {
+        get
+        {
+            var acceleration = WorldRules.MaxSwimAcceleration * WorldRules.FounderMuscleStrength;
+            var thrust = WorldRules.StartingSwimSpeed * WorldRules.WaterDrag / acceleration;
+
+            return float.Atanh(float.Atanh(thrust) / StartingHiddenToThrust);
+        }
+    }
 
     /// <summary>
     /// A child's blueprint: every bias and weight the midpoint of its parents', then mutated.
@@ -138,6 +146,31 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
         ];
 
         return new BrainBlueprint(nodes, connections).Mutated();
+    }
+
+    /// <summary>
+    /// How different each bias and weight is from the other blueprint's, from 0 for the same to 1
+    /// for 2 or more apart, one value per bias and weight.
+    /// </summary>
+    /// <remarks>
+    /// 2 apart being the width of the range that matters most to a tanh. Matched by ID, with a
+    /// node or connection only one has counting as zero in the other, as in <see cref="Cross"/>.
+    /// </remarks>
+    public IEnumerable<float> Differences(BrainBlueprint other)
+    {
+        float difference(float a, float b) => float.Min(1, float.Abs(a - b) / 2);
+
+        var biases = Nodes.ToDictionary(node => node.Id, node => node.Bias);
+        var otherBiases = other.Nodes.ToDictionary(node => node.Id, node => node.Bias);
+
+        var weights = Connections.ToDictionary(connection => (connection.From, connection.To), connection => connection.Weight);
+        var otherWeights = other.Connections.ToDictionary(connection => (connection.From, connection.To), connection => connection.Weight);
+
+        return
+        [
+            .. biases.Keys.Union(otherBiases.Keys).Select(id => difference(biases.GetValueOrDefault(id), otherBiases.GetValueOrDefault(id))),
+            .. weights.Keys.Union(otherWeights.Keys).Select(key => difference(weights.GetValueOrDefault(key), otherWeights.GetValueOrDefault(key))),
+        ];
     }
 
     /// <summary>

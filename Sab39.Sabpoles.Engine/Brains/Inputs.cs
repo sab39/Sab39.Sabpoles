@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// </summary>
 /// <remarks>
 /// In the order they're drawn going clockwise round the front of the brain, so the eyes are on
-/// their own sides and energy is between them.
+/// their own sides and the rest are between them.
 /// </remarks>
 public static class Inputs
 {
@@ -22,6 +22,11 @@ public static class Inputs
     public static NodeId Energy { get; } = new("energy");
 
     /// <summary>
+    /// How much plant it is overlapping, as a fraction of its own area, up to 1.
+    /// </summary>
+    public static NodeId Food { get; } = new("food");
+
+    /// <summary>
     /// How much the right eye can see: see <see cref="Vision"/>.
     /// </summary>
     public static NodeId RightEye { get; } = new("rightEye");
@@ -29,5 +34,5 @@ public static class Inputs
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
-    public static ImmutableArray<NodeId> All { get; } = [LeftEye, Energy, RightEye];
+    public static ImmutableArray<NodeId> All { get; } = [LeftEye, Energy, Food, RightEye];
 }

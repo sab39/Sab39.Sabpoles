@@ -60,15 +60,21 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     /// The midpoint of two values: the short way round for a circular gene, so 350 and 10 blend to
     /// 0 rather than to 180.
     /// </summary>
-    public float Midpoint(float a, float b)
+    public float Midpoint(float a, float b) => Lerp(a, b, 0.5f);
+
+    /// <summary>
+    /// The value <paramref name="t"/> of the way from <paramref name="a"/> to <paramref name="b"/>:
+    /// the short way round for a circular gene.
+    /// </summary>
+    public float Lerp(float a, float b, float t)
     {
-        if (!IsCircular) return (a + b) / 2;
+        if (!IsCircular) return float.Lerp(a, b, t);
 
         var offset = b - a;
         if (offset > Range / 2) offset -= Range;
         if (offset < -Range / 2) offset += Range;
 
-        return Normalize(a + (offset / 2));
+        return Normalize(a + (offset * t));
     }
 
     public float Mutate(float value) => Normalize(value + (Randomness.NextGaussian() * MutationSize));

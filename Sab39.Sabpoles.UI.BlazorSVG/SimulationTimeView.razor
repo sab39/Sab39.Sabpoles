@@ -1,0 +1,26 @@
+@inherits SubscribingViewBase<SabpolesSession>
+
+@* Which run this is and how far it has got: the seed and tick together are what it takes to
+   reproduce exactly this moment headlessly. Re-renders once a simulated second, not every tick. *@
+<span>Seed @Session?.Seed · tick @Session?.Ticks (@(Session?.TotalMillis / 1000) s)</span>
+
+@code {
+    [Parameter]
+    public SabpolesSession? Session { get; set; }
+
+    protected override SabpolesSession? Source => Session;
+
+    protected override void Subscribe(SabpolesSession source) => source.Ticked += HandleTicked;
+    protected override void Unsubscribe(SabpolesSession source) => source.Ticked -= HandleTicked;
+
+    private long shownSecond = -1;
+
+    private void HandleTicked(object? sender, EventArgs args)
+    {
+        var second = Session?.TotalMillis / 1000 ?? 0;
+        if (second == this.shownSecond) return;
+
+        this.shownSecond = second;
+        Invalidate();
+    }
+}

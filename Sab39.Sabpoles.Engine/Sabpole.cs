@@ -53,6 +53,31 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     public bool IsDead => Energy <= 0;
 
+    /// <summary>
+    /// How long it has been alive, in seconds, from birth.
+    /// </summary>
+    public float Age { get; private set; }
+
+    /// <summary>
+    /// What aging has done to it so far: every cost it pays is multiplied by this, and everything it
+    /// does is divided by it.
+    /// </summary>
+    /// <remarks>
+    /// 1 at birth, growing exponentially over <see cref="FixedForNow.AgingTimescale"/>.
+    /// </remarks>
+    public float Aging => float.Exp(Age / FixedForNow.AgingTimescale);
+
+    /// <summary>
+    /// How effective what it does is, after aging: 1 at birth, falling towards 0.
+    /// </summary>
+    public float Effectiveness => 1 / Aging;
+
+    /// <summary>
+    /// How much plant it is overlapping, as a fraction of its own area, up to 1, as of the last
+    /// time it was fed.
+    /// </summary>
+    public float FoodOverlap { get; private set; }
+
     public Pregnancy? Pregnancy { get; private set => this.SetProperty(ref field, value); }
 
     /// <summary>
@@ -98,9 +123,10 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             Brain.SetInput(Inputs.LeftEye, LeftSight);
             Brain.SetInput(Inputs.RightEye, RightSight);
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
+            Brain.SetInput(Inputs.Food, FoodOverlap);
 
             Brain.Step();
-            Brain.Learn(Satisfaction);
+            Brain.Learn(Satisfaction, Effectiveness);
             this.thinkingDue -= stepLength;
         }
     }
@@ -114,6 +140,27 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// How hard it is turning, from -1 to 1: positive is clockwise on screen.
     /// </summary>
     public float Turn => Brain[Outputs.Turn];
+
+    /// <summary>
+    /// How hard its thrust is pushing it forward, in world units per second squared: thrust, times
+    /// how strong its muscles are, weakened by age.
+    /// </summary>
+    public float SwimAcceleration => Thrust * Genome.MuscleStrength * WorldRules.MaxSwimAcceleration * Effectiveness;
+
+    /// <summary>
+    /// How hard it is deliberately turning, in radians per second squared: turn, times how long its
+    /// tail is, weakened by age.
+    /// </summary>
+    public float TurnAcceleration => Turn * Genome.TailLength * WorldRules.MaxTurnAcceleration * Effectiveness;
+
+    /// <summary>
+    /// How strongly its tail turns it to face the way it is moving, per unit of sideways speed:
+    /// longer tails more, as a side effect of being better for turning deliberately.
+    /// </summary>
+    /// <remarks>
+    /// Not weakened by age: it's the water dragging on the tail, not anything the sabpole does.
+    /// </remarks>
+    public float TailStability => Genome.TailLength * WorldRules.TailStabilityPerLength;
 
     /// <summary>
     /// How satisfied it is, from -1 to 1, before diminishing returns: what learning runs on, and
@@ -153,6 +200,28 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     public bool CanTryToMate => MatingCooldown <= 0 && Pregnancy is null;
 
+    /// <summary>
+    /// How many other living sabpoles it isn't genetically compatible with: not more likely than
+    /// not to be fertile together. Refreshed now and then rather than kept exact.
+    /// </summary>
+    public int IncompatibleCount { get; internal set => this.SetProperty(ref field, value); }
+
+    /// <summary>
+    /// How close it is to trying to father on contact, from 0 to 1: willingness and energy against
+    /// the threshold, or 0 while it can't try at all, during the cooldown or while pregnant. At 1
+    /// it would try.
+    /// </summary>
+    public float ReadinessToFather => Readiness(WillingnessToFather);
+
+    /// <summary>
+    /// How close it is to trying to mother on contact, from 0 to 1, as for
+    /// <see cref="ReadinessToFather"/>.
+    /// </summary>
+    public float ReadinessToMother => Readiness(WillingnessToMother);
+
+    private float Readiness(float willingness)
+        => CanTryToMate ? float.Clamp((willingness + EnergyFraction) / WorldRules.MatingThreshold, 0, 1) : 0;
+
     protected override void InitializeBody()
     {
         // The water drags against moving and turning alike, so a sabpole that stops swimming
@@ -169,32 +238,41 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     }
 
     /// <summary>
-    /// Lives for <paramref name="seconds"/>: pays for staying alive, swimming and learning, grows,
-    /// and carries any child.
+    /// Lives for <paramref name="seconds"/>: ages, pays for staying alive, swimming and learning,
+    /// grows, and carries any child.
     /// </summary>
     /// <remarks>
     /// Growth only happens while there is energy to pay for it, so a starving sabpole stops growing
     /// before it dies.
     ///
-    /// Learning is charged on raw satisfaction, so being blissed out costs energy even though
-    /// diminishing returns mean it teaches almost nothing.
+    /// Staying alive costs more with a longer tail and with more efficient eating, both being more
+    /// body to keep. Swimming is charged on thrust times muscle strength, so stronger muscles cost
+    /// more to use, and turning on turn times tail length likewise. Learning is charged on raw
+    /// satisfaction, so being blissed out costs energy even though diminishing returns mean it
+    /// teaches almost nothing. Every cost is multiplied by <see cref="Aging"/>.
     /// </remarks>
     public void Live(float seconds)
     {
+        Age += seconds;
+        FinPhase = (FinPhase + (float.Tau * FinBeatsPerSecond * Thrust * seconds)) % float.Tau;
+
         var costPerArea = WorldRules.MetabolismPerArea
-            + (WorldRules.SwimCostPerArea * Thrust)
+            + (WorldRules.TailUpkeepPerArea * Genome.TailLength)
+            + (WorldRules.EatingUpkeepPerArea * Genome.EatingEfficiency)
+            + (WorldRules.SwimCostPerArea * Thrust * Genome.MuscleStrength)
+            + (WorldRules.TurnCostPerArea * float.Abs(Turn) * Genome.TailLength)
             + (FixedForNow.LearningCostPerArea * float.Abs(Satisfaction));
-        Energy -= costPerArea * Area * seconds;
+        Pay(costPerArea * Area * seconds);
 
         var grown = Growth.Grow(Radius, Genome, seconds);
-        var growthCost = Growth.Cost(Radius, grown);
+        var growthCost = Growth.Cost(Radius, grown) * Aging;
         if (growthCost < Energy)
         {
             Energy -= growthCost;
             Radius = grown;
         }
 
-        if (Pregnancy is { } pregnancy) Energy -= pregnancy.Advance(seconds);
+        if (Pregnancy is { } pregnancy) Pay(pregnancy.Advance(seconds));
 
         MatingCooldown = float.Max(0, MatingCooldown - seconds);
         Mothering?.Advance(seconds);
@@ -202,7 +280,75 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         UnpairedFathering?.Advance(seconds);
     }
 
-    public void Eat(Plant plant) => Energy = float.Min(Capacity, Energy + plant.Energy);
+    /// <summary>
+    /// Where its fins are in their beat, in radians, for drawing them flapping. It advances faster
+    /// the harder it thrusts, and stops when it doesn't. Nothing in the simulation reads it.
+    /// </summary>
+    public float FinPhase { get; private set; }
+
+    /// <summary>
+    /// How many times a second the fins beat at full thrust.
+    /// </summary>
+    private const float FinBeatsPerSecond = 3;
+
+    /// <summary>
+    /// Pays a cost, made dearer by aging.
+    /// </summary>
+    private void Pay(float cost) => Energy -= cost * Aging;
+
+    /// <summary>
+    /// Eats from the plants it is touching for <paramref name="seconds"/>, if it wants to, and notes
+    /// how much plant it is overlapping either way.
+    /// </summary>
+    /// <remarks>
+    /// Its eating efficiency, weakened by age, is how much plant area it can take per second, taken
+    /// from the plants in turn. It never takes more than it has room for.
+    ///
+    /// Touching nothing, it pays a little for being ready to eat, in proportion to its willingness
+    /// and its eating efficiency.
+    /// </remarks>
+    public void Feed(IReadOnlyList<Plant> touching, float seconds)
+    {
+        FoodOverlap = float.Min(1, touching.Sum(plant => Overlap(plant)) / Area);
+
+        if (touching.Count == 0)
+        {
+            Pay(WorldRules.IdleAppetiteCostPerArea * Genome.EatingEfficiency * WillingnessToEat * Area * seconds);
+            return;
+        }
+
+        if (!WantsToEat) return;
+
+        var room = (Capacity - Energy) / WorldRules.PlantEnergyPerArea;
+        var appetite = float.Min(room, Genome.EatingEfficiency * Effectiveness * seconds);
+
+        foreach (var plant in touching)
+        {
+            if (appetite <= 0) break;
+
+            var eaten = plant.Shrink(appetite);
+            appetite -= eaten;
+            Energy = float.Min(Capacity, Energy + (eaten * WorldRules.PlantEnergyPerArea));
+        }
+    }
+
+    /// <summary>
+    /// The area this sabpole's circle and a plant's have in common.
+    /// </summary>
+    private float Overlap(Plant plant)
+    {
+        var distance = SabpolesSpace.Offset(Position, plant.Position).Length();
+        var (r, p) = (Radius, plant.Radius);
+
+        if (distance >= r + p) return 0;
+        if (distance <= float.Abs(r - p)) return Growth.Area(float.Min(r, p));
+
+        // The two circular segments either side of the chord the circles cross at.
+        var rAngle = float.Acos(((distance * distance) + (r * r) - (p * p)) / (2 * distance * r));
+        var pAngle = float.Acos(((distance * distance) + (p * p) - (r * r)) / (2 * distance * p));
+
+        return (r * r * (rAngle - (float.Sin(2 * rAngle) / 2))) + (p * p * (pAngle - (float.Sin(2 * pAngle) / 2)));
+    }
 
     /// <summary>
     /// Whether it tries to mate in a role it is this willing to take, given its energy.
@@ -223,7 +369,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// </summary>
     public void PayForMating()
     {
-        Energy -= WorldRules.MatingCostFraction * Capacity;
+        Pay(WorldRules.MatingCostFraction * Capacity);
         MatingCooldown = FixedForNow.MatingCooldown;
     }
 
@@ -271,7 +417,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays that
-    /// energy and the cost of birth, which may be more than she has.
+    /// energy and the cost of birth, made dearer by her age, which may be more than she has.
     /// </summary>
     public Sabpole GiveBirth()
     {
@@ -281,7 +427,9 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         var childArea = Growth.Area(pregnancy.FetusRadius);
         var childEnergy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * childArea;
 
-        Energy -= childEnergy + (WorldRules.BirthCostPerArea * childArea);
+        // What she hands over is the child's whatever her age; only the cost of birth grows with it.
+        Energy -= childEnergy;
+        Pay(WorldRules.BirthCostPerArea * childArea);
 
         return new(pregnancy.ChildGenome, pregnancy.FetusRadius, childEnergy);
     }

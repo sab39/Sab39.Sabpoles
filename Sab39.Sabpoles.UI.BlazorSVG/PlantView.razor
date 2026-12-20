@@ -1,3 +1,4 @@
 @inherits GameObjectViewBase<Plant>
 
-<circle class="plant" cx="@GameObject.Position.X" cy="@GameObject.Position.Y" r="@GameObject.Radius" />
+@* Clipped to the arena, so a plant by the right edge doesn't spill into the column beside it. *@
+<circle class="plant" cx="@GameObject.Position.X" cy="@GameObject.Position.Y" r="@GameObject.Radius" clip-path="url(#@ArenaLayout.ArenaClipId)" />

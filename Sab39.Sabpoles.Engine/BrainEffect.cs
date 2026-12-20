@@ -32,21 +32,22 @@ public sealed class BrainEffect : GameEffectBase
             var (sin, cos) = float.SinCos(rotation);
             Vector2 facing = new(cos, sin);
 
-            context.ApplyAcceleration(sabpole, facing * sabpole.Thrust * WorldRules.MaxSwimAcceleration);
+            context.ApplyAcceleration(sabpole, facing * sabpole.SwimAcceleration);
             context.ApplyAngularAcceleration(
                 sabpole,
-                (sabpole.Turn * WorldRules.MaxTurnAcceleration) + TailTurn(facing, context.GetVelocity(sabpole)));
+                sabpole.TurnAcceleration + (sabpole.TailStability * SidewaysSpeed(facing, context.GetVelocity(sabpole))));
         }
     }
 
     /// <summary>
-    /// The tail dragging behind swings the head round to face the way it is moving.
+    /// How fast it is moving sideways, signed by which side: what the tail dragging behind works
+    /// on to swing the head round to face the way it is moving.
     /// </summary>
     /// <remarks>
-    /// The cross product of facing and velocity is the sideways speed, signed by which side it's
-    /// on - so it turns towards the motion, harder the faster and the further off-line it is, and
-    /// not at all when it's already facing the way it's going.
+    /// The cross product of facing and velocity, so the tail turns it towards the motion, harder
+    /// the faster and the further off-line it is, and not at all when it's already facing the way
+    /// it's going.
     /// </remarks>
-    private static float TailTurn(Vector2 facing, Vector2 velocity)
-        => FixedForNow.TailStability * ((facing.X * velocity.Y) - (facing.Y * velocity.X));
+    private static float SidewaysSpeed(Vector2 facing, Vector2 velocity)
+        => (facing.X * velocity.Y) - (facing.Y * velocity.X);
 }

@@ -105,14 +105,20 @@ public sealed class Brain
     /// cut in proportion to that average, so a blissed-out brain barely learns from pleasure but
     /// still learns fully from pain.
     ///
-    /// Past <see cref="FixedForNow.DriftDampingStart"/> from its birth value, a change that would
-    /// take a weight further away is damped exponentially in how far away it already is.
+    /// Past a distance from its birth value that grows with the birth value's size (see
+    /// <see cref="FixedForNow.DriftDampingFraction"/>), a change that would take a weight further
+    /// away is damped exponentially in how far away it already is. That keeps
+    /// learning from swamping the genetic differences between brains, which matters because
+    /// compatibility compares the brains parents would pass on, learning included.
     /// </remarks>
-    public void Learn(float satisfaction)
+    /// <param name="effectiveness">
+    /// How effective the nudge is, from 1 down towards 0 with age. The noise isn't affected.
+    /// </param>
+    public void Learn(float satisfaction, float effectiveness)
     {
-        var effective = float.Sign(satisfaction) == float.Sign(SatisfactionAverage)
+        var effective = effectiveness * (float.Sign(satisfaction) == float.Sign(SatisfactionAverage)
             ? satisfaction * (1 - float.Abs(SatisfactionAverage))
-            : satisfaction;
+            : satisfaction);
 
         var blend = 1 / (FixedForNow.SatisfactionMemory * FixedForNow.BrainStepsPerSecond);
         SatisfactionAverage = float.Lerp(SatisfactionAverage, satisfaction, blend);
@@ -124,10 +130,11 @@ public sealed class Brain
             this.previousNoise[i] = noise;
 
             var drift = this.weights[i] - this.birthWeights[i];
-            var excess = float.Abs(drift) - FixedForNow.DriftDampingStart;
+            var start = (FixedForNow.DriftDampingFraction * float.Abs(this.birthWeights[i])) + FixedForNow.DriftDampingFloor;
+            var excess = float.Abs(drift) - start;
             if (excess > 0 && float.Sign(change) == float.Sign(drift))
             {
-                change *= float.Exp(-FixedForNow.DriftDampingSteepness * excess);
+                change *= float.Exp(-FixedForNow.DriftDampingSteepness * excess / start);
             }
 
             this.weights[i] += change;

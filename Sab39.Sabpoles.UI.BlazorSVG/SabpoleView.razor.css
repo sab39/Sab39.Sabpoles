@@ -1,6 +1,7 @@
 /* Widths are in the sabpole's own unit-sized coordinates, so they scale with it. */
 .sabpole-body,
-.sabpole-tail {
+.sabpole-tail,
+.sabpole-fin {
     stroke: rgb(0 0 0 / 0.5);
     stroke-width: 0.1;
 }
@@ -8,6 +9,34 @@
 .sabpole-fetus {
     stroke: rgb(0 0 0 / 0.4);
     stroke-width: 0.06;
+}
+
+.sabpole-fertility {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.8);
+    stroke-width: 0.05;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sabpole-marker {
+    stroke: rgb(0 0 0 / 0.5);
+    stroke-width: 0.3;
+}
+
+.sabpole-marker-generation {
+    fill: rgb(0 0 0 / 0.8);
+    font-size: 3px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+}
+
+.sabpole-incompatible {
+    fill: rgb(255 255 255 / 0.75);
+    font-size: 3px;
+    text-anchor: middle;
+    pointer-events: none;
 }
 
 .sabpole-brain {

@@ -4,22 +4,49 @@
 @inherits GameObjectViewBase<Sabpole>
 
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
-   shapes themselves never change. A body, a tapering tail behind it, and two eyeballs on the
-   skin, each looking the way that eye's field of view points and brighter the more it sees. Its
-   colour fades towards grey as it runs out of energy, and a pregnancy shows in the belly, in the
-   child's own colour.
+   shapes themselves never change. A body; a tapering tail behind it, as long as its tail gene
+   says, swinging into the turn while it steers; a fin each side, as big as its muscles are strong,
+   flapping while it thrusts; and two eyeballs on the skin, each looking the way that eye's field of
+   view points and brighter the more it sees. Fins and tail go by the genes alone, relative to the
+   founders', so they don't shrink with age. Its colour fades towards grey as it runs out of
+   energy, and a pregnancy shows in the belly, in the child's own colour.
+
+   When it could try to mate - not pregnant, not cooling down - the belly shows how close it is: a
+   small circle with an arrow (to father) and a cross (to mother), each as long as willingness and
+   energy are against the threshold, full length meaning it would try that role on contact.
 
    Tries at mating show as one sign each, fading out fast. Inside the body, so they move and turn
    with it: a circle swelling inward from the skin on the partner's side when it tries to mother,
    and a little ellipse in the father's colour travelling in from a paired father's side.
 
-   Its brain shows as lines across a small circle in the front of the body, clear of the belly. *@
+   Its brain shows as lines across a small circle in the front of the body, clear of the belly.
+
+   Everything in the arena is clipped to it; the marker in the column beside it comes after. *@
+<g clip-path="url(#@ArenaLayout.ArenaClipId)">
 <g transform="@Transform">
-    <path class="sabpole-tail" d="M -0.6 -0.55 Q -1.9 -0.35 -3.2 0 Q -1.9 0.35 -0.6 0.55 Z" style="fill: @Fill" />
+    <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
+    <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+    <g transform="scale(1 -1)">
+        <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+    </g>
     <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
     @if (GameObject.Pregnancy is { } pregnancy)
     {
         <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@FetusRadius(pregnancy)" style="fill: @FetusFill(pregnancy)" />
+    }
+    else if (GameObject.CanTryToMate)
+    {
+        <g class="sabpole-fertility" transform="@FertilityTransform">
+            <circle cx="0" cy="0" r="@FertilityRadius" />
+            @if (FatherArrow() is { } arrow)
+            {
+                <path d="@arrow" />
+            }
+            @if (MotherCross() is { } cross)
+            {
+                <path d="@cross" />
+            }
+        </g>
     }
     @if (GameObject.Mothering is { Age: < MotherSignalDuration } mothering)
     {
@@ -45,6 +72,16 @@
     </g>
 </g>
 
+@* How many other living sabpoles it isn't genetically compatible with, if any, above it and upright
+   whichever way it faces, at a fixed size so it stays readable on the smallest. In a g, because
+   Razor takes a bare text element straight inside a code block for its own text tag. *@
+@if (GameObject.IncompatibleCount > 0)
+{
+    <g>
+        <text class="sabpole-incompatible" x="@GameObject.Position.X" y="@(GameObject.Position.Y - (GameObject.Radius * 1.2f) - 0.6f)">@GameObject.IncompatibleCount</text>
+    </g>
+}
+
 @* A try at fathering that found no partner to mother stays in the world where it was made, at the
    scale of the father that made it. *@
 @if (GameObject.UnpairedFathering is { Age: < FatherSignalDuration } unpaired)
@@ -52,6 +89,14 @@
     <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
              transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Genome.Hue, unpaired.Age / FatherSignalDuration)" />
 }
+</g>
+
+@* Its marker in the column beside the arena: its own colour, with its generation in it, rising
+   with age and shifted right the more energy it has. *@
+<g transform="@MarkerTransform">
+    <circle class="sabpole-marker" cx="0" cy="0" r="@ArenaLayout.MarkerRadius" style="fill: @Fill" />
+    <text class="sabpole-marker-generation" x="0" y="0">@GameObject.Genome.Generation</text>
+</g>
 
 @code {
     private const float FullSaturation = 65;
@@ -64,6 +109,15 @@
 
     private string Fill
         => string.Create(CultureInfo.InvariantCulture, $"hsl({GameObject.Genome.Hue} {FullSaturation * GameObject.EnergyFraction}% 55%)");
+
+    private string MarkerTransform
+    {
+        get
+        {
+            var (x, y) = ArenaLayout.MarkerPosition(GameObject);
+            return string.Create(CultureInfo.InvariantCulture, $"translate({x} {y})");
+        }
+    }
 
     // In the parent's unit coordinates, and kept inside its body however big the child grows.
     private float FetusRadius(Pregnancy pregnancy) => float.Min(0.75f, pregnancy.FetusRadius / GameObject.Radius);
@@ -125,6 +179,111 @@
     // The body ellipse's half-widths along and across.
     private const float BodyHalfLength = 1.15f;
     private const float BodyHalfWidth = 1;
+
+    /// <summary>
+    /// A tapering tail from the back of the body, as long as the tail gene: 2.6 body radii at the
+    /// founders' length.
+    /// </summary>
+    private string TailPath
+    {
+        get
+        {
+            var length = 2.6f * GameObject.Genome.TailLength / WorldRules.FounderTailLength;
+
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"M -0.6 -0.55 Q {-0.6f - (length / 2)} -0.35 {-0.6f - length} 0 Q {-0.6f - (length / 2)} 0.35 -0.6 0.55 Z");
+        }
+    }
+
+    /// <summary>
+    /// The right-hand fin, swept back from the side of the body, reaching out further the stronger
+    /// the muscles. The left is this mirrored.
+    /// </summary>
+    /// <remarks>
+    /// By the square root of strength relative to the founders', so the range strength can take
+    /// doesn't make fins vanish or dwarf the body.
+    /// </remarks>
+    private string FinPath
+    {
+        get
+        {
+            var reach = 0.7f * float.Sqrt(GameObject.Genome.MuscleStrength / WorldRules.FounderMuscleStrength);
+
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"M 0.25 0.8 Q -0.05 {0.8f + reach} -0.6 {0.8f + (reach * 0.85f)} Q -0.35 {0.8f + (reach * 0.3f)} -0.45 0.75 Z");
+        }
+    }
+
+    /// <summary>
+    /// The tail swung about where it meets the body, into the turn, as far as it is steering: so
+    /// the body bends like a C round the way it is turning.
+    /// </summary>
+    private string TailSwing
+        => string.Create(CultureInfo.InvariantCulture, $"rotate({-MaxTailSwingDegrees * GameObject.Turn} -0.6 0)");
+
+    private const float MaxTailSwingDegrees = 30;
+
+    /// <summary>
+    /// The right-hand fin turned about its root, back and forth through its beat, further the
+    /// harder it thrusts. The left fin is drawn mirrored with the same turn, so the two flap
+    /// together.
+    /// </summary>
+    private string FinFlap
+        => string.Create(
+            CultureInfo.InvariantCulture,
+            $"rotate({MaxFinFlapDegrees * GameObject.Thrust * float.Sin(GameObject.FinPhase)} 0 0.8)");
+
+    private const float MaxFinFlapDegrees = 25;
+
+    // The fertility symbol, in the belly where a fetus would be. Drawn the usual way up, with the
+    // cross hanging below, and turned a quarter clockwise so the cross points at the tail.
+    private const float FertilityRadius = 0.15f;
+    private const float FertilityArmLength = 0.35f;
+
+    private const string FertilityTransform = "translate(-0.25 -0.1) rotate(90)";
+
+    /// <summary>
+    /// An arrow up and to the right out of the circle, before the symbol is turned, as long as it
+    /// is ready to father, or null if it isn't at all.
+    /// </summary>
+    private string? FatherArrow()
+    {
+        var length = FertilityArmLength * GameObject.ReadinessToFather;
+        if (length < 0.01f) return null;
+
+        var direction = Vector2.Normalize(new(1, -1));
+        var start = direction * FertilityRadius;
+        var tip = start + (direction * length);
+
+        // The head's two barbs, swept back from the tip.
+        var head = float.Min(0.1f, length / 2);
+        var left = tip + new Vector2(-head, 0);
+        var right = tip + new Vector2(0, head);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"M {start.X} {start.Y} L {tip.X} {tip.Y} M {left.X} {left.Y} L {tip.X} {tip.Y} L {right.X} {right.Y}");
+    }
+
+    /// <summary>
+    /// A cross hanging below the circle, as long as it is ready to mother, or null if it isn't at
+    /// all.
+    /// </summary>
+    private string? MotherCross()
+    {
+        var length = FertilityArmLength * GameObject.ReadinessToMother;
+        if (length < 0.01f) return null;
+
+        var top = FertilityRadius;
+        var bar = top + (length * 0.55f);
+        var halfWidth = length * 0.35f;
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"M 0 {top} L 0 {top + length} M {-halfWidth} {bar} L {halfWidth} {bar}");
+    }
 
     private const float EyeRadius = 0.3f;
     private const float PupilRadius = 0.14f;

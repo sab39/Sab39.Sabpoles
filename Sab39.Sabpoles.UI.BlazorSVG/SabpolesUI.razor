@@ -5,11 +5,24 @@
 <div class="sabpoles-container" @ref="ContainerDiv" tabindex="0">
     @* Which runtime is actually running the engine: interpreted WebAssembly in the browser, or real
        .NET on the server with the frames arriving over a connection. Constant for the life of the
-       component, which renders once - so it costs nothing to keep on screen. *@
-    <div class="sabpoles-engine">Engine: @RendererInfo.Name</div>
+       component, which renders once - so it costs nothing to keep on screen. Then the seed and
+       tick, which keep themselves up to date. *@
+    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <SimulationTimeView Session="Session" /></div>
+
+    @* The number of sabpoles alive, in the bottom right. *@
+    <PopulationView Items="Session.CurrentSpace.GameObjects" />
 
     <div class="sabpoles-game-container">
+        @* The arena, and beside it on the right a column where every living sabpole has a marker.
+           Anything drawn in the arena is clipped to it, so nothing near the right edge spills over
+           into the column. *@
         <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 @ViewWidth @ViewHeight" style="aspect-ratio: @ViewWidth/@ViewHeight">
+            <defs>
+                <clipPath id="@ArenaLayout.ArenaClipId">
+                    <rect x="0" y="0" width="@SabpolesSpace.WorldSize.X" height="@SabpolesSpace.WorldSize.Y" />
+                </clipPath>
+            </defs>
+            <rect class="sabpoles-column" x="@ArenaLayout.ColumnLeft" y="0" width="@ArenaLayout.ColumnWidth" height="@ViewHeight" />
             <GameObjectsView Items="Session.CurrentSpace.GameObjects" />
         </svg>
     </div>

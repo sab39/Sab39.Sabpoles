@@ -1,3 +1,5 @@
+using Sab39.Sabpoles.Engine.Brains;
+
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -5,6 +7,24 @@ namespace Sab39.Sabpoles.Engine;
 /// </summary>
 public static class Mating
 {
+    /// <summary>
+    /// What came of two sabpoles bumping into each other.
+    /// </summary>
+    public enum Outcome { NeitherTried, Unpaired, Infertile, Conceived }
+
+    /// <summary>
+    /// How ready a sabpole was to mate the moment it bumped into another, before trying.
+    /// </summary>
+    public sealed record State(float ReadinessToFather, float ReadinessToMother, bool TriesToFather, bool TriesToMother)
+    {
+        public static State Of(Sabpole sabpole)
+            => new(
+                sabpole.ReadinessToFather,
+                sabpole.ReadinessToMother,
+                sabpole.MatingExcess(sabpole.WillingnessToFather) is not null,
+                sabpole.MatingExcess(sabpole.WillingnessToMother) is not null);
+    }
+
     /// <summary>
     /// Each that is willing to father or to mother tries, and pays for trying. If between them they
     /// make a mother and a father, the mother conceives - unless they are too different to be
@@ -14,7 +34,7 @@ public static class Mating
     /// Where either could be the mother, the choice is random but weighted by how far over the
     /// threshold each is for mothering, so equally keen pairs are a coin toss.
     /// </remarks>
-    public static void Attempt(Sabpole first, Sabpole second)
+    public static Outcome Attempt(Sabpole first, Sabpole second)
     {
         var firstMothers = first.MatingExcess(first.WillingnessToMother);
         var firstFathers = first.MatingExcess(first.WillingnessToFather);
@@ -44,17 +64,24 @@ public static class Mating
         {
             if (firstTries) SignalUnpaired(first, second, firstMothers, firstFathers);
             if (secondTries) SignalUnpaired(second, first, secondMothers, secondFathers);
-            return;
+            return firstTries || secondTries ? Outcome.Unpaired : Outcome.NeitherTried;
         }
 
         mother.SignalMothering(father);
         mother.SignalFatheredBy(father);
 
-        var infertility = mother.Genome.DistanceTo(father.Genome) / WorldRules.InfertileDistance;
-        if (Randomness.Chance(infertility)) return;
+        var (motherSeed, fatherSeed) = (mother.Brain.Seed(), father.Brain.Seed());
+        if (Randomness.Chance(Infertility(mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
 
-        mother.Conceive(Genome.Cross(mother.Genome, mother.Brain.Seed(), father.Genome, father.Brain.Seed()));
+        mother.Conceive(Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed));
+        return Outcome.Conceived;
     }
+
+    /// <summary>
+    /// The chance that two would-be parents, passing on these brains, are infertile together.
+    /// </summary>
+    public static float Infertility(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
+        => Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDistance;
 
     /// <summary>
     /// Shows a try that found no partner for it: only the role it was furthest over the threshold

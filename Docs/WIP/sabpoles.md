@@ -4,10 +4,32 @@ An evolution sim in the vein of Bibites, built on Sabric with the Aether backend
 follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
-What runs so far: sabpoles bounce off each other, eat plants, grow, mate, give birth and starve.
-Each has a brain fed by two eyes, with a few hidden nodes and satisfaction-driven learning of its
-weights, but no structural mutation; biases and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
-world's tunable numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
+What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
+birth and starve. Each has a brain fed by two eyes, energy and food, with a few hidden nodes and
+satisfaction-driven learning of its weights, but no structural mutation; biases and weights are
+inherited and mutated. Scalar traits are inherited through evolvable dimorphism genes; the brain is a plain midpoint blend
+plus mutation. The world's tunable
+numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
+
+## Repeatable runs and the probe
+
+Every run comes from a seed, and two runs with the same seed come out exactly the same. All
+randomness goes through `Randomness`, which the session seeds; the UI takes `?seed=` from the page
+address, or picks one and puts it there, and shows the seed and current tick in the top left.
+
+That depends on every tick being worth a fixed 4 ms of simulation, which Sabric's `GameClock`
+guarantees: in a lag spike it runs fewer ticks and drops the time it owes, so the simulation falls
+behind real time rather than taking a longer step. Other Sabric games drive physics off the frame
+timestamp; this one must not, or runs stop being repeatable.
+
+`Sab39.Sabpoles.Probe` runs a seed headlessly, ticked exactly as the clock ticks it, and reports
+population, plants, generations, trait spreads, pairwise genetic distance, and what came of every
+collision against what the fertility symbol showed. A run in server mode is the same .NET as the
+probe; a WebAssembly run in the browser may differ in the last bits of maths functions, which in a
+chaotic simulation is enough to diverge eventually.
+
+Long probe runs go in the background, so Stuart can start a run of his own without waiting. They
+build and run in Release, which doesn't touch the Debug output his run uses.
 
 ## Existing libraries
 
@@ -32,8 +54,7 @@ Currently on the list:
 - How much a mutation changes each brain bias and weight.
 - How much random change learning makes to each weight per step.
 - How long the running average of satisfaction remembers.
-- Tail length, which sets how strongly the tail turns a sabpole to face the way it is moving. As a
-  gene, it would be drawn to match.
+- How fast aging makes everything dearer and weaker.
 - Each eye's field of view and how far it is turned off straight ahead, and how far a sabpole can
   see.
 
@@ -47,6 +68,19 @@ The standard setup for this kind of sim:
 - Creatures have genes controlling their behaviour, eat food, and die when they run out of energy.
 - Dead creatures leave carcasses, which meat-eaters can eat.
 - Creatures reproduce with slight mutations.
+
+**Plants** are always green discs holding energy in proportion to their area. Each grows at a
+constant increase in area per second (so radius grows as a square root), stopping for good when it
+touches another plant or is being eaten faster than it grows. Plant-spawning attempts never stop: they come at
+a fixed rate, each at a random location, and fail if a plant already covers it, so the more of the
+map is plant, the fewer succeed. There's no cap on a plant's size. Growth is checked ten times a
+second rather than every tick, since finding room compares each growing plant with every other.
+
+Calibrated against the fixed-size plants that came before: a radius-1 plant holds the old 10
+energy, an adult founder swimming across one at the starting speed eats on average about 94% of it
+(the old plants were eaten whole or not at all). Twice as many starting plants as that calibration
+gives (about 250 area in all, against the old 126), and every cost halved from where it was then,
+because sabpoles were dying out fast.
 
 ## Representation
 
@@ -98,7 +132,9 @@ preserves the improvement.
 
 **Drift damping.** Past a certain distance from a weight's birth value, a perturbation that would
 take it further away is reduced, exponentially in how far away it already is. There's no fixed
-bound, only a probabilistic one.
+bound, only a probabilistic one. Where damping starts is relative to the birth value's size (a
+quarter of it, plus 0.05), and so is its steepness, so a weight born near zero is likely to stay near
+zero while one born large has more room to learn.
 
 What a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
 getting bitten feels bad, being well fed feels good, starving feels bad" should all be things that
@@ -172,7 +208,27 @@ newborn's size comes from its growth speed and how long the pregnancy lasted.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
 sabpole fades as it starves and dies when it turns grey. Pregnancy shows as a smaller circle in the
-belly.
+belly. When it could try to mate (not pregnant, not cooling down), the belly shows a small circle
+with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
+father and the cross as readiness to mother, each being willingness plus energy against the mating
+threshold. At full length it would try that role on contact. During the cooldown it doesn't show.
+
+**Showing genes.** Fins on each side grow with muscle strength (by its square root), and the tail's
+length is the tail-length gene, both relative to the founders' values. Both go by the gene alone,
+so they don't shrink with age. The fins flap while it thrusts, faster and wider the harder, and the
+tail swings into the turn while it steers.
+
+**Generation column.** A column to the right of the arena has a marker for every living sabpole, in
+its colour, with its generation number in it, rising with age (to the top at 400 s) and shifted
+sideways with energy so they don't all pile up.
+
+## Aging
+
+Very slowly but exponentially, everything a creature does becomes more expensive and less
+effective: a factor of e to the age over a fixed timescale multiplies every energy cost it pays and
+divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. The
+tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
+anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
 
 ## Reproduction
 
@@ -206,10 +262,25 @@ random) versus blended runs on a spectrum:
 Where characteristics sit on that spectrum is itself meant to evolve, without any hardcoded notion
 of groups of characteristics. Sustaining true dimorphism may need more than this.
 
+As built: every scalar trait has its own dimorphism gene, from 0 (blended) to 1 (exactly the picked
+parent's value), starting at 0.5 in the founders. For each trait in each child, a parent is picked
+at random, and the child gets the parents' blended dimorphism, plus some noise, of the way from
+the midpoint to the picked parent's value: so 0.5 averages a 75/25 split, varying trait by trait.
+Dimorphism genes themselves blend, and so does the brain.
+
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still try to mate if willing, and still pay the energy, so there's an advantage to being
-selective about whom to try with. Topology differences beyond one split per node or input are
-infertile outright.
+selective about whom to try with. Distance averages over every inherited number alike: each scalar
+gene scaled by its range, and each brain bias and weight (a difference of 2 or more counting as
+fully different), so the brain, being most of the numbers, is most of the distance. The brains
+compared are the ones each would pass on, partway between birth and what it has learned, so that
+similar "personalities" are more compatible; drift damping keeps learning from swamping the genetic
+difference. A count above each sabpole of how many others it isn't more likely than not to be
+fertile with exists but is switched off, being expensive; the probe reports the same for the whole
+population. The population is in the bottom right corner. This is
+purely probabilistic, never certain short
+of being as far apart as genes can be. The only hard cutoff is structural: topology differences
+beyond one split per node or input are infertile outright.
 
 ## Starting creature
 
@@ -219,10 +290,15 @@ thrust, holds a steady speed against the water's drag. The only other non-zero v
 from energy to satisfaction (below), so the willingnesses sit at an "average" level, it doesn't
 turn, and the starting brain draws as three lines.
 
+Founders have weak muscles (0.3) and long tails (2), and cruise slowly (5 units a second), so that
+each tends to stay in one area rather than roam the whole map: populations in different places then
+have a chance to drift apart.
+
 **The starting brain, before splitting.** Until splits exist, the brain stands in for what they
-would grow: two eyes instead of one, and four hidden nodes. The inputs are the two eyes and energy
-(-1 empty, 0 half full, 1 full). Every input connects to every hidden node, and every hidden node to
-every hidden node (itself included) and every output. Energy is routed to satisfaction through the
+would grow: two eyes instead of one, and four hidden nodes. The inputs are the two eyes, energy
+(-1 empty, 0 half full, 1 full), and food (how much plant it overlaps, as a fraction of its own
+area, up to 1). Founders are all green, like the plants. Every input connects to every hidden
+node, and every hidden node to every hidden node (itself included) and every output. Energy is routed to satisfaction through the
 first hidden node (energy to it at 1, its bias 1, it to satisfaction at 0.6), so that even the
 founders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
 when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
@@ -243,15 +319,24 @@ value might come later.
 ## Swimming and eating
 
 The water drags against moving and turning, so speed and turning come from thrust and turn outputs
-pushing against it. Thrust only pushes forward. Swimming costs energy in proportion to thrust, on
-top of a fixed metabolism.
+pushing against it. Thrust only pushes forward, as hard as the muscle-strength gene allows.
+Swimming costs energy in proportion to thrust times muscle strength, on top of a fixed metabolism.
 
-The tail's drag turns a sabpole to face the way it is moving, in proportion to its sideways speed,
-so after a collision it swings round passively rather than holding its heading. Deliberate turning
-works against that.
+The tail-length gene mostly scales deliberate turning. As a side effect it also scales the tail's
+drag turning a sabpole to face the way it is moving, in proportion to its sideways speed, so after a
+collision it swings round passively rather than holding its heading. Deliberate turning works
+against that. A tail is more body to keep, so its length adds to the cost of staying alive, and
+turning costs energy in proportion to turn times tail length.
 
-**Willingness to eat.** A sabpole eats food it touches when its energy is at or below a threshold
-its willingness sets: 20% at no willingness, 60% at average, and anything at full willingness.
+**Eating.** Every tick a sabpole touches plants, it decides whether to eat: it does when its energy
+is at or below a threshold its willingness sets, 20% at no willingness, 60% at average, and
+anything at full willingness. Eating takes plant area at the rate its eating-efficiency gene sets,
+from the plants it touches in turn, never more than it has room for, shrinking them; a plant eaten
+down to almost nothing goes. Which plants it touches comes straight off its Aether body's contacts.
+
+Eating efficiency has costs too: it adds marginally to the cost of staying alive, and touching no
+plant at all costs a tiny amount in proportion to willingness to eat and eating efficiency, so being
+ready to eat with nothing to eat is a (small) waste.
 
 ## Next: making the brains real
 
@@ -266,6 +351,29 @@ above:
   split. On reproduction, zero versus nonzero is treated more like existence versus nonexistence
   than simply averaged, even when behavioural dimorphism is low.
 - **Complexity** gets a visual representation and has a cost.
+
+## Ideas not yet built
+
+Stuart's ideas, in no particular order.
+
+- **Neuron and pathway structure in reproduction.** Splitting and combining of neurons, and gain and
+  loss of pathways, during reproduction.
+- **Evolvable eyes.** Eyes can split during reproduction, and have genes that can evolve: field of
+  view, which hue it's most sensitive to, *how* sensitive it is to that hue (how much hue makes a
+  difference to whether something is perceived at all), what angle it points in, and its range.
+  The eyeball's size, how far it is embedded in the skin, the pupil's size and the colouring vary to
+  show those characteristics. The signal depends on how big the thing seen is, as radius over
+  distance (its perceived angle), so a creature, being much bigger than a plant, gives a much
+  stronger signal.
+- **Minimal founders.** Founders start with one very limited eye with no hue sensitivity, and only
+  two hidden neurons (today's thrust and satisfaction ones).
+- **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
+  with very low weight, but not easy to add one or to split. As well as splitting, a brand new hidden
+  neuron can appear, as if "split" from an existing neuron with zero weight to everything; likewise a
+  brand new eye with almost no sensitivity to anything.
+- **Time and view controls.** Fast-forward, slow motion, zoom, pan and pause.
+- **Inspecting a sabpole.** Select one to get a full view of its stats and its neural net.
+- **Inherited learnability.** Per-connection "learnability" numbers could be an inherited trait.
 
 ## Someday: evolving from plants into creatures
 
@@ -290,3 +398,5 @@ spectrum rather than separate kinds.
 - How willingness, energy and cooldown should really combine into trying to mate, beyond the
   current sum over a threshold.
 - How the tadpole shape is represented physically in Aether.
+- Whether compatibility should compare the brains parents would pass on, learning included, or
+  only what they were born with. For now it's the former, to be revisited.
