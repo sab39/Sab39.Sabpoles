@@ -5,6 +5,11 @@
     stroke-width: 0.1;
 }
 
+.sabpole-fetus {
+    stroke: rgb(0 0 0 / 0.4);
+    stroke-width: 0.06;
+}
+
 .sabpole-eye {
     fill: white;
 }

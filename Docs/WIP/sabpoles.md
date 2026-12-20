@@ -4,8 +4,10 @@ An evolution sim in the vein of Bibites, built on Sabric with the Aether backend
 follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
-What runs so far is the bare minimum to see something: sabpoles in random colours swimming in
-straight lines at a fixed speed, colliding with nothing.
+What runs so far has no brain: sabpoles swim at a fixed speed, bouncing off each other, eating
+plants on contact, growing, mating, giving birth and starving, with every willingness standing in
+at an average 0.5. Inheritance is a plain midpoint blend plus mutation. The world's tunable numbers
+are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Existing libraries
 
@@ -24,6 +26,9 @@ Currently on the list:
 
 - How far between birth weights and learned weights an offspring's seed falls.
 - How much energy learning costs per unit of satisfaction away from neutral.
+- How often the brain steps.
+- Where learned-weight drift starts being damped, and how steeply.
+- How long the mating cooldown lasts.
 
 ## World
 
@@ -36,18 +41,57 @@ The standard setup for this kind of sim:
 - Dead creatures leave carcasses, which meat-eaters can eat.
 - Creatures reproduce with slight mutations.
 
+## Representation
+
+A sabpole is three things with different lifetimes:
+
+- **Genome**: inherited, and fixed for life. Scalar genes, plus the brain's blueprint (topology and
+  birth weights).
+- **Body**: derived from the genome and current state, such as mass and energy capacity. Computed,
+  not stored.
+- **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
+  weights, the running satisfaction average, and each node's last activation.
+
+The genome and brain are plain C#, with no dependency on Sabric. Only the effect that runs brains
+and the `Sabpole` game object know about both.
+
+**Scalar genes** are an array of floats, each described by a descriptor: name, valid range,
+mutation size, and whether it is linear or circular. Typed accessors (`Hue`, ...) sit on top.
+Blending, mutation and genetic distance are generic over the descriptors; distance for fertility
+compares each gene scaled by its range. Circular genes such as hue blend the short way round.
+
+Nothing groups genes together. In particular there are no hardcoded dimorphism groups (see
+Reproduction).
+
 ## Brains
 
 Each creature has a simple neural network controlling its behaviour.
+
+**Node identity by descent.** Every node has an ID recording how it descends: the starting nodes
+have fixed IDs, and splitting node `3` gives `3.0` and `3.1`. Nodes in two parents match by prefix,
+and "split at most once between them" means their ID depths differ by at most one. Merging is the
+inverse of a split. A connection is identified by its endpoint IDs; an absent connection is a weight
+of zero, so dropping a pathway is a weight reaching zero and being pruned.
+
+**Evaluation.** Each node is `tanh` of the weighted sum of its inputs' activations from the
+*previous* brain step. Recurrence and short-term memory come free, and nothing needs ordering into
+layers. The brain steps at a fixed rate, well below the 4ms engine tick. A single effect in the
+space reads senses, steps every brain, and applies the outputs as forces.
 
 **Lifetime learning.** A creature's network learns over its life. Offspring are seeded with weights
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
 
-Learning is driven by **satisfaction**, a network output that starts out disconnected. At a neutral
-value, learning is just random change. The only sense in which that counts as learning is selection:
-a creature that drifts into something better is more likely to survive and breed, which partially
+Learning is driven by **satisfaction**, a network output that starts out disconnected. The rule is
+weight perturbation: every brain step each current weight gets a little noise, and is also nudged
+along its previous noise, scaled by satisfaction after diminishing returns. At a neutral value
+that is just random change. The only sense in which that counts as learning is selection: a
+creature that drifts into something better is more likely to survive and breed, which partially
 preserves the improvement.
+
+**Drift damping.** Past a certain distance from a weight's birth value, a perturbation that would
+take it further away is reduced, exponentially in how far away it already is. There's no fixed
+bound, only a probabilistic one.
 
 What a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
 getting bitten feels bad, being well fed feels good, starving feels bad" should all be things that
@@ -77,16 +121,19 @@ happening ("wireheading"). Two measures together counter that:
 Every kind of mutation should be reversible, so the inverse operations are wanted too: dropping and
 merging nodes and pathways.
 
-**Splitting inputs.** Inputs split the same way nodes do. The first generation has one very basic
-eye: a single "I can see something" number, a weighted aggregate of proximity, centrality and size
-of everything in the field of view, with no distinctions drawn. Mutations split it into two inputs
-that do distinguish, e.g. by:
+**Splitting inputs.** Inputs split too, but unlike a hidden node the two halves are *different*
+senses. The first generation has one very basic eye: a single "I can see something" number, a
+weighted **sum** over proximity, centrality and size of everything in the field of view, with no
+distinctions drawn. Mutations split it into two inputs that do distinguish, e.g. by:
 
 - angle;
 - plant vs creature;
 - colour;
 - distance;
 - two different things in view.
+
+A split is behaviour-preserving because the two sub-senses add up to the original and each keeps
+the full outgoing weights. What an input split on, and where, is part of the genome.
 
 Some of that might be distilled into an aggregate "how similar does it look to (some combination of
 visible characteristics)?" input.
@@ -110,31 +157,44 @@ complex features, such as eyeballs and fins parameterised by their genes.
 They have a colour, and can evolve spots and stripes of other colours. Perceiving spots, stripes
 and multiple colours on one creature are themselves input capabilities that can evolve.
 
+**Growth.** Size changes over a lifetime, along a growth curve controlled by a gene or two. A
+newborn's size comes from its growth speed and how long the pregnancy lasted.
+
+**Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
+sabpole fades as it starves and dies when it turns grey. Pregnancy shows as a smaller circle in the
+belly.
+
 ## Reproduction
 
-Creatures start out **cosexual**, able both to father and to mother. Reproductive dimorphism could
-in principle evolve a population toward being **gonochoric**, with separate sexes.
+Creatures start out **cosexual**, able both to father and to mother. A population might evolve
+toward being **gonochoric**, with separate sexes, or might not; whether it does is for evolution to
+find out.
 
 **Mating.** "Willingness to father" and "willingness to mother" are network outputs, present at all
 times. When two creatures collide, each one that is willing and has enough energy tries to mate,
 which costs energy. If both try, and between them they make a complementary mother-father pair, the
-mother becomes pregnant.
+mother becomes pregnant. A creature can't try again during a cooldown after trying, nor while
+pregnant, whatever its willingness and energy.
 
-**Pregnancy and birth.** "Willingness to give birth" is another possible output, trading off against
-pregnancy duration. The energy cost of pregnancy grows over time, as does the child's size at birth.
+For now, a creature tries a role when its willingness for that role plus its energy, each as a
+percentage, comes to more than 110, so average willingness means more than 60% energy. If both
+could mother, only one does, chosen at random weighted by how far each exceeds 110 for mothering.
+
+**Pregnancy and birth.** "Willingness to give birth" is another possible output, acting as a
+threshold on what the pregnancy has cost so far: average willingness means giving birth once the
+pregnancy reaches a set cost. The energy cost of pregnancy grows over time, as does the child's size at birth.
 The cost of giving birth depends on the child's size and the species' complexity: network node count,
 plus extra features such as armour, jaws, energy storage capacity and the ability to eat meat.
 
-**Dimorphism genes.** Three of them: reproductive, physical and behavioural. Each sets how much the
-characteristics in its group are inherited from one parent or the other (chosen at random) versus
-blended:
+**Dimorphism.** How much a characteristic is inherited from one parent or the other (chosen at
+random) versus blended runs on a spectrum:
 
-- 0%: the child gets the midpoint of the parents' values;
-- 100%: the child gets exactly the mother's or the father's value, at random;
+- fully blended: the child gets the midpoint of the parents' values;
+- fully dimorphic: the child gets exactly the mother's or the father's value, at random;
 - in between: a weighted average.
 
-There may also be genes controlling whether those characteristics tend to stick together (all from
-the same parent) or are drawn independently.
+Where characteristics sit on that spectrum is itself meant to evolve, without any hardcoded notion
+of groups of characteristics. Sustaining true dimorphism may need more than this.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still try to mate if willing, and still pay the energy, so there's an advantage to being
@@ -143,13 +203,17 @@ infertile outright.
 
 ## Starting creature
 
-A minimal but functional set of behaviours: turn and move toward something visible, eat when
-touching food. The willingness and satisfaction outputs have no connections, so they sit at an
-"average" or neutral level.
+A minimal but functional set of behaviours. With one non-directional eye it can't steer toward
+what it sees, so it runs and tumbles: it turns steadily while it sees nothing and swims straight
+when it does, which with a narrow field of view homes in on food. Splitting the eye into left and
+right is the obvious first step toward real steering. Eating is automatic on contact.
+
+The willingness and satisfaction outputs have no connections, so they sit at an "average" or
+neutral level.
 
 ## Open questions
 
-- How satisfaction away from neutral shapes learning.
-- How genetic difference between two parents is measured, for fertility.
-- What "willing" and "enough energy" mean against continuous outputs.
+- How dimorphism is represented and evolves without hardcoded groups of characteristics.
+- How willingness, energy and cooldown should really combine into trying to mate, beyond the
+  current sum over a threshold.
 - How the tadpole shape is represented physically in Aether.
