@@ -10,6 +10,11 @@
     stroke-width: 0.06;
 }
 
+.sabpole-brain {
+    stroke-width: 0.03;
+    stroke-linecap: round;
+}
+
 .sabpole-eye {
     fill: white;
 }

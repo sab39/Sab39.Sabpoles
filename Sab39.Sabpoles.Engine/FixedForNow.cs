@@ -34,4 +34,22 @@ public static class FixedForNow
     /// turns. As a gene, it would be tail length.
     /// </remarks>
     public const float TailStability = 0.5f;
+
+    /// <summary>
+    /// How wide each eye's field of view is, in radians.
+    /// </summary>
+    public const float EyeFieldOfView = float.Pi / 2;
+
+    /// <summary>
+    /// How far each eye's field of view is turned off straight ahead, to its own side, in radians.
+    /// </summary>
+    /// <remarks>
+    /// A quarter of the field of view, so the two fields overlap by half of each.
+    /// </remarks>
+    public const float EyeAngle = EyeFieldOfView / 4;
+
+    /// <summary>
+    /// How far a sabpole can see, centre to centre, in world units.
+    /// </summary>
+    public const float SightRange = 40;
 }

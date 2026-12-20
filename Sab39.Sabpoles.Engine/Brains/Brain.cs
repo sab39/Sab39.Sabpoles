@@ -15,6 +15,7 @@ namespace Sab39.Sabpoles.Engine.Brains;
 public sealed class Brain
 {
     private readonly FrozenDictionary<NodeId, int> indices;
+    private readonly NodeId[] ids;
     private readonly NodeKind[] kinds;
     private readonly float[] biases;
     private readonly (int From, int To, float Weight)[] connections;
@@ -25,6 +26,7 @@ public sealed class Brain
     public Brain(BrainBlueprint blueprint)
     {
         this.indices = blueprint.Nodes.Select((node, index) => (node.Id, index)).ToFrozenDictionary(pair => pair.Id, pair => pair.index);
+        this.ids = [.. blueprint.Nodes.Select(node => node.Id)];
         this.kinds = [.. blueprint.Nodes.Select(node => node.Kind)];
         this.biases = [.. blueprint.Nodes.Select(node => node.Bias)];
         this.connections = [.. blueprint.Connections.Select(connection => (this.indices[connection.From], this.indices[connection.To], connection.Weight))];
@@ -46,6 +48,12 @@ public sealed class Brain
     /// Sets what an input node reads, for the next step to see.
     /// </summary>
     public void SetInput(NodeId id, float value) => this.activations[this.indices[id]] = value;
+
+    /// <summary>
+    /// Every connection, with the weight it has now.
+    /// </summary>
+    public IEnumerable<ConnectionGene> Connections
+        => this.connections.Select(connection => new ConnectionGene(this.ids[connection.From], this.ids[connection.To], connection.Weight));
 
     public void Step()
     {

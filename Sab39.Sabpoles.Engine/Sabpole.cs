@@ -72,15 +72,22 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     /// <summary>
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
-    /// thinking rate.
+    /// thinking rate, looking before each step.
     /// </summary>
-    public void Think(float seconds)
+    /// <param name="look">
+    /// What the left and right eyes see now. Only called when a step is due.
+    /// </param>
+    public void Think(float seconds, Func<(float Left, float Right)> look)
     {
         const float stepLength = 1 / FixedForNow.BrainStepsPerSecond;
 
         this.thinkingDue += seconds;
         while (this.thinkingDue >= stepLength)
         {
+            var (left, right) = look();
+            Brain.SetInput(Inputs.LeftEye, left);
+            Brain.SetInput(Inputs.RightEye, right);
+
             Brain.Step();
             this.thinkingDue -= stepLength;
         }

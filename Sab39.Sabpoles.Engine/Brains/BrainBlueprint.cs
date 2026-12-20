@@ -28,17 +28,42 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
     public ImmutableArray<ConnectionGene> Connections { get; } = connections;
 
     /// <summary>
-    /// The brain the founders are born with: every output, and nothing connected to any of them.
+    /// The brain the founders are born with: every input and output, a few hidden nodes between
+    /// them, and every connection there at a weight of zero.
     /// </summary>
     /// <remarks>
+    /// Every input feeds every hidden node, every hidden node feeds every hidden node (itself
+    /// included) and every output, and nothing else is connected. Since every founder has the same
+    /// connections, every brain has the same topology, and crossing them is just matching IDs.
+    ///
     /// The one non-zero value is thrust's bias, set so that the push it gives exactly balances the
     /// water's drag at <see cref="WorldRules.StartingSwimSpeed"/>. So the founders swim straight
     /// ahead at a steady speed, paying no attention to anything, and every willingness sits at
-    /// average.
+    /// average, until mutation moves the weights away from zero.
     /// </remarks>
-    public static BrainBlueprint Starting { get; } = new(
-        [.. Outputs.All.Select(id => new NodeGene(id, NodeKind.Output, id == Outputs.Thrust ? startingThrustBias : 0))],
-        []);
+    public static BrainBlueprint Starting { get; } = CreateStarting();
+
+    private const int StartingHiddenCount = 4;
+
+    private static BrainBlueprint CreateStarting()
+    {
+        ImmutableArray<NodeId> hidden = [.. Enumerable.Range(0, StartingHiddenCount).Select(i => new NodeId($"hidden{i}"))];
+
+        ImmutableArray<NodeGene> nodes =
+        [
+            .. Inputs.All.Select(id => new NodeGene(id, NodeKind.Input, 0)),
+            .. hidden.Select(id => new NodeGene(id, NodeKind.Hidden, 0)),
+            .. Outputs.All.Select(id => new NodeGene(id, NodeKind.Output, id == Outputs.Thrust ? startingThrustBias : 0)),
+        ];
+
+        // Inputs only reach the hidden nodes; hidden nodes reach everything but the inputs.
+        var connections = from source in Inputs.All.Concat(hidden)
+                          from target in hidden.Concat(Outputs.All)
+                          where !Inputs.All.Contains(source) || hidden.Contains(target)
+                          select new ConnectionGene(source, target, 0);
+
+        return new(nodes, [.. connections]);
+    }
 
     private static float startingThrustBias
         => float.Atanh(WorldRules.StartingSwimSpeed * WorldRules.WaterDrag / WorldRules.MaxSwimAcceleration);

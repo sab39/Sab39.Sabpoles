@@ -5,8 +5,8 @@ using Sab39.Sabric.Engine;
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// Runs every sabpole's brain and does what it says - thrust along the way it faces, and turning -
-/// along with the turning its tail does whatever the brain says.
+/// Runs every sabpole's brain on what its eyes see and does what it says - thrust along the way it
+/// faces, and turning - along with the turning its tail does whatever the brain says.
 /// </summary>
 /// <remarks>
 /// One effect for all of them rather than one each, so a birth or a death doesn't have to add or
@@ -26,9 +26,10 @@ public sealed class BrainEffect : GameEffectBase
 
         foreach (var sabpole in Space.GameObjects.OfType<Sabpole>())
         {
-            sabpole.Think(seconds);
+            var rotation = context.GetRotation(sabpole);
+            sabpole.Think(seconds, () => Vision.See(sabpole, rotation, Space.GameObjects.OfType<SabpolesObjectBase>()));
 
-            var (sin, cos) = float.SinCos(context.GetRotation(sabpole));
+            var (sin, cos) = float.SinCos(rotation);
             Vector2 facing = new(cos, sin);
 
             context.ApplyAcceleration(sabpole, facing * sabpole.Thrust * WorldRules.MaxSwimAcceleration);

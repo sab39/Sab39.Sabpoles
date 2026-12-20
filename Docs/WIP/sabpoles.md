@@ -5,8 +5,8 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
 What runs so far: sabpoles bounce off each other, eat plants, grow, mate, give birth and starve.
-Each has a brain with outputs but no inputs, hidden nodes, learning or structural mutation; biases
-and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
+Each has a brain fed by two eyes, with a few hidden nodes but no learning or structural mutation;
+biases and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
 world's tunable numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Existing libraries
@@ -32,6 +32,8 @@ Currently on the list:
 - How much a mutation changes each brain bias and weight.
 - Tail length, which sets how strongly the tail turns a sabpole to face the way it is moving. As a
   gene, it would be drawn to match.
+- Each eye's field of view and how far it is turned off straight ahead, and how far a sabpole can
+  see.
 
 ## World
 
@@ -208,8 +210,21 @@ infertile outright.
 
 Just swimming forward turns out to be a viable strategy in this world, so the starting brain does
 exactly that and nothing else: thrust's bias is set so it holds a steady speed against the water's
-drag, regardless of any input. Every other output has no bias and no connections, so the
-willingnesses sit at an "average" level and it doesn't turn.
+drag, regardless of any input. Every other bias and every weight is zero, so the willingnesses sit
+at an "average" level and it doesn't turn.
+
+**The starting brain, before splitting.** Until splits exist, the brain stands in for what they
+would grow: two eyes instead of one, and four hidden nodes. Every input connects to every hidden
+node, and every hidden node to every hidden node (itself included) and every output. Each eye has a
+90° field of view, turned 22.5° to its own side so the two overlap by 45°, and reads the sum over
+everything in view of proximity times centrality, plants and sabpoles alike. Zero isn't special
+yet: every connection exists in every brain, so all brains are topologically identical and crossing
+them is a plain blend.
+
+**Showing the brain.** A small circle behind the eye has a point on its rim for each node, evenly
+spaced: inputs at the front, outputs at the back, hidden nodes between. Each connection is a line
+between its points, white at fully positive, black at fully negative, grey near zero. Dots showing
+each node's live value might come later.
 
 ## Swimming and eating
 
@@ -226,16 +241,34 @@ its willingness sets: 20% at no willingness, 60% at average, and anything at ful
 
 ## Next: making the brains real
 
-Stuart's plan for the next step, not yet built or worked through in detail:
+Stuart's plan for the next step, not yet built or worked through in detail beyond the starting brain
+above:
 
-- **Inputs:** eyes, energy level, pregnancy level, movement speed, turn speed, and maybe each of
-  those compared to its recent average.
+- **Inputs:** eyes (built, as two), energy level, pregnancy level, movement speed, turn speed, and
+  maybe each of those compared to its recent average.
 - **Outputs:** thrust, turn, the willingnesses, and satisfaction.
 - **Zero weights are absence.** Inputs start with weight 0. A zero weight can't be perturbed to
   nonzero during life, only on reproduction, and becoming nonzero is relatively rare, like a node
   split. On reproduction, zero versus nonzero is treated more like existence versus nonexistence
   than simply averaged, even when behavioural dimorphism is low.
 - **Complexity** gets a visual representation and has a cost.
+
+## Someday: evolving from plants into creatures
+
+Stuart's idea, recorded for the future and not planned for any time soon: organisms start out
+plant-like and evolve into creatures, so that photosynthesis, herbivore and carnivore become a
+spectrum rather than separate kinds.
+
+- **Starting state.** A photosynthesis gene generates a small amount of energy from ambient
+  sunlight, more efficiently the closer the hue is to green. No movement beyond drifting with
+  currents in the water. All three reproductive willingnesses at max.
+- **Mating at a distance.** Father-side mating can trigger without any touch once value and energy
+  are high enough, releasing gametes that float in the currents. Mother-side mating can trigger by
+  being touched by a gamete.
+- **Seeds and eggs.** Giving birth becomes possible earlier than the child is viable, so the "child"
+  is born as a seed or egg.
+- **Movement evolves.** Fins for movement and a tail for turning are possible evolutions rather than
+  the starting state.
 
 ## Open questions
 

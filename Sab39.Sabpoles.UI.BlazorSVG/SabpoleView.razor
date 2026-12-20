@@ -1,4 +1,6 @@
 @using System.Globalization
+@using System.Numerics
+@using Sab39.Sabpoles.Engine.Brains
 @inherits GameObjectViewBase<Sabpole>
 
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
@@ -8,7 +10,9 @@
 
    Tries at mating show as one sign each, fading out fast. Inside the body, so they move and turn
    with it: a circle swelling inward from the skin on the partner's side when it tries to mother,
-   and a little ellipse in the father's colour travelling in from a paired father's side. *@
+   and a little ellipse in the father's colour travelling in from a paired father's side.
+
+   Its brain shows as lines across a small circle behind the eye, one for each connection. *@
 <g transform="@Transform">
     <path class="sabpole-tail" d="M -0.6 -0.55 Q -1.9 -0.35 -3.2 0 Q -1.9 0.35 -0.6 0.55 Z" style="fill: @Fill" />
     <ellipse class="sabpole-body" cx="0" cy="0" rx="1.15" ry="1" style="fill: @Fill" />
@@ -25,6 +29,10 @@
     {
         <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
                  transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
+    }
+    @foreach (var (start, end, weight) in BrainLines())
+    {
+        <line class="sabpole-brain" x1="@start.X" y1="@start.Y" x2="@end.X" y2="@end.Y" style="@BrainLineStyle(weight)" />
     }
     <circle class="sabpole-eye" cx="0.45" cy="0" r="0.38" />
     <circle class="sabpole-pupil" cx="0.6" cy="0" r="0.18" />
@@ -106,6 +114,54 @@
             CultureInfo.InvariantCulture,
             $"translate({position.X} {position.Y}) rotate({angle}) scale({unpaired.SenderRadius})");
     }
+
+    // The brain is drawn on a small circle behind the eye, with a point on its rim for each node,
+    // evenly spaced: inputs at the front, outputs at the back, and hidden nodes split between the
+    // two sides. Each connection is a line between its two points, from black at a weight of -1 or
+    // less through grey at zero to white at 1 or more. A connection from a node to itself has no
+    // length, so it doesn't show.
+    private const float BrainCentreX = -0.35f;
+    private const float BrainRadius = 0.32f;
+
+    private IEnumerable<(Vector2 From, Vector2 To, float Weight)> BrainLines()
+    {
+        var points = BrainPoints(GameObject.Genome.Brain);
+
+        return from connection in GameObject.Brain.Connections
+               where connection.From != connection.To
+               select (points[connection.From], points[connection.To], connection.Weight);
+    }
+
+    /// <summary>
+    /// Where each node's point is, going clockwise from the inputs, which are centred on straight
+    /// ahead: inputs, the first half of the hidden nodes, outputs, then the rest of the hidden
+    /// nodes.
+    /// </summary>
+    private static Dictionary<NodeId, Vector2> BrainPoints(BrainBlueprint blueprint)
+    {
+        var inputs = blueprint.Nodes.Where(node => node.Kind is NodeKind.Input).ToList();
+        var hidden = blueprint.Nodes.Where(node => node.Kind is NodeKind.Hidden).ToList();
+        var outputs = blueprint.Nodes.Where(node => node.Kind is NodeKind.Output).ToList();
+
+        var firstHalf = hidden.Count / 2;
+        List<NodeGene> ordered = [.. inputs, .. hidden[..firstHalf], .. outputs, .. hidden[firstHalf..]];
+
+        var step = float.Tau / ordered.Count;
+        var start = -step * (inputs.Count - 1) / 2;
+
+        return ordered
+            .Select((node, index) => (node.Id, Angle: start + (step * index)))
+            .ToDictionary(
+                pair => pair.Id,
+                pair =>
+                {
+                    var (sin, cos) = float.SinCos(pair.Angle);
+                    return new Vector2(BrainCentreX + (cos * BrainRadius), sin * BrainRadius);
+                });
+    }
+
+    private static string BrainLineStyle(float weight)
+        => string.Create(CultureInfo.InvariantCulture, $"stroke: hsl(0 0% {50 * (1 + float.Clamp(weight, -1, 1))}%)");
 
     /// <summary>
     /// A pale tint of the sender's colour, fading out as <paramref name="progress"/> goes from 0
