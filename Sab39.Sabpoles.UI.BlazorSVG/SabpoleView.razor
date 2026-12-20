@@ -117,18 +117,25 @@
 
     // The brain is drawn on a small circle behind the eye, with a point on its rim for each node,
     // evenly spaced: inputs at the front, outputs at the back, and hidden nodes split between the
-    // two sides. Each connection is a line between its two points, from black at a weight of -1 or
-    // less through grey at zero to white at 1 or more. A connection from a node to itself has no
-    // length, so it doesn't show.
+    // two sides. Each connection whose weight is far enough from zero to matter is a line between
+    // its two points: positive from #aaa at the threshold to white at 1 or more, negative from #555
+    // at the threshold to black at -1 or less. A connection from a node to itself has no length, so
+    // it doesn't show.
     private const float BrainCentreX = -0.35f;
     private const float BrainRadius = 0.32f;
+
+    /// <summary>
+    /// How far from zero a weight has to be to be drawn. Modest, because mutation and learning
+    /// only move weights slowly away from where the founders start, at zero.
+    /// </summary>
+    private const float BrainLineThreshold = 0.1f;
 
     private IEnumerable<(Vector2 From, Vector2 To, float Weight)> BrainLines()
     {
         var points = BrainPoints(GameObject.Genome.Brain);
 
         return from connection in GameObject.Brain.Connections
-               where connection.From != connection.To
+               where connection.From != connection.To && float.Abs(connection.Weight) >= BrainLineThreshold
                select (points[connection.From], points[connection.To], connection.Weight);
     }
 
@@ -160,8 +167,16 @@
                 });
     }
 
+    /// <remarks>
+    /// #aaa and #555 being two thirds and one third of the way to white.
+    /// </remarks>
     private static string BrainLineStyle(float weight)
-        => string.Create(CultureInfo.InvariantCulture, $"stroke: hsl(0 0% {50 * (1 + float.Clamp(weight, -1, 1))}%)");
+    {
+        var strength = float.Clamp((float.Abs(weight) - BrainLineThreshold) / (1 - BrainLineThreshold), 0, 1);
+        var lightness = weight > 0 ? float.Lerp(200f / 3, 100, strength) : float.Lerp(100f / 3, 0, strength);
+
+        return string.Create(CultureInfo.InvariantCulture, $"stroke: hsl(0 0% {lightness}%)");
+    }
 
     /// <summary>
     /// A pale tint of the sender's colour, fading out as <paramref name="progress"/> goes from 0

@@ -25,6 +25,45 @@ public static class FixedForNow
     public const float BrainMutationSize = 0.05f;
 
     /// <summary>
+    /// The standard deviation of the random change learning makes to each weight every brain step.
+    /// </summary>
+    public const float LearningNoiseSize = 0.01f;
+
+    /// <summary>
+    /// How far a weight can drift from its birth value before learning that would take it further
+    /// away starts being damped.
+    /// </summary>
+    public const float DriftDampingStart = 0.25f;
+
+    /// <summary>
+    /// How steeply learning that takes a weight further away is damped past
+    /// <see cref="DriftDampingStart"/>: the change is scaled by e to the minus this times how far
+    /// past it the weight already is.
+    /// </summary>
+    public const float DriftDampingSteepness = 4;
+
+    /// <summary>
+    /// How long the running average of satisfaction takes to catch up with a change, in seconds:
+    /// the time constant of an exponential moving average.
+    /// </summary>
+    public const float SatisfactionMemory = 10;
+
+    /// <summary>
+    /// How much energy learning costs per unit of raw satisfaction away from neutral, per unit of
+    /// body area per second.
+    /// </summary>
+    /// <remarks>
+    /// At full satisfaction or dissatisfaction, as much again as staying alive costs.
+    /// </remarks>
+    public const float LearningCostPerArea = WorldRules.MetabolismPerArea;
+
+    /// <summary>
+    /// Where between a parent's birth weights (0) and the weights it has learned (1) the weights it
+    /// passes on to a child fall.
+    /// </summary>
+    public const float LearnedInheritance = 0.5f;
+
+    /// <summary>
     /// How strongly the tail's drag turns a sabpole to face the way it is moving, in radians per
     /// second squared per unit of sideways speed.
     /// </summary>

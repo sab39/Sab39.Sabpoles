@@ -5,8 +5,8 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
 What runs so far: sabpoles bounce off each other, eat plants, grow, mate, give birth and starve.
-Each has a brain fed by two eyes, with a few hidden nodes but no learning or structural mutation;
-biases and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
+Each has a brain fed by two eyes, with a few hidden nodes and satisfaction-driven learning of its
+weights, but no structural mutation; biases and weights are inherited and mutated. Inheritance is a plain midpoint blend plus mutation. The
 world's tunable numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Existing libraries
@@ -30,6 +30,8 @@ Currently on the list:
 - Where learned-weight drift starts being damped, and how steeply.
 - How long the mating cooldown lasts.
 - How much a mutation changes each brain bias and weight.
+- How much random change learning makes to each weight per step.
+- How long the running average of satisfaction remembers.
 - Tail length, which sets how strongly the tail turns a sabpole to face the way it is moving. As a
   gene, it would be drawn to match.
 - Each eye's field of view and how far it is turned off straight ahead, and how far a sabpole can
@@ -114,6 +116,9 @@ happening ("wireheading"). Two measures together counter that:
   unaffected. So a blissed-out creature's positive satisfaction keeps its sign but shrinks to almost
   nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
   effect of pleasure without making every change punishing.
+
+As built, only weights learn, not biases. The nudge is satisfaction (after diminishing returns)
+times the previous step's noise, and the recent average is an exponential moving average.
 
 **Structural mutation.** Mutations can change:
 
@@ -210,20 +215,27 @@ infertile outright.
 
 Just swimming forward turns out to be a viable strategy in this world, so the starting brain does
 exactly that and nothing else: thrust's bias is set so it holds a steady speed against the water's
-drag, regardless of any input. Every other bias and every weight is zero, so the willingnesses sit
-at an "average" level and it doesn't turn.
+drag, regardless of any input. Every other bias and every weight except the path from energy to
+satisfaction (below) is zero, so the willingnesses sit at an "average" level and it doesn't turn.
 
 **The starting brain, before splitting.** Until splits exist, the brain stands in for what they
-would grow: two eyes instead of one, and four hidden nodes. Every input connects to every hidden
-node, and every hidden node to every hidden node (itself included) and every output. Each eye has a
+would grow: two eyes instead of one, and four hidden nodes. The inputs are the two eyes and energy
+(-1 empty, 0 half full, 1 full). Every input connects to every hidden node, and every hidden node to
+every hidden node (itself included) and every output. Energy is routed to satisfaction through the
+first hidden node (energy to it at 1, its bias 1, it to satisfaction at 0.6), so that even the
+founders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
+when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while starving just to
+learn that starving is bad would be cruel. That hidden node starts out different from the others. Each
+eye has a
 90° field of view, turned 22.5° to its own side so the two overlap by 45°, and reads the sum over
 everything in view of proximity times centrality, plants and sabpoles alike. Zero isn't special
 yet: every connection exists in every brain, so all brains are topologically identical and crossing
 them is a plain blend.
 
 **Showing the brain.** A small circle behind the eye has a point on its rim for each node, evenly
-spaced: inputs at the front, outputs at the back, hidden nodes between. Each connection is a line
-between its points, white at fully positive, black at fully negative, grey near zero. Dots showing
+spaced: inputs at the front, outputs at the back, hidden nodes between. Each connection whose
+current weight is at least 0.1 from zero is a line between its points, kept modest so anything shows
+at all: positive from #aaa up to white at 1, negative from #555 down to black at -1. Dots showing
 each node's live value might come later.
 
 ## Swimming and eating
@@ -244,9 +256,9 @@ its willingness sets: 20% at no willingness, 60% at average, and anything at ful
 Stuart's plan for the next step, not yet built or worked through in detail beyond the starting brain
 above:
 
-- **Inputs:** eyes (built, as two), energy level, pregnancy level, movement speed, turn speed, and
+- **Inputs:** eyes (built, as two), energy level (built), pregnancy level, movement speed, turn speed, and
   maybe each of those compared to its recent average.
-- **Outputs:** thrust, turn, the willingnesses, and satisfaction.
+- **Outputs:** thrust, turn, the willingnesses, and satisfaction (all built).
 - **Zero weights are absence.** Inputs start with weight 0. A zero weight can't be perturbed to
   nonzero during life, only on reproduction, and becoming nonzero is relatively rare, like a node
   split. On reproduction, zero versus nonzero is treated more like existence versus nonexistence

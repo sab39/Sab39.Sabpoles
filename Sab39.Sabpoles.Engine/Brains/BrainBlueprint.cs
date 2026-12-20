@@ -29,30 +29,52 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
 
     /// <summary>
     /// The brain the founders are born with: every input and output, a few hidden nodes between
-    /// them, and every connection there at a weight of zero.
+    /// them, and every connection there, almost all at a weight of zero.
     /// </summary>
     /// <remarks>
     /// Every input feeds every hidden node, every hidden node feeds every hidden node (itself
     /// included) and every output, and nothing else is connected. Since every founder has the same
     /// connections, every brain has the same topology, and crossing them is just matching IDs.
     ///
-    /// The one non-zero value is thrust's bias, set so that the push it gives exactly balances the
-    /// water's drag at <see cref="WorldRules.StartingSwimSpeed"/>. So the founders swim straight
-    /// ahead at a steady speed, paying no attention to anything, and every willingness sits at
-    /// average, until mutation moves the weights away from zero.
+    /// Thrust's bias is set so that the push it gives exactly balances the water's drag at
+    /// <see cref="WorldRules.StartingSwimSpeed"/>, so the founders swim straight ahead at a steady
+    /// speed, paying no attention to anything, and every willingness sits at average, until
+    /// mutation and learning move the weights away from zero.
+    ///
+    /// The other non-zero values route energy to satisfaction through the first hidden node, so
+    /// that even the founders learn something meaningful: being fed keeps whatever they just
+    /// changed, and the hungrier they get the less they keep. That makes the first hidden node start
+    /// out different from the rest.
+    ///
+    /// Its bias offsets energy's -1 for empty, so an empty sabpole is merely unsatisfied rather
+    /// than dissatisfied: dissatisfaction costs energy to learn from, and a starving sabpole has
+    /// none to spare. Satisfaction is about 0.43 at half full and 0.52 when full, so half full is
+    /// almost as satisfying as full.
     /// </remarks>
     public static BrainBlueprint Starting { get; } = CreateStarting();
 
     private const int StartingHiddenCount = 4;
 
+    private const float StartingEnergyToHidden = 1;
+    private const float StartingHiddenBias = 1;
+    private const float StartingHiddenToSatisfaction = 0.6f;
+
     private static BrainBlueprint CreateStarting()
     {
         ImmutableArray<NodeId> hidden = [.. Enumerable.Range(0, StartingHiddenCount).Select(i => new NodeId($"hidden{i}"))];
 
+        float startingWeight(NodeId source, NodeId target)
+            => (source, target) switch
+            {
+                _ when source == Inputs.Energy && target == hidden[0] => StartingEnergyToHidden,
+                _ when source == hidden[0] && target == Outputs.Satisfaction => StartingHiddenToSatisfaction,
+                _ => 0,
+            };
+
         ImmutableArray<NodeGene> nodes =
         [
             .. Inputs.All.Select(id => new NodeGene(id, NodeKind.Input, 0)),
-            .. hidden.Select(id => new NodeGene(id, NodeKind.Hidden, 0)),
+            .. hidden.Select(id => new NodeGene(id, NodeKind.Hidden, id == hidden[0] ? StartingHiddenBias : 0)),
             .. Outputs.All.Select(id => new NodeGene(id, NodeKind.Output, id == Outputs.Thrust ? startingThrustBias : 0)),
         ];
 
@@ -60,7 +82,7 @@ public sealed class BrainBlueprint(ImmutableArray<NodeGene> nodes, ImmutableArra
         var connections = from source in Inputs.All.Concat(hidden)
                           from target in hidden.Concat(Outputs.All)
                           where !Inputs.All.Contains(source) || hidden.Contains(target)
-                          select new ConnectionGene(source, target, 0);
+                          select new ConnectionGene(source, target, startingWeight(source, target));
 
         return new(nodes, [.. connections]);
     }

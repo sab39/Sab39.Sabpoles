@@ -27,9 +27,15 @@ public static class Outputs
     public static NodeId WillingnessToGiveBirth { get; } = new("birth");
     public static NodeId WillingnessToEat { get; } = new("eat");
 
+    /// <summary>
+    /// How satisfied it is with how things are going, from -1 to 1: what drives lifetime learning.
+    /// See <see cref="Brain.Learn"/>.
+    /// </summary>
+    public static NodeId Satisfaction { get; } = new("satisfaction");
+
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
     public static ImmutableArray<NodeId> All { get; }
-        = [Thrust, Turn, WillingnessToFather, WillingnessToMother, WillingnessToGiveBirth, WillingnessToEat];
+        = [Thrust, Turn, WillingnessToFather, WillingnessToMother, WillingnessToGiveBirth, WillingnessToEat, Satisfaction];
 }

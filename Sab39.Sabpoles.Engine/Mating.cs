@@ -53,7 +53,7 @@ public static class Mating
         var infertility = mother.Genome.DistanceTo(father.Genome) / WorldRules.InfertileDistance;
         if (Randomness.Chance(infertility)) return;
 
-        mother.Conceive(Genome.Cross(mother.Genome, father.Genome));
+        mother.Conceive(Genome.Cross(mother.Genome, mother.Brain.Seed(), father.Genome, father.Brain.Seed()));
     }
 
     /// <summary>

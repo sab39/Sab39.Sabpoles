@@ -43,14 +43,13 @@ public sealed class Genome
     /// Fully blended, for want of anything else yet: how much a characteristic is inherited from one
     /// parent rather than blended is meant to evolve, and how that's represented is still open.
     ///
-    /// From the parents' brains as they were born, since nothing learns yet. Once something does,
-    /// a child's brain is seeded somewhere between what its parents were born with and what they
-    /// learned.
+    /// The brains crossed are what each parent passes on, from <see cref="Brain.Seed"/> - somewhere
+    /// between what it was born with and what it has learned - rather than its own blueprint.
     /// </remarks>
-    public static Genome Cross(Genome mother, Genome father)
+    public static Genome Cross(Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
         => new(
             [.. Genes.All.Select(gene => gene.Mutate(gene.Midpoint(mother[gene], father[gene])))],
-            BrainBlueprint.Cross(mother.Brain, father.Brain));
+            BrainBlueprint.Cross(motherBrain, fatherBrain));
 
     /// <summary>
     /// How different two genomes' scalar genes are, from 0 for identical to 1 for as far apart as

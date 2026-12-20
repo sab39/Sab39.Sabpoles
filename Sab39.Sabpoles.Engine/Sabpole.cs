@@ -72,7 +72,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     /// <summary>
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
-    /// thinking rate, looking before each step.
+    /// thinking rate, looking before each step and learning after it.
     /// </summary>
     /// <param name="look">
     /// What the left and right eyes see now. Only called when a step is due.
@@ -87,8 +87,10 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             var (left, right) = look();
             Brain.SetInput(Inputs.LeftEye, left);
             Brain.SetInput(Inputs.RightEye, right);
+            Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
 
             Brain.Step();
+            Brain.Learn(Satisfaction);
             this.thinkingDue -= stepLength;
         }
     }
@@ -102,6 +104,12 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// How hard it is turning, from -1 to 1: positive is clockwise on screen.
     /// </summary>
     public float Turn => Brain[Outputs.Turn];
+
+    /// <summary>
+    /// How satisfied it is, from -1 to 1, before diminishing returns: what learning runs on, and
+    /// what learning's energy cost is charged on.
+    /// </summary>
+    public float Satisfaction => Brain[Outputs.Satisfaction];
 
     // Every willingness is an output from -1 to 1 read as 0 to 1, so an output at rest is an
     // average 0.5.
@@ -151,16 +159,22 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     }
 
     /// <summary>
-    /// Lives for <paramref name="seconds"/>: pays for staying alive and for swimming, grows, and
-    /// carries any child.
+    /// Lives for <paramref name="seconds"/>: pays for staying alive, swimming and learning, grows,
+    /// and carries any child.
     /// </summary>
     /// <remarks>
     /// Growth only happens while there is energy to pay for it, so a starving sabpole stops growing
     /// before it dies.
+    ///
+    /// Learning is charged on raw satisfaction, so being blissed out costs energy even though
+    /// diminishing returns mean it teaches almost nothing.
     /// </remarks>
     public void Live(float seconds)
     {
-        Energy -= (WorldRules.MetabolismPerArea + (WorldRules.SwimCostPerArea * Thrust)) * Area * seconds;
+        var costPerArea = WorldRules.MetabolismPerArea
+            + (WorldRules.SwimCostPerArea * Thrust)
+            + (FixedForNow.LearningCostPerArea * float.Abs(Satisfaction));
+        Energy -= costPerArea * Area * seconds;
 
         var grown = Growth.Grow(Radius, Genome, seconds);
         var growthCost = Growth.Cost(Radius, grown);
