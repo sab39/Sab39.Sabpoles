@@ -1,0 +1,12 @@
+@page "/"
+@page "/client"
+@page "/server"
+@inherits GameHostPageBase
+
+<PageTitle>Sabpoles</PageTitle>
+
+<SabpolesUI @rendermode="RenderMode" />
+
+@code {
+    protected override string RenderModeConfigKey => "Sabpoles:RenderMode";
+}

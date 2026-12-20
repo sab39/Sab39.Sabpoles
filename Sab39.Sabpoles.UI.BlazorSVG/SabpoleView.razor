@@ -1,0 +1,22 @@
+@using System.Globalization
+@inherits GameObjectViewBase<Sabpole>
+
+@* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
+   shapes themselves never change. A body, a tapering tail behind it, and one eyeball - the
+   boring blob every sabpole starts out as. *@
+<g transform="@Transform">
+    <path class="sabpole-tail" d="M -0.6 -0.55 Q -1.9 -0.35 -3.2 0 Q -1.9 0.35 -0.6 0.55 Z" style="fill: @Fill" />
+    <ellipse class="sabpole-body" cx="0" cy="0" rx="1.15" ry="1" style="fill: @Fill" />
+    <circle class="sabpole-eye" cx="0.45" cy="0" r="0.38" />
+    <circle class="sabpole-pupil" cx="0.6" cy="0" r="0.18" />
+</g>
+
+@code {
+    // Invariant, because a culture that writes a decimal comma would break both attributes.
+    private string Transform
+        => string.Create(
+            CultureInfo.InvariantCulture,
+            $"translate({GameObject.Position.X} {GameObject.Position.Y}) rotate({float.RadiansToDegrees(GameObject.Rotation)}) scale({GameObject.Radius})");
+
+    private string Fill => string.Create(CultureInfo.InvariantCulture, $"hsl({GameObject.Hue} 65% 55%)");
+}

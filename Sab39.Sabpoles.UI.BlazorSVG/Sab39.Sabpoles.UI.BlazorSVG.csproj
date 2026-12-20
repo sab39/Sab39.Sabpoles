@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+  </ItemGroup>
+
+  <!--
+    Straight to the Engine project, the same shape as SabbyBird: no .Core and no plain .UI until
+    something wants them.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Sab39.Sabpoles.Engine\Sab39.Sabpoles.Engine.csproj" />
+    <ProjectReference Include="..\..\Sab39.Sabric\Sab39.Sabric.UI.BlazorSVG\Sab39.Sabric.UI.BlazorSVG.csproj" />
+  </ItemGroup>
+
+</Project>

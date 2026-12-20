@@ -1,0 +1,14 @@
+/* Widths are in the sabpole's own unit-sized coordinates, so they scale with it. */
+.sabpole-body,
+.sabpole-tail {
+    stroke: rgb(0 0 0 / 0.5);
+    stroke-width: 0.1;
+}
+
+.sabpole-eye {
+    fill: white;
+}
+
+.sabpole-pupil {
+    fill: black;
+}

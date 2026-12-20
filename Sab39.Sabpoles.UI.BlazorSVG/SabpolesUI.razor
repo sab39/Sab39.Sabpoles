@@ -1,0 +1,16 @@
+@inherits GameUIBase<SabpolesSession>
+
+@* tabindex is what lets the container hold focus, which GameUIBase gives it on the first render.
+   Nothing reads keys yet. *@
+<div class="sabpoles-container" @ref="ContainerDiv" tabindex="0">
+    @* Which runtime is actually running the engine: interpreted WebAssembly in the browser, or real
+       .NET on the server with the frames arriving over a connection. Constant for the life of the
+       component, which renders once - so it costs nothing to keep on screen. *@
+    <div class="sabpoles-engine">Engine: @RendererInfo.Name</div>
+
+    <div class="sabpoles-game-container">
+        <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 @ViewWidth @ViewHeight" style="aspect-ratio: @ViewWidth/@ViewHeight">
+            <GameObjectsView Items="Session.CurrentSpace.GameObjects" />
+        </svg>
+    </div>
+</div>

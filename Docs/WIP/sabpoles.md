@@ -1,8 +1,11 @@
 # Sabpoles
 
 An evolution sim in the vein of Bibites, built on Sabric with the Aether backend. Repo layout
-follows SabbyBird's: so far just `Sab39.Sabpoles.Engine`, referencing `Sab39.Sabric.Engine` and
-`Sab39.Sabric.Engine.Aether`.
+follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
+`.Web.Client` host pair, with no `.Core` or plain `.UI`.
+
+What runs so far is the bare minimum to see something: sabpoles in random colours swimming in
+straight lines at a fixed speed, colliding with nothing.
 
 ## Existing libraries
 
@@ -23,6 +26,8 @@ Currently on the list:
 - How much energy learning costs per unit of satisfaction away from neutral.
 
 ## World
+
+The arena is a pacman-unbounded topological donut: the edges wrap around.
 
 The standard setup for this kind of sim:
 
