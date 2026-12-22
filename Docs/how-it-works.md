@@ -292,7 +292,8 @@ as little as possible does:
 - **A sabpole off screen**, copies included, isn't drawn at all: it takes itself out of the page as
   it leaves, and is drawn again when it or the camera comes back.
 - **The smaller a sabpole looks on screen**, the less of it is drawn: below a certain size the brain,
-  fertility symbol and mating signs go, and below a smaller one the eyes, fins and pregnancy too,
+  fertility symbol, mating signs, irises and pupils go, leaving eyes as plain dots that still brighten
+  with what they see, and below a smaller one the eyes, fins and pregnancy too,
   leaving the body and tail.
 - **Numbers are rounded** to about what can be seen - colours to whole degrees and percentages,
   places in the world to a hundredth of a unit - so that a change too small to see isn't sent.

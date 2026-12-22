@@ -28,12 +28,12 @@ public static class ArenaLayout
     // each level of detail. At zoom 1 a sabpole of radius 4 is 4.
 
     /// <summary>
-    /// Brain, fertility symbol and mating signs.
+    /// Brain, fertility symbol, mating signs, and the irises and pupils in the eyes.
     /// </summary>
     public const float FineDetailSize = 3;
 
     /// <summary>
-    /// Eyes, fins and pregnancy. Below this, just the body and tail.
+    /// Eyeballs, fins and pregnancy. Below this, just the body and tail.
     /// </summary>
     public const float CoarseDetailSize = 1.2f;
 

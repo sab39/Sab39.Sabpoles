@@ -22,8 +22,9 @@
 
    Its brain shows as lines across a small circle in the front of the body, clear of the belly.
 
-   The smaller it looks on screen, the less of that is drawn: first the brain, fertility symbol
-   and mating signs go, then the eyes, fins and pregnancy, leaving just the body and tail. Off
+   The smaller it looks on screen, the less of that is drawn: first the brain, fertility symbol,
+   mating signs, irises and pupils go, leaving the eyes plain, then the eyes, fins and pregnancy,
+   leaving just the body and tail. Off
    screen, nothing is drawn at all.
 
    Numbers are rounded to about what can be seen, because in server mode anything that comes out
@@ -99,7 +100,7 @@
 
                 <g transform="@EyeTransform(eye, radius)">
                     <circle class="sabpole-eye" cx="0" cy="0" r="@Number(radius)" style="@ScleraStyle(stimulation)" />
-                    @if (iris >= MinInnerRadius)
+                    @if (ShowsFineDetail && iris >= MinInnerRadius)
                     {
                         <defs>
                             <linearGradient id="@IrisId(i)" x1="0" y1="0" x2="0" y2="1">
@@ -111,7 +112,7 @@
                         </defs>
                         <circle cx="@lookOffset" cy="0" r="@Number(iris)" fill="@($"url(#{IrisId(i)})")" />
                     }
-                    @if (pupil >= MinInnerRadius)
+                    @if (ShowsFineDetail && pupil >= MinInnerRadius)
                     {
                         <circle cx="@pupilOffset" cy="0" r="@Number(pupil)" style="@PupilStyle(stimulation)" />
                     }
