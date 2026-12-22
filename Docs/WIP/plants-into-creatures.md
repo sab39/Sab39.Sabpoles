@@ -7,7 +7,7 @@ spectrum rather than separate kinds.
 The minimal founders in `founders-and-world.md` are related but don't replace this: they're still herbivores rather than
 photosynthesizing, and plants stay outside the evolutionary system. That's partly for performance,
 since simulating every plant as an organism would be completely prohibitive while the browser still
-struggles with 60 or more sabpoles.
+struggles with a hundred or so sabpoles.
 
 - **Starting state.** A photosynthesis gene generates a small amount of energy from ambient
   sunlight, more efficiently the closer the hue is to green. No movement beyond drifting with

@@ -5,18 +5,20 @@ Why big populations run slowly on screen. What's already done to draw less is in
 
 ## What's known
 
-- **It's the drawing, not the simulation.** Seed 1298396842 dropped to 20 ticks a second with the UI
-  up in server mode, where 250 is keeping up. The probe ran the same seed about 17 times faster than
-  real time at its busiest, with 70-79 sabpoles and about 2,500 plants.
-- **It gets slow at around 60 sabpoles**, even without much zooming or dragging.
-- **Zooming out, or a lot of quick dragging, has set off a massive slowdown** too. Not known: whether
-  it recovers after zooming back in and stopping.
+- **It's the drawing, not the simulation.** With 112 sabpoles and about 2,600 plants, a debug build
+  needs about a quarter of real time for its ticks, and a release build about a tenth.
+- **The simulation can keep up at a low frame rate**, since a frame runs as many ticks as it was worth.
+  So drawing that takes too long should look choppy rather than run slowly.
+- **Something makes it stall** at about 110 sabpoles, and after zooming out or a lot of quick dragging.
+  From how the clock behaves, that takes several very late frames in a row, not just one.
 - **In server mode, what costs is what changes.** Every attribute that comes out different from last
   time is sent to the browser, so a number that changes invisibly costs as much as one that shows.
 
 ## Open questions
 
-Nobody has measured which of these matter. They come from reading the code:
+- **What makes it stall.**
+
+Nobody has measured which of the rest matter. They come from reading the code:
 
 - **Redraws per sabpole.** A sabpole announces a change separately for position, velocity, rotation,
   turning speed, energy and size, every tick, and each asks for a redraw. There are about four ticks
