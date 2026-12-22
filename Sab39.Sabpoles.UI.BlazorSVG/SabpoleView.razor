@@ -6,9 +6,10 @@
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
    shapes themselves never change. A body; a tapering tail behind it, as long as its tail gene
    says, swinging into the turn while it steers; a fin each side, as big as its muscles are strong,
-   flapping while it thrusts; and two eyeballs on the skin, each looking the way that eye's field of
-   view points and brighter the more it sees. Fins and tail go by the genes alone, relative to the
-   founders', so they don't shrink with age. Its colour fades towards grey as it runs out of
+   flapping while it thrusts; and its eyeballs on the skin, each drawn from that eye's genes,
+   looking the way its field of view points, and more saturated and contrasting the more it sees.
+   Fins, tail and eyes go by the genes alone, relative to the founders', so they don't shrink with
+   age. Its colour fades towards grey as it runs out of
    energy, and a pregnancy shows in the belly, in the child's own colour.
 
    When it could try to mate - not pregnant, not cooling down - the belly shows how close it is: a
@@ -21,103 +22,203 @@
 
    Its brain shows as lines across a small circle in the front of the body, clear of the belly.
 
-   Everything in the arena is clipped to it; the marker in the column beside it comes after. *@
-<g clip-path="url(#@ArenaLayout.ArenaClipId)">
-<g transform="@Transform">
-    <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
-    <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
-    <g transform="scale(1 -1)">
-        <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+   The smaller it looks on screen, the less of that is drawn: first the brain, fertility symbol
+   and mating signs go, then the eyes, fins and pregnancy, leaving just the body and tail. Off
+   screen, nothing is drawn at all.
+
+   Numbers are rounded to about what can be seen, because in server mode anything that comes out
+   different from last time has to be sent to the browser, and at full precision nearly everything
+   would, every time. *@
+@{
+    this.isDrawn = isOnScreen;
+}
+@if (this.isDrawn)
+{
+    <g transform="@Transform">
+        <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
+        @if (ShowsCoarseDetail)
+        {
+            <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+            <g transform="scale(1 -1)">
+                <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+            </g>
+        }
+        <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
+        @if (GameObject.Pregnancy is { } pregnancy)
+        {
+            if (ShowsCoarseDetail)
+            {
+                <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@Number(FetusRadius(pregnancy))" style="fill: @FetusFill(pregnancy)" />
+            }
+        }
+        else if (GameObject.CanTryToMate && ShowsFineDetail)
+        {
+            <g class="sabpole-fertility" transform="@FertilityTransform">
+                <circle cx="0" cy="0" r="@FertilityRadius" />
+                @if (FatherArrow() is { } arrow)
+                {
+                    <path d="@arrow" />
+                }
+                @if (MotherCross() is { } cross)
+                {
+                    <path d="@cross" />
+                }
+            </g>
+        }
+        @if (ShowsFineDetail)
+        {
+            if (GameObject.Mothering is { Age: < MotherSignalDuration } mothering)
+            {
+                <circle class="sabpole-signal" cx="0" cy="0" r="@Number(MotherSignalRadius(mothering))"
+                        transform="@MotherSignalTransform(mothering)" style="@SignalStyle(mothering.Hue, mothering.Age / MotherSignalDuration)" />
+            }
+            if (GameObject.FatheredBy is { Age: < FatherSignalDuration } fatheredBy)
+            {
+                <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
+                         transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
+            }
+            var points = BrainPoints(GameObject.Genome.Brain);
+            foreach (var (from, to, weight) in BrainLines())
+            {
+                <line @key="(from, to)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
+            }
+        }
+        @if (ShowsCoarseDetail)
+        {
+            var eyes = GameObject.Genome.Brain.Eyes;
+            for (var i = 0; i < eyes.Length; i++)
+            {
+                var eye = eyes[i];
+                var stimulation = float.Clamp(GameObject.Sights[i], 0, 1);
+                var radius = EyeRadius(eye);
+                var iris = IrisRadius(eye, radius);
+                var pupil = PupilRadius(eye, iris);
+                var irisOffset = (radius - iris) * LookFraction;
+                var lookOffset = Number(irisOffset);
+                var pupilOffset = Number(irisOffset + ((iris - pupil) * LookFraction));
+
+                <g transform="@EyeTransform(eye, radius)">
+                    <circle class="sabpole-eye" cx="0" cy="0" r="@Number(radius)" style="@ScleraStyle(stimulation)" />
+                    @if (iris >= MinInnerRadius)
+                    {
+                        <defs>
+                            <linearGradient id="@IrisId(i)" x1="0" y1="0" x2="0" y2="1">
+                                @foreach (var (offset, colour) in IrisStops(eye, stimulation))
+                                {
+                                    <stop offset="@offset" stop-color="@colour" />
+                                }
+                            </linearGradient>
+                        </defs>
+                        <circle cx="@lookOffset" cy="0" r="@Number(iris)" fill="@($"url(#{IrisId(i)})")" />
+                    }
+                    @if (pupil >= MinInnerRadius)
+                    {
+                        <circle cx="@pupilOffset" cy="0" r="@Number(pupil)" style="@PupilStyle(stimulation)" />
+                    }
+                </g>
+            }
+        }
     </g>
-    <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
-    @if (GameObject.Pregnancy is { } pregnancy)
+
+    @* How many other living sabpoles it isn't genetically compatible with, if any, above it and upright
+       whichever way it faces. In a g, because Razor takes a bare text element straight inside a code
+       block for its own text tag. *@
+    if (GameObject.IncompatibleCount > 0)
     {
-        <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@FetusRadius(pregnancy)" style="fill: @FetusFill(pregnancy)" />
-    }
-    else if (GameObject.CanTryToMate)
-    {
-        <g class="sabpole-fertility" transform="@FertilityTransform">
-            <circle cx="0" cy="0" r="@FertilityRadius" />
-            @if (FatherArrow() is { } arrow)
-            {
-                <path d="@arrow" />
-            }
-            @if (MotherCross() is { } cross)
-            {
-                <path d="@cross" />
-            }
+        <g>
+            <text class="sabpole-incompatible" x="@GameObject.Position.X" y="@(GameObject.Position.Y - (GameObject.Radius * 1.2f) - 0.6f)">@GameObject.IncompatibleCount</text>
         </g>
     }
-    @if (GameObject.Mothering is { Age: < MotherSignalDuration } mothering)
-    {
-        <circle class="sabpole-signal" cx="0" cy="0" r="@MotherSignalRadius(mothering)"
-                transform="@MotherSignalTransform(mothering)" style="@SignalStyle(mothering.Hue, mothering.Age / MotherSignalDuration)" />
-    }
-    @if (GameObject.FatheredBy is { Age: < FatherSignalDuration } fatheredBy)
+
+    @* A try at fathering that found no partner to mother stays in the world where it was made, at the
+       scale of the father that made it. *@
+    if (ShowsFineDetail && GameObject.UnpairedFathering is { Age: < FatherSignalDuration } unpaired)
     {
         <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
-                 transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
+                 transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Genome.Hue, unpaired.Age / FatherSignalDuration)" />
     }
-    @foreach (var (start, end, weight) in BrainLines())
-    {
-        <line class="sabpole-brain" x1="@start.X" y1="@start.Y" x2="@end.X" y2="@end.Y" style="@BrainLineStyle(weight)" />
-    }
-    <g transform="@EyeTransform(-FixedForNow.EyeAngle)">
-        <circle class="sabpole-eye" cx="0" cy="0" r="@EyeRadius" style="@EyeStyle(GameObject.LeftSight)" />
-        <circle class="sabpole-pupil" cx="@PupilOffset" cy="0" r="@PupilRadius" />
-    </g>
-    <g transform="@EyeTransform(FixedForNow.EyeAngle)">
-        <circle class="sabpole-eye" cx="0" cy="0" r="@EyeRadius" style="@EyeStyle(GameObject.RightSight)" />
-        <circle class="sabpole-pupil" cx="@PupilOffset" cy="0" r="@PupilRadius" />
-    </g>
-</g>
-
-@* How many other living sabpoles it isn't genetically compatible with, if any, above it and upright
-   whichever way it faces, at a fixed size so it stays readable on the smallest. In a g, because
-   Razor takes a bare text element straight inside a code block for its own text tag. *@
-@if (GameObject.IncompatibleCount > 0)
-{
-    <g>
-        <text class="sabpole-incompatible" x="@GameObject.Position.X" y="@(GameObject.Position.Y - (GameObject.Radius * 1.2f) - 0.6f)">@GameObject.IncompatibleCount</text>
-    </g>
 }
-
-@* A try at fathering that found no partner to mother stays in the world where it was made, at the
-   scale of the father that made it. *@
-@if (GameObject.UnpairedFathering is { Age: < FatherSignalDuration } unpaired)
-{
-    <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
-             transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Genome.Hue, unpaired.Age / FatherSignalDuration)" />
-}
-</g>
-
-@* Its marker in the column beside the arena: its own colour, with its generation in it, rising
-   with age and shifted right the more energy it has. *@
-<g transform="@MarkerTransform">
-    <circle class="sabpole-marker" cx="0" cy="0" r="@ArenaLayout.MarkerRadius" style="fill: @Fill" />
-    <text class="sabpole-marker-generation" x="0" y="0">@GameObject.Genome.Generation</text>
-</g>
 
 @code {
-    private const float FullSaturation = 65;
+    /// <summary>
+    /// The camera it's being looked at through, for how big it looks on screen.
+    /// </summary>
+    /// <remarks>
+    /// Fixed, so a zoom doesn't re-render anything by itself: a sabpole re-renders every tick it
+    /// changes, which is every tick it's alive, and picks the new zoom up then. The one exception is
+    /// a sabpole that isn't drawn because it's off screen, which appears as soon as the camera
+    /// brings it into view, even while the simulation is paused.
+    /// </remarks>
+    [CascadingParameter]
+    public Camera? Camera { get; set; }
+
+    /// <summary>
+    /// How much of the view is really on screen, for drawing nothing while off it.
+    /// </summary>
+    [CascadingParameter]
+    public VisibleArea? VisibleArea { get; set; }
+
+    /// <summary>
+    /// How far round it, in its own radii, anything of it is drawn: the tail reaches furthest, at
+    /// most about four and a half radii behind.
+    /// </summary>
+    private const float DrawnReach = 6;
+
+    /// <summary>
+    /// Whether any of it could be on screen, counting the copies drawn past the world's edges.
+    /// </summary>
+    private bool isOnScreen
+        => Camera is null || VisibleArea is null || VisibleArea.Shows(Camera, GameObject.Position, GameObject.Radius * DrawnReach);
+
+    /// <summary>
+    /// Whether the last render drew it, rather than leaving it out for being off screen.
+    /// </summary>
+    private bool isDrawn;
+
+    /// <summary>
+    /// Off screen, it redraws once to take itself out of the page and then declines to redraw until
+    /// it's back, so that a sabpole nobody can see costs nothing to keep up to date.
+    /// </summary>
+    /// <remarks>
+    /// Taken out rather than left as it was last drawn, because the camera might come back to where
+    /// that was after the sabpole itself has gone elsewhere.
+    /// </remarks>
+    protected override bool ShouldRender() => (this.isDrawn || isOnScreen) && base.ShouldRender();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Camera is not null) Camera.Changed += HandleCameraChanged;
+    }
+
+    protected override void OnDisposing()
+    {
+        base.OnDisposing();
+        if (Camera is not null) Camera.Changed -= HandleCameraChanged;
+    }
+
+    private void HandleCameraChanged(object? sender, EventArgs args)
+    {
+        if (!this.isDrawn && isOnScreen) Invalidate();
+    }
+
+    /// <summary>
+    /// How big it looks: its radius in screen-view units.
+    /// </summary>
+    private float apparentRadius => GameObject.Radius * (Camera?.Zoom ?? 1);
+
+    private bool ShowsFineDetail => apparentRadius >= ArenaLayout.FineDetailSize;
+    private bool ShowsCoarseDetail => apparentRadius >= ArenaLayout.CoarseDetailSize;
+
+    private const float FullSaturation = SabpoleColours.FullSaturation;
 
     // Invariant, because a culture that writes a decimal comma would break all of these.
     private string Transform
         => string.Create(
             CultureInfo.InvariantCulture,
-            $"translate({GameObject.Position.X} {GameObject.Position.Y}) rotate({float.RadiansToDegrees(GameObject.Rotation)}) scale({GameObject.Radius})");
+            $"translate({GameObject.Position.X:0.##} {GameObject.Position.Y:0.##}) rotate({float.RadiansToDegrees(GameObject.Rotation):0.##}) scale({GameObject.Radius:0.###})");
 
-    private string Fill
-        => string.Create(CultureInfo.InvariantCulture, $"hsl({GameObject.Genome.Hue} {FullSaturation * GameObject.EnergyFraction}% 55%)");
-
-    private string MarkerTransform
-    {
-        get
-        {
-            var (x, y) = ArenaLayout.MarkerPosition(GameObject);
-            return string.Create(CultureInfo.InvariantCulture, $"translate({x} {y})");
-        }
-    }
+    private string Fill => SabpoleColours.Fill(GameObject);
 
     // In the parent's unit coordinates, and kept inside its body however big the child grows.
     private float FetusRadius(Pregnancy pregnancy) => float.Min(0.75f, pregnancy.FetusRadius / GameObject.Radius);
@@ -158,7 +259,7 @@
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"translate({cos * distance} {sin * distance}) rotate({float.RadiansToDegrees(angle)})");
+            $"translate({cos * distance:0.###} {sin * distance:0.###}) rotate({float.RadiansToDegrees(angle):0.#})");
     }
 
     /// <summary>
@@ -173,7 +274,7 @@
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"translate({position.X} {position.Y}) rotate({angle}) scale({unpaired.SenderRadius})");
+            $"translate({position.X:0.##} {position.Y:0.##}) rotate({angle:0.#}) scale({unpaired.SenderRadius:0.###})");
     }
 
     // The body ellipse's half-widths along and across.
@@ -221,7 +322,7 @@
     /// the body bends like a C round the way it is turning.
     /// </summary>
     private string TailSwing
-        => string.Create(CultureInfo.InvariantCulture, $"rotate({-MaxTailSwingDegrees * GameObject.Turn} -0.6 0)");
+        => string.Create(CultureInfo.InvariantCulture, $"rotate({-MaxTailSwingDegrees * GameObject.Turn:0.#} -0.6 0)");
 
     private const float MaxTailSwingDegrees = 30;
 
@@ -233,7 +334,7 @@
     private string FinFlap
         => string.Create(
             CultureInfo.InvariantCulture,
-            $"rotate({MaxFinFlapDegrees * GameObject.Thrust * float.Sin(GameObject.FinPhase)} 0 0.8)");
+            $"rotate({MaxFinFlapDegrees * GameObject.Thrust * float.Sin(GameObject.FinPhase):0.#} 0 0.8)");
 
     private const float MaxFinFlapDegrees = 25;
 
@@ -264,7 +365,7 @@
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"M {start.X} {start.Y} L {tip.X} {tip.Y} M {left.X} {left.Y} L {tip.X} {tip.Y} L {right.X} {right.Y}");
+            $"M {start.X:0.##} {start.Y:0.##} L {tip.X:0.##} {tip.Y:0.##} M {left.X:0.##} {left.Y:0.##} L {tip.X:0.##} {tip.Y:0.##} L {right.X:0.##} {right.Y:0.##}");
     }
 
     /// <summary>
@@ -282,35 +383,138 @@
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"M 0 {top} L 0 {top + length} M {-halfWidth} {bar} L {halfWidth} {bar}");
+            $"M 0 {top:0.##} L 0 {top + length:0.##} M {-halfWidth:0.##} {bar:0.##} L {halfWidth:0.##} {bar:0.##}");
     }
 
-    private const float EyeRadius = 0.3f;
-    private const float PupilRadius = 0.14f;
-    private const float PupilOffset = 0.12f;
+    // Each eye is drawn from its genes: the eyeball as big as its range, bulging out of the skin as
+    // far as its field of view is wide, an iris as big as its rods and cones are strong together,
+    // coloured with a sweep across it of the hues the cones see, and a pupil in it from half the
+    // iris's size for all cones to all of it for all rods, so an eye of only rods has no iris
+    // showing. The more it sees, from nothing to 1 or more, the more saturated and contrasting it
+    // is: seeing nothing, a darker white, a paler pupil and a duller iris, still clearly its hue;
+    // fully stimulated, pure white and black and a fully saturated iris. All relative to the
+    // founders' eyes.
 
     /// <summary>
-    /// Centred on the skin in the direction <paramref name="angle"/>, turned to look that way.
+    /// The eyeball's radius with the founders' range, in body radii.
     /// </summary>
-    private static string EyeTransform(float angle)
+    private const float FounderEyeRadius = 0.3f;
+
+    /// <summary>
+    /// By the square root of range relative to the founders', so the range it can take doesn't
+    /// make eyes vanish or swamp the body.
+    /// </summary>
+    private static float EyeRadius(EyeGene eye) => FounderEyeRadius * float.Sqrt(eye.Range / WorldRules.FounderSightRange);
+
+    /// <summary>
+    /// How far out of the skin the eyeball's centre is, as a fraction of its radius: half a
+    /// radius for each doubling of the field of view over the founders', inward for narrower, so
+    /// the founders' eyes sit centred on the skin.
+    /// </summary>
+    private static float Bulge(EyeGene eye)
+        => float.Clamp(0.5f * float.Log2(eye.FieldOfView / WorldRules.FounderEyeFieldOfView), -MaxBulge, MaxBulge);
+
+    private const float MaxBulge = 0.7f;
+
+    /// <summary>
+    /// The iris's radius, for how strong the rods and cones are together, out of the eyeball's: by
+    /// the square root of a strength that levels off, so it never outgrows the eyeball.
+    /// </summary>
+    private static float IrisRadius(EyeGene eye, float eyeRadius)
     {
+        var strength = eye.Rods + eye.Cones;
+        return eyeRadius * 0.85f * float.Sqrt(strength / (strength + 1));
+    }
+
+    /// <summary>
+    /// The pupil's radius, from half the iris's for an eye of only cones to all of it for one of
+    /// only rods.
+    /// </summary>
+    private static float PupilRadius(EyeGene eye, float irisRadius)
+    {
+        var strength = eye.Rods + eye.Cones;
+        return strength > 0 ? irisRadius * (0.5f + (0.5f * eye.Rods / strength)) : 0;
+    }
+
+    /// <summary>
+    /// How small an iris or pupil can be and still be drawn.
+    /// </summary>
+    private const float MinInnerRadius = 0.01f;
+
+    /// <summary>
+    /// How far the iris sits towards the way the eye looks, as a fraction of the room there is for
+    /// it to move inside the eyeball; and the pupil likewise inside the iris.
+    /// </summary>
+    private const float LookFraction = 0.6f;
+
+    /// <summary>
+    /// On the skin in the direction it looks, moved out or in by its bulge, turned to look that
+    /// way.
+    /// </summary>
+    private static string EyeTransform(EyeGene eye, float radius)
+    {
+        var angle = float.DegreesToRadians(eye.Direction);
         var (sin, cos) = float.SinCos(angle);
+        var bulge = Bulge(eye) * radius;
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"translate({cos * BodyHalfLength} {sin * BodyHalfWidth}) rotate({float.RadiansToDegrees(angle)})");
+            $"translate({(cos * BodyHalfLength) + (cos * bulge)} {(sin * BodyHalfWidth) + (sin * bulge)}) rotate({eye.Direction})");
     }
 
     /// <summary>
-    /// From #aaa seeing nothing to white seeing 1 or more.
+    /// The iris's gradient's ID, unique to this sabpole and eye. Copies of the world use it too,
+    /// which is what they should do.
     /// </summary>
-    private static string EyeStyle(float sight)
-        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl(0 0% {float.Lerp(200f / 3, 100, float.Clamp(sight, 0, 1))}%)");
+    private string IrisId(int eye) => $"sabpole-{GameObject.Serial}-iris-{eye}";
+
+    /// <summary>
+    /// From #aaa seeing nothing to white fully stimulated.
+    /// </summary>
+    private static string ScleraStyle(float stimulation)
+        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl(0 0% {float.Lerp(200f / 3, 100, stimulation):F0}%)");
+
+    /// <summary>
+    /// From #555 seeing nothing to black fully stimulated.
+    /// </summary>
+    private static string PupilStyle(float stimulation)
+        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl(0 0% {float.Lerp(100f / 3, 0, stimulation):F0}%)");
+
+    /// <summary>
+    /// How many stops the iris's gradient has: enough that a sweep round the colour wheel looks like
+    /// one rather than a blend straight between its ends.
+    /// </summary>
+    private const int IrisStopCount = 7;
+
+    private const float DullIrisSaturation = 45;
+
+    /// <summary>
+    /// The iris's gradient, from the hue its cone hue width to one side of its cone hue, across
+    /// the eye, to as far the other side: narrow for a picky eye, a rainbow for an indiscriminate
+    /// one. Saturated as far as it is stimulated.
+    /// </summary>
+    private static IEnumerable<(string Offset, string Colour)> IrisStops(EyeGene eye, float stimulation)
+    {
+        var saturation = float.Lerp(DullIrisSaturation, 100, stimulation);
+
+        for (var i = 0; i < IrisStopCount; i++)
+        {
+            var along = (float)i / (IrisStopCount - 1);
+            var hue = Genes.Hue.Normalize(eye.ConeHue + (eye.ConeHueWidth * ((2 * along) - 1)));
+
+            yield return (Number(along), string.Create(CultureInfo.InvariantCulture, $"hsl({hue:F0} {saturation:F0}% 50%)"));
+        }
+    }
+
+    /// <summary>
+    /// A size or place in body-radius units, to a thousandth of the radius.
+    /// </summary>
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.###}");
 
     // The brain is drawn on a small circle in the front of the body, where a single eye would be,
     // with a point on its rim for each node,
     // evenly spaced: inputs at the front, outputs at the back, and hidden nodes split between the
-    // two sides. Each connection whose weight is far enough from zero to matter is a line between
+    // two sides. Each of the strongest connections, if far enough from zero to matter, is a line between
     // its two points: positive from #aaa at the threshold to white at 1 or more, negative from #555
     // at the threshold to black at -1 or less. A connection from a node to itself has no length, so
     // it doesn't show.
@@ -323,14 +527,24 @@
     /// </summary>
     private const float BrainLineThreshold = 0.1f;
 
-    private IEnumerable<(Vector2 From, Vector2 To, float Weight)> BrainLines()
-    {
-        var points = BrainPoints(GameObject.Genome.Brain);
+    /// <summary>
+    /// The most connections drawn, however many are far enough from zero: more than the founders'
+    /// seven, but few enough to read, and to keep up to date, once mutation has spread the weights.
+    /// </summary>
+    private const int MaxBrainLines = 12;
 
-        return from connection in GameObject.Brain.Connections
-               where connection.From != connection.To && float.Abs(connection.Weight) >= BrainLineThreshold
-               select (points[connection.From], points[connection.To], connection.Weight);
-    }
+    /// <summary>
+    /// The connections to draw: the ones with the weights furthest from zero, positive or negative,
+    /// kept in the brain's own order so that a change in which is strongest doesn't reshuffle them.
+    /// </summary>
+    private IEnumerable<(NodeId From, NodeId To, float Weight)> BrainLines()
+        => GameObject.Brain.Connections
+            .Where(connection => connection.From != connection.To && float.Abs(connection.Weight) >= BrainLineThreshold)
+            .Index()
+            .OrderByDescending(indexed => float.Abs(indexed.Item.Weight))
+            .Take(MaxBrainLines)
+            .OrderBy(indexed => indexed.Index)
+            .Select(indexed => indexed.Item);
 
     /// <summary>
     /// Where each node's point is, going clockwise from the inputs, which are centred on straight
@@ -368,7 +582,7 @@
         var strength = float.Clamp((float.Abs(weight) - BrainLineThreshold) / (1 - BrainLineThreshold), 0, 1);
         var lightness = weight > 0 ? float.Lerp(200f / 3, 100, strength) : float.Lerp(100f / 3, 0, strength);
 
-        return string.Create(CultureInfo.InvariantCulture, $"stroke: hsl(0 0% {lightness}%)");
+        return string.Create(CultureInfo.InvariantCulture, $"stroke: hsl(0 0% {lightness:F0}%)");
     }
 
     /// <summary>
@@ -376,5 +590,5 @@
     /// to 1.
     /// </summary>
     private static string SignalStyle(float hue, float progress)
-        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl({hue} 80% 85%); opacity: {0.9f * (1 - progress)}");
+        => string.Create(CultureInfo.InvariantCulture, $"fill: hsl({hue:F0} 80% 85%); opacity: {0.9f * (1 - progress):0.##}");
 }

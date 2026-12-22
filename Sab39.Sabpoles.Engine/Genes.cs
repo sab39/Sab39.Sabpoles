@@ -1,10 +1,9 @@
-using System.Collections.Frozen;
 using System.Collections.Immutable;
 
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// Every scalar gene there is: the traits, and a dimorphism gene for each.
+/// Every scalar gene of the genome itself: the traits, and a dimorphism gene for each.
 /// </summary>
 public static class Genes
 {
@@ -54,31 +53,17 @@ public static class Genes
     /// </summary>
     public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0.25f, 3, 0.1f);
 
-    /// <summary>
-    /// The genes that are characteristics in their own right, as opposed to dimorphism genes.
-    /// </summary>
     /// <remarks>
-    /// After the properties above, so they are initialized by the time it reads them.
+    /// After the properties above, so they are initialized by the time it reads them. Each eye's
+    /// genes are a set of their own: see <see cref="EyeGenes"/>.
     /// </remarks>
-    public static ImmutableArray<GeneDescriptor> Traits { get; } = [Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength];
+    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength]);
 
-    /// <summary>
-    /// Each trait's dimorphism gene: how far, from 0 to 1, a child gets that trait from one parent
-    /// picked at random rather than the midpoint of both.
-    /// </summary>
-    /// <remarks>
-    /// At 0 the child gets the midpoint; at 1, exactly the picked parent's value; between, a
-    /// weighted average, so 0.5 is 75/25 towards the picked parent. See <see cref="Genome.Cross"/>.
-    /// </remarks>
-    private static FrozenDictionary<GeneDescriptor, GeneDescriptor> dimorphisms { get; }
-        = Traits.ToFrozenDictionary(trait => trait, trait => new GeneDescriptor($"{trait.Name}Dimorphism", 0, 1, 0.02f));
+    public static ImmutableArray<GeneDescriptor> Traits => Set.Traits;
 
-    public static GeneDescriptor DimorphismOf(GeneDescriptor trait) => dimorphisms[trait];
+    public static ImmutableArray<GeneDescriptor> All => Set.All;
 
-    public static bool IsDimorphism(GeneDescriptor gene) => !Traits.Contains(gene);
+    public static GeneDescriptor DimorphismOf(GeneDescriptor trait) => Set.DimorphismOf(trait);
 
-    /// <remarks>
-    /// Last, so the properties above are initialized by the time it reads them.
-    /// </remarks>
-    public static ImmutableArray<GeneDescriptor> All { get; } = [.. Traits, .. Traits.Select(DimorphismOf)];
+    public static bool IsDimorphism(GeneDescriptor gene) => Set.IsDimorphism(gene);
 }

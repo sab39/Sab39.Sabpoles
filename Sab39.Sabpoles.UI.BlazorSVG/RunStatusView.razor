@@ -1,0 +1,41 @@
+@using System.Diagnostics
+@inherits SubscribingViewBase<SabpolesSession>
+
+@* Which run this is and how far it has got - the seed and tick together are what it takes to
+   reproduce exactly this moment headlessly - then how fast it's running, as ticks per second of
+   real time (250 is keeping up), and how many sabpoles are alive. Re-renders once a simulated
+   second, not every tick. *@
+<span>Seed @Session?.Seed · tick @Session?.Ticks (@(Session?.TotalMillis / 1000) s) · @this.ticksPerSecond.ToString("F0") TPS · @Session?.CurrentSpace.Population sabpoles</span>
+
+@code {
+    [Parameter]
+    public SabpolesSession? Session { get; set; }
+
+    protected override SabpolesSession? Source => Session;
+
+    protected override void Subscribe(SabpolesSession source) => source.Ticked += HandleTicked;
+    protected override void Unsubscribe(SabpolesSession source) => source.Ticked -= HandleTicked;
+
+    private long shownSecond = -1;
+    private long ticksAtLastShown;
+    private readonly Stopwatch sinceLastShown = Stopwatch.StartNew();
+
+    private double ticksPerSecond;
+
+    private void HandleTicked(object? sender, EventArgs args)
+    {
+        if (Session is not { } session) return;
+
+        var second = session.TotalMillis / 1000;
+        if (second == this.shownSecond) return;
+
+        var elapsed = this.sinceLastShown.Elapsed.TotalSeconds;
+        if (elapsed > 0) this.ticksPerSecond = (session.Ticks - this.ticksAtLastShown) / elapsed;
+
+        this.shownSecond = second;
+        this.ticksAtLastShown = session.Ticks;
+        this.sinceLastShown.Restart();
+
+        Invalidate();
+    }
+}

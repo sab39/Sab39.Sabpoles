@@ -1,4 +1,55 @@
-@inherits GameObjectViewBase<Plant>
+@using System.Globalization
+@inherits ChangeSubscribingViewBase<Plant>
 
-@* Clipped to the arena, so a plant by the right edge doesn't spill into the column beside it. *@
-<circle class="plant" cx="@GameObject.Position.X" cy="@GameObject.Position.Y" r="@GameObject.Radius" clip-path="url(#@ArenaLayout.ArenaClipId)" />
+@* One plant: green while it's alive, fading to brown as it dies. Redrawn straight away whenever it's
+   eaten, since that's quick enough to see, and otherwise only when its square refreshes, which is at
+   most once a second. *@
+<circle class="plant" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.Radius)" style="@Fill" />
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public Plant Plant { get; set; } = default!;
+
+    /// <summary>
+    /// Which of its square's refreshes it's drawn for: a new one redraws it, picking up how it has
+    /// grown or died since.
+    /// </summary>
+    [Parameter]
+    public int Refresh { get; set; }
+
+    private int? drawnFor;
+
+    protected override Plant? Source => Plant;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        if (Refresh == this.drawnFor) return;
+
+        this.drawnFor = Refresh;
+        Invalidate();
+    }
+
+    // Fresh green to dead brown, in hue, saturation and lightness alike.
+    private const float DeadHue = 30;
+    private const float FreshSaturation = 47;
+    private const float DeadSaturation = 40;
+    private const float FreshLightness = 52;
+    private const float DeadLightness = 30;
+
+    private string Fill
+    {
+        get
+        {
+            var dead = 1 - Plant.Freshness;
+
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"fill: hsl({float.Lerp(WorldRules.PlantHue, DeadHue, dead):F0} {float.Lerp(FreshSaturation, DeadSaturation, dead):F0}% {float.Lerp(FreshLightness, DeadLightness, dead):F0}%)");
+        }
+    }
+
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
+}

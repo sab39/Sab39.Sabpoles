@@ -28,7 +28,7 @@ public sealed class Genome
     /// </summary>
     public int Generation { get; }
 
-    public float this[GeneDescriptor gene] => this.values[Genes.All.IndexOf(gene)];
+    public float this[GeneDescriptor gene] => this.values[Genes.Set.IndexOf(gene)];
 
     public float Hue => this[Genes.Hue];
     public float AdultRadius => this[Genes.AdultRadius];
@@ -42,43 +42,23 @@ public sealed class Genome
     /// <summary>
     /// A genome for the starting population, built gene by gene, with the starting brain.
     /// </summary>
-    public static Genome Create(Func<GeneDescriptor, float> valueOf)
-        => new([.. Genes.All.Select(gene => gene.Normalize(valueOf(gene)))], BrainBlueprint.Starting, 0);
+    public static Genome Create(Func<GeneDescriptor, float> valueOf) => new(Genes.Set.Create(valueOf), BrainBlueprint.Starting, 0);
 
     /// <summary>
-    /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene and
-    /// brain weight the midpoint of the parents', then everything mutated.
+    /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene the
+    /// midpoint of the parents', then everything mutated; and the brain crossed.
     /// </summary>
     /// <remarks>
-    /// For each trait separately, one parent is picked at random, and the child gets a weighted
-    /// average leaning towards that parent: the parents' blended dimorphism value, plus a little
-    /// noise of <see cref="WorldRules.DimorphismSpread"/>, of the way from the midpoint to the
-    /// picked parent's value. So a dimorphism of 0.5 averages a 75/25 split, but each trait in each
-    /// child splits a little differently.
-    ///
-    /// Dimorphism genes themselves are blended, with no dimorphism of their own, and so is the
-    /// brain. The brains crossed are what each parent passes on, from <see cref="Brain.Seed"/> -
-    /// somewhere between what it was born with and what it has learned - rather than its own
-    /// blueprint.
+    /// See <see cref="GeneSet.Cross"/> for the scalar genes and <see cref="BrainBlueprint.Cross"/>
+    /// for the brain and eyes. The parents' brains must be compatible. The brains crossed are what
+    /// each parent passes on, from <see cref="Brain.Seed"/> - somewhere between what it was born
+    /// with and what it has learned - rather than its own blueprint.
     /// </remarks>
     public static Genome Cross(Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
         => new(
-            [.. Genes.All.Select(gene => gene.Mutate(Inherit(gene, mother, father)))],
+            Genes.Set.Cross(mother.values, father.values),
             BrainBlueprint.Cross(motherBrain, fatherBrain),
             int.Max(mother.Generation, father.Generation) + 1);
-
-    private static float Inherit(GeneDescriptor gene, Genome mother, Genome father)
-    {
-        if (Genes.IsDimorphism(gene)) return gene.Midpoint(mother[gene], father[gene]);
-
-        var dimorphism = Genes.DimorphismOf(gene);
-        var lean = dimorphism.Midpoint(mother[dimorphism], father[dimorphism]) + (Randomness.NextGaussian() * WorldRules.DimorphismSpread);
-
-        var (picked, other) = Randomness.Chance(0.5f) ? (mother, father) : (father, mother);
-
-        // From the midpoint, at a lean of 0, to the picked parent's value, at a lean of 1.
-        return gene.Lerp(other[gene], picked[gene], 0.5f + (float.Clamp(lean, 0, 1) / 2));
-    }
 
     /// <summary>
     /// How different two would-be parents are, from 0 for identical to 1 for as far apart as
@@ -86,16 +66,16 @@ public sealed class Genome
     /// </summary>
     /// <remarks>
     /// The average over every inherited number alike: each scalar gene, scaled by its range, and
-    /// each brain bias and weight, as <see cref="BrainBlueprint.Differences"/> scales them. So the
-    /// brain, being most of the numbers, is most of the distance.
+    /// each brain bias, weight and eye gene, as <see cref="BrainBlueprint.Differences"/> scales them.
+    /// So the brain, being most of the numbers, is most of the distance. Brains too far apart in
+    /// structure to line up are as different as can be.
     ///
     /// The brains are the ones the parents would pass on, from <see cref="Brain.Seed"/>, partway
     /// between birth and what they have learned, so that similar "personalities" are more
     /// compatible. To revisit.
     /// </remarks>
     public static float Distance(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => Genes.All
-            .Select(gene => gene.NormalizedDifference(first[gene], second[gene]))
-            .Concat(firstBrain.Differences(secondBrain))
-            .Average();
+        => BrainBlueprint.AreCompatible(firstBrain, secondBrain)
+            ? Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Average()
+            : 1;
 }

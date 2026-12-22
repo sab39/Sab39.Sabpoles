@@ -1,0 +1,61 @@
+@using System.Globalization
+@inherits SubscribingViewBase<FrameTracker>
+
+@* A column down the right of the screen with a marker for every living sabpole: its own colour,
+   with its generation in it, rising with age (reaching the top at AgeSpan) and shifted right the
+   more energy it has, so markers spread out rather than piling up. Fixed to the screen rather than
+   the world, so it stays put however the camera moves - which is why it is drawn here, from the
+   space's list, rather than by each sabpole's own view. Beside the game rather than over it.
+   Redrawn once a frame, but with positions rounded, so that a marker only moves when it would
+   show. *@
+<svg class="sabpoles-generation-column" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @Width @Height" preserveAspectRatio="xMidYMid meet">
+    @if (Space is not null)
+    {
+        foreach (var sabpole in Space.GameObjects.OfType<Sabpole>())
+        {
+            <g @key="sabpole" transform="@MarkerTransform(sabpole)">
+                <circle class="sabpole-marker" cx="0" cy="0" r="@MarkerRadius" style="@SabpoleColours.FillStyle(sabpole)" />
+                <text class="sabpole-marker-generation" x="0" y="0">@sabpole.Genome.Generation</text>
+            </g>
+        }
+    }
+</svg>
+
+@code {
+    [Parameter]
+    public FrameTracker? Frames { get; set; }
+
+    [Parameter]
+    public SabpolesSpace? Space { get; set; }
+
+    protected override FrameTracker? Source => Frames;
+
+    protected override void Subscribe(FrameTracker source) => source.Framed += HandleFramed;
+    protected override void Unsubscribe(FrameTracker source) => source.Framed -= HandleFramed;
+
+    private void HandleFramed(object? sender, EventArgs args) => Invalidate();
+
+    private const float Width = 24;
+    private const float Height = 200;
+
+    /// <summary>
+    /// The age a marker reaches the top of the column at, in seconds: about where even a well-fed
+    /// sabpole starts dying of age. Older sabpoles stay there.
+    /// </summary>
+    private static float AgeSpan => 2 * FixedForNow.AgingTimescale;
+
+    private const float MarkerRadius = 3.5f;
+
+    /// <summary>
+    /// How far either side of the column's middle a marker moves, from empty to full.
+    /// </summary>
+    private const float EnergySpread = 7;
+
+    private static string MarkerTransform(Sabpole sabpole)
+    {
+        var x = (Width / 2) + (EnergySpread * ((2 * sabpole.EnergyFraction) - 1));
+        var y = float.Lerp(Height - MarkerRadius, MarkerRadius, float.Clamp(sabpole.Age / AgeSpan, 0, 1));
+
+        return string.Create(CultureInfo.InvariantCulture, $"translate({x:0.#} {y:0.#})");
+    }
+}

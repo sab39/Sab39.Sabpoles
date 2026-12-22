@@ -1,0 +1,93 @@
+@using System.Globalization
+@inherits SubscribingViewBase<FrameTracker>
+
+@* A faint warm tint over fertile ground, behind the plants: for each square of the world in the
+   given range with any fertility to speak of, a soft spot centred on it, fading out over its
+   neighbours, as strong as the ground there is fertile. The spots overlap into a smooth field with
+   no filter to compute, so newly revealed ground shows at once. The range is counted on past the
+   world's edges, so the squares there are the other side's. Redrawn now and then, since fertility
+   changes slowly, and whenever the range moves. *@
+<defs>
+    <radialGradient id="sabpoles-fertility-spot">
+        <stop offset="0" class="sabpoles-fertility-stop" stop-opacity="1" />
+        <stop offset="1" class="sabpoles-fertility-stop" stop-opacity="0" />
+    </radialGradient>
+</defs>
+<g class="sabpoles-fertility">
+    @if (Space is not null)
+    {
+        for (var row = FirstRow; row <= LastRow; row++)
+        {
+            for (var column = FirstColumn; column <= LastColumn; column++)
+            {
+                var fertility = Space.Grid[column, row].Fertility;
+                if (fertility < VisibleFertility) continue;
+
+                <circle cx="@Centre(column)" cy="@Centre(row)" r="@SpotRadius" fill="url(#sabpoles-fertility-spot)" fill-opacity="@Opacity(fertility)" />
+            }
+        }
+    }
+</g>
+
+@code {
+    [Parameter]
+    public FrameTracker? Frames { get; set; }
+
+    [Parameter]
+    public SabpolesSpace? Space { get; set; }
+
+    // The squares to draw, counted on past the world's edges.
+    [Parameter]
+    public int FirstColumn { get; set; }
+
+    [Parameter]
+    public int LastColumn { get; set; }
+
+    [Parameter]
+    public int FirstRow { get; set; }
+
+    [Parameter]
+    public int LastRow { get; set; }
+
+    protected override FrameTracker? Source => Frames;
+
+    protected override void Subscribe(FrameTracker source) => source.Framed += HandleFramed;
+    protected override void Unsubscribe(FrameTracker source) => source.Framed -= HandleFramed;
+
+    private void HandleFramed(object? sender, EventArgs args)
+    {
+        this.framesSinceDrawn++;
+        if (this.framesSinceDrawn < FramesPerRedraw) return;
+
+        this.framesSinceDrawn = 0;
+        Invalidate();
+    }
+
+    private int framesSinceDrawn;
+
+    /// <summary>
+    /// How many frames go by between redraws: about twice a second.
+    /// </summary>
+    private const int FramesPerRedraw = 30;
+
+    /// <summary>
+    /// How fertile a square has to be to be drawn at all, so barren ground costs nothing to draw.
+    /// </summary>
+    private const float VisibleFertility = 0.02f;
+
+    /// <summary>
+    /// How opaque the middle of a spot is over fully fertile ground: faint, so it never hides
+    /// anything.
+    /// </summary>
+    private const float MaxOpacity = 0.4f;
+
+    /// <summary>
+    /// How far each spot reaches: a square and a half, so it fades out over its neighbours and
+    /// they blend.
+    /// </summary>
+    private static string SpotRadius => string.Create(CultureInfo.InvariantCulture, $"{WorldRules.GridSquareSize * 1.5f}");
+
+    private static string Centre(int index) => string.Create(CultureInfo.InvariantCulture, $"{(index + 0.5f) * WorldRules.GridSquareSize}");
+
+    private static string Opacity(float fertility) => string.Create(CultureInfo.InvariantCulture, $"{MaxOpacity * fertility:F2}");
+}

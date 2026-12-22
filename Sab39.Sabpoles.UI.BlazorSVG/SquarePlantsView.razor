@@ -1,0 +1,88 @@
+@using System.Globalization
+@using System.Numerics
+@inherits SubscribingViewBase<GridSquare>
+
+@* The plants growing in one square of the world, at Offset from where the square really is - which
+   is nowhere unless it's a copy drawn past the world's edge. Each plant draws itself, and redraws
+   itself straight away when it's eaten. Anything else - plants growing, dying, coming or going -
+   refreshes the whole square, but no more than once a second of real time, since plants change
+   slowly and in server mode every redraw has to be sent to the browser. *@
+@if (Square.Plants.Count > 0)
+{
+    <g transform="@Transform">
+        @foreach (var plant in Square.Plants)
+        {
+            <PlantView @key="plant" Plant="plant" Refresh="this.refresh" />
+        }
+    </g>
+}
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public GridSquare Square { get; set; } = default!;
+
+    [Parameter]
+    public Vector2 Offset { get; set; }
+
+    protected override GridSquare? Source => Square;
+
+    protected override void Subscribe(GridSquare source) => source.Changed += HandleChanged;
+    protected override void Unsubscribe(GridSquare source) => source.Changed -= HandleChanged;
+
+    /// <summary>
+    /// The least time between refreshes, in milliseconds of real time.
+    /// </summary>
+    private const long RefreshInterval = 1000;
+
+    /// <summary>
+    /// How many times it has refreshed, handed to each plant so that a refresh redraws them all.
+    /// </summary>
+    private int refresh;
+
+    private long lastRefresh = long.MinValue / 2;
+    private bool isRefreshDue;
+    private bool isDisposed;
+
+    /// <summary>
+    /// Refreshes now if it's been long enough since the last time, and otherwise once it has been,
+    /// however many more changes come in meanwhile.
+    /// </summary>
+    private void HandleChanged(object? sender, EventArgs args)
+    {
+        if (this.isRefreshDue) return;
+
+        var wait = this.lastRefresh + RefreshInterval - Environment.TickCount64;
+        if (wait <= 0)
+        {
+            RefreshNow();
+            return;
+        }
+
+        this.isRefreshDue = true;
+        _ = RefreshLater(wait);
+    }
+
+    private async Task RefreshLater(long wait)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(wait));
+        await InvokeAsync(() =>
+        {
+            this.isRefreshDue = false;
+            if (!this.isDisposed) RefreshNow();
+        });
+    }
+
+    private void RefreshNow()
+    {
+        this.lastRefresh = Environment.TickCount64;
+        this.refresh++;
+        Invalidate();
+    }
+
+    protected override void OnDisposing() => this.isDisposed = true;
+
+    private string? Transform => Offset == Vector2.Zero ? null : $"translate({Number(Offset.X)} {Number(Offset.Y)})";
+
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value}");
+}

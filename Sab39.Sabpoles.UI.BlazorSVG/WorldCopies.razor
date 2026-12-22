@@ -1,0 +1,76 @@
+@using System.Globalization
+@using System.Numerics
+@inherits ChangeSubscribingViewBase<Camera>
+
+@* Copies of a layer of the world - its sabpoles - beside it wherever the view runs off the world's
+   edges, so the wrapping world looks like it wraps: each a use of the layer's own group, shifted by
+   a world's width or height, so the browser draws the copy from what it already has and nothing is
+   rendered twice here. Only the copies the view can see are there, and they change only when the
+   camera moves. *@
+@foreach (var (x, y) in Offsets())
+{
+    <use href="#@WorldId" x="@Number(x)" y="@Number(y)" />
+}
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public Camera Camera { get; set; } = default!;
+
+    /// <summary>
+    /// The id of the group holding the world, to copy.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public string WorldId { get; set; } = default!;
+
+    /// <summary>
+    /// How much of the view is actually on screen at zoom 1, which is more than the camera's extent
+    /// one way when the view's element isn't the same shape.
+    /// </summary>
+    [Parameter]
+    public Vector2 VisibleExtent { get; set; } = ArenaLayout.Extent;
+
+    protected override Camera? Source => Camera;
+
+    /// <summary>
+    /// Where each copy the view can see goes: a world to the left or right for each side the view
+    /// runs off, likewise above or below, and the corners between them.
+    /// </summary>
+    /// <remarks>
+    /// The camera never rotates here, and is always somewhere over the world. Zoomed right out in a
+    /// window of another shape, the view can be wider than the world one way, and run off both sides
+    /// at once.
+    /// </remarks>
+    private IEnumerable<(float X, float Y)> Offsets()
+    {
+        var size = SabpolesSpace.WorldSize;
+        var half = VisibleExtent / (2 * Camera.Zoom);
+
+        var across = Sides(Camera.Position.X, half.X, size.X);
+        var down = Sides(Camera.Position.Y, half.Y, size.Y);
+
+        foreach (var x in across)
+        {
+            foreach (var y in down)
+            {
+                if (x != 0 || y != 0) yield return (x, y);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Where copies go along one axis: the world itself, plus minus the world's size if the view runs
+    /// off the near edge and plus it if off the far one.
+    /// </summary>
+    private static List<float> Sides(float position, float half, float size)
+    {
+        List<float> sides = [0];
+        if (position - half < 0) sides.Add(-size);
+        if (position + half > size) sides.Add(size);
+
+        return sides;
+    }
+
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value}");
+}

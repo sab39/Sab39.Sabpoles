@@ -1,7 +1,6 @@
 using System.Numerics;
 
 using Sab39.Sabric.Engine;
-using Sab39.Sabric.Engine.Aether;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -9,15 +8,20 @@ namespace Sab39.Sabpoles.Engine;
 /// The arena: a pacman-unbounded topological donut, where leaving through any edge brings you back
 /// in through the opposite one.
 /// </summary>
-public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session)
+/// <remarks>
+/// Its own physics, such as it is: sabpoles swim against the water's drag and bounce off each other
+/// as circles, measured the short way round the world. Everything that needs finding by where it
+/// is goes through <see cref="Grid"/>.
+/// </remarks>
+public sealed class SabpolesSpace(GameSessionBase session) : GameSpaceBase<SabpolesObjectBase>(session)
 {
     /// <summary>
     /// How big the arena is, with (0,0) at its top left corner and Y increasing downwards.
     /// </summary>
     /// <remarks>
-    /// The UI takes its viewBox from here rather than the two of them agreeing by coincidence.
+    /// Much bigger than a screen. The UI looks at it through a camera that pans and zooms.
     /// </remarks>
-    public static Vector2 WorldSize => new(300, 200);
+    public static Vector2 WorldSize => new(900, 600);
 
     /// <summary>
     /// The way from one point to another, the short way round the wrapping world on each axis.
@@ -31,28 +35,516 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
             float.Ieee754Remainder(offset.Y, WorldSize.Y));
     }
 
-    public BrainEffect Brains => field ??= new();
+    public static Vector2 Wrap(Vector2 position)
+        => new(Wrap(position.X, WorldSize.X), Wrap(position.Y, WorldSize.Y));
+
+    // Modulo that comes out non-negative, since C#'s % takes the sign of the dividend.
+    private static float Wrap(float value, float size) => ((value % size) + size) % size;
 
     /// <summary>
-    /// Fills the arena with a starting population and plants, and sets their brains running.
+    /// The world's squares: its plants, where its sabpoles are, and its nourishment.
     /// </summary>
-    public void Populate()
-    {
-        AddEffect(Brains);
+    public WorldGrid Grid { get; } = new();
 
-        for (var i = 0; i < WorldRules.StartingPopulation; i++) Add(NewFounder());
-        for (var i = 0; i < WorldRules.StartingPlantAttempts; i++) TrySpawnPlant(Randomness.NextBetween(WorldRules.SeedlingRadius, WorldRules.StartingPlantMaxRadius));
+    /// <summary>
+    /// Sets the world up: empty, to be nourished and founded as it runs.
+    /// </summary>
+    public void Populate() { }
+
+    /// <remarks>
+    /// In order: think and swim, bump into each other, live, eat, give birth and die; then, ten times
+    /// a second, grow, wither and sprout plants, fade and spread nourishment, and found.
+    /// </remarks>
+    protected override void OnAdvance(long delta)
+    {
+        var seconds = delta / 1000f;
+
+        // Snapshotted, because births and deaths change the list it came from.
+        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
+
+        Grid.FileSabpoles(sabpoles);
+        foreach (var sabpole in sabpoles) Swim(sabpole, seconds);
+
+        Grid.FileSabpoles(sabpoles);
+        Collide(sabpoles);
+
+        foreach (var sabpole in sabpoles) Live(sabpole, seconds);
+
+        StepPlants(seconds);
+        if (countsCompatibility) CountCompatibility(seconds);
+
+        Grid.AnnounceChanges();
+    }
+
+    // Swimming.
+
+    /// <summary>
+    /// Thinks, if a brain step is due, then swims: thrust along the way it faces and turning push
+    /// it, the tail swings it to face the way it's moving, and the water drags against both.
+    /// </summary>
+    /// <remarks>
+    /// Drag as Box2D and Aether apply it, dividing by one plus drag times the step, so movement
+    /// feels as it did when Aether ran it.
+    /// </remarks>
+    private void Swim(Sabpole sabpole, float seconds)
+    {
+        sabpole.Think(seconds, sights => Vision.See(sabpole, sabpole.Rotation, Grid, sights));
+
+        var facing = Heading(sabpole.Rotation);
+
+        var velocity = sabpole.Velocity + (facing * sabpole.SwimAcceleration * seconds);
+        sabpole.Velocity = velocity / (1 + (seconds * WorldRules.WaterDrag));
+
+        var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity));
+        sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * WorldRules.TurnDrag));
+
+        sabpole.Position = Wrap(sabpole.Position + (sabpole.Velocity * seconds));
+        sabpole.Rotation = float.Ieee754Remainder(sabpole.Rotation + (sabpole.AngularVelocity * seconds), float.Tau);
     }
 
     /// <summary>
-    /// One of the starting population: all green, but otherwise much like the others, so that the
-    /// founders are mostly fertile with each other. Part grown and part fed.
+    /// How fast it is moving sideways, signed by which side: what the tail dragging behind works
+    /// on to swing the head round to face the way it is moving.
     /// </summary>
-    private static Sabpole NewFounder()
+    /// <remarks>
+    /// The cross product of facing and velocity, so the tail turns it towards the motion, harder
+    /// the faster and the further off-line it is, and not at all when it's already facing the way
+    /// it's going.
+    /// </remarks>
+    private static float SidewaysSpeed(Vector2 facing, Vector2 velocity)
+        => (facing.X * velocity.Y) - (facing.Y * velocity.X);
+
+    private static Vector2 Heading(float angle)
+    {
+        var (sin, cos) = float.SinCos(angle);
+        return new(cos, sin);
+    }
+
+    // Bumping into each other.
+
+    /// <summary>
+    /// The pairs touching as of the last tick, by serial, to tell when two start touching.
+    /// </summary>
+    private HashSet<(long, long)> touching = [];
+    private HashSet<(long, long)> stillTouching = [];
+
+    /// <summary>
+    /// Pushes every overlapping pair of sabpoles apart and bounces them off each other, perfectly
+    /// elastically and without friction, so a glancing blow doesn't spin either. A pair that has
+    /// only just started touching gets its chance to mate.
+    /// </summary>
+    private void Collide(List<Sabpole> sabpoles)
+    {
+        List<(Sabpole, Sabpole)> met = [];
+
+        foreach (var first in sabpoles)
+        {
+            foreach (var second in Grid.SabpolesNear(first.Position, first.Radius + Grid.LargestSabpoleRadius))
+            {
+                if (second.Serial <= first.Serial) continue;
+
+                var offset = Offset(first.Position, second.Position);
+                var distance = offset.Length();
+                var reach = first.Radius + second.Radius;
+                if (distance >= reach) continue;
+
+                var normal = distance > 0 ? offset / distance : Vector2.UnitX;
+                var (firstShare, secondShare) = Shares(first, second);
+
+                var overlap = reach - distance;
+                first.Position = Wrap(first.Position - (normal * overlap * firstShare));
+                second.Position = Wrap(second.Position + (normal * overlap * secondShare));
+
+                var closing = Vector2.Dot(second.Velocity - first.Velocity, normal);
+                if (closing < 0)
+                {
+                    // Elastic: each takes back twice its share of the closing speed.
+                    first.Velocity += normal * (2 * closing * firstShare);
+                    second.Velocity -= normal * (2 * closing * secondShare);
+                }
+
+                var pair = (first.Serial, second.Serial);
+                this.stillTouching.Add(pair);
+                if (!this.touching.Contains(pair)) met.Add((first, second));
+            }
+        }
+
+        (this.touching, this.stillTouching) = (this.stillTouching, this.touching);
+        this.stillTouching.Clear();
+
+        foreach (var (first, second) in met) Meet(first, second);
+    }
+
+    /// <summary>
+    /// How much of a push between two sabpoles each takes: the lighter the more.
+    /// </summary>
+    private static (float First, float Second) Shares(Sabpole first, Sabpole second)
+    {
+        var total = first.Mass + second.Mass;
+        return (second.Mass / total, first.Mass / total);
+    }
+
+    /// <summary>
+    /// Two sabpoles have just bumped into each other: each willing one tries to mate.
+    /// </summary>
+    private void Meet(Sabpole first, Sabpole second)
+    {
+        // Taken before the attempt, which changes energy and cooldown.
+        var states = Collided is null ? default : (Mating.State.Of(first), Mating.State.Of(second));
+        var outcome = Mating.Attempt(first, second);
+
+        Collided?.Invoke(this, new(first, states.Item1!, second, states.Item2!, outcome));
+    }
+
+    /// <summary>
+    /// What happened when two sabpoles bumped into each other: how ready each was, and what came of
+    /// it.
+    /// </summary>
+    public sealed record SabpoleCollision(Sabpole First, Mating.State FirstState, Sabpole Second, Mating.State SecondState, Mating.Outcome Outcome);
+
+    /// <summary>
+    /// Raised for every time two sabpoles start touching, after any mating it led to. Nothing in the
+    /// simulation listens: it's for watching from outside.
+    /// </summary>
+    public event EventHandler<SabpoleCollision>? Collided;
+
+    // Living.
+
+    private void Live(Sabpole sabpole, float seconds)
+    {
+        sabpole.Live(seconds);
+
+        var touched = TouchingPlants(sabpole);
+        var eaten = sabpole.Feed(touched, seconds);
+        Grid.Enrich(sabpole.Position, eaten + (WorldRules.PresenceNourishmentPerArea * sabpole.Area * seconds));
+
+        if (eaten > 0)
+        {
+            foreach (var plant in touched)
+            {
+                Grid.NoteEaten(plant);
+                if (plant.IsGone) Grid.RemovePlant(plant);
+            }
+        }
+
+        if (sabpole.IsDueToGiveBirth) AddSabpole(Born(sabpole, sabpole.GiveBirth()));
+
+        if (!sabpole.IsDead) return;
+
+        Grid.Enrich(sabpole.Position, WorldRules.DeathNourishmentPerArea * sabpole.Area);
+        Remove(sabpole);
+        Population--;
+        Died?.Invoke(this, sabpole);
+    }
+
+    /// <summary>
+    /// Raised when a sabpole dies, after it has left the world. Nothing in the simulation listens:
+    /// it's for watching from outside.
+    /// </summary>
+    public event EventHandler<Sabpole>? Died;
+
+    /// <summary>
+    /// How many sabpoles are alive: kept as they're born and die, rather than counted.
+    /// </summary>
+    public int Population { get; private set; }
+
+    private long nextSerial;
+
+    private void AddSabpole(Sabpole sabpole)
+    {
+        sabpole.Serial = this.nextSerial++;
+        Add(sabpole);
+        Population++;
+    }
+
+    /// <summary>
+    /// The plants a sabpole is touching now, the short way round the wrapping world.
+    /// </summary>
+    private List<Plant> TouchingPlants(Sabpole sabpole)
+        => [.. Grid.PlantsNear(sabpole.Position, sabpole.Radius + Grid.LargestPlantRadius).Where(plant => Offset(sabpole.Position, plant.Position).Length() < sabpole.Radius + plant.Radius)];
+
+    /// <summary>
+    /// Places a newborn just behind its mother, swimming off within a quarter turn of the way she
+    /// faces, which is likelier to be along food than away from it.
+    /// </summary>
+    private static Sabpole Born(Sabpole mother, Sabpole child)
+    {
+        child.Position = Wrap(mother.Position - (Heading(mother.Rotation) * (mother.Radius + child.Radius)));
+        return Swimming(child, mother.Rotation);
+    }
+
+    /// <summary>
+    /// Points a sabpole within a quarter turn either side of <paramref name="towards"/>, already
+    /// moving the way the starting brain swims, so it doesn't have to get up to speed from a
+    /// standstill.
+    /// </summary>
+    private static Sabpole Swimming(Sabpole sabpole, float towards)
+    {
+        var heading = towards + Randomness.NextBetween(-float.Pi / 2, float.Pi / 2);
+
+        sabpole.Rotation = heading;
+        sabpole.Velocity = Heading(heading) * WorldRules.StartingSwimSpeed;
+
+        return sabpole;
+    }
+
+    // Plants and nourishment.
+
+    /// <summary>
+    /// Time owed to the plant step that hasn't added up to a whole step yet, in seconds.
+    /// </summary>
+    private float plantStepDue;
+
+    /// <summary>
+    /// How often plants grow and wither, seedlings sprout, nourishment fades and spreads, and the
+    /// world founds. Less often than every tick, since none of it needs to be finer than this.
+    /// </summary>
+    private const float PlantStepsPerSecond = 10;
+
+    private void StepPlants(float seconds)
+    {
+        const float stepLength = 1 / PlantStepsPerSecond;
+
+        this.plantStepDue += seconds;
+        if (this.plantStepDue < stepLength) return;
+
+        var step = this.plantStepDue;
+        this.plantStepDue = 0;
+
+        List<Plant> gone = [];
+        foreach (var square in Grid.Squares)
+        {
+            foreach (var plant in square.Plants)
+            {
+                if (plant.IsGrowing) Grow(plant, step); else Wither(plant, step);
+                if (plant.IsGone) gone.Add(plant);
+            }
+        }
+
+        foreach (var plant in gone) Grid.RemovePlant(plant);
+
+        Grid.UpdateLargestPlantRadius();
+        Grid.StepNourishment(step);
+        SpawnSeedlings(step);
+        Found(step);
+    }
+
+    /// <summary>
+    /// Grows a plant as far as it has room to, and pays the ground under it for the growth: dearer
+    /// the bigger it already is. Ground that can't pay stops it growing for good.
+    /// </summary>
+    private void Grow(Plant plant, float seconds)
+    {
+        // Room only matters as far as it could grow this step, so that's as far as to look.
+        var room = Room(plant.Position, plant.RadiusAfterGrowing(seconds) + 1, plant);
+        var gained = plant.Grow(seconds, room);
+        if (gained <= 0) return;
+
+        Grid.NotePlantGrowth(plant);
+        Grid.NoteChanged(plant);
+
+        var cost = WorldRules.GrowthNourishmentPerArea * (1 + (plant.Area / WorldRules.GrowthCostDoublingArea)) * gained;
+        if (Grid.Deplete(plant.Position, cost) < cost) plant.StopGrowing();
+    }
+
+    /// <summary>
+    /// Lets a dying plant die a little more, giving back nourishment to the ground under it as it
+    /// goes.
+    /// </summary>
+    private void Wither(Plant plant, float seconds)
+    {
+        var lost = plant.Wither(seconds);
+        if (lost <= 0) return;
+
+        Grid.Enrich(plant.Position, WorldRules.DyingNourishmentPerArea * plant.Area * lost);
+        Grid.NoteChanged(plant);
+    }
+
+    /// <summary>
+    /// How big a plant at <paramref name="position"/> could be before it touched any plant other
+    /// than <paramref name="self"/>, up to <paramref name="limit"/>: zero or less if it is already
+    /// inside one.
+    /// </summary>
+    private float Room(Vector2 position, float limit, Plant? self = null)
+    {
+        var room = limit;
+
+        foreach (var other in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius))
+        {
+            if (other != self) room = float.Min(room, Offset(position, other.Position).Length() - other.Radius);
+        }
+
+        return room;
+    }
+
+    private float spawnAttemptsDue;
+
+    /// <summary>
+    /// Sprouts seedlings in fertile ground, wherever it is, whether or not any plant is near: as many
+    /// tries as there is fertile ground, and fewer as the world fills towards
+    /// <see cref="WorldRules.PlantCap"/>.
+    /// </summary>
+    private void SpawnSeedlings(float seconds)
+    {
+        var fullness = float.Min(1, Grid.PlantCount / (float)WorldRules.PlantCap);
+
+        this.spawnAttemptsDue += WorldRules.SeedlingsPerFertileArea * Grid.FertileArea * (1 - (fullness * fullness)) * seconds;
+        while (this.spawnAttemptsDue >= 1)
+        {
+            TrySpawnSeedling();
+            this.spawnAttemptsDue--;
+        }
+    }
+
+    /// <summary>
+    /// Tries at a seedling somewhere picked in proportion to how fertile the ground is. It takes
+    /// root as often as the ground there isn't crowded, and only if there's no plant already there
+    /// and the ground can spare its nourishment with some over for it to grow on - which it then
+    /// uses up.
+    /// </summary>
+    private void TrySpawnSeedling()
+    {
+        if (Grid.RandomFertilePoint() is not { } position) return;
+        if (!Randomness.Chance(Uncrowded(position))) return;
+        if (Grid.At(position).Nourishment < WorldRules.SeedlingNourishment + WorldRules.SeedlingReserve) return;
+
+        var room = Room(position, WorldRules.SeedlingRadius);
+        if (room <= 0) return;
+
+        Grid.AddPlant(new(position, room));
+        Grid.Deplete(position, WorldRules.SeedlingNourishment);
+    }
+
+    /// <summary>
+    /// How fertile the ground is at <paramref name="position"/>, from 0 to 1: how nourished it is -
+    /// but crowded ground isn't fertile at all, so even nourished ground can't fill up without limit.
+    /// </summary>
+    public float Fertility(Vector2 position) => Grid.FertilityAt(position) * Uncrowded(position);
+
+    /// <summary>
+    /// How far the plants near <paramref name="position"/> leave room for a seedling, from 0 to 1:
+    /// fewer for more plants within <see cref="WorldRules.CrowdingReach"/>, squared, so the best
+    /// ground has none right on top of it.
+    /// </summary>
+    private float Uncrowded(Vector2 position)
+    {
+        var crowdingReach = WorldRules.CrowdingReach * WorldRules.CrowdingReach;
+        var crowding = Grid.PlantsNear(position, WorldRules.CrowdingReach).Count(plant => Offset(position, plant.Position).LengthSquared() <= crowdingReach);
+        var room = 1 - float.Min(1, crowding / WorldRules.FullyCrowdedNeighbours);
+
+        return room * room;
+    }
+
+    // Founding.
+
+    /// <summary>
+    /// Whether drops of nourishment are landing: from the start until the population reaches
+    /// <see cref="WorldRules.StartingPopulation"/>, and again whenever it falls below
+    /// <see cref="WorldRules.RenourishingPopulation"/>, until it's back.
+    /// </summary>
+    public bool IsDropping { get; private set; } = true;
+
+    /// <summary>
+    /// Whether founders are being spawned: from the start until the population reaches
+    /// <see cref="WorldRules.StartingPopulation"/>, and again whenever it falls below
+    /// <see cref="WorldRules.RefoundingPopulation"/>, until it's back.
+    /// </summary>
+    public bool IsFounding { get; private set; } = true;
+
+    // Starting due, so the first drop lands at once.
+    private float sinceDrop = WorldRules.NourishmentDropInterval;
+    private float sinceBatch = WorldRules.FounderBatchInterval;
+
+    /// <summary>
+    /// While the world needs it: drops nourishment somewhere now and then, and spawns a batch of
+    /// founders into the best thicket once there's one that can feed them.
+    /// </summary>
+    private void Found(float seconds)
+    {
+        if (Population >= WorldRules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
+        if (Population < WorldRules.RenourishingPopulation) IsDropping = true;
+        if (Population < WorldRules.RefoundingPopulation) IsFounding = true;
+
+        if (IsDropping)
+        {
+            this.sinceDrop += seconds;
+            if (this.sinceDrop >= WorldRules.NourishmentDropInterval)
+            {
+                DropNourishment(new Vector2(Randomness.NextSingle(), Randomness.NextSingle()) * WorldSize);
+                this.sinceDrop = 0;
+            }
+        }
+
+        if (!IsFounding) return;
+
+        this.sinceBatch += seconds;
+        if (this.sinceBatch < WorldRules.FounderBatchInterval) return;
+
+        if (BestThicket() is not { } thicket) return;
+
+        for (var i = 0; i < WorldRules.FounderBatch; i++) AddSabpole(NewFounder(thicket));
+        this.sinceBatch = 0;
+    }
+
+    /// <summary>
+    /// Nourishes the ground round <paramref name="centre"/>: most in the middle, falling off as a
+    /// bell curve.
+    /// </summary>
+    private void DropNourishment(Vector2 centre)
+    {
+        var spread = WorldRules.NourishmentDropSpread;
+
+        foreach (var square in Grid.Near(centre, 3 * spread))
+        {
+            var middle = square.Corner + new Vector2(WorldRules.GridSquareSize / 2);
+            var distance = Offset(centre, middle).Length();
+
+            square.Nourishment += WorldRules.NourishmentDropPeak * float.Exp(-(distance * distance) / (2 * spread * spread));
+        }
+    }
+
+    /// <summary>
+    /// The middle of the square with the most fresh plant area round it, if that's enough to count
+    /// as a thicket, out of those with no sabpole within <see cref="WorldRules.FounderClearance"/>,
+    /// so founders don't compete for food that others are already eating.
+    /// </summary>
+    private Vector2? BestThicket()
+    {
+        var best = 0f;
+        Vector2? where = null;
+        var clearance = WorldRules.FounderClearance * WorldRules.FounderClearance;
+
+        foreach (var square in Grid.Squares)
+        {
+            if (square.Plants.Count == 0) continue;
+
+            var middle = square.Corner + new Vector2(WorldRules.GridSquareSize / 2);
+            var reach = WorldRules.ThicketReach * WorldRules.ThicketReach;
+            var area = Grid.PlantsNear(middle, WorldRules.ThicketReach)
+                .Where(plant => Offset(middle, plant.Position).LengthSquared() <= reach)
+                .Sum(plant => plant.FreshArea);
+
+            if (area <= best) continue;
+
+            // Only now, since it's the dearer check and most squares fail the first.
+            if (Grid.SabpolesNear(middle, WorldRules.FounderClearance).Any(sabpole => Offset(middle, sabpole.Position).LengthSquared() < clearance)) continue;
+
+            best = area;
+            where = middle;
+        }
+
+        return best >= WorldRules.ThicketArea ? where : null;
+    }
+
+    /// <summary>
+    /// One of the founders, as a baby in a thicket near <paramref name="thicket"/>: all violet, but
+    /// otherwise much like the others, so that the founders are mostly fertile with each other.
+    /// </summary>
+    private static Sabpole NewFounder(Vector2 thicket)
     {
         var genome = Genome.Create(gene => gene switch
         {
-            _ when gene == Genes.Hue => 120,
+            _ when gene == Genes.Hue => WorldRules.FounderHue,
             _ when gene == Genes.AdultRadius => Randomness.NextBetween(3.5f, 4.5f),
             _ when gene == Genes.GrowthRate => Randomness.NextBetween(0.12f, 0.18f),
             _ when gene == Genes.EatingEfficiency => 8,
@@ -62,169 +554,14 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
             _ => throw new InvalidOperationException($"No founding value for {gene.Name}."),
         });
 
-        var radius = genome.AdultRadius * Randomness.NextBetween(0.6f, 1);
-        var energy = WorldRules.EnergyPerArea * Growth.Area(radius) * Randomness.NextBetween(0.5f, 1);
+        var radius = WorldRules.FounderRadius;
+        var energy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(radius);
+        var scatter = new Vector2(Randomness.NextGaussian(), Randomness.NextGaussian()) * (WorldRules.ThicketReach / 3);
 
-        return Swimming(new(genome, radius, energy) { Position = RandomPosition() });
+        return Swimming(new(genome, radius, energy) { Position = Wrap(thicket + scatter) }, Randomness.NextSingle() * float.Tau);
     }
 
-    private static Vector2 RandomPosition() => new Vector2(Randomness.NextSingle(), Randomness.NextSingle()) * WorldSize;
-
-    /// <summary>
-    /// Points a sabpole in a random direction, already moving the way the starting brain swims, so
-    /// it doesn't have to get up to speed from a standstill.
-    /// </summary>
-    private static Sabpole Swimming(Sabpole sabpole)
-    {
-        var heading = Randomness.NextSingle() * float.Tau;
-
-        sabpole.Rotation = heading;
-        sabpole.Velocity = Heading(heading) * WorldRules.StartingSwimSpeed;
-
-        return sabpole;
-    }
-
-    private static Vector2 Heading(float angle)
-    {
-        var (sin, cos) = float.SinCos(angle);
-        return new(cos, sin);
-    }
-
-    /// <summary>
-    /// Time owed to plant spawning that hasn't added up to a whole attempt yet, in attempts.
-    /// </summary>
-    private float spawnAttemptsDue;
-
-    /// <summary>
-    /// Time owed to plant growth that hasn't added up to a whole growth step yet, in seconds.
-    /// </summary>
-    private float plantGrowthDue;
-
-    /// <summary>
-    /// How often plants grow. Less often than every tick, because finding how much room each has
-    /// means comparing it with every other plant.
-    /// </summary>
-    private const float PlantGrowthStepsPerSecond = 10;
-
-    /// <remarks>
-    /// After base, which is where the world steps and the objects are synced back out of it, so
-    /// everything here works on settled state and can add and remove objects freely. What it writes
-    /// is pushed to the bodies at the start of the next advance.
-    /// </remarks>
-    protected override void OnAdvance(long delta)
-    {
-        base.OnAdvance(delta);
-
-        var seconds = delta / 1000f;
-
-        // Snapshotted, because births and deaths change the list it came from.
-        foreach (var sabpole in GameObjects.OfType<Sabpole>().ToList()) Live(sabpole, seconds);
-
-        foreach (var plant in GameObjects.OfType<Plant>().Where(plant => plant.IsEaten).ToList()) Remove(plant);
-
-        GrowPlants(seconds);
-        SpawnPlants(seconds);
-        if (countsCompatibility) CountCompatibility(seconds);
-
-        foreach (var obj in GameObjects) obj.Position = Wrap(obj.Position);
-    }
-
-    private void Live(Sabpole sabpole, float seconds)
-    {
-        sabpole.Live(seconds);
-        sabpole.Feed(TouchingPlants(sabpole), seconds);
-
-        if (sabpole.IsDueToGiveBirth) Add(Born(sabpole, sabpole.GiveBirth()));
-
-        if (sabpole.IsDead) Remove(sabpole);
-    }
-
-    /// <summary>
-    /// The plants a sabpole is touching now, from its body's contacts.
-    /// </summary>
-    /// <remarks>
-    /// Read straight off Aether rather than kept from collision and separation events, so there's
-    /// no list of our own to fall out of step with the world.
-    /// </remarks>
-    private static List<Plant> TouchingPlants(Sabpole sabpole)
-    {
-        List<Plant> plants = [];
-
-        for (var edge = sabpole.Body.ContactList; edge is not null; edge = edge.Next)
-        {
-            if (edge.Contact.IsTouching && edge.Other.Tag is Plant { IsAttached: true, IsEaten: false } plant) plants.Add(plant);
-        }
-
-        return plants;
-    }
-
-    /// <summary>
-    /// Places a newborn just behind its mother, swimming off in a direction of its own.
-    /// </summary>
-    private static Sabpole Born(Sabpole mother, Sabpole child)
-    {
-        child.Position = mother.Position - (Heading(mother.Rotation) * (mother.Radius + child.Radius));
-        return Swimming(child);
-    }
-
-    /// <summary>
-    /// Grows every plant that is still growing, at <see cref="PlantGrowthStepsPerSecond"/>.
-    /// </summary>
-    private void GrowPlants(float seconds)
-    {
-        const float stepLength = 1 / PlantGrowthStepsPerSecond;
-
-        this.plantGrowthDue += seconds;
-        if (this.plantGrowthDue < stepLength) return;
-
-        var plants = GameObjects.OfType<Plant>().ToList();
-        foreach (var plant in plants.Where(plant => plant.IsGrowing)) plant.Grow(this.plantGrowthDue, Room(plant.Position, plants, plant));
-
-        this.plantGrowthDue = 0;
-    }
-
-    /// <summary>
-    /// How big a plant at <paramref name="position"/> could be before it touched any of
-    /// <paramref name="plants"/> other than <paramref name="self"/>: zero or less if it is already
-    /// inside one.
-    /// </summary>
-    private static float Room(Vector2 position, IEnumerable<Plant> plants, Plant? self = null)
-    {
-        var room = float.PositiveInfinity;
-
-        foreach (var other in plants)
-        {
-            if (other != self) room = float.Min(room, Offset(position, other.Position).Length() - other.Radius);
-        }
-
-        return room;
-    }
-
-    private void SpawnPlants(float seconds)
-    {
-        this.spawnAttemptsDue += WorldRules.PlantSpawnAttemptsPerSecond * seconds;
-
-        while (this.spawnAttemptsDue >= 1)
-        {
-            TrySpawnPlant(WorldRules.SeedlingRadius);
-            this.spawnAttemptsDue--;
-        }
-    }
-
-    /// <summary>
-    /// Tries to spawn a plant somewhere at random: nothing happens if a plant is already there.
-    /// Otherwise it is as big as <paramref name="radius"/>, or as big as it has room for if that's
-    /// less.
-    /// </summary>
-    private void TrySpawnPlant(float radius)
-    {
-        var position = RandomPosition();
-
-        var room = Room(position, GameObjects.OfType<Plant>());
-        if (room <= 0) return;
-
-        Add(new Plant(float.Min(radius, room)) { Position = position });
-    }
+    // Compatibility counts.
 
     /// <summary>
     /// Whether every sabpole's incompatible count is kept up to date, for showing above it.
@@ -275,39 +612,4 @@ public sealed class SabpolesSpace(GameSessionBase session) : AetherSpace(session
 
         for (var i = 0; i < sabpoles.Count; i++) sabpoles[i].Sabpole.IncompatibleCount = counts[i];
     }
-
-    /// <remarks>
-    /// Guarded on IsAttached because an earlier collision in the same advance may already have
-    /// taken a sabpole out.
-    /// </remarks>
-    protected override void OnCollision(CollisionInfo collision)
-    {
-        if (!collision.First.IsAttached || !collision.Second.IsAttached) return;
-
-        if (collision is not { First: Sabpole first, Second: Sabpole second }) return;
-
-        // Taken before the attempt, which changes energy and cooldown.
-        var states = Collided is null ? default : (Mating.State.Of(first), Mating.State.Of(second));
-        var outcome = Mating.Attempt(first, second);
-
-        Collided?.Invoke(this, new(first, states.Item1!, second, states.Item2!, outcome));
-    }
-
-    /// <summary>
-    /// What happened when two sabpoles bumped into each other: how ready each was, and what came of
-    /// it.
-    /// </summary>
-    public sealed record SabpoleCollision(Sabpole First, Mating.State FirstState, Sabpole Second, Mating.State SecondState, Mating.Outcome Outcome);
-
-    /// <summary>
-    /// Raised for every collision between two sabpoles, after any mating it led to. Nothing in the
-    /// simulation listens: it's for watching from outside.
-    /// </summary>
-    public event EventHandler<SabpoleCollision>? Collided;
-
-    private static Vector2 Wrap(Vector2 position)
-        => new(Wrap(position.X, WorldSize.X), Wrap(position.Y, WorldSize.Y));
-
-    // Modulo that comes out non-negative, since C#'s % takes the sign of the dividend.
-    private static float Wrap(float value, float size) => ((value % size) + size) % size;
 }

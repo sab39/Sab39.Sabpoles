@@ -1,52 +1,72 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabric.UI;
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
 /// <summary>
-/// Where things go in the SVG: the arena, and the column beside it where every living sabpole has
-/// a marker showing its generation, its age and its energy.
+/// How the arena is looked at: how much of it fits on screen, how far in and out the camera can
+/// zoom, and how much detail a sabpole is drawn with at a given size on screen.
 /// </summary>
-/// <remarks>
-/// In one place because the page draws the column's background and each sabpole's view draws its
-/// own marker in it.
-/// </remarks>
 public static class ArenaLayout
 {
-    public static float ColumnWidth => 24;
-
-    public static float ViewWidth => SabpolesSpace.WorldSize.X + ColumnWidth;
-    public static float ViewHeight => SabpolesSpace.WorldSize.Y;
-
-    public static float ColumnLeft => SabpolesSpace.WorldSize.X;
-    public static float ColumnCentre => ColumnLeft + (ColumnWidth / 2);
+    /// <summary>
+    /// How much of the world fits on screen at zoom 1, in world units: a screenful that sabpoles
+    /// are comfortably big in.
+    /// </summary>
+    public static Vector2 Extent => new(300, 200);
 
     /// <summary>
-    /// The id of the clip path that keeps things drawn in the arena out of the column.
+    /// Zoomed out far enough to see the whole world at once.
     /// </summary>
-    public const string ArenaClipId = "sabpoles-arena";
+    public static float MinZoom => float.Min(Extent.X / SabpolesSpace.WorldSize.X, Extent.Y / SabpolesSpace.WorldSize.Y);
+
+    public const float MaxZoom = 6;
+
+    // How big a sabpole has to look, as radius times zoom in screen-view units, to be drawn with
+    // each level of detail. At zoom 1 a sabpole of radius 4 is 4.
 
     /// <summary>
-    /// The age a marker reaches the top of the column at, in seconds. Older sabpoles stay there.
+    /// Brain, fertility symbol and mating signs.
     /// </summary>
-    public const float ColumnAgeSpan = 400;
-
-    public const float MarkerRadius = 3.5f;
+    public const float FineDetailSize = 3;
 
     /// <summary>
-    /// How far either side of the column's middle a marker moves, from empty to full.
+    /// Eyes, fins and pregnancy. Below this, just the body and tail.
     /// </summary>
-    public const float MarkerEnergySpread = 7;
+    public const float CoarseDetailSize = 1.2f;
 
     /// <summary>
-    /// Where a sabpole's marker goes: higher the older it is, and further right the more energy it
-    /// has, so markers spread out rather than all piling up together.
+    /// The squares the camera can see, plus <paramref name="margin"/> more all round, as columns and
+    /// rows counted on past the world's edges rather than wrapped: column -1 is the last column of
+    /// the world, drawn to the left of the first.
     /// </summary>
-    public static (float X, float Y) MarkerPosition(Sabpole sabpole)
+    /// <param name="visibleExtent">
+    /// How much is actually on screen at zoom 1, which is more than the camera's extent one way
+    /// when the view's element isn't the same shape.
+    /// </param>
+    /// <remarks>
+    /// The camera never rotates, so the view is just that extent over its zoom, centred on it.
+    /// </remarks>
+    public static (int FirstColumn, int LastColumn, int FirstRow, int LastRow) VisibleSquares(Camera camera, Vector2 visibleExtent, int margin)
     {
-        var bottom = ViewHeight - MarkerRadius;
-        var top = MarkerRadius;
-        var age = float.Clamp(sabpole.Age / ColumnAgeSpan, 0, 1);
+        var half = visibleExtent / (2 * camera.Zoom);
+        var size = WorldRules.GridSquareSize;
 
-        return (ColumnCentre + (MarkerEnergySpread * ((2 * sabpole.EnergyFraction) - 1)), float.Lerp(bottom, top, age));
+        return (
+            (int)float.Floor((camera.Position.X - half.X) / size) - margin,
+            (int)float.Floor((camera.Position.X + half.X) / size) + margin,
+            (int)float.Floor((camera.Position.Y - half.Y) / size) - margin,
+            (int)float.Floor((camera.Position.Y + half.Y) / size) + margin);
     }
+
+    /// <summary>
+    /// Where the copy of the world that an unwrapped column and row fall in sits, relative to the
+    /// world itself.
+    /// </summary>
+    public static Vector2 CopyOffset(int column, int row)
+        => new(
+            (float)Math.Floor(column / (double)WorldGrid.Columns) * SabpolesSpace.WorldSize.X,
+            (float)Math.Floor(row / (double)WorldGrid.Rows) * SabpolesSpace.WorldSize.Y);
 }

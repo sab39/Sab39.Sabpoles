@@ -1,8 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\..\Sab39.Sabric\Sab39.Sabric.Engine\Sab39.Sabric.Engine.csproj" />
-    <ProjectReference Include="..\..\Sab39.Sabric\Sab39.Sabric.Engine.Aether\Sab39.Sabric.Engine.Aether.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -21,14 +21,14 @@ public static class Mating
             => new(
                 sabpole.ReadinessToFather,
                 sabpole.ReadinessToMother,
-                sabpole.MatingExcess(sabpole.WillingnessToFather) is not null,
-                sabpole.MatingExcess(sabpole.WillingnessToMother) is not null);
+                sabpole.ExcessToFather is not null,
+                sabpole.ExcessToMother is not null);
     }
 
     /// <summary>
     /// Each that is willing to father or to mother tries, and pays for trying. If between them they
     /// make a mother and a father, the mother conceives - unless they are too different to be
-    /// fertile.
+    /// fertile. Neither tries at all unless both are full grown.
     /// </summary>
     /// <remarks>
     /// Where either could be the mother, the choice is random but weighted by how far over the
@@ -36,16 +36,19 @@ public static class Mating
     /// </remarks>
     public static Outcome Attempt(Sabpole first, Sabpole second)
     {
-        var firstMothers = first.MatingExcess(first.WillingnessToMother);
-        var firstFathers = first.MatingExcess(first.WillingnessToFather);
-        var secondMothers = second.MatingExcess(second.WillingnessToMother);
-        var secondFathers = second.MatingExcess(second.WillingnessToFather);
+        // A juvenile is off limits, even to an adult willing to try.
+        if (!first.IsAdult || !second.IsAdult) return Outcome.NeitherTried;
+
+        var firstMothers = first.ExcessToMother;
+        var firstFathers = first.ExcessToFather;
+        var secondMothers = second.ExcessToMother;
+        var secondFathers = second.ExcessToFather;
 
         var firstTries = firstMothers is not null || firstFathers is not null;
         var secondTries = secondMothers is not null || secondFathers is not null;
 
-        if (firstTries) first.PayForMating();
-        if (secondTries) second.PayForMating();
+        if (firstTries) first.PayForMating(firstFathers is not null, firstMothers is not null);
+        if (secondTries) second.PayForMating(secondFathers is not null, secondMothers is not null);
 
         var firstCanMother = firstMothers is not null && secondFathers is not null;
         var secondCanMother = secondMothers is not null && firstFathers is not null;
@@ -78,10 +81,14 @@ public static class Mating
     }
 
     /// <summary>
-    /// The chance that two would-be parents, passing on these brains, are infertile together.
+    /// The chance that two would-be parents, passing on these brains, are infertile together:
+    /// certain if any node or eye has split more than once between them, and otherwise in
+    /// proportion to how different they are.
     /// </summary>
     public static float Infertility(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDistance;
+        => BrainBlueprint.AreCompatible(firstBrain, secondBrain)
+            ? Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDistance
+            : 1;
 
     /// <summary>
     /// Shows a try that found no partner for it: only the role it was furthest over the threshold

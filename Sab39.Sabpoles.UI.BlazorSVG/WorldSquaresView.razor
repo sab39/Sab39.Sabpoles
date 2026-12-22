@@ -1,0 +1,48 @@
+@inherits ChangeSubscribingViewBase<Camera>
+
+@* The ground the camera can see, square by square, with a margin all round so that anything
+   overhanging a square's edge is drawn too: first the tint of fertile ground, then each square's
+   plants. Squares past the world's edges are the squares from the other side, drawn where they'd
+   be if the world went on, so the wrapping world looks like it wraps. Re-renders only when the
+   camera moves; each square redraws its own plants when they change. *@
+@{
+    var (firstColumn, lastColumn, firstRow, lastRow) = ArenaLayout.VisibleSquares(Camera, VisibleExtent, Margin);
+}
+<FertilityView Frames="Frames" Space="Space" FirstColumn="firstColumn" LastColumn="lastColumn" FirstRow="firstRow" LastRow="lastRow" />
+@for (var row = firstRow; row <= lastRow; row++)
+{
+    for (var column = firstColumn; column <= lastColumn; column++)
+    {
+        <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(column, row)" />
+    }
+}
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public Camera Camera { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public SabpolesSpace Space { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public FrameTracker Frames { get; set; } = default!;
+
+    /// <summary>
+    /// How much of the view is actually on screen at zoom 1: see
+    /// <see cref="ArenaLayout.VisibleSquares"/>.
+    /// </summary>
+    [Parameter]
+    public System.Numerics.Vector2 VisibleExtent { get; set; } = ArenaLayout.Extent;
+
+    protected override Camera? Source => Camera;
+
+    /// <summary>
+    /// How many squares past the edge of the view are drawn: enough for most plants overhanging
+    /// into view from outside it, for the fertility tint's spots reaching into view from past the
+    /// edge, and for a quick drag not to outrun what's drawn.
+    /// </summary>
+    private const int Margin = 3;
+}

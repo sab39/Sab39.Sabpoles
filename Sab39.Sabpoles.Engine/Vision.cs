@@ -1,54 +1,86 @@
+using System.Numerics;
+
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// What a sabpole's two eyes see: one number each, for how much there is in view.
+/// What a sabpole's eyes see: one number each, for how much there is in view.
 /// </summary>
 /// <remarks>
-/// Each eye's field of view is <see cref="FixedForNow.EyeFieldOfView"/> wide, turned
-/// <see cref="FixedForNow.EyeAngle"/> off straight ahead to its own side. Everything in view adds
-/// its proximity times its centrality: proximity falling from 1 at the viewer's centre to 0 at
-/// <see cref="FixedForNow.SightRange"/>, and centrality from 1 in the middle of that eye's field to
-/// 0 at its edge. So something close and dead ahead counts for a lot, and the far edge of the field
-/// counts for nothing.
+/// Each eye has its own field of view, pointing its own way, and its own range: see
+/// <see cref="EyeGenes"/>. Everything in view of an eye adds its proximity times its centrality:
+/// proximity falling from 1 at the viewer's centre to 0 at that eye's range, and centrality from 1
+/// in the middle of its field to 0 at its edge. So something close and dead ahead counts for a lot,
+/// and the far edge of the field counts for nothing.
 ///
-/// Plants and sabpoles look the same, and size doesn't count. Distances are the short way round
-/// the wrapping world.
+/// That is then scaled by how sensitive the eye is to it. Rods see anything at all, whatever its
+/// colour. Cones see what's near their hue, falling off as a Gaussian as wide as the eye's cone hue
+/// width, and only as much as its colour is saturated, so a starving sabpole or a dying plant fades
+/// from them as its colour drains. Founders have no rods; their side eyes' cones are tuned to the
+/// plants' green, so those eyes barely see the violet founders, and their forward eye's to violet,
+/// so it sees other sabpoles and not plants.
+///
+/// Size doesn't count. Distances are the short way round the wrapping world.
 /// </remarks>
 public static class Vision
 {
-    public static (float Left, float Right) See(Sabpole viewer, float rotation, IEnumerable<SabpolesObjectBase> surroundings)
+    /// <summary>
+    /// Fills <paramref name="sights"/> with what each of the viewer's eyes sees, in the order its
+    /// blueprint lists them.
+    /// </summary>
+    public static void See(Sabpole viewer, float rotation, WorldGrid grid, float[] sights)
     {
-        var left = 0f;
-        var right = 0f;
+        var eyes = viewer.Genome.Brain.Eyes;
+        Array.Clear(sights);
+        if (eyes.Length == 0) return;
 
-        foreach (var other in surroundings)
+        var reach = eyes.Max(eye => eye.Range);
+
+        void add(Vector2 position, float hue, float saturation)
         {
-            if (other == viewer) continue;
-
-            var offset = SabpolesSpace.Offset(viewer.Position, other.Position);
+            var offset = SabpolesSpace.Offset(viewer.Position, position);
             var distance = offset.Length();
-            if (distance >= FixedForNow.SightRange) continue;
-
-            var proximity = 1 - (distance / FixedForNow.SightRange);
-            var angle = Normalized(float.Atan2(offset.Y, offset.X) - rotation);
+            if (distance >= reach) return;
 
             // Negative angles are to the left, since positive is clockwise on screen.
-            left += proximity * Centrality(angle + FixedForNow.EyeAngle);
-            right += proximity * Centrality(angle - FixedForNow.EyeAngle);
+            var angle = EyeGenes.Direction.Normalize(float.RadiansToDegrees(float.Atan2(offset.Y, offset.X) - rotation));
+
+            for (var i = 0; i < eyes.Length; i++)
+            {
+                var eye = eyes[i];
+                if (distance >= eye.Range) continue;
+
+                var centrality = Centrality(EyeGenes.Direction.Difference(angle, eye.Direction), eye.FieldOfView);
+                if (centrality <= 0) continue;
+
+                sights[i] += (1 - (distance / eye.Range)) * centrality * Sensitivity(eye, hue, saturation);
+            }
         }
 
-        return (left, right);
+        foreach (var square in grid.Near(viewer.Position, reach))
+        {
+            foreach (var plant in square.Plants) add(plant.Position, WorldRules.PlantHue, plant.Freshness);
+
+            foreach (var other in square.Sabpoles)
+            {
+                if (other != viewer) add(other.Position, other.Genome.Hue, other.Saturation);
+            }
+        }
+    }
+
+    /// <summary>
+    /// How strongly an eye registers something of this colour: the rods whatever it is, and the
+    /// cones for how near it is to their hue and how saturated.
+    /// </summary>
+    private static float Sensitivity(EyeGene eye, float hue, float saturation)
+    {
+        var off = Genes.Hue.Difference(hue, eye.ConeHue) / eye.ConeHueWidth;
+
+        return eye.Rods + (eye.Cones * float.Exp(-off * off) * saturation);
     }
 
     /// <summary>
     /// How near the middle of an eye's field something is, from 1 in the middle to 0 at the edge
-    /// and beyond, given how far off the middle it is.
+    /// and beyond, given how far off the middle it is and how wide the field is, both in degrees.
     /// </summary>
-    private static float Centrality(float offMiddle)
-        => float.Max(0, 1 - (float.Abs(offMiddle) / (FixedForNow.EyeFieldOfView / 2)));
-
-    /// <summary>
-    /// An angle brought into -π to π.
-    /// </summary>
-    private static float Normalized(float angle) => float.Ieee754Remainder(angle, float.Tau);
+    private static float Centrality(float offMiddle, float fieldOfView) => float.Max(0, 1 - (offMiddle / (fieldOfView / 2)));
 }

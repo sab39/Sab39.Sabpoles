@@ -47,6 +47,11 @@ public static class Randomness
     public static float NextBetween(float min, float max) => float.Lerp(min, max, random.NextSingle());
 
     /// <summary>
+    /// One of <paramref name="items"/>, each as likely as any other.
+    /// </summary>
+    public static T Pick<T>(IReadOnlyList<T> items) => items[random.Next(items.Count)];
+
+    /// <summary>
     /// True with probability <paramref name="probability"/>.
     /// </summary>
     public static bool Chance(float probability) => random.NextSingle() < probability;

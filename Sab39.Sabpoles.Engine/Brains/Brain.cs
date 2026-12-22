@@ -146,7 +146,7 @@ public sealed class Brain
     /// <see cref="FixedForNow.LearnedInheritance"/> of the way to what it has learned.
     /// </summary>
     /// <remarks>
-    /// Only weights learn, so the nodes and their biases are as it was born with.
+    /// Only weights learn, so the nodes and their biases, and the eyes, are as it was born with.
     /// </remarks>
     public BrainBlueprint Seed()
         => new(
@@ -156,5 +156,6 @@ public sealed class Brain
                 {
                     Weight = float.Lerp(this.birthWeights[i], this.weights[i], FixedForNow.LearnedInheritance),
                 }),
-            ]);
+            ],
+            this.blueprint.Eyes);
 }

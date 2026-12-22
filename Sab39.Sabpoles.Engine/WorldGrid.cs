@@ -1,0 +1,339 @@
+using System.Numerics;
+
+using Sab39.Core.Components;
+
+namespace Sab39.Sabpoles.Engine;
+
+/// <summary>
+/// One square of the world's grid: the plants growing in it, the sabpoles in it this tick, and how
+/// nourished its ground is.
+/// </summary>
+/// <remarks>
+/// A plant or a sabpole belongs to the square its centre is in, whatever it overlaps.
+/// </remarks>
+public sealed class GridSquare(int column, int row) : IChangeNotifier
+{
+    public int Column { get; } = column;
+    public int Row { get; } = row;
+
+    /// <summary>
+    /// The square's top left corner, in the world.
+    /// </summary>
+    public Vector2 Corner => new Vector2(Column, Row) * WorldRules.GridSquareSize;
+
+    internal List<Plant> PlantList { get; } = [];
+    public IReadOnlyList<Plant> Plants => PlantList;
+
+    internal List<Sabpole> SabpoleList { get; } = [];
+
+    /// <summary>
+    /// The sabpoles whose centres were in this square when they were last filed, at the start of
+    /// this tick's collisions.
+    /// </summary>
+    public IReadOnlyList<Sabpole> Sabpoles => SabpoleList;
+
+    /// <summary>
+    /// How nourished the ground is here, which is what makes it fertile.
+    /// </summary>
+    public float Nourishment { get; internal set; }
+
+    /// <summary>
+    /// How fertile the ground is here, from 0 to 1: rising quickly with nourishment at first, and
+    /// levelling off towards 1.
+    /// </summary>
+    public float Fertility => 1 - float.Exp(-Nourishment / WorldRules.FertileNourishment);
+
+    /// <summary>
+    /// Raised at the end of a tick in which any of its plants grew, died a little, came or went, for
+    /// redrawing them. Not for a plant being eaten, which the plant announces itself, nor for changes
+    /// in nourishment, which change every step everywhere.
+    /// </summary>
+    public event EventHandler? Changed;
+
+    internal bool IsDirty { get; set; }
+
+    internal void RaiseChanged()
+    {
+        IsDirty = false;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+/// <summary>
+/// The world as a grid of squares, wrapping round at its edges, so that anything that needs finding
+/// by where it is - plants, sabpoles, nourishment - is found by looking only at the squares round
+/// it.
+/// </summary>
+/// <remarks>
+/// Lookups take a distance rather than assuming everything fits in a square's neighbours, so a
+/// longer reach or a bigger sabpole only means looking at more squares.
+/// </remarks>
+public sealed class WorldGrid
+{
+    public static int Columns => (int)float.Ceiling(SabpolesSpace.WorldSize.X / WorldRules.GridSquareSize);
+    public static int Rows => (int)float.Ceiling(SabpolesSpace.WorldSize.Y / WorldRules.GridSquareSize);
+
+    private readonly GridSquare[] squares = [.. Enumerable.Range(0, Columns * Rows).Select(i => new GridSquare(i % Columns, i / Columns))];
+
+    public IReadOnlyList<GridSquare> Squares => this.squares;
+
+    /// <summary>
+    /// The square at a column and row, wrapping round the world's edges.
+    /// </summary>
+    public GridSquare this[int column, int row] => this.squares[(Wrap(row, Rows) * Columns) + Wrap(column, Columns)];
+
+    /// <summary>
+    /// The square <paramref name="position"/> is in.
+    /// </summary>
+    public GridSquare At(Vector2 position) => this[ColumnOf(position.X), RowOf(position.Y)];
+
+    /// <summary>
+    /// Every square that anything within <paramref name="distance"/> of <paramref name="position"/>
+    /// might be in, the short way round the wrapping world, each once.
+    /// </summary>
+    public IEnumerable<GridSquare> Near(Vector2 position, float distance)
+    {
+        var span = (int)float.Ceiling(distance / WorldRules.GridSquareSize);
+        var column = ColumnOf(position.X);
+        var row = RowOf(position.Y);
+
+        // Never more squares across than the world has, so a long reach doesn't visit any twice.
+        var width = int.Min((2 * span) + 1, Columns);
+        var height = int.Min((2 * span) + 1, Rows);
+
+        for (var down = 0; down < height; down++)
+        {
+            for (var across = 0; across < width; across++) yield return this[column - span + across, row - span + down];
+        }
+    }
+
+    public IEnumerable<Plant> PlantsNear(Vector2 position, float distance)
+        => Near(position, distance).SelectMany(square => square.PlantList);
+
+    public IEnumerable<Sabpole> SabpolesNear(Vector2 position, float distance)
+        => Near(position, distance).SelectMany(square => square.SabpoleList);
+
+    // Plants.
+
+    /// <summary>
+    /// How many plants there are.
+    /// </summary>
+    public int PlantCount { get; private set; }
+
+    /// <summary>
+    /// The radius of the biggest plant, or near enough: it only ever errs high, since being eaten
+    /// makes plants smaller without it being refreshed until <see cref="UpdateLargestPlantRadius"/>.
+    /// </summary>
+    public float LargestPlantRadius { get; private set; }
+
+    public void AddPlant(Plant plant)
+    {
+        var square = At(plant.Position);
+        square.PlantList.Add(plant);
+        PlantCount++;
+
+        NoteChanged(square);
+        NotePlantGrowth(plant);
+    }
+
+    public void RemovePlant(Plant plant)
+    {
+        var square = At(plant.Position);
+        if (!square.PlantList.Remove(plant)) return;
+
+        PlantCount--;
+        NoteChanged(square);
+    }
+
+    /// <summary>
+    /// Takes note that <paramref name="plant"/> has grown, which might have made it the biggest.
+    /// </summary>
+    public void NotePlantGrowth(Plant plant) => LargestPlantRadius = float.Max(LargestPlantRadius, plant.Radius);
+
+    public void UpdateLargestPlantRadius()
+    {
+        LargestPlantRadius = 0;
+        foreach (var square in this.squares)
+        {
+            foreach (var plant in square.PlantList) LargestPlantRadius = float.Max(LargestPlantRadius, plant.Radius);
+        }
+    }
+
+    // Sabpoles: refiled every tick, since they move.
+
+    /// <summary>
+    /// The biggest radius of any sabpole as last filed.
+    /// </summary>
+    public float LargestSabpoleRadius { get; private set; }
+
+    public void FileSabpoles(IEnumerable<Sabpole> sabpoles)
+    {
+        // Only the squares that had any, rather than every square in the world.
+        foreach (var square in this.occupied) square.SabpoleList.Clear();
+        this.occupied.Clear();
+
+        LargestSabpoleRadius = 0;
+        foreach (var sabpole in sabpoles)
+        {
+            var square = At(sabpole.Position);
+            if (square.SabpoleList.Count == 0) this.occupied.Add(square);
+
+            square.SabpoleList.Add(sabpole);
+            LargestSabpoleRadius = float.Max(LargestSabpoleRadius, sabpole.Radius);
+        }
+    }
+
+    private readonly List<GridSquare> occupied = [];
+
+    // Nourishment.
+
+    /// <summary>
+    /// Adds <paramref name="amount"/> of nourishment at <paramref name="position"/>.
+    /// </summary>
+    public void Enrich(Vector2 position, float amount) => At(position).Nourishment += amount;
+
+    /// <summary>
+    /// Takes up to <paramref name="amount"/> of nourishment from the ground at
+    /// <paramref name="position"/>: as much as there is, if that's less.
+    /// </summary>
+    /// <returns>How much it took.</returns>
+    public float Deplete(Vector2 position, float amount)
+    {
+        var square = At(position);
+        var taken = float.Min(amount, square.Nourishment);
+        square.Nourishment -= taken;
+
+        return taken;
+    }
+
+    private readonly float[] nextNourishment = new float[Columns * Rows];
+
+    /// <summary>
+    /// Each square's fertility added up with every square before it, as of the last
+    /// <see cref="StepNourishment"/>: for picking one in proportion to how fertile it is.
+    /// </summary>
+    private readonly float[] fertilityUpTo = new float[Columns * Rows];
+
+    /// <summary>
+    /// How much fertile ground there is, in world area, as of the last
+    /// <see cref="StepNourishment"/>: every square's area times how fertile it is.
+    /// </summary>
+    public float FertileArea { get; private set; }
+
+    /// <summary>
+    /// Fades every square's nourishment by <see cref="WorldRules.NourishmentFadePerSecond"/>, and
+    /// blends it towards the average of its four neighbours by
+    /// <see cref="WorldRules.NourishmentBlendPerSecond"/>, for <paramref name="seconds"/>. Then
+    /// takes stock of how fertile the ground is.
+    /// </summary>
+    public void StepNourishment(float seconds)
+    {
+        var keep = float.Pow(1 - WorldRules.NourishmentFadePerSecond, seconds);
+        var blend = 1 - float.Exp(-WorldRules.NourishmentBlendPerSecond * seconds);
+
+        foreach (var square in this.squares)
+        {
+            var (column, row) = (square.Column, square.Row);
+            var neighbours = (this[column - 1, row].Nourishment + this[column + 1, row].Nourishment
+                + this[column, row - 1].Nourishment + this[column, row + 1].Nourishment) / 4;
+
+            this.nextNourishment[(row * Columns) + column] = keep * (square.Nourishment + (blend * (neighbours - square.Nourishment)));
+        }
+
+        var total = 0f;
+        for (var i = 0; i < this.squares.Length; i++)
+        {
+            this.squares[i].Nourishment = this.nextNourishment[i];
+            total += this.squares[i].Fertility;
+            this.fertilityUpTo[i] = total;
+        }
+
+        FertileArea = total * WorldRules.GridSquareSize * WorldRules.GridSquareSize;
+    }
+
+    /// <summary>
+    /// Somewhere picked in proportion to how fertile the ground is, as of the last
+    /// <see cref="StepNourishment"/>: a square picked by its fertility, and anywhere in it. Null if
+    /// nowhere is.
+    /// </summary>
+    public Vector2? RandomFertilePoint()
+    {
+        var total = this.fertilityUpTo[^1];
+        if (total <= 0) return null;
+
+        var index = Array.BinarySearch(this.fertilityUpTo, Randomness.NextSingle() * total);
+        if (index < 0) index = int.Min(~index, this.fertilityUpTo.Length - 1);
+
+        Vector2 within = new(Randomness.NextSingle(), Randomness.NextSingle());
+
+        return this.squares[index].Corner + (within * WorldRules.GridSquareSize);
+    }
+
+    /// <summary>
+    /// How fertile the ground is at <paramref name="position"/>, from 0 to 1, blended between the
+    /// four nearest square centres so there are no steps at square edges.
+    /// </summary>
+    public float FertilityAt(Vector2 position)
+    {
+        var x = (position.X / WorldRules.GridSquareSize) - 0.5f;
+        var y = (position.Y / WorldRules.GridSquareSize) - 0.5f;
+
+        var column = (int)float.Floor(x);
+        var row = (int)float.Floor(y);
+        var across = x - column;
+        var down = y - row;
+
+        var top = float.Lerp(this[column, row].Fertility, this[column + 1, row].Fertility, across);
+        var bottom = float.Lerp(this[column, row + 1].Fertility, this[column + 1, row + 1].Fertility, across);
+
+        return float.Lerp(top, bottom, down);
+    }
+
+    // Change notification, for drawing.
+
+    private readonly List<GridSquare> changed = [];
+    private readonly List<Plant> eaten = [];
+
+    /// <summary>
+    /// Takes note that a plant in <paramref name="square"/> has changed other than by being eaten,
+    /// to be announced at the end of the tick.
+    /// </summary>
+    public void NoteChanged(GridSquare square)
+    {
+        if (square.IsDirty) return;
+
+        square.IsDirty = true;
+        this.changed.Add(square);
+    }
+
+    public void NoteChanged(Plant plant) => NoteChanged(At(plant.Position));
+
+    /// <summary>
+    /// Takes note that a plant has been eaten, to be announced by the plant itself at the end of the
+    /// tick.
+    /// </summary>
+    public void NoteEaten(Plant plant)
+    {
+        if (plant.IsDirty) return;
+
+        plant.IsDirty = true;
+        this.eaten.Add(plant);
+    }
+
+    /// <summary>
+    /// Announces every square whose plants changed, and every plant eaten, since the last time.
+    /// </summary>
+    public void AnnounceChanges()
+    {
+        foreach (var square in this.changed) square.RaiseChanged();
+        this.changed.Clear();
+
+        foreach (var plant in this.eaten) plant.RaiseChanged();
+        this.eaten.Clear();
+    }
+
+    private static int ColumnOf(float x) => (int)float.Floor(x / WorldRules.GridSquareSize);
+    private static int RowOf(float y) => (int)float.Floor(y / WorldRules.GridSquareSize);
+
+    private static int Wrap(int value, int size) => ((value % size) + size) % size;
+}

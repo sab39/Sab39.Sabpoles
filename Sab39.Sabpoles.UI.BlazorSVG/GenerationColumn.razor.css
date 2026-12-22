@@ -1,0 +1,24 @@
+/* Beside the game rather than over it, as wide as the container says, and opaque. The markers stay
+   in their own narrow strip down the middle of it, however wide it is. */
+.sabpoles-generation-column {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    width: var(--column-width);
+    height: 100%;
+    background: rgb(10 30 36);
+}
+
+.sabpole-marker {
+    stroke: rgb(0 0 0 / 0.5);
+    stroke-width: 0.3;
+}
+
+.sabpole-marker-generation {
+    fill: rgb(0 0 0 / 0.8);
+    font-size: 3px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+}
