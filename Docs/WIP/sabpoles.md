@@ -17,6 +17,7 @@ Each area has its own doc in this folder:
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, what costs energy, and aging.
 - `running-worlds.md`: saving and loading, world parameters, speed and stats.
+- `save-format.md`: a proposed JSON format for saved worlds and sabpoles.
 - `performance.md`: why big populations run slowly on screen.
 - `plants-into-creatures.md`: a someday idea, not planned for any time soon.
 
@@ -29,11 +30,17 @@ Each area has its own doc in this folder:
   species' complexity: network node count, plus extra features such as armour, jaws, energy storage
   capacity and the ability to eat meat.
 - **Reversible mutations.** Every kind of mutation should be reversible, so the inverse operations
-  are wanted too: dropping and merging nodes and pathways. Dropping a pathway is its weight reaching
-  zero and being pruned.
+  are wanted too: dropping and merging nodes and pathways.
 - **Live values in the brain drawing.** Dots showing each node's live value might come later.
 
-## Open questions
+## Open decisions
+
+**An open decision doesn't have to hold anything up.** It's fine to make an arbitrary choice to get
+*something* working and revisit it later. The choice stays arbitrary: say so where it's made, keep
+the decision listed as open, and don't treat the code doing it that way as a reason to keep it.
+
+This goes for the open decisions and questions in every doc in this folder. The ones that don't
+belong to any one area:
 
 - How dimorphism is represented and evolves without hardcoded groups of characteristics.
 - How the tadpole shape is represented physically.

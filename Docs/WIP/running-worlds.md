@@ -6,7 +6,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
   saving the RNG's current state and not only the original seed. The save file is a zip in which each
   sabpole is its own pair of JSON files, one for its genome and one for its state, so sabpoles are
   easy to transplant. The browser UI can save a world, load one from an upload, and import a
-  sabpole.
+  sabpole. A proposal for what's in the files is in `save-format.md`.
 - **World parameters in the UI**, adjustable before starting and while running, including what a
   founder is.
 - **Speed settings.** Fast, normal, slow and stop (the same as today's pause), plus "zoom": no

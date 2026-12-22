@@ -9,7 +9,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - mutability gene (`brains.md`) at maximum;
   - very small even at full size, so currents (below) blow them around easily;
   - quick to mature;
-  - every willingness at maximum all the time, wired straight to the always-maxed input (`brains.md`),
+  - every willingness at maximum all the time, wired straight to the `fix` input (`brains.md`),
     which is free for as long as they aren't actively doing anything (`willingness-and-costs.md`);
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 - **Founders as data.** What a founder is can be defined as part of the world's parameters, so it's

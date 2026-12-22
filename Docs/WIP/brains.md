@@ -10,24 +10,26 @@ in `Docs/how-it-works.md`:
 - **Inputs:** eyes (built, as three), energy level (built), pregnancy level, movement speed, turn speed, and
   maybe each of those compared to its recent average.
 - **Outputs:** thrust, turn, the willingnesses, and satisfaction (all built).
-- **Zero weights are absence.** Inputs start with weight 0. A zero weight can't be perturbed to
-  nonzero during life, only on reproduction, and becoming nonzero is relatively rare, like a node
-  split. On reproduction, zero versus nonzero is treated more like existence versus nonexistence
-  than simply averaged, even when behavioural dimorphism is low.
+- **Connections exist or they don't.** A connection that exists can have any weight, including zero,
+  and one that doesn't isn't the same as one with a weight of zero. Connections come and go only by
+  structural mutation and inheritance (below), never during life.
 - **Complexity** gets a visual representation and has a cost.
 
 The rest is Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Inputs and neurons
 
-- **Always-maxed input.** A built-in input that's always at maximum, instead of bias or as a partial
-  substitute for it (undecided), so that what bias does can be learned rather than only inherited.
+- **`fix` replaces bias.** A built-in input that's always at maximum. A neuron's bias becomes the
+  weight of a connection from `fix`, so it can be learned rather than only inherited.
+- **Outputs can feed other neurons**, and a neuron can connect to itself.
 - **Event inputs.** Neurons that fire on collision; on eating; on mating, more strongly when it's
   paired and most strongly when it succeeds; and maybe on another sabpole's unsuccessful attempt to
   mate with this one. They exist in every brain, but connections to them have to evolve.
-- **More neuron operations**, such as reacting to an input's rate of change, or combining inputs in
-  different ways.
-- **Inherited learnability.** Per-connection "learnability" numbers could be an inherited trait.
+- **Operator neurons.** Neurons with other operations than the ordinary one, such as outputting a
+  value based on its input's rate of change, or combining inputs in different ways.
+- **Plasticity.** Each connection has a plasticity: how much it can change during learning. A child's
+  is partly inherited, and partly based on how far apart the birth and learned values are in the
+  parent.
 
 ## Neuron names and structural mutation
 
@@ -35,36 +37,42 @@ The current proposed structure, to replace the node IDs described in `Docs/how-i
 is built from how it came to exist, in postfix notation, so it's unique within a brain, repeatable,
 and describes its provenance.
 
-- **Built-in neurons** are single letters: outputs such as `m` (move) and `t` (turn), inputs such as
-  `h` (health) and `z` (the always-maxed input). They can't use the letters that have a meaning in
-  the notation: `n`, `a`, `b`, `e`, `r` and `c`.
-- **Connections** are an ordered pair of neurons and a weight: `z-m(1.0)` is constant movement.
-- **Formed from scratch** is a number and `n`, after the two neurons it formed between: `zm1n` is the
-  first neuron formed on `z-m`. The number is the lowest, from 1, for which no neuron in the brain
-  has that name anywhere in its own: if `zm1n`, `zm1na` or `zm1nt1n` exists, the next is `zm2n`.
-  More kinds of neuron might get letters other than `n`.
-- **Split** is `a` or `b` on the end: `zm1n` becomes `zm1na` and `zm1nb`. Two neurons are related by
-  splitting only if their names differ just by `a`s and `b`s on the end; one name merely starting
-  with the other isn't enough, since `zm1nt1n` is a different neuron from `zm1n`.
-- **Eyes** are a number and `e`, with `r` after it for the eye's rods and a number and `c` for each of
-  its cones: `1er`, `1e1c`, `1e2c`. Splitting the eye gives `1ear` and `1ea1c`, `1ebr` and `1eb1c`;
-  splitting a cone gives `1e1ca` and `1e1cb`. A new eye, or a new cone in an existing eye, takes the
-  next free number, as new neurons do. Eye naming isn't fully figured out yet.
+- **Built-in neurons** are three lowercase letters. Uppercase letters are for structure: `N`, `A`,
+  `B`, `E`, `R` and `C`. More of both can be added later.
+  - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `bab` (give birth), `eat`,
+    `sat` (satisfaction).
+  - Inputs: `fix` (always at maximum), `nrg` (energy), `plt` (plants being touched), `mat` (mating
+    attempt), `prg` (pregnancy), `bmp` (bump), and others not named yet.
+- **Connections** are an ordered pair of neurons and a weight: `fix-mov(1.0)` is constant movement.
+- **Formed from scratch** is a number and `N`, after the two neurons it formed between: `fixmov1N` is
+  the first neuron formed on `fix-mov`. The number is the lowest, from 1, for which no neuron in the
+  brain has that name anywhere in its own: if `fixmov1N`, `fixmov1NA` or `fixmov1Ntrn1N` exists, the
+  next is `fixmov2N`. Operator neurons might get letters other than `N`.
+- **Split** is `A` or `B` on the end: `fixmov1N` becomes `fixmov1NA` and `fixmov1NB`. Two neurons are
+  related by splitting only if their names differ just by `A`s and `B`s on the end; one name merely
+  starting with the other isn't enough, since `fixmov1Ntrn1N` is a different neuron from `fixmov1N`.
+- **Eyes** are a number and `E`, with `R` after it for the eye's rods and a number and `C` for each of
+  its cones: `1ER`, `1E1C`, `1E2C`. Connections come from the rods and cones, not from the eye as a
+  whole; today's founders' eyes are all cones, so theirs come from `1E1C`, `2E1C` and `3E1C`.
+  Splitting the eye gives `1EAR` and `1EA1C`, `1EBR` and `1EB1C`; splitting a cone gives `1E1CA` and
+  `1E1CB`. A new eye, or a new cone in an existing eye, takes the next free number, as new neurons
+  do. Eye naming isn't fully figured out yet.
 
 The possible mutations to the structure:
 
 - add a connection with a low weight between two existing neurons;
-- form a new neuron in the middle of a connection, replacing it: `z-m(1.0)` becomes `z-zm1n(1.0)`
-  and `zm1n-m(1.0)`;
+- form a new neuron in the middle of a connection, replacing it: `fix-mov(1.0)` becomes
+  `fix-fixmov1N(1.0)` and `fixmov1N-mov(1.0)`;
 - split a neuron that isn't an input or output, sharing out the weights as splits do now;
 - split an eye or a cone, or add a new one;
 - if there turn out to be different neuron operators and they're part of a neuron's identity, change
-  a neuron's operator, which changes the last `n` (or other operator letter) in its name, since that
+  a neuron's operator, which changes the last `N` (or other operator letter) in its name, since that
   one is always its own;
-- drop a connection with a low weight, and with it any neuron left with no inputs or no outputs.
+- drop a connection with a low weight.
 
-The rule for which parents are compatible (at most one split between them for any node) might be able
-to become a bit more flexible with this structure.
+A neuron that's left disconnected disappears during mating. That goes by reachability, since loops
+and self-connections mean a disconnected neuron can still have inputs and outputs: it has to be
+reachable from an input, and an output has to be reachable from it.
 
 ## Eyes
 
@@ -87,6 +95,13 @@ to become a bit more flexible with this structure.
 ## Mutation and reproduction
 
 - **Mutability as a gene** itself.
+- **Fertile distance as a gene.** How genetically distant a partner can be for mating to be fertile,
+  as a probability rather than a hard cutoff. Whether an attempt leads to pregnancy goes by the
+  genetic distance and the mother's value of this gene; the father's doesn't count.
+- **Distant children cost more.** The greater the genetic distance between child and mother, the more
+  the pregnancy costs. Distance can also mean the child is born with less than full energy: the
+  mother still pays in full, and the surplus becomes nourishment in the area. Far enough apart, the
+  child might not be viable at all.
 - **Pathway structure in reproduction.** Gain and loss of pathways, and merging and dropping of
   neurons and eyes as mutations in their own right, during reproduction.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
@@ -94,8 +109,23 @@ to become a bit more flexible with this structure.
   connected, by forming on a connection or by splitting from another neuron and sharing its
   connections. A brand new eye can appear (see "New eyes as data").
 
-## Open questions
+## Open decisions
 
+An arbitrary choice is fine for any of these to get something working: see "Open decisions" in
+`sabpoles.md`.
+
+- What a child gets when only one parent has a neuron or connection. Tentatively and arbitrarily, all
+  of it or none of it, by chance. Forming a neuron replaces a connection, so if each difference is
+  left to chance separately, a child can get both the connection and the neuron that replaced it, or
+  neither.
+- How differences in structure count towards genetic distance. Distance is an average over every
+  inherited number, so one difference counts for much more in a small brain than in a big one.
+- How neurons that have split differently in each parent are lined up, and whether there's still a
+  point at which parents' structures are too different to breed. Today that's more than one split
+  between them for any node.
+- How the distance between birth and learned values sets a child's plasticity. Random noise moves
+  weights away from their birth values too, not only learning, and further the more plastic they are
+  and the older the parent is.
 - How changing a neuron's operator avoids giving it a name that's already taken (see Neuron names and
   structural mutation): either numbers are shared across all operators, or the neuron also takes a
   new number, the next free one for its new operator. Stuart is undecided, leaning to the latter.
