@@ -327,8 +327,8 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// grows, and carries any child.
     /// </summary>
     /// <remarks>
-    /// Growth only happens while there is energy to pay for it, so a starving sabpole stops growing
-    /// before it dies.
+    /// Growth slows in proportion to how full of energy it is, so a hungry sabpole grows slowly until it eats
+    /// rather than spending the last of its energy on getting bigger.
     ///
     /// Only being alive costs almost nothing, a little more with a longer tail and with more efficient
     /// eating, both being more body to keep. The rest is for exertion. Swimming, and holding still, are
@@ -352,7 +352,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         Pay(EnergyUse.Learning, FixedForNow.LearningCostPerArea * this.learnedChange * Area);
         (this.neuronChange, this.learnedChange) = (0, 0);
 
-        var grown = Growth.Grow(Radius, Genome, seconds);
+        var grown = Growth.Grow(Radius, Genome, seconds * EnergyFraction);
         var growthCost = Growth.Cost(Radius, grown);
         if (growthCost * Aging < Energy)
         {
@@ -573,7 +573,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of
     /// birth, made dearer by her age and by how complex the child is, and then fills the child up, or
-    /// gives it all she has left if that isn't enough.
+    /// gives it all she has left if that isn't enough, which kills her.
     /// </summary>
     public Sabpole GiveBirth()
     {

@@ -227,8 +227,12 @@ public static class WorldRules
 
     /// <summary>
     /// How full of energy a newborn is, as a fraction of its own capacity, if its mother has that much to
-    /// give it.
+    /// give it. How full a founder is too.
     /// </summary>
+    /// <remarks>
+    /// A mother gives all she has if it takes that, and dies of it. So a child nearly as big as its mother is
+    /// likely to kill her, which is what makes being born smaller worthwhile.
+    /// </remarks>
     public static float NewbornEnergyFraction { get; set; } = 1;
 
     /// <summary>
@@ -406,11 +410,6 @@ public static class WorldRules
     /// How many founders are spawned into a thicket at once.
     /// </summary>
     public static int FounderBatch { get; set; } = 5;
-
-    /// <summary>
-    /// How big founders are when they're spawned: babies.
-    /// </summary>
-    public static float FounderRadius { get; set; } = 2;
 
     /// <summary>
     /// How long, at least, between batches of founders, in seconds.

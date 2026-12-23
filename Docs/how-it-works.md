@@ -147,7 +147,7 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   otherwise.
 - `gentle`, the default: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
-  neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, with no eyes,
+  neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
   muscles or tail, and every willingness at maximum by a connection from `fix`. Satisfaction comes from how being on
   a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one and -0.5 for coming off it or eating it away,
   fading to nothing within a few seconds. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
@@ -369,8 +369,10 @@ Creatures are tadpole-shaped, not purely circular, to fit the name.
 They start out as fairly boring blobs with a few eyeballs, and grow personality as their eyeballs
 and fins evolve, both being parameterised by their genes. Each has a single colour.
 
-**Growth.** Size changes over a lifetime, along a growth curve controlled by a gene or two. A
-newborn's size is a gene of its own, as a fraction of its adult radius.
+**Growth.** Size changes over a lifetime, along a growth curve controlled by a gene or two. It grows more slowly the
+less full of energy it is, so a hungry one waits for food rather than spending the last of its energy on growing. A
+newborn's size is a gene of its own, as a fraction of its adult radius. A founder starts at the size its genes would
+have it born at.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
 sabpole fades as it starves and dies when it turns grey. Pregnancy shows as a smaller circle in the
@@ -443,15 +445,15 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, and a tenth longer for each part it has: each hidden neuron, eye's rods and
-cone, and having muscles and having a tail. So it's about half a second for `gentle` founders and 20 seconds
+cone, and having muscles and having a tail. So it's one or two seconds for `gentle` founders and about 20 seconds
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time. The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
 little with every neuron. All of that is dearer the more genetically different it is from her.
 
 Giving birth costs her more on top, in proportion to the child's size and dearer for each part it has in the same
-way. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, so dying in
-childbirth can leave it with little or none.
+way. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
+nearly as big as its mother, as many `gentle` founders' are, takes more than she can hold, so there's pressure to be born smaller.
 
 **Dimorphism.** How much a characteristic is inherited from one parent or the other (chosen at
 random) versus blended runs on a spectrum:

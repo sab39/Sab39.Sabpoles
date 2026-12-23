@@ -672,7 +672,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var genome = GenomeFiles.Founder(this.founder);
 
-        var radius = WorldRules.FounderRadius;
+        // The same size as one of its own children would be born.
+        var radius = genome.BirthRadius;
         var energy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(radius);
         var scatter = new Vector2(Randomness.NextGaussian(), Randomness.NextGaussian()) * (WorldRules.ThicketReach / 3);
 

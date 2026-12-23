@@ -18,7 +18,8 @@ public static class Genes
     public static GeneDescriptor AdultRadius { get; } = new(nameof(AdultRadius), 0.5f, 8, 0.1f);
 
     /// <summary>
-    /// How fast it grows, as the fraction of the remaining way to adult size covered per second.
+    /// How fast it grows when it's full of energy, as the fraction of the remaining way to adult size covered
+    /// per second. Proportionally slower the less full it is.
     /// </summary>
     /// <remarks>
     /// So growth is fast while small and slows as it nears adult size. Not in the womb, where it grows to
@@ -56,7 +57,7 @@ public static class Genes
     /// <summary>
     /// How big it's born, as a fraction of its own adult radius. It's the child's gene, not its mother's.
     /// </summary>
-    public static GeneDescriptor BirthSize { get; } = new(nameof(BirthSize), 0.1f, 0.9f, 0.02f);
+    public static GeneDescriptor BirthSize { get; } = new(nameof(BirthSize), 0.1f, 0.95f, 0.02f);
 
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's

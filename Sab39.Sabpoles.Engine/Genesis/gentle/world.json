@@ -1,5 +1,5 @@
 {
-  "format": 6,
+  "format": 7,
   "rules": {
     "currentSpeed": 1.2,
     "currentDirection": 202.5,
@@ -12,7 +12,6 @@
     "nourishmentDropMaxPeak": 20,
     "nourishmentDropMinSpread": 8,
     "nourishmentDropMaxSpread": 30,
-    "founderRadius": 0.5,
     "founderBatch": 1,
     "founderBatchInterval": 1.5,
     "founderClearance": 0,

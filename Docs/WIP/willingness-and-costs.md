@@ -26,7 +26,8 @@ that's worked out is Claude's, to get something working, so it's open:
   and the premium for genetic distance;
 - complexity adding up evenly, rather than super-linearly as in the principle below;
 - size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
-- a mother who can't fill her newborn giving it whatever she has left.
+- a mother who can't fill her newborn giving it whatever she has left. That filling it can kill her is Stuart's, so that
+  there's pressure for a difference between size at birth and adult size.
 
 ## Costs and aging
 
@@ -66,9 +67,8 @@ that's worked out is Claude's, to get something working, so it's open:
   population, against 51% for tails and 28% for eyes. Stuart's thinking is that a tail costs nothing except
   when turning, while fins cost whenever they're used, so how they're wired matters as much as the cost:
   when founders swam all the time rather than only off plants, fins averaged about 12%.
-- How to stop sabpoles dying young. Growing up uses most of the energy a newborn starts with, so it reaches adulthood
-  nearly empty, and a mother with little left gives birth to a child with little or none. While mating ignored energy, about
-  40% of those born in `gentle` worlds died within 10 seconds.
+- How to stop sabpoles dying young. A mother with little left gives birth to a child with little. While mating ignored
+  energy, about 40% of those born in `gentle` worlds died within 10 seconds.
 - The numbers in how mating is decided. That the chance should depend on energy without a threshold, simply enough to
   show, that failed tries should be much cheaper, and that mating should feel good or bad, is Stuart's. Willingness times
   energy, waiting a second after deciding not to, and how much each costs and is felt are Claude's.

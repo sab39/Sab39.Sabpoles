@@ -159,7 +159,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    public const int Format = 6;
+    public const int Format = 7;
 
     /// <summary>
     /// A name from the code as it is in a file.

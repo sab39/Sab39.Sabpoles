@@ -1,5 +1,5 @@
 {
-  "format": 6,
+  "format": 7,
   "generation": 0,
   "genes": {
     "hue": { "value": 270, "dimorphism": 0.5 },
@@ -8,7 +8,7 @@
     "eatingEfficiency": { "value": 2, "dimorphism": 0.5 },
     "muscleStrength": { "value": 0, "dimorphism": 0.5 },
     "tailLength": { "value": 0, "dimorphism": 0.5 },
-    "birthSize": { "value": 0.5, "dimorphism": 0.5 }
+    "birthSize": { "value": [0.7, 0.95], "dimorphism": 0.5 }
   },
   "eyes": {},
   "neurons": { "nostrn1X": {}, "pltsat1D": {} },
