@@ -36,6 +36,23 @@ public sealed class Pregnancy(Genome childGenome, float distance)
     public float FetusRadius => ChildGenome.BirthRadius * float.Sqrt(float.Min(1, this.elapsed / Duration));
 
     /// <summary>
+    /// What giving birth costs the mother apart from filling the child with energy, if it were born at the size
+    /// it is now, before aging.
+    /// </summary>
+    public float DeliveryCost => WorldRules.BirthCostPerArea * Growth.Area(FetusRadius) * ChildGenome.ComplexityFactor;
+
+    /// <summary>
+    /// How much energy it takes to fill the child up at the size it is now.
+    /// </summary>
+    public float ChildCapacity => WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(FetusRadius);
+
+    /// <summary>
+    /// How much more energy the mother can hold for carrying the child, so that she can eat for two: some of
+    /// what giving birth to it would cost her now, so it grows as the child does.
+    /// </summary>
+    public float ExtraCapacity => WorldRules.PregnantCapacityFraction * (DeliveryCost + ChildCapacity);
+
+    /// <summary>
     /// Grows the child for <paramref name="seconds"/>, returning the energy that costs its mother.
     /// </summary>
     /// <remarks>

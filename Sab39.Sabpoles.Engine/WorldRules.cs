@@ -236,6 +236,12 @@ public static class WorldRules
     public static float NewbornEnergyFraction { get; set; } = 1;
 
     /// <summary>
+    /// How much extra energy a pregnant sabpole can hold, as a fraction of what giving birth will cost her,
+    /// filling the child with energy included: see <see cref="Pregnancy.ExtraCapacity"/>.
+    /// </summary>
+    public static float PregnantCapacityFraction { get; set; } = 0.5f;
+
+    /// <summary>
     /// How big each square of the world's grid is, in world units. Everything that needs finding by
     /// where it is - plants, sabpoles, nourishment - is kept by square.
     /// </summary>

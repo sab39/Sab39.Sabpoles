@@ -48,9 +48,9 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public float Energy { get; private set => this.SetProperty(ref field, value); } = energy;
 
     /// <summary>
-    /// How much energy it can hold, which grows as it does.
+    /// How much energy it can hold, which grows as it does, and as any child it's carrying does.
     /// </summary>
-    public float Capacity => WorldRules.EnergyPerArea * Area;
+    public float Capacity => (WorldRules.EnergyPerArea * Area) + (Pregnancy?.ExtraCapacity ?? 0);
 
     /// <summary>
     /// Energy as a fraction of capacity, from 0 to 1.
@@ -582,12 +582,11 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         FatheringCooldown = float.Max(FatheringCooldown, FixedForNow.CooldownAfterBirth);
         MotheringCooldown = FixedForNow.CooldownAfterBirth;
 
-        var childArea = Growth.Area(pregnancy.FetusRadius);
-        Pay(EnergyUse.Birth, WorldRules.BirthCostPerArea * childArea * pregnancy.ChildGenome.ComplexityFactor);
+        Pay(EnergyUse.Birth, pregnancy.DeliveryCost);
 
         // What she hands over is the child's whatever her age; only the cost of birth grows with it. Never
         // more than she has, or dying in childbirth would make energy out of nothing.
-        var childEnergy = float.Clamp(Energy, 0, WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * childArea);
+        var childEnergy = float.Clamp(Energy, 0, pregnancy.ChildCapacity);
         Energy -= childEnergy;
 
         return new(pregnancy.ChildGenome, pregnancy.FetusRadius, childEnergy);

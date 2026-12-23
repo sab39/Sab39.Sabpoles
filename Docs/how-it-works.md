@@ -451,9 +451,14 @@ that time. The mother pays for all of that growth, and for carrying it: what bei
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
 little with every neuron. All of that is dearer the more genetically different it is from her.
 
+She eats for two: she can hold more energy the bigger the child gets, up to half of what giving birth will cost her on
+top of her own capacity by the time it's born, filling it with energy included. How full she is goes by that, so she's
+hungrier and paler until she's eaten to match.
+
 Giving birth costs her more on top, in proportion to the child's size and dearer for each part it has in the same
 way. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
-nearly as big as its mother, as many `gentle` founders' are, takes more than she can hold, so there's pressure to be born smaller.
+nearly as big as its mother, as many `gentle` founders' are, takes more than she could hold if she weren't pregnant, so
+she only survives it if she eats while she's carrying it, and there's pressure to be born smaller.
 
 **Dimorphism.** How much a characteristic is inherited from one parent or the other (chosen at
 random) versus blended runs on a spectrum:

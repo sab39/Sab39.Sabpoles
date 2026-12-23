@@ -26,6 +26,8 @@ that's worked out is Claude's, to get something working, so it's open:
   and the premium for genetic distance;
 - complexity adding up evenly, rather than super-linearly as in the principle below;
 - size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
+- exactly what the birth cost that a pregnant mother can hold half of extra is made of. That she can, and that it grows
+  through the pregnancy, is Stuart's;
 - a mother who can't fill her newborn giving it whatever she has left. That filling it can kill her is Stuart's, so that
   there's pressure for a difference between size at birth and adult size.
 
