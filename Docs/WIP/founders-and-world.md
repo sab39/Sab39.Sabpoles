@@ -29,8 +29,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Gentler early nourishment.** `gentle` has more frequent and more varied drops. Still to come is them
   fading in and out gradually rather than cutting off.
 - **Big populations wear out the ground.** One `gentle` world grew past 900 sabpoles in its third hour, then
-  crashed below 50. Its fertile ground kept shrinking, to under a quarter of what it had been, even once most
-  of them were gone. Eating gives back only part of a plant's nourishment, and drops only start again when the
-  population is very low.
+  crashed to about 20. Its fertile ground kept shrinking, to about an eighth of what it had been, even once
+  most of them were gone, and only came back when they were few enough for drops to start again. Then they
+  recovered too, without any new founders. Eating gives back only part of a plant's nourishment.
 - **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
   them, and so far those living apart are barely more different than those living together.
