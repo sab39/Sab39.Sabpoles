@@ -8,7 +8,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 - **Minimal founders.** The `gentle` genesis has these as far as they can be described now. What they're
   meant to be:
-  - no muscles, tail, eyes or hidden neurons, so virtually no cost to existing indefinitely;
+  - no muscles, tail or eyes, and only the hidden neurons their wiring needs, so virtually no cost to existing
+    indefinitely;
   - mutability gene (`brains.md`) at maximum;
   - very small even at full size, so currents (below) blow them around easily;
   - quick to mature;
@@ -17,15 +18,9 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
   Still missing for them: there's no mutability gene, and no mating input for satisfaction, so it only goes
-  by plants touched. Being on or off plants only takes it from -0.5 to 0.5, which Stuart chose to leave room
+  by how being on a plant is changing. That only takes it from -0.5 to 0.5, which Stuart chose to leave room
   for a big boost from mating.
 
-  Satisfaction might be better tied to how being on a plant is changing than to being on one (see "Operator
-  neurons" in `brains.md`). Then founders wouldn't be paying for learning just by floating around.
-
-  Maybe turning by nourishment should be multiplied by energy, so that they turn towards more of it when
-  hungry and away from it when full, rather than always towards it. That needs a way to multiply two inputs
-  (see "Operator neurons" again).
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders
   not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` spawns

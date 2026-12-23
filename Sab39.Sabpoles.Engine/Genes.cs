@@ -21,8 +21,8 @@ public static class Genes
     /// How fast it grows, as the fraction of the remaining way to adult size covered per second.
     /// </summary>
     /// <remarks>
-    /// So growth is fast while small and slows as it nears adult size. It runs in the womb too,
-    /// which is what makes a newborn's size depend on both this and how long the pregnancy lasted.
+    /// So growth is fast while small and slows as it nears adult size. Not in the womb, where it grows to
+    /// <see cref="BirthSize"/> in however long the pregnancy lasts.
     /// </remarks>
     public static GeneDescriptor GrowthRate { get; } = new(nameof(GrowthRate), 0.01f, 1, 0.01f);
 
@@ -53,11 +53,16 @@ public static class Genes
     /// </summary>
     public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0, 3, 0.1f, smallest: 0.6f);
 
+    /// <summary>
+    /// How big it's born, as a fraction of its own adult radius. It's the child's gene, not its mother's.
+    /// </summary>
+    public static GeneDescriptor BirthSize { get; } = new(nameof(BirthSize), 0.1f, 0.9f, 0.02f);
+
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's
     /// genes are a set of their own: see <see cref="EyeGenes"/>.
     /// </remarks>
-    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength]);
+    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength, BirthSize]);
 
     public static ImmutableArray<GeneDescriptor> Traits => Set.Traits;
 

@@ -11,6 +11,8 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// <list type="bullet">
 /// <item><c>mov</c>: three lowercase letters are a built-in input or output.</item>
 /// <item><c>fixmov1N</c>: the first neuron formed on the connection from <c>fix</c> to <c>mov</c>.</item>
+/// <item><c>nostrn1X</c>, <c>pltsat1D</c>: the first multiplying neuron and the first that goes by change
+/// formed on a connection. See <see cref="NeuronOperator"/>.</item>
 /// <item><c>fixmov1NA</c>: one half of that, split in two. An eye splits the same way.</item>
 /// <item><c>2E</c>: the second eye. <c>2ER</c> is its rods, and <c>2E1C</c> its first cone, which splits into <c>2E1CA</c> and <c>2E1CB</c>.</item>
 /// </list>
@@ -31,6 +33,26 @@ public readonly record struct NeuronId(string Name)
     /// What this was before it was ever split: itself, if it never was.
     /// </summary>
     public NeuronId Root => new(Name.TrimEnd('A', 'B'));
+
+    /// <summary>
+    /// What this would be called if nothing in its name had ever been split.
+    /// </summary>
+    /// <remarks>
+    /// So the same for both halves of anything, and for the rods or cones of both halves of an eye. No
+    /// other letter in a name is an A or a B.
+    /// </remarks>
+    public string Unsplit => Name.Replace("A", "").Replace("B", "");
+
+    /// <summary>
+    /// What it does with what comes into it. Only a hidden neuron's name can say anything but the ordinary.
+    /// </summary>
+    public NeuronOperator Operator
+        => Root.Name[^1] switch
+        {
+            'X' => NeuronOperator.Multiply,
+            'D' => NeuronOperator.Change,
+            _ => NeuronOperator.Add,
+        };
 
     /// <summary>
     /// Whether this came from <paramref name="other"/> by splitting alone, however many times.
@@ -106,7 +128,7 @@ public readonly record struct NeuronId(string Name)
 
             switch (symbol, isNumbered)
             {
-                case ('N', true):
+                case ('N' or 'X' or 'D', true):
                     if (last.Kind is NeuronNameKind.Eye || !parts.TryPop(out var from) || from.Kind is NeuronNameKind.Eye) return null;
 
                     parts.Push(new($"{from.Name}{last.Name}{suffix}", NeuronNameKind.Hidden, (new(from.Name), new(last.Name))));
@@ -134,3 +156,33 @@ public readonly record struct NeuronId(string Name)
 /// an eye's rods or one of its cones, or a neuron between the inputs and the outputs.
 /// </summary>
 public enum NeuronNameKind { BuiltIn, Eye, Sensor, Hidden }
+
+/// <summary>
+/// What a neuron does with what comes into it, before squashing it with a tanh.
+/// </summary>
+/// <remarks>
+/// Whichever it is, splitting anything that feeds it leaves what it outputs as it was.
+/// </remarks>
+public enum NeuronOperator
+{
+    /// <summary>
+    /// Adds it all up. The ordinary kind, <c>N</c>.
+    /// </summary>
+    Add,
+
+    /// <summary>
+    /// Multiplies what comes from the neuron it formed after by one plus everything else, <c>X</c>.
+    /// </summary>
+    /// <remarks>
+    /// So with nothing else coming in it's the same as an ordinary one, and a weak connection from
+    /// something else only changes it a little. A connection of -1 from <c>fix</c> cancels the one, for
+    /// multiplying by only what else comes in.
+    /// </remarks>
+    Multiply,
+
+    /// <summary>
+    /// Adds it all up and takes away the recent average of that, <c>D</c>, so that it goes by how it's
+    /// changing: 0 for anything that stays the same. See <see cref="FixedForNow.ChangeMemory"/>.
+    /// </summary>
+    Change,
+}

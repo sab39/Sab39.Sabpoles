@@ -167,7 +167,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// <summary>
     /// Thinks, if a brain step is due, then swims: thrust along the way it faces and turning push
     /// it, the tail swings it to face the way it's moving through the water, and the water drags
-    /// against both, taking it along with the current.
+    /// against both, taking it along with the current unless it's holding still.
     /// </summary>
     /// <remarks>
     /// Drag as Box2D and Aether apply it, dividing by one plus drag times the step, so movement
@@ -182,7 +182,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var drift = Currents.Drift(sabpole.Position, sabpole.Mass);
 
         var velocity = sabpole.Velocity + (((facing * sabpole.SwimAcceleration) + (drift * WorldRules.WaterDrag)) * seconds);
-        sabpole.Velocity = velocity / (1 + (seconds * WorldRules.WaterDrag));
+        sabpole.Velocity = sabpole.Hold(velocity / (1 + (seconds * WorldRules.WaterDrag)), seconds);
 
         var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity - drift));
         sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * WorldRules.TurnDrag));
@@ -274,15 +274,40 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// Two sabpoles have just bumped into each other: each willing one tries to mate.
+    /// Two sabpoles have just bumped into each other: each willing one tries to mate, which pushes them
+    /// apart, much harder if nothing came of it.
     /// </summary>
+    /// <remarks>
+    /// So that two that keep failing don't stay together to keep trying.
+    /// </remarks>
     private void Meet(Sabpole first, Sabpole second)
     {
         // Taken before the attempt, which changes energy and cooldown.
         var states = Collided is null ? default : (Mating.State.Of(first), Mating.State.Of(second));
         var outcome = Mating.Attempt(first, second);
 
+        var push = outcome switch
+        {
+            Mating.Outcome.NeitherTried => 0,
+            Mating.Outcome.Conceived => WorldRules.MatingPush,
+            _ => WorldRules.FailedMatingPush,
+        };
+        if (push > 0) PushApart(first, second, push);
+
         Collided?.Invoke(this, new(first, states.Item1!, second, states.Item2!, outcome));
+    }
+
+    /// <summary>
+    /// Sends two sabpoles away from each other this much faster, the lighter the more.
+    /// </summary>
+    private static void PushApart(Sabpole first, Sabpole second, float speed)
+    {
+        var offset = Offset(first.Position, second.Position);
+        var normal = offset == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(offset);
+        var (firstShare, secondShare) = Shares(first, second);
+
+        first.Velocity -= normal * (speed * firstShare);
+        second.Velocity += normal * (speed * secondShare);
     }
 
     /// <summary>

@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "generation": 0,
   "genes": {
     "hue": { "value": 270, "dimorphism": 0.5 },
@@ -7,7 +7,8 @@
     "growthRate": { "value": [0.12, 0.18], "dimorphism": 0.5 },
     "eatingEfficiency": { "value": 8, "dimorphism": 0.5 },
     "muscleStrength": { "value": 0.3, "dimorphism": 0.5 },
-    "tailLength": { "value": 2, "dimorphism": 0.5 }
+    "tailLength": { "value": 2, "dimorphism": 0.5 },
+    "birthSize": { "value": 0.58, "dimorphism": 0.5 }
   },
   "eyes": {
     "1E": {
@@ -63,6 +64,11 @@
     "fixmov1N-mov": { "weight": 1, "plasticity": 0.3 },
     "1E1C-fixtrn1N": { "weight": -1, "plasticity": 0.3 },
     "2E1C-fixtrn1N": { "weight": 1, "plasticity": 0.3 },
-    "fixtrn1N-trn": { "weight": 1, "plasticity": 0.3 }
+    "fixtrn1N-trn": { "weight": 1, "plasticity": 0.3 },
+    "nrg-dad": { "weight": 2, "plasticity": 0.55 },
+    "fix-dad": { "weight": -1.2, "plasticity": 0.35 },
+    "nrg-mom": { "weight": 2, "plasticity": 0.55 },
+    "fix-mom": { "weight": -1.2, "plasticity": 0.35 },
+    "fix-eat": { "weight": 3, "plasticity": 0.8 }
   }
 }

@@ -120,7 +120,7 @@ internal sealed record StateFile(
 
 internal sealed record CooldownsFile(float Fathering, float Mothering);
 
-internal sealed record PregnancyFile(float FetusRadius, float Cost, GenomeFile Child);
+internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child);
 
 internal sealed record BrainFile(
     float ThinkingDue,
@@ -128,7 +128,7 @@ internal sealed record BrainFile(
     OrderedDictionary<string, NeuronStateFile> Neurons,
     OrderedDictionary<string, ConnectionStateFile> Connections);
 
-internal sealed record NeuronStateFile(float Output);
+internal sealed record NeuronStateFile(float Output, float? Average = null);
 
 internal sealed record ConnectionStateFile(float Weight, float LastNoise);
 
@@ -158,7 +158,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    public const int Format = 4;
+    public const int Format = 5;
 
     /// <summary>
     /// A name from the code as it is in a file.

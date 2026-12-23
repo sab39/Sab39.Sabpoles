@@ -1,7 +1,7 @@
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// The growth curve, shared by a growing sabpole and a growing fetus.
+/// The growth curve of a sabpole once it's born, and what growing costs, before birth or after.
 /// </summary>
 public static class Growth
 {

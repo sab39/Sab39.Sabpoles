@@ -37,7 +37,28 @@ public sealed class Genome
     public float MuscleStrength => this[Genes.MuscleStrength];
     public float TailLength => this[Genes.TailLength];
 
+    public float BirthSize => this[Genes.BirthSize];
+
     public BrainBlueprint Brain { get; }
+
+    /// <summary>
+    /// How big it's born, by radius.
+    /// </summary>
+    public float BirthRadius => BirthSize * AdultRadius;
+
+    /// <summary>
+    /// How much longer it takes to carry, and how much more it costs to give birth to, than something the
+    /// same size as simple as can be: 1 for that, and more for every hidden neuron, eye's rods and cone, and
+    /// for having muscles and a tail.
+    /// </summary>
+    public float ComplexityFactor
+    {
+        get
+        {
+            var parts = Brain.Hidden.Length + Brain.Sensors.Length + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
+            return 1 + (WorldRules.ComplexityPerPart * parts);
+        }
+    }
 
     /// <summary>
     /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene the

@@ -60,11 +60,13 @@ public sealed class EyeGene
     public NeuronId IdOf(ConeGene cone) => new($"{Id}{cone.Name}");
 
     /// <summary>
-    /// A newly evolved eye, looking any way at random, without any rods or cones yet.
+    /// A newly evolved eye, without any rods or cones yet. It can look any way, but the closer to straight
+    /// ahead the likelier: see <see cref="FixedForNow.NewEyeFocus"/>.
     /// </summary>
     public static EyeGene Create(NeuronId id)
     {
-        var direction = Randomness.NextBetween(EyeGenes.Direction.Min, EyeGenes.Direction.Max);
+        var side = Randomness.Chance(0.5f) ? 1 : -1;
+        var direction = EyeGenes.Direction.Normalize(side * float.Pow(Randomness.NextSingle(), FixedForNow.NewEyeFocus) * EyeGenes.Direction.Range / 2);
 
         return new(
             id,

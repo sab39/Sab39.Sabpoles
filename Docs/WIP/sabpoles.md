@@ -3,18 +3,6 @@
 An evolution sim in the vein of Bibites. Read `Docs/how-it-works.md` first, for how it works now; this
 folder is what's planned.
 
-## Fix first
-
-Things that are built but that Stuart has said are mistakes. They come before anything else when work
-on Sabpoles starts again, and **whoever picks it up should remind him of them**, since he tends to forget
-which mistakes he's asked to have fixed and which he's only mentioned.
-
-- **Willingness to give birth shouldn't exist**, and how long a pregnancy lasts and what it costs should
-  come from the child instead: see "Pregnancy and birth" in `willingness-and-costs.md`.
-- **Willingness to eat doesn't control eating**: see "Willingnesses" in `willingness-and-costs.md`.
-- **Willingness to mate goes through an overcomplicated formula** rather than acting directly: see the same
-  place. How it should work instead is partly still open.
-
 ## What's planned
 
 The general direction: sabpoles start closer to from scratch, rather than with eyes and behaviour
@@ -41,8 +29,8 @@ Each area has its own doc in this folder:
 - **Energy storage capacity as a gene.** It lets a creature store more energy per unit of its area. In
   return it has more mass, so more inertia, and costs its mother more, since she provides the energy to
   fill it up.
-- **Holding still against the current**, actively. First, provisionally, by negative thrust, using muscle
-  strength. Later, maybe, creatures could evolve "feet" to dig into the ground and hold still with.
+- **Feet.** Holding still against the current is by negative thrust, using muscle strength, which is provisional.
+  Later, maybe, creatures could evolve "feet" to dig into the ground and hold still with.
 - **Spots and stripes.** Creatures can evolve spots and stripes of other colours. Being
   able to see them evolves too (see "Detecting patterns" in `brains.md`).
 - **Reversible mutations.** Every kind of mutation should be reversible, so the inverse operations

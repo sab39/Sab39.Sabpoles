@@ -35,16 +35,17 @@ public static class FixedForNow
     /// </summary>
     public static float AdulthoodFraction { get; set; } = 0.95f;
 
-    /// <summary>
-    /// How fast a fetus grows, as a fraction of how fast it would grow along its own growth curve
-    /// once born. Slower makes pregnancies longer, for the same size of newborn.
-    /// </summary>
-    public static float FetusGrowthFraction { get; set; } = 0.28f;
 
     /// <summary>
     /// How many times a second a brain steps.
     /// </summary>
     public static float BrainStepsPerSecond { get; set; } = 20;
+
+    /// <summary>
+    /// How long the average that a neuron going by change compares with takes to catch up, in seconds: the
+    /// time constant of an exponential moving average.
+    /// </summary>
+    public static float ChangeMemory { get; set; } = 2;
 
     /// <summary>
     /// The standard deviation of the change a mutation makes to each brain weight.
@@ -135,19 +136,35 @@ public static class FixedForNow
     /// The chance that a child keeps a split that only one of its parents has, rather than having
     /// the two halves merged back into one.
     /// </summary>
-    public static float OneSidedSplitKeptChance { get; set; } = 0.5f;
+    /// <remarks>
+    /// Well over half, as for <see cref="OneSidedStructureKeptChance"/>, since merging loses something too.
+    /// </remarks>
+    public static float OneSidedSplitKeptChance { get; set; } = 0.8f;
 
     /// <summary>
     /// The chance that a child keeps a neuron, connection, eye, cone, muscles or tail that only one of
     /// its parents has.
     /// </summary>
-    public static float OneSidedStructureKeptChance { get; set; } = 0.5f;
+    /// <remarks>
+    /// Well over half, for the same reason <see cref="LossChance"/> is less than <see cref="GainChance"/>.
+    /// </remarks>
+    public static float OneSidedStructureKeptChance { get; set; } = 0.8f;
 
     /// <summary>
     /// The chance that a child has a new neuron form in the middle of one of its connections, picked
     /// at random.
     /// </summary>
     public static float NeuronFormChance { get; set; } = 0.03f;
+
+    /// <summary>
+    /// The chance that a neuron that forms is a multiplying one: see <see cref="Brains.NeuronOperator"/>.
+    /// </summary>
+    public static float NewNeuronMultiplyChance { get; set; } = 0.25f;
+
+    /// <summary>
+    /// The chance that a neuron that forms goes by change.
+    /// </summary>
+    public static float NewNeuronChangeChance { get; set; } = 0.25f;
 
     /// <summary>
     /// The chance that a child has a new connection, between two neurons picked at random that didn't
@@ -214,6 +231,15 @@ public static class FixedForNow
     /// The <see cref="ConeGenes.HueWidth"/> of a newly evolved cone.
     /// </summary>
     public static float NewConeHueWidth { get; set; } = 40;
+
+    /// <summary>
+    /// How closely newly evolved eyes keep to looking straight ahead.
+    /// </summary>
+    /// <remarks>
+    /// As <see cref="NewConeFocus"/> is for hues. At 3, half are within 23 degrees of straight ahead and
+    /// about a fifth look more backwards than forwards.
+    /// </remarks>
+    public static float NewEyeFocus { get; set; } = 3;
 
     /// <summary>
     /// The <see cref="EyeGenes.FieldOfView"/> of a newly evolved eye.

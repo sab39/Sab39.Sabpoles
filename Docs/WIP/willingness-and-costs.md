@@ -4,43 +4,30 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
 Stuart's ideas, not yet built, in no particular order within each group.
 
-## Willingnesses
-
-- **Willingness to eat controls eating.** It was always meant to, and doesn't now. A sabpole that's
-  willing enough should be able to eat until it's full, and founders should start with willingness at
-  maximum rather than "average".
-- **Willingness to mate acts directly.** The current formula is overcomplicated, to suit founders
-  that start at "average", and leaves the link between willingness and actually making an attempt
-  obscure. It should be much more direct, and probably not depend on current energy at all, so that
-  nothing stops a sabpole mating itself to death except learning or evolving its way out of it.
-
 ## Mating attempts
 
-Sabpoles wear themselves out trying to mate (see Open questions). Stuart has no definite conclusion yet about
-what to do, but these are possibilities:
+Sabpoles wear themselves out trying to mate (see Open questions). Trying pushes the two apart, harder if nothing
+came of it. Stuart has no definite conclusion yet about what else to do, but these are possibilities:
 
 - a cooldown that gets longer over time, like the backoff used when retrying failed network calls;
 - some memory of each partner, so that attempts get less likely with ones that haven't reciprocated;
 - attempts to mother getting less likely with fertility distance;
-- attempts that aren't reciprocated feeling bad rather than good, but costing much less;
-- attempts pushing the two apart more energetically.
+- attempts that aren't reciprocated feeling bad rather than good, but costing much less.
 
 ## Pregnancy and birth
 
-- **No willingness to give birth.** Stuart thinks the whole idea is flawed. How long a pregnancy lasts, and
-  what it costs, should go up with the child's size and complexity instead. So `gentle` founders keep their
-  very short pregnancies, and pregnancies get longer and dearer by themselves as sabpoles evolve, without
-  that having to evolve separately.
-- **Size at birth as a gene.** For now a newborn's size only comes from its growth and how long the pregnancy
-  lasted.
-- **The child's whole body is paid for**, as growth from nothing, spread over the pregnancy. For now a fetus
-  starts with a radius of `ConceptionRadius` that nobody pays for, which is most of a `gentle` newborn.
-- **Carrying a child costs what it's capable of.** What it should come to: the child's costs of existing
-  and growing, plus some more as if it were exerting everything it's capable of a small amount, so that
-  a more complex child costs more to carry, plus a premium for how genetically distant it is from its
-  mother. For now it's a stand-in: what a child cost to exist before costs went by exertion.
-- **What counts as complexity:** network node count, plus extra features such as armour, jaws, energy
-  storage capacity and the ability to eat meat.
+- **What counts as complexity:** so far, how many hidden neurons, rods and cones there are, and having muscles and a
+  tail. Later, extra features such as armour, jaws, energy storage capacity and the ability to eat meat.
+
+**Provisional choices.** Stuart decided that pregnancies should last longer and cost more the bigger and more complex
+the child, that its whole body should be paid for over the pregnancy, and that size at birth should be a gene. How
+that's worked out is Claude's, to get something working, so it's open:
+
+- every number: seconds per unit of area, how much each part adds, how much of what the child could exert is charged,
+  and the premium for genetic distance;
+- complexity adding up evenly, rather than super-linearly as in the principle below;
+- size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
+- a mother who can't fill her newborn giving it whatever she has left.
 
 ## Costs and aging
 
@@ -84,5 +71,9 @@ what to do, but these are possibilities:
   together keep trying, and mostly failing, until few have the energy to try at all. Births all but stop, and
   most of these worlds fall back to founding within 20 minutes. Mating takes most of the energy they ever
   spend. See Mating attempts for possibilities.
-- How exactly willingness should turn into trying to mate, and how cooldowns fit in, given that it
-  should be direct and probably ignore energy (see Willingnesses).
+- How exactly willingness should turn into trying to mate, and how cooldowns fit in. For now it tries whenever
+  it's more willing than not, ignoring energy. Only that it should be direct, and probably ignore energy, is
+  Stuart's.
+- How willingness to eat should control eating. For now it scales how fast it eats, which is Claude's choice.
+- How hard mating should push the two apart. That it should, and much harder when it fails, is Stuart's, but the
+  numbers are guesses.

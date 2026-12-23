@@ -315,30 +315,49 @@ public sealed partial class BrainBlueprint
         => Enumerable.Range(1, int.MaxValue).First(number => !eyeIds.Concat(Sensors).Concat(Hidden).Any(id => id.Mentions(nameFor(number))));
 
     /// <summary>
-    /// The same blueprint with a new neuron in the middle of a connection, replacing it.
+    /// The same blueprint with a new neuron in the middle of a connection, replacing it, or beside it if
+    /// it goes by change.
     /// </summary>
     /// <remarks>
     /// The connection into it has a weight of 1 and the one out of it the weight of the one it
     /// replaced, so it passes on much the same, flattened a little by going through one more tanh and
     /// arriving a step later.
+    ///
+    /// One that goes by change can't pass on the same, so replacing a connection with it would lose
+    /// whatever that did. It leaves the connection where it is, and starts with a weak one of its own.
     /// </remarks>
-    private BrainBlueprint WithNeuronOn(ConnectionGene replaced)
+    private BrainBlueprint WithNeuronOn(ConnectionGene on)
     {
+        var letter = PickOperator(on);
+        string nameFor(int number) => $"{on.From}{on.To}{number}{letter}";
+
         // The lowest number not in the name of any neuron here, even as only a part of it.
-        var number = Enumerable.Range(1, int.MaxValue).First(number => Hidden.All(neuron => !neuron.Name.Contains(NameFor(replaced, number), StringComparison.Ordinal)));
-        NeuronId formed = new(NameFor(replaced, number));
+        var number = Enumerable.Range(1, int.MaxValue).First(number => Hidden.All(neuron => !neuron.Name.Contains(nameFor(number), StringComparison.Ordinal)));
+        NeuronId formed = new(nameFor(number));
+
+        var isBeside = formed.Operator is NeuronOperator.Change;
 
         return new(
             [.. Hidden, formed],
             [
-                .. Connections.Where(connection => connection != replaced),
-                ConnectionGene.Create(replaced.From, formed, 1),
-                replaced with { From = formed },
+                .. Connections.Where(connection => isBeside || connection != on),
+                ConnectionGene.Create(on.From, formed, 1),
+                isBeside ? ConnectionGene.Create(formed, on.To, Randomness.NextGaussian() * FixedForNow.NewConnectionWeightSize) : on with { From = formed },
             ],
             Eyes);
     }
 
-    private static string NameFor(ConnectionGene connection, int number) => $"{connection.From}{connection.To}{number}N";
+    /// <summary>
+    /// The letter for what kind of neuron forms on a connection, by chance. Never one that goes by change
+    /// on a connection from <see cref="Inputs.Fix"/>, which never changes.
+    /// </summary>
+    private static char PickOperator(ConnectionGene on)
+    {
+        var roll = Randomness.NextSingle();
+        if (roll < FixedForNow.NewNeuronMultiplyChance) return 'X';
+
+        return roll < FixedForNow.NewNeuronMultiplyChance + FixedForNow.NewNeuronChangeChance && on.From != Inputs.Fix ? 'D' : 'N';
+    }
 
     /// <summary>
     /// The same blueprint with a weak connection added somewhere there isn't one.

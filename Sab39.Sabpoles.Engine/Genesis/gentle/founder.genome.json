@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "generation": 0,
   "genes": {
     "hue": { "value": 270, "dimorphism": 0.5 },
@@ -7,17 +7,21 @@
     "growthRate": { "value": [0.4, 0.6], "dimorphism": 0.5 },
     "eatingEfficiency": { "value": 2, "dimorphism": 0.5 },
     "muscleStrength": { "value": 0, "dimorphism": 0.5 },
-    "tailLength": { "value": 0, "dimorphism": 0.5 }
+    "tailLength": { "value": 0, "dimorphism": 0.5 },
+    "birthSize": { "value": 0.5, "dimorphism": 0.5 }
   },
   "eyes": {},
-  "neurons": {},
+  "neurons": { "nostrn1X": {}, "pltsat1D": {} },
   "connections": {
     "fix-dad": { "weight": 3, "plasticity": 0.8 },
     "fix-mom": { "weight": 3, "plasticity": 0.8 },
-    "fix-bab": { "weight": 3, "plasticity": 0.8 },
     "fix-eat": { "weight": 3, "plasticity": 0.8 },
     "plt-mov": { "weight": -3, "plasticity": 0.8 },
-    "nos-trn": { "weight": 1, "plasticity": 0.3 },
-    "plt-sat": { "weight": 0.549, "plasticity": 0.187 }
+    "nos-nostrn1X": { "weight": 1, "plasticity": 0.3 },
+    "fix-nostrn1X": { "weight": -1, "plasticity": 0.3 },
+    "nrg-nostrn1X": { "weight": -1, "plasticity": 0.3 },
+    "nostrn1X-trn": { "weight": 1, "plasticity": 0.3 },
+    "plt-pltsat1D": { "weight": 1, "plasticity": 0.3 },
+    "pltsat1D-sat": { "weight": 0.57, "plasticity": 0.1925 }
   }
 }

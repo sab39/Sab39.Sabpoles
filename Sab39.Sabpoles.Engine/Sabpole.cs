@@ -190,6 +190,38 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public float SwimAcceleration => Thrust * Genome.MuscleStrength * WorldRules.MaxSwimAcceleration * Effectiveness;
 
     /// <summary>
+    /// How it's moving after holding still for <paramref name="seconds"/>, if it's trying to: slowed over
+    /// the ground, whatever the current is doing, as hard as its muscles can manage, weakened by age.
+    /// </summary>
+    /// <remarks>
+    /// Never past stopping, and it only pays for as much as that took.
+    /// </remarks>
+    public Vector2 Hold(Vector2 velocity, float seconds)
+    {
+        HoldEffort = 0;
+
+        var strongest = Genome.MuscleStrength * WorldRules.MaxSwimAcceleration * Effectiveness * seconds;
+        var speed = velocity.Length();
+        if (Holding <= 0 || strongest <= 0 || speed <= 0) return velocity;
+
+        var slowed = float.Min(speed, Holding * strongest);
+        HoldEffort = slowed / strongest;
+
+        return velocity * (1 - (slowed / speed));
+    }
+
+    /// <summary>
+    /// How hard it's trying to hold still, from 0 to 1: its thrust output when that's negative.
+    /// </summary>
+    public float Holding => float.Max(0, -Brain[Outputs.Thrust]);
+
+    /// <summary>
+    /// How much of its muscles' strength it last used to hold still, from 0 to 1: what it's charged on, as
+    /// swimming is on <see cref="Thrust"/>.
+    /// </summary>
+    public float HoldEffort { get; private set; }
+
+    /// <summary>
     /// How hard it deliberately pushes its turning, in radians per second squared, when it is
     /// turning at <paramref name="turnSpeed"/>: enough to reach the speed <see cref="Turn"/> asks for
     /// within <see cref="WorldRules.TurnResponseTime"/>, and to hold it against the water's drag,
@@ -230,23 +262,18 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public float Satisfaction => Brain[Outputs.Satisfaction];
 
     // Every willingness is an output from -1 to 1 read as 0 to 1, so an output at rest is an
-    // average 0.5.
+    // average 0.5. It tries to mate in a role whenever it's more willing than that.
     private float Willingness(NeuronId output) => (Brain[output] + 1) / 2;
 
     public float WillingnessToFather => Willingness(Outputs.WillingnessToFather);
     public float WillingnessToMother => Willingness(Outputs.WillingnessToMother);
-    public float WillingnessToGiveBirth => Willingness(Outputs.WillingnessToGiveBirth);
+
     public float WillingnessToEat => Willingness(Outputs.WillingnessToEat);
 
     /// <summary>
-    /// Whether it gives birth now: once the pregnancy has cost as much as its willingness allows.
+    /// Whether it gives birth now: once the child is as big as it's meant to be born.
     /// </summary>
-    /// <remarks>
-    /// Average willingness gives birth at <see cref="WorldRules.AveragePregnancyCost"/>; full
-    /// willingness at once, and none at twice the average.
-    /// </remarks>
-    public bool IsDueToGiveBirth
-        => Pregnancy?.Cost >= WorldRules.AveragePregnancyCost * 2 * (1 - WillingnessToGiveBirth);
+    public bool IsDueToGiveBirth => Pregnancy is { IsComplete: true };
 
     /// <summary>
     /// Whether it's full grown: within <see cref="FixedForNow.AdulthoodFraction"/> of its adult
@@ -278,20 +305,32 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public int IncompatibleCount { get; internal set => this.SetProperty(ref field, value); }
 
     /// <summary>
-    /// How close it is to trying to father on contact, from 0 to 1: willingness and energy against
-    /// the threshold, or 0 while it can't try at all, during the cooldown or while pregnant. At 1
-    /// it would try.
+    /// How ready it is to father on contact: 1 if it would try, and otherwise its willingness, which is
+    /// never more than a half, or 0 while it can't try at all, during the cooldown or while pregnant.
     /// </summary>
     public float ReadinessToFather => Readiness(WillingnessToFather, CanTryToFather);
 
     /// <summary>
-    /// How close it is to trying to mother on contact, from 0 to 1, as for
+    /// How ready it is to mother on contact, from 0 to 1, as for
     /// <see cref="ReadinessToFather"/>.
     /// </summary>
     public float ReadinessToMother => Readiness(WillingnessToMother, CanTryToMother);
 
     private float Readiness(float willingness, bool canTry)
-        => canTry ? float.Clamp((willingness + EnergyFraction) / WorldRules.MatingThreshold, 0, 1) : 0;
+        => !canTry ? 0 : IsWilling(willingness) ? 1 : willingness;
+
+    /// <summary>
+    /// Whether it tries to father on contact: whenever it can and it's more willing than not, however
+    /// little energy it has.
+    /// </summary>
+    public bool WouldFather => CanTryToFather && IsWilling(WillingnessToFather);
+
+    /// <summary>
+    /// Whether it tries to mother on contact, as for <see cref="WouldFather"/>.
+    /// </summary>
+    public bool WouldMother => CanTryToMother && IsWilling(WillingnessToMother);
+
+    private static bool IsWilling(float willingness) => willingness > 0.5f;
 
     /// <summary>
     /// Lives for <paramref name="seconds"/>: ages, pays for staying alive, swimming and learning,
@@ -302,8 +341,9 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// before it dies.
     ///
     /// Only being alive costs almost nothing, a little more with a longer tail and with more efficient
-    /// eating, both being more body to keep. The rest is for exertion. Swimming is charged on thrust
-    /// times muscle strength, so stronger muscles cost more to use, and turning on how hard it pushes.
+    /// eating, both being more body to keep. The rest is for exertion. Swimming, and holding still, are
+    /// charged on effort times muscle strength, so stronger muscles cost more to use, and turning on how
+    /// hard it pushes.
     /// Thinking is charged on how much its neurons change, so a brain with nothing changing in it is
     /// free however big it is, and learning on how much it changes the weights. Every cost is
     /// multiplied by <see cref="Aging"/>, and adds to it.
@@ -316,7 +356,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         var perAreaSecond = Area * seconds;
 
         Pay(EnergyUse.Upkeep, UpkeepPerArea(Genome) * perAreaSecond);
-        Pay(EnergyUse.Swimming, WorldRules.SwimmingCostPerArea * Thrust * Genome.MuscleStrength * perAreaSecond);
+        Pay(EnergyUse.Swimming, WorldRules.SwimmingCostPerArea * (Thrust + HoldEffort) * Genome.MuscleStrength * perAreaSecond);
         Pay(EnergyUse.Turning, WorldRules.TurnCostPerArea * (float.Abs(TurnPush) / WorldRules.MaxTurnAcceleration) * perAreaSecond);
         Pay(EnergyUse.Thinking, WorldRules.ThinkingCostPerArea * this.neuronChange * Area);
         Pay(EnergyUse.Learning, FixedForNow.LearningCostPerArea * this.learnedChange * Area);
@@ -348,6 +388,19 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         => WorldRules.RestingCostPerArea
             + (WorldRules.TailUpkeepPerArea * genome.TailLength)
             + (WorldRules.EatingUpkeepPerArea * genome.EatingEfficiency);
+
+    /// <summary>
+    /// What a sabpole with these genes could spend on exerting itself, per unit of body area per second,
+    /// before aging: swimming and turning as hard as it can, and thinking with every neuron it's grown.
+    /// </summary>
+    /// <remarks>
+    /// Only for what carrying one costs its mother. There's no hardest a neuron can work that means much,
+    /// so each counts as changing by one a second.
+    /// </remarks>
+    public static float FullExertionPerArea(Genome genome)
+        => (WorldRules.SwimmingCostPerArea * genome.MuscleStrength)
+            + (WorldRules.TurnCostPerArea * genome.TailLength)
+            + (WorldRules.ThinkingCostPerArea * (genome.Brain.Hidden.Length + genome.Brain.Sensors.Length));
 
     /// <summary>
     /// Where its fins are in their beat, in radians, for drawing them flapping. It advances faster
@@ -399,12 +452,12 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// it is overlapping.
     /// </summary>
     /// <remarks>
-    /// It eats whenever it touches food and isn't full. Its eating efficiency, weakened by age, is
-    /// how much plant area it can take per second, taken from the plants in turn. It never takes
-    /// more than it has room for.
+    /// It eats whenever it touches food, wants to and isn't full. Its eating efficiency, weakened by age,
+    /// is how much plant area it can take per second at full willingness, and proportionally less at
+    /// less, taken from the plants in turn. It never takes more than it has room for.
     ///
     /// Touching nothing, it pays a little for being ready to eat, in proportion to its willingness
-    /// and its eating efficiency: all willingness to eat does now.
+    /// and its eating efficiency.
     ///
     /// A dying plant is worth less, in proportion to how fresh it still is, though it takes as long
     /// to eat.
@@ -420,7 +473,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             return 0;
         }
 
-        var appetite = Genome.EatingEfficiency * Effectiveness * seconds;
+        var appetite = Genome.EatingEfficiency * WillingnessToEat * Effectiveness * seconds;
         var total = 0f;
 
         foreach (var plant in touching)
@@ -461,23 +514,6 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         return (r * r * (rAngle - (float.Sin(2 * rAngle) / 2))) + (p * p * (pAngle - (float.Sin(2 * pAngle) / 2)));
     }
 
-    /// <summary>
-    /// How far over the threshold it is for trying to father, given its willingness and energy, or
-    /// null if it doesn't try.
-    /// </summary>
-    public float? ExcessToFather => CanTryToFather ? Excess(WillingnessToFather) : null;
-
-    /// <summary>
-    /// How far over the threshold it is for trying to mother, given its willingness and energy, or
-    /// null if it doesn't try.
-    /// </summary>
-    public float? ExcessToMother => CanTryToMother ? Excess(WillingnessToMother) : null;
-
-    private float? Excess(float willingness)
-    {
-        var excess = willingness + EnergyFraction - WorldRules.MatingThreshold;
-        return excess > 0 ? excess : null;
-    }
 
     /// <summary>
     /// Pays for trying to mate, once whichever roles it tried, and starts the wait before it can try
@@ -532,11 +568,14 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         return float.Atan2(offset.Y, offset.X) - Rotation;
     }
 
-    public void Conceive(Genome childGenome) => Pregnancy = new(childGenome);
+    /// <param name="childGenome">Who the child will be.</param>
+    /// <param name="distance">How different the child is from its mother: see <see cref="Genome.Distance"/>.</param>
+    public void Conceive(Genome childGenome, float distance) => Pregnancy = new(childGenome, distance);
 
     /// <summary>
-    /// The child, as big as it grew, with the energy its mother gives it. The mother pays that
-    /// energy and the cost of birth, made dearer by her age, which may be more than she has.
+    /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of
+    /// birth, made dearer by her age and by how complex the child is, and then fills the child up, or
+    /// gives it all she has left if that isn't enough.
     /// </summary>
     public Sabpole GiveBirth()
     {
@@ -546,11 +585,12 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         MotheringCooldown = FixedForNow.CooldownAfterBirth;
 
         var childArea = Growth.Area(pregnancy.FetusRadius);
-        var childEnergy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * childArea;
+        Pay(EnergyUse.Birth, WorldRules.BirthCostPerArea * childArea * pregnancy.ChildGenome.ComplexityFactor);
 
-        // What she hands over is the child's whatever her age; only the cost of birth grows with it.
+        // What she hands over is the child's whatever her age; only the cost of birth grows with it. Never
+        // more than she has, or dying in childbirth would make energy out of nothing.
+        var childEnergy = float.Clamp(Energy, 0, WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * childArea);
         Energy -= childEnergy;
-        Pay(EnergyUse.Birth, WorldRules.BirthCostPerArea * childArea);
 
         return new(pregnancy.ChildGenome, pregnancy.FetusRadius, childEnergy);
     }

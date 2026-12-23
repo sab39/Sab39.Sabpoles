@@ -24,6 +24,13 @@ public sealed class Brain
     private readonly int[] sources;
     private readonly int[] targets;
 
+    // Whether a connection goes to a multiplying neuron from anything but what it formed after, so that it
+    // changes how much gets through rather than what does.
+    private readonly bool[] isGain;
+
+    // What each neuron does with what comes into it, one entry per neuron.
+    private readonly NeuronOperator[] operators;
+
     // The inputs something is connected to: the only ones that cost anything when they change.
     private readonly int[] usedInputs;
 
@@ -33,6 +40,12 @@ public sealed class Brain
     // One entry per neuron in each, in the order the blueprint has them, so the inputs are first.
     private float[] activations;
     private float[] next;
+
+    // What multiplying neurons multiply by, less one.
+    private readonly float[] gains;
+
+    // The recent average of what comes into each neuron that goes by change. NaN before it's had anything.
+    private readonly float[] averages;
 
     public Brain(BrainBlueprint blueprint)
     {
@@ -46,8 +59,14 @@ public sealed class Brain
         this.weights = [.. blueprint.Connections.Select(connection => connection.Weight)];
         this.previousNoise = new float[this.weights.Length];
 
+        this.operators = [.. blueprint.Neurons.Select(neuron => neuron.Operator)];
+        this.isGain = [.. blueprint.Connections.Select(connection => IsGain(connection.From, connection.To))];
+
         this.activations = new float[blueprint.Neurons.Length];
         this.next = new float[blueprint.Neurons.Length];
+        this.gains = new float[blueprint.Neurons.Length];
+        this.averages = new float[blueprint.Neurons.Length];
+        Array.Fill(this.averages, float.NaN);
 
         SetInput(Inputs.Fix, 1);
 
@@ -56,7 +75,16 @@ public sealed class Brain
         // output through one hidden neuron.
         Step();
         Step();
+
+        // It hasn't sensed anything yet, so what it senses first isn't a change.
+        Array.Fill(this.averages, float.NaN);
     }
+
+    /// <remarks>
+    /// By names with no splits in them, so that a half of what it formed after counts as that too.
+    /// </remarks>
+    private static bool IsGain(NeuronId from, NeuronId to)
+        => to.Operator is NeuronOperator.Multiply && to.FormedOn is var (main, _) && from.Unsplit != main.Unsplit;
 
     /// <summary>
     /// What a neuron last output, from -1 to 1, or for an input what it last read.
@@ -90,19 +118,42 @@ public sealed class Brain
         foreach (var i in this.usedInputs) change += float.Abs(float.Tanh(this.activations[i]) - float.Tanh(this.next[i]));
 
         Array.Clear(this.next);
-        for (var i = 0; i < this.weights.Length; i++) this.next[this.targets[i]] += this.weights[i] * this.activations[this.sources[i]];
+        Array.Clear(this.gains);
+        for (var i = 0; i < this.weights.Length; i++)
+        {
+            var into = this.isGain[i] ? this.gains : this.next;
+            into[this.targets[i]] += this.weights[i] * this.activations[this.sources[i]];
+        }
 
         // An input holds whatever it was last set to; everything else is squashed.
         Array.Copy(this.activations, this.next, inputCount);
         for (var i = inputCount; i < this.next.Length; i++)
         {
-            this.next[i] = float.Tanh(this.next[i]);
+            this.next[i] = float.Tanh(this.operators[i] switch
+            {
+                NeuronOperator.Multiply => this.next[i] * (1 + this.gains[i]),
+                NeuronOperator.Change => FromAverage(i, this.next[i]),
+                _ => this.next[i],
+            });
             change += float.Abs(this.next[i] - this.activations[i]);
         }
 
         (this.activations, this.next) = (this.next, this.activations);
 
         return change;
+    }
+
+    /// <summary>
+    /// How far what's coming into a neuron is from its recent average, which it then counts towards.
+    /// </summary>
+    private float FromAverage(int neuron, float value)
+    {
+        if (float.IsNaN(this.averages[neuron])) this.averages[neuron] = value;
+
+        var difference = value - this.averages[neuron];
+        this.averages[neuron] += difference * float.Min(1, 1 / (FixedForNow.ChangeMemory * FixedForNow.BrainStepsPerSecond));
+
+        return difference;
     }
 
     /// <summary>
@@ -196,7 +247,10 @@ public sealed class Brain
     internal BrainFile ToFile(float thinkingDue)
     {
         OrderedDictionary<string, NeuronStateFile> neurons = [];
-        foreach (var neuron in this.blueprint.Neurons) neurons[neuron.Name] = new(this[neuron]);
+        foreach (var (i, neuron) in this.blueprint.Neurons.Index())
+        {
+            neurons[neuron.Name] = new(this.activations[i], float.IsNaN(this.averages[i]) ? null : this.averages[i]);
+        }
 
         OrderedDictionary<string, ConnectionStateFile> connections = [];
         foreach (var (i, connection) in this.blueprint.Connections.Index())
@@ -215,7 +269,10 @@ public sealed class Brain
     {
         foreach (var neuron in this.blueprint.Neurons)
         {
-            if (neuron != Inputs.Fix && file.Neurons.TryGetValue(neuron.Name, out var state)) this.activations[this.indices[neuron]] = state.Output;
+            if (!file.Neurons.TryGetValue(neuron.Name, out var state)) continue;
+
+            if (neuron != Inputs.Fix) this.activations[this.indices[neuron]] = state.Output;
+            if (neuron.Operator is NeuronOperator.Change) this.averages[this.indices[neuron]] = state.Average ?? float.NaN;
         }
 
         foreach (var (i, connection) in this.blueprint.Connections.Index())

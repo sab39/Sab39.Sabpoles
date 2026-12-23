@@ -21,8 +21,8 @@ public static class Mating
             => new(
                 sabpole.ReadinessToFather,
                 sabpole.ReadinessToMother,
-                sabpole.ExcessToFather is not null,
-                sabpole.ExcessToMother is not null);
+                sabpole.WouldFather,
+                sabpole.WouldMother);
     }
 
     /// <summary>
@@ -31,18 +31,19 @@ public static class Mating
     /// fertile. Neither tries at all unless both are full grown.
     /// </summary>
     /// <remarks>
-    /// Where either could be the mother, the choice is random but weighted by how far over the
-    /// threshold each is for mothering, so equally keen pairs are a coin toss.
+    /// Where either could be the mother, the choice is random but weighted by how willing each is to be,
+    /// so equally keen pairs are a coin toss.
     /// </remarks>
     public static Outcome Attempt(Sabpole first, Sabpole second)
     {
         // A juvenile is off limits, even to an adult willing to try.
         if (!first.IsAdult || !second.IsAdult) return Outcome.NeitherTried;
 
-        var firstMothers = first.ExcessToMother;
-        var firstFathers = first.ExcessToFather;
-        var secondMothers = second.ExcessToMother;
-        var secondFathers = second.ExcessToFather;
+        // How willing each is, for the roles it tries.
+        float? firstMothers = first.WouldMother ? first.WillingnessToMother : null;
+        float? firstFathers = first.WouldFather ? first.WillingnessToFather : null;
+        float? secondMothers = second.WouldMother ? second.WillingnessToMother : null;
+        float? secondFathers = second.WouldFather ? second.WillingnessToFather : null;
 
         var firstTries = firstMothers is not null || firstFathers is not null;
         var secondTries = secondMothers is not null || secondFathers is not null;
@@ -76,7 +77,8 @@ public static class Mating
         var (motherSeed, fatherSeed) = (mother.Brain.Seed(), father.Brain.Seed());
         if (Randomness.Chance(Infertility(mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
 
-        mother.Conceive(Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed));
+        var child = Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed);
+        mother.Conceive(child, Genome.Distance(mother.Genome, motherSeed, child, child.Brain));
         return Outcome.Conceived;
     }
 
@@ -88,8 +90,8 @@ public static class Mating
         => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDifference);
 
     /// <summary>
-    /// Shows a try that found no partner for it: only the role it was furthest over the threshold
-    /// for, and a coin toss between equally keen ones.
+    /// Shows a try that found no partner for it: only the role it was most willing for, and a coin toss
+    /// between equally keen ones.
     /// </summary>
     private static void SignalUnpaired(Sabpole sabpole, Sabpole partner, float? mothers, float? fathers)
     {

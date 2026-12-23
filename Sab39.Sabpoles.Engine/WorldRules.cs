@@ -144,15 +144,31 @@ public static class WorldRules
     public static float IdleAppetiteCostPerArea => RestingCostPerArea * 0.005f;
 
     /// <summary>
-    /// How much energy carrying a child costs its mother, per unit of the child's body area per
-    /// second, before what its tail and its eating efficiency add: see <see cref="Pregnancy"/>.
+    /// How much of what a child could spend on exerting itself carrying it costs its mother, on top of what
+    /// it would cost it to be alive: see <see cref="Pregnancy"/>.
+    /// </summary>
+    public static float CarriedExertion { get; set; } = 0.25f;
+
+    /// <summary>
+    /// How much more growing and carrying a child costs its mother per unit of genetic difference between
+    /// them, as a fraction: see <see cref="Genome.Distance"/>.
+    /// </summary>
+    public static float DistantChildPremium { get; set; } = 0.2f;
+
+    /// <summary>
+    /// How long a pregnancy lasts, in seconds, per unit of body area the child is born with, for one as
+    /// simple as can be. More for a more complex one: see <see cref="ComplexityPerPart"/>.
     /// </summary>
     /// <remarks>
-    /// Far more than a child costs itself at rest once it's born. A stand-in until carrying one goes
-    /// by what it's capable of.
+    /// So under a second for a gentle founder's child, and about twenty for a classic one's.
     /// </remarks>
-    public static float CarryingCostPerArea { get; set; } = EnergyPerArea / 240;
+    public static float PregnancySecondsPerArea { get; set; } = 0.6f;
 
+    /// <summary>
+    /// How much each part a child has adds to how long it takes to carry and what giving birth to it costs,
+    /// as a fraction: see <see cref="Genome.ComplexityFactor"/>.
+    /// </summary>
+    public static float ComplexityPerPart { get; set; } = 0.1f;
 
     /// <summary>
     /// How much energy growing costs, per unit of body area gained. Charged to the mother for a
@@ -161,13 +177,19 @@ public static class WorldRules
     public static float GrowthCostPerArea { get; set; } = 0.25f;
 
     /// <summary>
-    /// The sum of willingness and energy, each as a fraction from 0 to 1, that a sabpole has to
-    /// exceed to try mating in a role.
+    /// How much faster two sabpoles move apart after mating that worked, in world units per second between
+    /// them.
     /// </summary>
     /// <remarks>
-    /// So with willingness at an average 0.5, it takes more than 80% energy.
+    /// With <see cref="WaterDrag"/> at 1, they get about as many units further apart as this.
     /// </remarks>
-    public static float MatingThreshold { get; set; } = 1.3f;
+    public static float MatingPush { get; set; } = 5;
+
+    /// <summary>
+    /// How much faster two sabpoles move apart after either tried to mate and nothing came of it, as for
+    /// <see cref="MatingPush"/>.
+    /// </summary>
+    public static float FailedMatingPush { get; set; } = 20;
 
     /// <summary>
     /// What trying to mate costs, as a fraction of the sabpole's own capacity, whether or not
@@ -191,29 +213,17 @@ public static class WorldRules
     /// </summary>
     public static float DimorphismSpread { get; set; } = 0.2f;
 
-    /// <summary>
-    /// The radius a fetus starts at when it is conceived.
-    /// </summary>
-    public static float ConceptionRadius { get; set; } = 0.5f;
-
-    /// <summary>
-    /// The energy a pregnancy has cost the mother when, at average willingness to give birth, she
-    /// gives birth.
-    /// </summary>
-    /// <remarks>
-    /// Moves with <see cref="GrowthCostPerArea"/>, which is what a pregnancy costs, so that changing
-    /// what growth costs doesn't change how long pregnancies last.
-    /// </remarks>
-    public static float AveragePregnancyCost { get; set; } = 4;
 
     /// <summary>
     /// What giving birth costs the mother, per unit of the newborn's body area, on top of the
-    /// energy she hands over.
+    /// energy she hands over, for one as simple as can be. More for a more complex one: see
+    /// <see cref="ComplexityPerPart"/>.
     /// </summary>
-    public static float BirthCostPerArea { get; set; } = 0.36f;
+    public static float BirthCostPerArea { get; set; } = 0.2f;
 
     /// <summary>
-    /// How full of energy a newborn is, as a fraction of its own capacity. The mother provides it.
+    /// How full of energy a newborn is, as a fraction of its own capacity, if its mother has that much to
+    /// give it.
     /// </summary>
     public static float NewbornEnergyFraction { get; set; } = 1;
 
