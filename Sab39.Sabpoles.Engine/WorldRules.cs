@@ -160,9 +160,9 @@ public static class WorldRules
     /// simple as can be. More for a more complex one: see <see cref="ComplexityPerPart"/>.
     /// </summary>
     /// <remarks>
-    /// So under a second for a gentle founder's child, and about twenty for a classic one's.
+    /// So two or three seconds for a gentle founder's child, and about thirty for a classic one's.
     /// </remarks>
-    public static float PregnancySecondsPerArea { get; set; } = 0.6f;
+    public static float PregnancySecondsPerArea { get; set; } = 0.9f;
 
     /// <summary>
     /// How much each part a child has adds to how long it takes to carry and what giving birth to it costs,
@@ -411,6 +411,38 @@ public static class WorldRules
     /// <see cref="StartingPopulation"/> again.
     /// </summary>
     public static int RefoundingPopulation { get; set; } = 10;
+
+    /// <summary>
+    /// Whether drops of nourishment and founders fade out as the population grows, and back in as it shrinks,
+    /// rather than stopping and starting at <see cref="StartingPopulation"/>,
+    /// <see cref="RenourishingPopulation"/> and <see cref="RefoundingPopulation"/>.
+    /// </summary>
+    /// <remarks>
+    /// They come at their full rate up to one population and not at all from another, and in between slow
+    /// down evenly from the one to the other.
+    /// </remarks>
+    public static bool FoundingFades { get; set; }
+
+    /// <summary>
+    /// The most sabpoles there can be for founders to come at their full rate, if <see cref="FoundingFades"/>.
+    /// </summary>
+    public static int FullFoundingPopulation { get; set; } = 20;
+
+    /// <summary>
+    /// How many sabpoles there have to be for no founders to come at all, if <see cref="FoundingFades"/>.
+    /// </summary>
+    public static int NoFoundingPopulation { get; set; } = 80;
+
+    /// <summary>
+    /// The most sabpoles there can be for drops of nourishment to come at their full rate, if
+    /// <see cref="FoundingFades"/>.
+    /// </summary>
+    public static int FullDroppingPopulation { get; set; } = 30;
+
+    /// <summary>
+    /// How many sabpoles there have to be for no nourishment to drop at all, if <see cref="FoundingFades"/>.
+    /// </summary>
+    public static int NoDroppingPopulation { get; set; } = 120;
 
     /// <summary>
     /// How many founders are spawned into a thicket at once.

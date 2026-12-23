@@ -23,7 +23,8 @@ using Sab39.Sabpoles.Engine.Brains;
 // --keep N: how many of those to keep, the most recent (default 5).
 // --snapshot S: how often that records the living population by generation (default 30 s).
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
-// first established, the population having fallen below WorldRules.RefoundingPopulation.
+// first established, the population having fallen below WorldRules.RefoundingPopulation. Where founding fades
+// instead of stopping, as in gentle, being established is only having had enough sabpoles for no founders.
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
@@ -320,6 +321,7 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
         plants = space.Grid.Squares.Sum(square => square.Plants.Count),
         dropping = space.IsDropping,
         founding = space.IsFounding,
+        foundersSpawned = space.FoundersSpawned,
         generations,
         meanEnergy = sabpoles.Count > 0 ? sabpoles.Average(sabpole => sabpole.EnergyFraction) : 0,
         adults = sabpoles.Count(sabpole => sabpole.IsAdult),

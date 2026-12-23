@@ -554,16 +554,30 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// <summary>
     /// Whether drops of nourishment are landing: from the start until the population reaches
     /// <see cref="WorldRules.StartingPopulation"/>, and again whenever it falls below
-    /// <see cref="WorldRules.RenourishingPopulation"/>, until it's back.
+    /// <see cref="WorldRules.RenourishingPopulation"/>, until it's back. Or if
+    /// <see cref="WorldRules.FoundingFades"/>, whenever any are at all.
     /// </summary>
     public bool IsDropping { get; private set; } = true;
 
     /// <summary>
     /// Whether founders are being spawned: from the start until the population reaches
     /// <see cref="WorldRules.StartingPopulation"/>, and again whenever it falls below
-    /// <see cref="WorldRules.RefoundingPopulation"/>, until it's back.
+    /// <see cref="WorldRules.RefoundingPopulation"/>, until it's back. Or if
+    /// <see cref="WorldRules.FoundingFades"/>, whenever any are at all.
     /// </summary>
     public bool IsFounding { get; private set; } = true;
+
+    /// <summary>
+    /// How many founders have been spawned since the world started or was loaded. Nothing in the simulation
+    /// reads it: it's for watching from outside.
+    /// </summary>
+    public int FoundersSpawned { get; private set; }
+
+    /// <summary>
+    /// How fast something that fades comes at this population, from 1 for its full rate to 0 for not at all.
+    /// </summary>
+    private float Faded(int fullPopulation, int noPopulation)
+        => float.Clamp((float)(noPopulation - Population) / int.Max(1, noPopulation - fullPopulation), 0, 1);
 
     // Both starting due, so the first drop lands at once.
     private float untilDrop;
@@ -575,13 +589,24 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private void Found(float seconds)
     {
-        if (Population >= WorldRules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
-        if (Population < WorldRules.RenourishingPopulation) IsDropping = true;
-        if (Population < WorldRules.RefoundingPopulation) IsFounding = true;
+        var (droppingRate, foundingRate) = (1f, 1f);
+
+        if (WorldRules.FoundingFades)
+        {
+            droppingRate = Faded(WorldRules.FullDroppingPopulation, WorldRules.NoDroppingPopulation);
+            foundingRate = Faded(WorldRules.FullFoundingPopulation, WorldRules.NoFoundingPopulation);
+            (IsDropping, IsFounding) = (droppingRate > 0, foundingRate > 0);
+        }
+        else
+        {
+            if (Population >= WorldRules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
+            if (Population < WorldRules.RenourishingPopulation) IsDropping = true;
+            if (Population < WorldRules.RefoundingPopulation) IsFounding = true;
+        }
 
         if (IsDropping)
         {
-            this.untilDrop -= seconds;
+            this.untilDrop -= seconds * droppingRate;
             if (this.untilDrop <= 0)
             {
                 DropNourishment(new Vector2(Randomness.NextSingle(), Randomness.NextSingle()) * WorldSize);
@@ -591,12 +616,13 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         if (!IsFounding) return;
 
-        this.sinceBatch += seconds;
+        this.sinceBatch += seconds * foundingRate;
         if (this.sinceBatch < WorldRules.FounderBatchInterval) return;
 
         if (PickThicket() is not { } thicket) return;
 
         for (var i = 0; i < WorldRules.FounderBatch; i++) AddSabpole(NewFounder(thicket));
+        FoundersSpawned += WorldRules.FounderBatch;
         this.sinceBatch = 0;
     }
 

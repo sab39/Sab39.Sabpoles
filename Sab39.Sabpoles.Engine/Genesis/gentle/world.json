@@ -16,6 +16,11 @@
     "founderBatchInterval": 1.5,
     "founderClearance": 0,
     "foundersPickBestThicket": 0,
-    "thicketArea": 30
+    "thicketArea": 10,
+    "foundingFades": 1,
+    "fullFoundingPopulation": 20,
+    "noFoundingPopulation": 80,
+    "fullDroppingPopulation": 30,
+    "noDroppingPopulation": 120
   }
 }

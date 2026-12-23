@@ -14,7 +14,8 @@
   "neurons": { "nostrn1X": {}, "pltsat1D": {} },
   "connections": {
     "fix-dad": { "weight": 3, "plasticity": 0.8 },
-    "fix-mom": { "weight": 3, "plasticity": 0.8 },
+    "plt-mom": { "weight": 4, "plasticity": 1.05 },
+    "fix-mom": { "weight": 2, "plasticity": 0.55 },
     "fix-eat": { "weight": 3, "plasticity": 0.8 },
     "plt-mov": { "weight": -3, "plasticity": 0.8 },
     "nos-nostrn1X": { "weight": 1, "plasticity": 0.3 },

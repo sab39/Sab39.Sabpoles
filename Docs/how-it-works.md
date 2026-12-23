@@ -49,7 +49,7 @@ so a run can change them without a rebuild; a rule defined from another follows 
 being settable. The probe's `--genesis` picks what the world starts from, or a saved file to carry
 on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
-population was established and when founding first started again, and every `--snapshot` seconds
+population was established and when founding first started again, how many founders there have been, and every `--snapshot` seconds
 the living population by generation, mean energy, how many are ready to mate, how far each is from
 its nearest neighbour, and collisions by outcome and deaths since the snapshot before. `--save FILE` saves
 the world as the run ends, to load or carry on from, and `--save-every S` saves it every S simulated seconds
@@ -127,7 +127,9 @@ where it's fertile, and whenever there's a thicket - enough fresh plant area rou
 sabpole within a set distance - a batch of founders is spawned into it as babies, at
 least some seconds apart. Once the population has reached the starting number, drops and founding
 stop and the world is left to itself. If it falls well short again, drops start again, and if it
-falls further, founding does too, each until it's back to the starting number.
+falls further, founding does too, each until it's back to the starting number. That's `classic`: in `gentle`, drops and
+founders fade out as the population grows instead, and back in as it shrinks. Founders come at their full rate up to 20
+sabpoles, slowing evenly to none at 80, and drops at theirs up to 30, slowing to none at 120.
 
 How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
 
@@ -148,7 +150,9 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 - `gentle`, the default: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
-  muscles or tail, and every willingness at maximum by a connection from `fix`. Satisfaction comes from how being on
+  muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
+  goes by being on a plant: almost none off one, a half when it's a quarter covered and nearly all when it's half covered,
+  so that they mostly conceive where there's food to eat for two. Satisfaction comes from how being on
   a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one and -0.5 for coming off it or eating it away,
   fading to nothing within a few seconds. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
   `mat`. So just floating
@@ -445,7 +449,7 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, and a tenth longer for each part it has: each hidden neuron, eye's rods and
-cone, and having muscles and having a tail. So it's one or two seconds for `gentle` founders and about 20 seconds
+cone, and having muscles and having a tail. So it's two or three seconds for `gentle` founders and about 30 seconds
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time. The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
