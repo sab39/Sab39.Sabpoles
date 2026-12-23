@@ -51,5 +51,9 @@ Stuart's ideas, not yet built, in no particular order within each group.
   population, against 51% for tails and 28% for eyes. Stuart's thinking is that a tail costs nothing except
   when turning, while fins cost whenever they're used, so how they're wired matters as much as the cost:
   when founders swam all the time rather than only off plants, fins averaged about 12%.
+- How to stop sabpoles wearing themselves out trying to mate. In new `gentle` worlds, founders that drift
+  together keep trying, and mostly failing, until few have the energy to try at all. Births all but stop, and
+  most of these worlds fall back to founding within 20 minutes. Mating takes most of the energy they ever
+  spend.
 - How exactly willingness should turn into trying to mate, and how cooldowns fit in, given that it
   should be direct and probably ignore energy (see Willingnesses).

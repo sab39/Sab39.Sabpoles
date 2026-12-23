@@ -51,7 +51,10 @@ on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
 population was established and when founding first started again, and every `--snapshot` seconds
 the living population by generation, mean energy, how many are ready to mate, how far each is from
-its nearest neighbour, and collisions by outcome and deaths since the snapshot before. `Utils/Search-StableRules.ps1` runs the probe endlessly with
+its nearest neighbour, and collisions by outcome and deaths since the snapshot before. `--save FILE` saves
+the world as the run ends, to load or carry on from, and `--save-every S` saves it every S simulated seconds
+on the way too, keeping the `--keep N` most recent. Carrying on from any of them gives the same run as never
+having stopped. `Utils/Search-StableRules.ps1` runs the probe endlessly with
 random seeds and randomly tweaked rules, rebuilding it and rereading the starting values before
 each run, for 30 minutes of simulation each or until a population
 falls back to re-founding, appending each result to `Utils/stability-sweep.local.jsonl`; Stuart

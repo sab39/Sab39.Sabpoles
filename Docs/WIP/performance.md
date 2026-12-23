@@ -2,13 +2,18 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-Why big populations run slowly on screen. What's already done to draw less is in
+Why big populations run slowly on screen, and ideas for running them faster. What's already done to draw less is in
 `Docs/how-it-works.md` (see "Drawing less").
 
 ## What's known
 
 - **It's the drawing, not the simulation.** With 112 sabpoles and about 2,600 plants, a debug build
-  needs about a quarter of real time for its ticks, and a release build about a tenth.
+  needs about a quarter of real time for its ticks, and a release build about a tenth. With four times as
+  many the simulation counts for more: the probe, a release build, needs over a quarter of real time for
+  400-460 sabpoles and about half for 880.
+- **The simulation waits for the drawing.** Ticks only run when the browser asks for a frame, on the same
+  thread as everything that's drawn. In server mode that thread is the page's own on the server, and asking
+  is a message from the browser.
 - **The simulation can keep up at a low frame rate**, since a frame runs as many ticks as it was worth.
   So drawing that takes too long should look choppy rather than run slowly.
 - **Something makes it stall** at about 110 sabpoles, and after zooming out or a lot of quick dragging.
@@ -37,3 +42,28 @@ Nobody has measured which of the rest matter. They come from reading the code:
 - **The generation column** goes through every living sabpole every frame, wherever the camera is.
 - **Brains are laid out afresh on every redraw**, though where the points go never changes during a
   life.
+
+## Ideas for running things at the same time
+
+Nothing here is decided or measured, and what takes the time in a tick hasn't been profiled. Server mode and
+the probe are ordinary .NET, so they can use every core. WebAssembly normally has only one thread.
+
+- **Drawing apart from the simulation.** Stuart thinks this is a good idea. A slow redraw would make the
+  picture choppier rather than hold the simulation up. What's drawn has to be a steady snapshot, never a tick
+  half done, and the simulation needs something other than browser frames to drive it.
+- **Splitting by job** (Stuart's idea): separate threads for thinking, moving, bumping and mating, living and
+  eating, and plants. Each needs the one before it to have finished within a tick, so it only helps for a job
+  whose results can wait:
+  - thinking happens 20 times a second out of 250 ticks, so what a brain decides could take effect some ticks
+    after it looked, like a reaction time;
+  - plants and nourishment step 10 times a second, but sabpoles eat plants and nourish the ground in between.
+- **Splitting by sabpole.** Thinking and moving suit this best, since each sabpole mostly changes only
+  itself. Bumping, eating and the ground are shared.
+
+Whatever is split, the same seed has to go on giving the same run, however many threads there are. In the way
+of that:
+
+- **Every random number comes from one sequence**, and learning takes one for nearly every connection each
+  time a brain steps, so what each gets depends on the order things happen in.
+- **Sabpoles think and move one after another**, so each sees where the ones before it have already moved to.
+- **Anything that finishes late** has to take effect a fixed number of ticks later, not whenever it's ready.

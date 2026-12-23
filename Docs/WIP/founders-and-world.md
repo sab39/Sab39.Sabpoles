@@ -17,7 +17,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
   Still missing for them: there's no mutability gene, and no mating input for satisfaction, so it only goes
-  by plants touched.
+  by plants touched. Being on or off plants only takes it from -0.5 to 0.5, which Stuart chose to leave room
+  for a big boost from mating.
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders
   not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` spawns
@@ -27,3 +28,9 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 - **Gentler early nourishment.** `gentle` has more frequent and more varied drops. Still to come is them
   fading in and out gradually rather than cutting off.
+- **Big populations wear out the ground.** One `gentle` world grew past 900 sabpoles in its third hour, then
+  crashed below 50. Its fertile ground kept shrinking, to under a quarter of what it had been, even once most
+  of them were gone. Eating gives back only part of a plant's nourishment, and drops only start again when the
+  population is very low.
+- **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
+  them, and so far those living apart are barely more different than those living together.
