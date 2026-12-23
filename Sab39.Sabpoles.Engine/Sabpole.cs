@@ -152,7 +152,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             for (var i = 0; i < sensors.Length; i++) Brain.SetInput(sensors[i], this.sights[i]);
 
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
-            Brain.SetInput(Inputs.Food, FoodOverlap);
+            Brain.SetInput(Inputs.Food, (2 * FoodOverlap) - 1);
             Brain.SetInput(Inputs.Nourishment, TowardsNourishment(grid));
 
             this.neuronChange += Brain.Step();

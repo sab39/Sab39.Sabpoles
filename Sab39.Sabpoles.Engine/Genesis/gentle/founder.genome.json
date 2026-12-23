@@ -16,8 +16,8 @@
     "fix-mom": { "weight": 3, "plasticity": 0.8 },
     "fix-bab": { "weight": 3, "plasticity": 0.8 },
     "fix-eat": { "weight": 3, "plasticity": 0.8 },
-    "fix-mov": { "weight": 3, "plasticity": 0.8 },
+    "plt-mov": { "weight": -3, "plasticity": 0.8 },
     "nos-trn": { "weight": 1, "plasticity": 0.3 },
-    "plt-sat": { "weight": 1, "plasticity": 0.3 }
+    "plt-sat": { "weight": 0.549, "plasticity": 0.187 }
   }
 }

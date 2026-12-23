@@ -47,5 +47,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - Whether charging for neurons changing state is right when they drive nothing. A minimal founder's
   nourishment sense keeps changing its turn output, so it pays for that although it has no tail to turn
   with. Stuart doesn't see an obvious general solution yet.
+- Whether fins should cost a bit less. In `gentle` worlds run for an hour, fins typically reach
+  about 10% of a population, against 30% for tails and 20% for eyes, which suggests to Stuart that the cost
+  of fins could maybe be tuned down.
 - How exactly willingness should turn into trying to mate, and how cooldowns fit in, given that it
   should be direct and probably ignore energy (see Willingnesses).

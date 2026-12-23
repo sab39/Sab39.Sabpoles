@@ -19,7 +19,7 @@ public static class Inputs
     public static NeuronId Energy { get; } = new("nrg");
 
     /// <summary>
-    /// How much plant it is overlapping, as a fraction of its own area, up to 1.
+    /// How much plant it is overlapping: -1 for none, 0 for half its own area, 1 for all of it or more.
     /// </summary>
     public static NeuronId Food { get; } = new("plt");
 

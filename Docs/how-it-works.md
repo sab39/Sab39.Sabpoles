@@ -145,7 +145,9 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, with no eyes, hidden
   neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
-  from touching plants. They're wired to swim as hard as they can and to turn towards nourishment, which
+  from touching plants, from -0.5 off them to 0.5 when covered, which leaves room for more from something
+  else. They're wired to swim as hard as they can when they're not on a plant and stop when they're at least
+  half on one, and to turn towards nourishment, which
   does nothing until they evolve muscles and a tail, but then puts them to use straight away. Currents carry them about, which is how they meet, and with nothing to exert
   they live long unless they mate a lot. The numbers are guesses.
 
@@ -218,7 +220,7 @@ unique within a brain, repeatable, and describes its provenance. That's what let
 be matched up.
 
 - **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
-  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched), `nos` (which way the ground
+  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
     gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
     behind).
   - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `bab` (give birth), `eat`,
@@ -472,7 +474,7 @@ have a chance to drift apart.
 
 **Three eyes and three hidden neurons.** The founders start with some of what evolution would otherwise
 have to grow. The inputs are `fix`, energy (-1 empty, 0 half full, 1 full), food (how much plant it
-overlaps, as a fraction of its own area, up to 1), and the eyes. Founders are all violet. Energy is
+overlaps: -1 none, 0 half its own area, 1 all of it or more), and the eyes. Founders are all violet. Energy is
 routed to satisfaction through `nrgsat1N` (energy to it at 1, `fix` to it at 1, it to satisfaction at
 0.6), so that even thefounders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
 when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
