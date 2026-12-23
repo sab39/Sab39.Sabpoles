@@ -86,7 +86,8 @@ public static class Mating
         var (motherSeed, fatherSeed) = (mother.Brain.Seed(), father.Brain.Seed());
         if (Randomness.Chance(Infertility(mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
 
-        mother.Conceive(Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed));
+        var child = Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed);
+        mother.Conceive(child, Genome.Distance(mother.Genome, motherSeed, child, child.Brain));
         return Outcome.Conceived;
     }
     /// <summary>
@@ -94,7 +95,7 @@ public static class Mating
     /// proportion to how different they are.
     /// </summary>
     public static float Infertility(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDifference);
+        => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerAverageDifference);
 
     /// <summary>
     /// Shows a try that found no partner for it: only one role, and if it tried both, the one it was

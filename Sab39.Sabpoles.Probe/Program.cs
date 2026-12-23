@@ -434,9 +434,9 @@ static void distances(List<Sabpole> sabpoles)
 
     if (pairs == 0) return;
 
-    var incompatible = total.Count(distance => distance * WorldRules.InfertilityPerDifference >= 0.5f);
+    var incompatible = total.Count(distance => distance * WorldRules.InfertilityPerAverageDifference >= 0.5f);
     Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}   scalar mean {scalar.Average():F4} max {scalar.Max():F4}   brain mean {brain.Average():F4} max {brain.Max():F4}");
-    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * WorldRules.InfertilityPerDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
+    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * WorldRules.InfertilityPerAverageDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
 }
 
 static float standardDeviation(List<float> values)

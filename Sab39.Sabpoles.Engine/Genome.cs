@@ -94,19 +94,20 @@ public sealed class Genome
     }
 
     /// <summary>
-    /// How different two would-be parents are, from 0 for identical, given the brains each would pass
-    /// on.
+    /// How different two sabpoles are, from 0 for identical to around 1 for as different as can be, given the
+    /// brains to compare.
     /// </summary>
     /// <remarks>
-    /// Added up over every inherited number alike: each scalar gene, scaled by its range, and each
+    /// The average over every inherited number alike: each scalar gene, scaled by its range, and each
     /// brain weight and eye gene, and anything only one of them has, as
-    /// <see cref="BrainBlueprint.Differences"/> scales them. Added up rather than averaged, so that a
-    /// difference counts the same in a small brain as in a big one.
+    /// <see cref="BrainBlueprint.Differences"/> scales them. Averaged rather than added up, so that a
+    /// difference counts for less the more complex they are. Otherwise a thriving population makes itself
+    /// infertile just by evolving, since the more there is to them the more there is to differ in.
     ///
-    /// The brains are the ones the parents would pass on, from <see cref="Brain.Seed"/>, partway
+    /// For parents, the brains are the ones they would pass on, from <see cref="Brain.Seed"/>, partway
     /// between birth and what they have learned, so that similar "personalities" are more
     /// compatible. To revisit.
     /// </remarks>
     public static float Distance(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Sum();
+        => Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Average();
 }

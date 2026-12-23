@@ -453,7 +453,8 @@ cone, and having muscles and having a tail. So it's two or three seconds for `ge
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time. The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
-little with every neuron.
+little with every neuron. All of that is a little dearer the more genetically different the child is from her,
+by the same average that fertility goes by: usually less than a tenth.
 
 She eats for two: she can hold more energy the bigger the child gets, up to half of what giving birth will cost her on
 top of her own capacity by the time it's born, filling it with energy included. How full she is goes by that, so she's
@@ -488,10 +489,11 @@ at all, rather than half of it. Eyes, rods and cones come by the same chance, an
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still might try to mate, and still pay for trying, so there's an advantage to being
-selective about whom to try with. Distance adds up over every inherited number alike: each scalar gene
+selective about whom to try with. Distance is the average over every inherited number alike: each scalar gene
 and eye gene scaled by its range, and each brain weight (a difference of 2 or more counting as fully
 different). Something only one of them has counts as a small fixed amount plus the size of its weight.
-Being a sum rather than an average, it counts one difference the same in a small brain as in a big one.
+Being an average rather than a sum, it counts one difference for less the more complex they are, so that a
+population doesn't make itself infertile just by evolving more to differ in.
 The brains compared are the ones each would pass on, partway between birth and what it has learned, so
 that similar "personalities" are more compatible; plasticity's limits keep learning from swamping the
 genetic difference. It's purely probabilistic, with no hard cutoff for differences in structure. A count above each sabpole of how many others it isn't more likely than not to be

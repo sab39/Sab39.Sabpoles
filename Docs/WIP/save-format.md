@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 8, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
+  current one, 9, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
   loading until he says otherwise.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
   be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
@@ -41,7 +41,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "generation": 0,
   "genes": {
     "hue":         { "value": 270, "dimorphism": 0.5 },
@@ -85,7 +85,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -97,7 +97,7 @@ Shortened: the real thing has every gene, eye and connection.
   "foodOverlap": 0.2,
   "cooldowns": { "fathering": 0, "mothering": 0.4 },
   "matingFeeling": -0.3,
-  "pregnancy": { "elapsed": 4.2, "child": { "...": "a whole genome" } },
+  "pregnancy": { "elapsed": 4.2, "distance": 0.06, "child": { "...": "a whole genome" } },
   "brain": {
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
@@ -119,7 +119,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,

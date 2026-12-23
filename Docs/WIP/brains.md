@@ -71,7 +71,8 @@ The possible mutations to the structure that aren't built:
   the same for all.
 - **Distant children are born with less.** The greater the genetic distance between child and mother, the less full of
   energy it might be born, with the mother still paying in full and the surplus becoming nourishment in the area. Far
-  enough apart, the child might not be viable at all. It shouldn't cost her any more than another child, though.
+  enough apart, the child might not be viable at all. Carrying one costs her a little more already, which Stuart wants kept
+  small.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances in `FixedForNow` are guesses.
@@ -91,8 +92,8 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   the one or the other.
 - How differences in structure count towards genetic distance, and whether there's a point at which
   parents' structures are too different to breed. For now something only one has counts as a small
-  fixed amount plus the size of its weight, everything is added up rather than averaged, and there's no
-  cutoff.
+  fixed amount plus the size of its weight, and there's no cutoff. That differences count for less the more complex sabpoles
+  are is Stuart's, but doing it by averaging everything is Claude's.
 - How neurons that have split differently in each parent are lined up. For now each split only one has
   is made in the other or merged back, by chance, one split at a time.
 - What sets a child's plasticity. For now it's the midpoint of its parents' plus a little mutation.
@@ -107,8 +108,9 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   Stuart's: its field of view, range, strength and connection, and how near is near.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
   weight out.
-- How fertility should go by distance. Stuart wants it possible at greater distances than it was. `InfertilityPerDifference`
-  is a guess at that, and distance still grows with complexity, since everything only one has adds to it.
+- How fertility should go by distance. Stuart wants it possible at greater distances than it was, and
+  `InfertilityPerAverageDifference` is a guess at that. Being an average, distance no longer grows just with complexity, but
+  that also makes it harder for two populations to become too different to breed at all.
 - How muscles and tails come and go. Stuart's point is that going from none to some should be a larger
   leap, so that not everyone ends up with them. The chances of gaining and losing one, the smallest sizes
   and inheriting them all or nothing are provisional.

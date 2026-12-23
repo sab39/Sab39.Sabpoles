@@ -150,6 +150,15 @@ public static class WorldRules
     public static float CarriedExertion { get; set; } = 0.25f;
 
     /// <summary>
+    /// How much more growing and carrying a child costs its mother, as a fraction, per unit of how different
+    /// they are on average: see <see cref="Genome.Distance"/>.
+    /// </summary>
+    /// <remarks>
+    /// Small: a child is seldom more than a tenth different from its mother.
+    /// </remarks>
+    public static float DistantChildPremium { get; set; } = 1;
+
+    /// <summary>
     /// How long a pregnancy lasts, in seconds, per unit of body area the child is born with, for one as
     /// simple as can be. More for a more complex one: see <see cref="ComplexityPerPart"/>.
     /// </summary>
@@ -196,14 +205,14 @@ public static class WorldRules
     public static float FailedMatingCostFraction { get; set; } = 0.01f;
 
     /// <summary>
-    /// The chance of a pairing being infertile, per unit of genetic difference: see
-    /// <see cref="Genome.Distance"/>. Differences add up, so this is what each one adds.
+    /// The chance of a pairing being infertile, per unit of how different the two are on average: see
+    /// <see cref="Genome.Distance"/>.
     /// </summary>
     /// <remarks>
-    /// Purely probabilistic: nothing is a hard cutoff by itself, though enough differences add up to
-    /// certain infertility.
+    /// Purely probabilistic: nothing is a hard cutoff by itself, though being different enough makes
+    /// infertility certain.
     /// </remarks>
-    public static float InfertilityPerDifference { get; set; } = 0.05f;
+    public static float InfertilityPerAverageDifference { get; set; } = 1.3f;
 
     /// <summary>
     /// How much each trait's dimorphism varies from child to child: the standard deviation of the
