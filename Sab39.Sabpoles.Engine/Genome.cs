@@ -50,7 +50,7 @@ public sealed class Genome
     /// </summary>
     /// <remarks>
     /// See <see cref="GeneSet.Cross"/> for the scalar genes and <see cref="BrainBlueprint.Cross"/>
-    /// for the brain and eyes. The parents' brains must be compatible. The brains crossed are what
+    /// for the brain and eyes. The brains crossed are what
     /// each parent passes on, from <see cref="Brain.Seed"/> - somewhere between what it was born
     /// with and what it has learned - rather than its own blueprint.
     /// </remarks>
@@ -61,21 +61,19 @@ public sealed class Genome
             int.Max(mother.Generation, father.Generation) + 1);
 
     /// <summary>
-    /// How different two would-be parents are, from 0 for identical to 1 for as far apart as
-    /// everything can be, given the brains each would pass on.
+    /// How different two would-be parents are, from 0 for identical, given the brains each would pass
+    /// on.
     /// </summary>
     /// <remarks>
-    /// The average over every inherited number alike: each scalar gene, scaled by its range, and
-    /// each brain bias, weight and eye gene, as <see cref="BrainBlueprint.Differences"/> scales them.
-    /// So the brain, being most of the numbers, is most of the distance. Brains too far apart in
-    /// structure to line up are as different as can be.
+    /// Added up over every inherited number alike: each scalar gene, scaled by its range, and each
+    /// brain weight and eye gene, and anything only one of them has, as
+    /// <see cref="BrainBlueprint.Differences"/> scales them. Added up rather than averaged, so that a
+    /// difference counts the same in a small brain as in a big one.
     ///
     /// The brains are the ones the parents would pass on, from <see cref="Brain.Seed"/>, partway
     /// between birth and what they have learned, so that similar "personalities" are more
     /// compatible. To revisit.
     /// </remarks>
     public static float Distance(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => BrainBlueprint.AreCompatible(firstBrain, secondBrain)
-            ? Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Average()
-            : 1;
+        => Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Sum();
 }

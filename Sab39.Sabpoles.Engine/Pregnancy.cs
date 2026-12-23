@@ -39,8 +39,8 @@ public sealed class Pregnancy(Genome childGenome)
         return growing + carrying;
     }
 
-    internal PregnancyFile ToFile(PlasticityRule plasticity) => new(FetusRadius, Cost, GenomeFiles.ToFile(ChildGenome, plasticity));
+    internal PregnancyFile ToFile() => new(FetusRadius, Cost, GenomeFiles.ToFile(ChildGenome));
 
-    internal static Pregnancy FromFile(PregnancyFile file, PlasticityRule plasticity)
-        => new(GenomeFiles.FromFile(file.Child, plasticity)) { FetusRadius = file.FetusRadius, Cost = file.Cost };
+    internal static Pregnancy FromFile(PregnancyFile file)
+        => new(GenomeFiles.FromFile(file.Child)) { FetusRadius = file.FetusRadius, Cost = file.Cost };
 }

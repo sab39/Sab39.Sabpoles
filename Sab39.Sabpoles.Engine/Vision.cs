@@ -3,7 +3,8 @@ using System.Numerics;
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// What a sabpole's eyes see: one number each, for how much there is in view.
+/// What a sabpole's eyes see: one number for each eye's rods and one for each of its cones, for how
+/// much there is in view.
 /// </summary>
 /// <remarks>
 /// Each eye has its own field of view, pointing its own way, and its own range: see
@@ -12,8 +13,8 @@ namespace Sab39.Sabpoles.Engine;
 /// in the middle of its field to 0 at its edge. So something close and dead ahead counts for a lot,
 /// and the far edge of the field counts for nothing.
 ///
-/// That is then scaled by how sensitive the eye is to it. Rods see anything at all, whatever its
-/// colour. Cones see what's near their hue, falling off as a Gaussian as wide as the eye's cone hue
+/// That is then scaled by how sensitive the rods or cone are to it. Rods see anything at all, whatever its
+/// colour. A cone sees what's near its hue, falling off as a Gaussian as wide as its hue
 /// width, and only as much as its colour is saturated, so a starving sabpole or a dying plant fades
 /// from them as its colour drains. Founders have no rods; their side eyes' cones are tuned to the
 /// plants' green, so those eyes barely see the violet founders, and their forward eye's to violet,
@@ -24,8 +25,8 @@ namespace Sab39.Sabpoles.Engine;
 public static class Vision
 {
     /// <summary>
-    /// Fills <paramref name="sights"/> with what each of the viewer's eyes sees, in the order its
-    /// blueprint lists them.
+    /// Fills <paramref name="sights"/> with what each of the viewer's eyes' rods and cones see, in the
+    /// order of <see cref="Brains.BrainBlueprint.Sensors"/>.
     /// </summary>
     public static void See(Sabpole viewer, float rotation, WorldGrid grid, float[] sights)
     {
@@ -44,15 +45,21 @@ public static class Vision
             // Negative angles are to the left, since positive is clockwise on screen.
             var angle = EyeGenes.Direction.Normalize(float.RadiansToDegrees(float.Atan2(offset.Y, offset.X) - rotation));
 
-            for (var i = 0; i < eyes.Length; i++)
+            var sensor = 0;
+            foreach (var eye in eyes)
             {
-                var eye = eyes[i];
+                var rods = sensor;
+                sensor += eye.Sensors.Length;
+
                 if (distance >= eye.Range) continue;
 
                 var centrality = Centrality(EyeGenes.Direction.Difference(angle, eye.Direction), eye.FieldOfView);
                 if (centrality <= 0) continue;
 
-                sights[i] += (1 - (distance / eye.Range)) * centrality * Sensitivity(eye, hue, saturation);
+                var seen = (1 - (distance / eye.Range)) * centrality;
+                sights[rods] += seen * eye.Rods;
+
+                for (var i = 0; i < eye.Cones.Length; i++) sights[rods + 1 + i] += seen * Sensitivity(eye.Cones[i], hue) * saturation;
             }
         }
 
@@ -68,14 +75,13 @@ public static class Vision
     }
 
     /// <summary>
-    /// How strongly an eye registers something of this colour: the rods whatever it is, and the
-    /// cones for how near it is to their hue and how saturated.
+    /// How strongly a cone registers something of this hue, if it's fully saturated.
     /// </summary>
-    private static float Sensitivity(EyeGene eye, float hue, float saturation)
+    private static float Sensitivity(ConeGene cone, float hue)
     {
-        var off = Genes.Hue.Difference(hue, eye.ConeHue) / eye.ConeHueWidth;
+        var off = Genes.Hue.Difference(hue, cone.Hue) / cone.HueWidth;
 
-        return eye.Rods + (eye.Cones * float.Exp(-off * off) * saturation);
+        return cone.Strength * float.Exp(-off * off);
     }
 
     /// <summary>

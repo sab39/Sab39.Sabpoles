@@ -102,12 +102,15 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public Brain Brain { get; } = new(genome.Brain);
 
     /// <summary>
-    /// What each eye saw the last time the brain looked, in the order its blueprint lists them:
-    /// see <see cref="Vision"/>.
+    /// What each eye's rods and cones saw the last time the brain looked, in the order of
+    /// <see cref="BrainBlueprint.Sensors"/>: see <see cref="Vision"/>.
     /// </summary>
-    public IReadOnlyList<float> Sights => this.sights;
+    private readonly float[] sights = new float[genome.Brain.Sensors.Length];
 
-    private readonly float[] sights = new float[genome.Brain.Eyes.Length];
+    /// <summary>
+    /// How much an eye saw the last time the brain looked, its rods and cones together.
+    /// </summary>
+    public float SeenBy(EyeGene eye) => eye.Sensors.Sum(sensor => Brain[sensor]);
 
     /// <summary>
     /// Time owed to thinking that hasn't added up to a whole brain step yet, in seconds.
@@ -119,20 +122,20 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// thinking rate, looking before each step and learning after it.
     /// </summary>
     /// <param name="look">
-    /// Fills in what each eye sees now, in the order its blueprint lists them. Only called when a
-    /// step is due.
+    /// Fills in what each eye's rods and cones see now, in the order of
+    /// <see cref="BrainBlueprint.Sensors"/>. Only called when a step is due.
     /// </param>
     public void Think(float seconds, Action<float[]> look)
     {
         var stepLength = 1 / FixedForNow.BrainStepsPerSecond;
 
-        var eyes = Genome.Brain.Eyes;
+        var sensors = Genome.Brain.Sensors;
 
         this.thinkingDue += seconds;
         while (this.thinkingDue >= stepLength)
         {
             look(this.sights);
-            for (var i = 0; i < eyes.Length; i++) Brain.SetInput(eyes[i].Id, this.sights[i]);
+            for (var i = 0; i < sensors.Length; i++) Brain.SetInput(sensors[i], this.sights[i]);
 
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
             Brain.SetInput(Inputs.Food, FoodOverlap);
@@ -202,7 +205,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
     // Every willingness is an output from -1 to 1 read as 0 to 1, so an output at rest is an
     // average 0.5.
-    private float Willingness(NodeId output) => (Brain[output] + 1) / 2;
+    private float Willingness(NeuronId output) => (Brain[output] + 1) / 2;
 
     public float WillingnessToFather => Willingness(Outputs.WillingnessToFather);
     public float WillingnessToMother => Willingness(Outputs.WillingnessToMother);
@@ -528,7 +531,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// Everything about it now but its genome. Not what's only for drawing: where its fins are in
     /// their beat, and signs of trying to mate.
     /// </summary>
-    internal StateFile ToFile(PlasticityRule plasticity)
+    internal StateFile ToFile()
     {
         OrderedDictionary<string, float> spent = [];
         foreach (var use in Enum.GetValues<EnergyUse>()) spent[Files.Name($"{use}")] = Spent(use);
@@ -546,10 +549,10 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             new(FatheringCooldown, MotheringCooldown),
             Brain.ToFile(this.thinkingDue),
             new(StartingEnergy, Eaten, spent),
-            Pregnancy?.ToFile(plasticity));
+            Pregnancy?.ToFile());
     }
 
-    internal static Sabpole FromFile(string id, Genome genome, StateFile file, PlasticityRule plasticity)
+    internal static Sabpole FromFile(string id, Genome genome, StateFile file)
     {
         Files.CheckFormat(file.Format);
 
@@ -564,7 +567,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             FoodOverlap = file.FoodOverlap,
             FatheringCooldown = file.Cooldowns.Fathering,
             MotheringCooldown = file.Cooldowns.Mothering,
-            Pregnancy = file.Pregnancy is { } pregnancy ? Pregnancy.FromFile(pregnancy, plasticity) : null,
+            Pregnancy = file.Pregnancy is { } pregnancy ? Pregnancy.FromFile(pregnancy) : null,
             StartingEnergy = file.History.StartingEnergy,
             Eaten = file.History.Eaten,
             thinkingDue = file.Brain.ThinkingDue,
@@ -573,11 +576,6 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         foreach (var use in Enum.GetValues<EnergyUse>()) sabpole.spent[(int)use] = file.History.Spent.GetValueOrDefault(Files.Name($"{use}"));
 
         sabpole.Brain.Restore(file.Brain);
-
-        var eyes = genome.Brain.Eyes;
-        for (var i = 0; i < eyes.Length; i++) sabpole.sights[i] = sabpole.Brain[eyes[i].Id];
-
-        Files.CheckNothingLost(file, sabpole.ToFile(plasticity), FilesContext.Default.StateFile);
 
         return sabpole;
     }

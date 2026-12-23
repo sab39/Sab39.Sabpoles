@@ -1,0 +1,121 @@
+namespace Sab39.Sabpoles.Engine.Brains;
+
+/// <summary>
+/// What a neuron is called, which says how it came to exist: see "Neuron names" in
+/// Docs/how-it-works.md. An eye has a name of the same kind, though it's its rods and cones that are
+/// neurons.
+/// </summary>
+/// <remarks>
+/// Built up in postfix notation, so a name is unique within a brain, and the same thing happening in
+/// two brains gives the same name, which is what lets parents' brains be matched up:
+/// <list type="bullet">
+/// <item><c>mov</c>: three lowercase letters are a built-in input or output.</item>
+/// <item><c>fixmov1N</c>: the first neuron formed on the connection from <c>fix</c> to <c>mov</c>.</item>
+/// <item><c>fixmov1NA</c>: one half of that, split in two. An eye splits the same way.</item>
+/// <item><c>2E</c>: the second eye. <c>2ER</c> is its rods, and <c>2E1C</c> its first cone.</item>
+/// </list>
+/// </remarks>
+public readonly record struct NeuronId(string Name)
+{
+    /// <summary>
+    /// The names of the two halves this splits into.
+    /// </summary>
+    public (NeuronId First, NeuronId Second) Halves => (new($"{Name}A"), new($"{Name}B"));
+
+    /// <summary>
+    /// What this is a half of. Only for something that's been split.
+    /// </summary>
+    public NeuronId Whole => new(Name[..^1]);
+
+    /// <summary>
+    /// What this was before it was ever split: itself, if it never was.
+    /// </summary>
+    public NeuronId Root => new(Name.TrimEnd('A', 'B'));
+
+    /// <summary>
+    /// Whether this came from <paramref name="other"/> by splitting alone, however many times.
+    /// </summary>
+    public bool IsSplitFrom(NeuronId other)
+        => Name.Length > other.Name.Length
+            && Name.StartsWith(other.Name, StringComparison.Ordinal)
+            && Name.AsSpan(other.Name.Length).IndexOfAnyExcept('A', 'B') < 0;
+
+    /// <summary>
+    /// The connection this formed on, before any splitting, or null if it didn't form on one.
+    /// </summary>
+    public (NeuronId From, NeuronId To)? FormedOn => Parse()?.FormedOn;
+
+    /// <summary>
+    /// What this is the name of, or null if it isn't a name at all.
+    /// </summary>
+    public NeuronNameKind? Kind => Parse()?.Kind;
+
+    public override string ToString() => Name;
+
+    private readonly record struct Part(string Name, NeuronNameKind Kind, (NeuronId From, NeuronId To)? FormedOn = null);
+
+    private Part? Parse()
+    {
+        Stack<Part> parts = [];
+
+        for (var i = 0; i < Name.Length;)
+        {
+            var letter = Name[i];
+
+            if (char.IsAsciiLetterLower(letter))
+            {
+                if (i + 3 > Name.Length || Name.AsSpan(i, 3).ContainsAnyExceptInRange('a', 'z')) return null;
+
+                parts.Push(new(Name.Substring(i, 3), NeuronNameKind.BuiltIn));
+                i += 3;
+                continue;
+            }
+
+            var start = i;
+            if (letter is >= '1' and <= '9')
+            {
+                while (i < Name.Length && char.IsAsciiDigit(Name[i])) i++;
+                if (i == Name.Length) return null;
+            }
+
+            var isNumbered = i > start;
+            var symbol = Name[i++];
+            var suffix = Name[start..i];
+
+            if (symbol == 'E' && isNumbered)
+            {
+                parts.Push(new(suffix, NeuronNameKind.Eye));
+                continue;
+            }
+
+            if (!parts.TryPop(out var last)) return null;
+
+            switch (symbol, isNumbered)
+            {
+                case ('N', true):
+                    if (last.Kind is NeuronNameKind.Eye || !parts.TryPop(out var from) || from.Kind is NeuronNameKind.Eye) return null;
+
+                    parts.Push(new($"{from.Name}{last.Name}{suffix}", NeuronNameKind.Hidden, (new(from.Name), new(last.Name))));
+                    break;
+
+                case ('R', false) or ('C', true) when last.Kind is NeuronNameKind.Eye:
+                    parts.Push(new($"{last.Name}{suffix}", NeuronNameKind.Sensor));
+                    break;
+
+                case ('A' or 'B', false) when last.Kind is NeuronNameKind.Eye or NeuronNameKind.Hidden:
+                    parts.Push(last with { Name = $"{last.Name}{suffix}" });
+                    break;
+
+                default: return null;
+            }
+        }
+
+        return parts.Count == 1 ? parts.Peek() : null;
+    }
+}
+
+/// <summary>
+/// What a <see cref="NeuronId"/> can be the name of: an input or output every brain has, a whole eye,
+/// an eye's rods or one of its cones, or a neuron between the inputs and the outputs.
+/// </summary>
+public enum NeuronNameKind { BuiltIn, Eye, Sensor, Hidden }

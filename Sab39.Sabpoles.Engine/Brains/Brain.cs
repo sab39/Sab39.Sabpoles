@@ -5,31 +5,28 @@ using Sab39.Sabpoles.Engine.Saving;
 namespace Sab39.Sabpoles.Engine.Brains;
 
 /// <summary>
-/// A running neural network: the weights it has now, and what every node last output.
+/// A running neural network: the weights it has now, and what every neuron last output.
 /// </summary>
 /// <remarks>
 /// Built from a <see cref="BrainBlueprint"/>, and the copy that lifetime learning changes.
 ///
-/// Every node reads its inputs' activations from the previous step rather than this one, so
+/// Every neuron reads its inputs' activations from the previous step rather than this one, so
 /// nothing needs ordering into layers and a loop is just memory. The cost is a step's delay for
-/// each node a signal passes through.
+/// each neuron a signal passes through.
 /// </remarks>
 public sealed class Brain
 {
     private readonly BrainBlueprint blueprint;
 
-    private readonly FrozenDictionary<NodeId, int> indices;
-    private readonly NodeId[] ids;
-    private readonly NodeKind[] kinds;
-    private readonly float[] biases;
+    private readonly FrozenDictionary<NeuronId, int> indices;
 
     // One entry per connection in each.
     private readonly int[] sources;
     private readonly int[] targets;
-    private readonly float[] birthWeights;
     private readonly float[] weights;
     private readonly float[] previousNoise;
 
+    // One entry per neuron in each, in the order the blueprint has them, so the inputs are first.
     private float[] activations;
     private float[] next;
 
@@ -37,54 +34,50 @@ public sealed class Brain
     {
         this.blueprint = blueprint;
 
-        this.indices = blueprint.Nodes.Select((node, index) => (node.Id, index)).ToFrozenDictionary(pair => pair.Id, pair => pair.index);
-        this.ids = [.. blueprint.Nodes.Select(node => node.Id)];
-        this.kinds = [.. blueprint.Nodes.Select(node => node.Kind)];
-        this.biases = [.. blueprint.Nodes.Select(node => node.Bias)];
+        this.indices = blueprint.Neurons.Index().ToFrozenDictionary(pair => pair.Item, pair => pair.Index);
 
         this.sources = [.. blueprint.Connections.Select(connection => this.indices[connection.From])];
         this.targets = [.. blueprint.Connections.Select(connection => this.indices[connection.To])];
-        this.birthWeights = [.. blueprint.Connections.Select(connection => connection.Weight)];
-        this.weights = [.. this.birthWeights];
+        this.weights = [.. blueprint.Connections.Select(connection => connection.Weight)];
         this.previousNoise = new float[this.weights.Length];
 
-        this.activations = new float[this.biases.Length];
-        this.next = new float[this.biases.Length];
+        this.activations = new float[blueprint.Neurons.Length];
+        this.next = new float[blueprint.Neurons.Length];
+
+        SetInput(Inputs.Fix, 1);
 
         // Straight away, so a newborn's outputs are what its brain says rather than all zero until
         // its first steps come round. Twice, because in the starting brain everything reaches an
-        // output through one hidden node.
+        // output through one hidden neuron.
         Step();
         Step();
     }
 
     /// <summary>
-    /// What a node last output, from -1 to 1.
+    /// What a neuron last output, from -1 to 1, or for an input what it last read.
     /// </summary>
-    public float this[NodeId id] => this.activations[this.indices[id]];
+    public float this[NeuronId id] => this.activations[this.indices[id]];
 
     /// <summary>
-    /// Sets what an input node reads, for the next step to see.
+    /// Sets what an input reads, for the next step to see.
     /// </summary>
-    public void SetInput(NodeId id, float value) => this.activations[this.indices[id]] = value;
+    public void SetInput(NeuronId id, float value) => this.activations[this.indices[id]] = value;
 
     /// <summary>
     /// Every connection, with the weight it has now.
     /// </summary>
-    public IEnumerable<(NodeId From, NodeId To, float Weight)> Connections
-        => this.weights.Select((weight, i) => (this.ids[this.sources[i]], this.ids[this.targets[i]], weight));
+    public IEnumerable<(NeuronId From, NeuronId To, float Weight)> Connections
+        => this.blueprint.Connections.Select((connection, i) => (connection.From, connection.To, this.weights[i]));
 
     public void Step()
     {
-        for (var i = 0; i < this.next.Length; i++) this.next[i] = this.biases[i];
-
+        Array.Clear(this.next);
         for (var i = 0; i < this.weights.Length; i++) this.next[this.targets[i]] += this.weights[i] * this.activations[this.sources[i]];
 
-        for (var i = 0; i < this.next.Length; i++)
-        {
-            // An input holds whatever it was last set to; everything else is squashed.
-            this.next[i] = this.kinds[i] is NodeKind.Input ? this.activations[i] : float.Tanh(this.next[i]);
-        }
+        // An input holds whatever it was last set to; everything else is squashed.
+        var inputCount = this.blueprint.InputCount;
+        Array.Copy(this.activations, this.next, inputCount);
+        for (var i = inputCount; i < this.next.Length; i++) this.next[i] = float.Tanh(this.next[i]);
 
         (this.activations, this.next) = (this.next, this.activations);
     }
@@ -107,11 +100,11 @@ public sealed class Brain
     /// cut in proportion to that average, so a blissed-out brain barely learns from pleasure but
     /// still learns fully from pain.
     ///
-    /// Past a distance from its birth value that grows with the birth value's size (see
-    /// <see cref="FixedForNow.DriftDampingFraction"/>), a change that would take a weight further
-    /// away is damped exponentially in how far away it already is. That keeps
-    /// learning from swamping the genetic differences between brains, which matters because
-    /// compatibility compares the brains parents would pass on, learning included.
+    /// Past a connection's plasticity (see <see cref="ConnectionGene.Plasticity"/>), a change that
+    /// would take its weight further from its birth value is damped exponentially in how far away it
+    /// already is. That keeps learning from swamping the genetic differences between brains, which
+    /// matters because compatibility compares the brains parents would pass on, learning included.
+    /// A connection with no plasticity at all never changes.
     /// </remarks>
     /// <param name="effectiveness">
     /// How effective the nudge is, from 1 down towards 0 with age. The noise isn't affected.
@@ -125,18 +118,21 @@ public sealed class Brain
         var blend = 1 / (FixedForNow.SatisfactionMemory * FixedForNow.BrainStepsPerSecond);
         SatisfactionAverage = float.Lerp(SatisfactionAverage, satisfaction, blend);
 
+        var connections = this.blueprint.Connections;
         for (var i = 0; i < this.weights.Length; i++)
         {
+            var (_, _, birthWeight, plasticity) = connections[i];
+            if (plasticity <= 0) continue;
+
             var noise = Randomness.NextGaussian() * FixedForNow.LearningNoiseSize;
             var change = noise + (effective * this.previousNoise[i]);
             this.previousNoise[i] = noise;
 
-            var drift = this.weights[i] - this.birthWeights[i];
-            var start = (FixedForNow.DriftDampingFraction * float.Abs(this.birthWeights[i])) + FixedForNow.DriftDampingFloor;
-            var excess = float.Abs(drift) - start;
+            var drift = this.weights[i] - birthWeight;
+            var excess = float.Abs(drift) - plasticity;
             if (excess > 0 && float.Sign(change) == float.Sign(drift))
             {
-                change *= float.Exp(-FixedForNow.DriftDampingSteepness * excess / start);
+                change *= float.Exp(-FixedForNow.DriftDampingSteepness * excess / plasticity);
             }
 
             this.weights[i] += change;
@@ -148,15 +144,15 @@ public sealed class Brain
     /// <see cref="FixedForNow.LearnedInheritance"/> of the way to what it has learned.
     /// </summary>
     /// <remarks>
-    /// Only weights learn, so the nodes and their biases, and the eyes, are as it was born with.
+    /// Only weights learn, so everything else is as it was born with.
     /// </remarks>
     public BrainBlueprint Seed()
         => new(
-            this.blueprint.Nodes,
+            this.blueprint.Hidden,
             [
                 .. this.blueprint.Connections.Select((connection, i) => connection with
                 {
-                    Weight = float.Lerp(this.birthWeights[i], this.weights[i], FixedForNow.LearnedInheritance),
+                    Weight = float.Lerp(connection.Weight, this.weights[i], FixedForNow.LearnedInheritance),
                 }),
             ],
             this.blueprint.Eyes);
@@ -164,47 +160,40 @@ public sealed class Brain
     // Saving.
 
     /// <summary>
-    /// What it has learned and what it last output, by the names in <see cref="PlannedNames"/>.
+    /// What it has learned and what every neuron last output.
     /// </summary>
-    /// <remarks>
-    /// Biases don't learn, so as connections they have the weight they were born with.
-    /// </remarks>
     internal BrainFile ToFile(float thinkingDue)
     {
-        PlannedNames names = new(this.blueprint);
-
         OrderedDictionary<string, NeuronStateFile> neurons = [];
-        for (var i = 0; i < this.ids.Length; i++) neurons[names[this.ids[i]]] = new(this.activations[i]);
+        foreach (var neuron in this.blueprint.Neurons) neurons[neuron.Name] = new(this[neuron]);
 
         OrderedDictionary<string, ConnectionStateFile> connections = [];
-        for (var i = 0; i < this.ids.Length; i++) connections[names.BiasOf(this.ids[i])] = new(this.biases[i], 0);
-
-        for (var i = 0; i < this.weights.Length; i++)
+        foreach (var (i, connection) in this.blueprint.Connections.Index())
         {
-            foreach (var name in names.ConnectionsOf(this.blueprint.Connections[i])) connections[name] = new(this.weights[i], this.previousNoise[i]);
+            connections[GenomeFiles.NameOf(connection)] = new(this.weights[i], this.previousNoise[i]);
         }
 
         return new(thinkingDue, SatisfactionAverage, neurons, connections);
     }
 
     /// <summary>
-    /// Puts back what <see cref="ToFile"/> saved, for a brain with the same blueprint.
+    /// Puts back what <see cref="ToFile"/> saved, for a brain with the same blueprint. Anything there's
+    /// nothing saved for, such as a connection added by hand, stays as it was born.
     /// </summary>
     internal void Restore(BrainFile file)
     {
-        PlannedNames names = new(this.blueprint);
-
-        for (var i = 0; i < this.ids.Length; i++) this.activations[i] = Find(file.Neurons, names[this.ids[i]]).Output;
-
-        for (var i = 0; i < this.weights.Length; i++)
+        foreach (var neuron in this.blueprint.Neurons)
         {
-            var connection = Find(file.Connections, names.ConnectionsOf(this.blueprint.Connections[i]).First());
-            (this.weights[i], this.previousNoise[i]) = (connection.Weight, connection.LastNoise);
+            if (neuron != Inputs.Fix && file.Neurons.TryGetValue(neuron.Name, out var state)) this.activations[this.indices[neuron]] = state.Output;
+        }
+
+        foreach (var (i, connection) in this.blueprint.Connections.Index())
+        {
+            if (!file.Connections.TryGetValue(GenomeFiles.NameOf(connection), out var state)) continue;
+
+            (this.weights[i], this.previousNoise[i]) = (state.Weight, state.LastNoise);
         }
 
         SatisfactionAverage = file.SatisfactionAverage;
     }
-
-    private static T Find<T>(OrderedDictionary<string, T> values, string name)
-        => values.TryGetValue(name, out var value) ? value : throw new InvalidDataException($"The brain's state has nothing for {name}.");
 }

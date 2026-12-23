@@ -28,8 +28,8 @@ internal sealed record SavedWorld(WorldFile World, IReadOnlyList<Sabpole> Sabpol
 
         foreach (var sabpole in Sabpoles)
         {
-            write($"{SabpolesFolder}{sabpole.Id}{GenomeSuffix}", GenomeFiles.ToFile(sabpole.Genome, PlasticityRule.Current), FilesContext.Default.GenomeFile);
-            write($"{SabpolesFolder}{sabpole.Id}{StateSuffix}", sabpole.ToFile(PlasticityRule.Current), FilesContext.Default.StateFile);
+            write($"{SabpolesFolder}{sabpole.Id}{GenomeSuffix}", GenomeFiles.ToFile(sabpole.Genome), FilesContext.Default.GenomeFile);
+            write($"{SabpolesFolder}{sabpole.Id}{StateSuffix}", sabpole.ToFile(), FilesContext.Default.StateFile);
         }
     }
 
@@ -51,9 +51,6 @@ internal sealed record SavedWorld(WorldFile World, IReadOnlyList<Sabpole> Sabpol
             return file;
         });
 
-        var rules = Rules.WithDefaults(world.Rules);
-        PlasticityRule plasticity = new(rules[Files.Name(nameof(FixedForNow.DriftDampingFraction))], rules[Files.Name(nameof(FixedForNow.DriftDampingFloor))]);
-
         var present = zip.Entries
             .Select(entry => entry.FullName)
             .Where(name => name.StartsWith(SabpolesFolder, StringComparison.Ordinal) && name.EndsWith(GenomeSuffix, StringComparison.Ordinal))
@@ -64,8 +61,8 @@ internal sealed record SavedWorld(WorldFile World, IReadOnlyList<Sabpole> Sabpol
         List<Sabpole> sabpoles = [];
         foreach (var id in world.Sabpoles.Intersect(present).Union(present))
         {
-            var genome = Read(zip, $"{SabpolesFolder}{id}{GenomeSuffix}", FilesContext.Default.GenomeFile, file => GenomeFiles.FromFile(file, plasticity));
-            sabpoles.Add(Read(zip, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, file => Sabpole.FromFile(id, genome, file, plasticity)));
+            var genome = Read(zip, $"{SabpolesFolder}{id}{GenomeSuffix}", FilesContext.Default.GenomeFile, GenomeFiles.FromFile);
+            sabpoles.Add(Read(zip, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, file => Sabpole.FromFile(id, genome, file)));
         }
 
         return new(world, sabpoles);

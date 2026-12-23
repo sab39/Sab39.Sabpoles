@@ -90,7 +90,7 @@
             for (var i = 0; i < eyes.Length; i++)
             {
                 var eye = eyes[i];
-                var stimulation = float.Clamp(GameObject.Sights[i], 0, 1);
+                var stimulation = float.Clamp(GameObject.SeenBy(eye), 0, 1);
                 var radius = EyeRadius(eye);
                 var iris = IrisRadius(eye, radius);
                 var pupil = PupilRadius(eye, iris);
@@ -423,7 +423,7 @@
     /// </summary>
     private static float IrisRadius(EyeGene eye, float eyeRadius)
     {
-        var strength = eye.Rods + eye.Cones;
+        var strength = eye.Rods + eye.Cones.Sum(cone => cone.Strength);
         return eyeRadius * 0.85f * float.Sqrt(strength / (strength + 1));
     }
 
@@ -433,7 +433,7 @@
     /// </summary>
     private static float PupilRadius(EyeGene eye, float irisRadius)
     {
-        var strength = eye.Rods + eye.Cones;
+        var strength = eye.Rods + eye.Cones.Sum(cone => cone.Strength);
         return strength > 0 ? irisRadius * (0.5f + (0.5f * eye.Rods / strength)) : 0;
     }
 
@@ -492,16 +492,18 @@
     /// <summary>
     /// The iris's gradient, from the hue its cone hue width to one side of its cone hue, across
     /// the eye, to as far the other side: narrow for a picky eye, a rainbow for an indiscriminate
-    /// one. Saturated as far as it is stimulated.
+    /// one. Saturated as far as it is stimulated. Only the strongest cone shows, if it has several.
     /// </summary>
     private static IEnumerable<(string Offset, string Colour)> IrisStops(EyeGene eye, float stimulation)
     {
+        if (eye.Cones.MaxBy(cone => cone.Strength) is not { } cone) yield break;
+
         var saturation = float.Lerp(DullIrisSaturation, 100, stimulation);
 
         for (var i = 0; i < IrisStopCount; i++)
         {
             var along = (float)i / (IrisStopCount - 1);
-            var hue = Genes.Hue.Normalize(eye.ConeHue + (eye.ConeHueWidth * ((2 * along) - 1)));
+            var hue = Genes.Hue.Normalize(cone.Hue + (cone.HueWidth * ((2 * along) - 1)));
 
             yield return (Number(along), string.Create(CultureInfo.InvariantCulture, $"hsl({hue:F0} {saturation:F0}% 50%)"));
         }
@@ -513,11 +515,11 @@
     private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.###}");
 
     // The brain is drawn on a small circle in the front of the body, where a single eye would be,
-    // with a point on its rim for each node,
-    // evenly spaced: inputs at the front, outputs at the back, and hidden nodes split between the
+    // with a point on its rim for each neuron,
+    // evenly spaced: inputs at the front, outputs at the back, and hidden neurons split between the
     // two sides. Each of the strongest connections, if far enough from zero to matter, is a line between
     // its two points: positive from #aaa at the threshold to white at 1 or more, negative from #555
-    // at the threshold to black at -1 or less. A connection from a node to itself has no length, so
+    // at the threshold to black at -1 or less. A connection from a neuron to itself has no length, so
     // it doesn't show.
     private const float BrainCentreX = 0.45f;
     private const float BrainRadius = 0.3f;
@@ -538,7 +540,7 @@
     /// The connections to draw: the ones with the weights furthest from zero, positive or negative,
     /// kept in the brain's own order so that a change in which is strongest doesn't reshuffle them.
     /// </summary>
-    private IEnumerable<(NodeId From, NodeId To, float Weight)> BrainLines()
+    private IEnumerable<(NeuronId From, NeuronId To, float Weight)> BrainLines()
         => GameObject.Brain.Connections
             .Where(connection => connection.From != connection.To && float.Abs(connection.Weight) >= BrainLineThreshold)
             .Index()
@@ -548,24 +550,33 @@
             .Select(indexed => indexed.Item);
 
     /// <summary>
-    /// Where each node's point is, going clockwise from the inputs, which are centred on straight
-    /// ahead: inputs, the first half of the hidden nodes, outputs, then the rest of the hidden
-    /// nodes.
+    /// Where each neuron's point is, going clockwise from the inputs, which are centred on straight
+    /// ahead: inputs, the first half of the hidden neurons, outputs, then the rest of the hidden
+    /// neurons.
     /// </summary>
-    private static Dictionary<NodeId, Vector2> BrainPoints(BrainBlueprint blueprint)
+    /// <remarks>
+    /// Each eye's rods and cones are in order of which way the eye looks, so they're on its own side,
+    /// with the built-in inputs in the middle.
+    /// </remarks>
+    private static Dictionary<NeuronId, Vector2> BrainPoints(BrainBlueprint blueprint)
     {
-        var inputs = blueprint.Nodes.Where(node => node.Kind is NodeKind.Input).ToList();
-        var hidden = blueprint.Nodes.Where(node => node.Kind is NodeKind.Hidden).ToList();
-        var outputs = blueprint.Nodes.Where(node => node.Kind is NodeKind.Output).ToList();
+        List<EyeGene> eyes = [.. blueprint.Eyes.OrderBy(eye => eye.Direction)];
+        List<NeuronId> inputs =
+        [
+            .. eyes.Where(eye => eye.Direction < 0).SelectMany(eye => eye.Sensors),
+            .. Inputs.BuiltIn,
+            .. eyes.Where(eye => eye.Direction >= 0).SelectMany(eye => eye.Sensors),
+        ];
 
-        var firstHalf = hidden.Count / 2;
-        List<NodeGene> ordered = [.. inputs, .. hidden[..firstHalf], .. outputs, .. hidden[firstHalf..]];
+        var hidden = blueprint.Hidden;
+        var firstHalf = hidden.Length / 2;
+        List<NeuronId> ordered = [.. inputs, .. hidden[..firstHalf], .. Outputs.All, .. hidden[firstHalf..]];
 
         var step = float.Tau / ordered.Count;
         var start = -step * (inputs.Count - 1) / 2;
 
         return ordered
-            .Select((node, index) => (node.Id, Angle: start + (step * index)))
+            .Select((neuron, index) => (Id: neuron, Angle: start + (step * index)))
             .ToDictionary(
                 pair => pair.Id,
                 pair =>

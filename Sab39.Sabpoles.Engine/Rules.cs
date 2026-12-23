@@ -39,6 +39,11 @@ public static class Rules
     }
 
     /// <summary>
+    /// Rules that an older save can have and there's nothing for now, so they're ignored.
+    /// </summary>
+    private static readonly HashSet<string> retired = ["infertilityPerDistance"];
+
+    /// <summary>
     /// The rules given, and the default for every other.
     /// </summary>
     internal static OrderedDictionary<string, float> WithDefaults(OrderedDictionary<string, float> values)
@@ -46,6 +51,7 @@ public static class Rules
         OrderedDictionary<string, float> all = [with(defaults)];
         foreach (var (name, value) in values)
         {
+            if (retired.Contains(name)) continue;
             if (!all.ContainsKey(name)) throw new InvalidDataException($"This version has no rule called {name}.");
 
             all[name] = value;

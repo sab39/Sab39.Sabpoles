@@ -69,7 +69,7 @@ public static class WorldRules
     public static float FounderSightRange { get; set; } = 40;
 
     /// <summary>
-    /// The founders' eyes' <see cref="EyeGenes.ConeHueWidth"/>, in degrees.
+    /// The founders' cones' <see cref="ConeGenes.HueWidth"/>, in degrees.
     /// </summary>
     public static float FounderConeHueWidth { get; set; } = 40;
 
@@ -201,18 +201,14 @@ public static class WorldRules
     public static float MatingCostFraction { get; set; } = 0.05f;
 
     /// <summary>
-    /// The chance of a pairing being infertile, per unit of genetic distance from 0 to 1.
+    /// The chance of a pairing being infertile, per unit of genetic difference: see
+    /// <see cref="Genome.Distance"/>. Differences add up, so this is what each one adds.
     /// </summary>
     /// <remarks>
-    /// Purely probabilistic: the scalar genes never make a pairing certain to be infertile short of
-    /// being as far apart as they can be. A hard cutoff is only for structural brain differences.
+    /// Purely probabilistic: nothing is a hard cutoff by itself, though enough differences add up to
+    /// certain infertility.
     /// </remarks>
-    /// <remarks>
-    /// Calibrated with the probe: in a well-mixed population, pairwise distance settles around 0.045
-    /// and tops out near 0.06, so this makes an average pairing somewhat under half likely to be
-    /// infertile and the most distant pairs more likely than not.
-    /// </remarks>
-    public static float InfertilityPerDistance { get; set; } = 9;
+    public static float InfertilityPerDifference { get; set; } = 0.12f;
 
     /// <summary>
     /// How much each trait's dimorphism varies from child to child: the standard deviation of the

@@ -5,79 +5,59 @@ using Sab39.Sabpoles.Engine.Brains;
 namespace Sab39.Sabpoles.Engine.Saving;
 
 /// <summary>
-/// The rules that a connection's plasticity comes from: how far its weight can drift before learning
-/// starts being damped.
-/// </summary>
-/// <remarks>
-/// Taken from the world a genome is in rather than from <see cref="FixedForNow"/>, because a world is
-/// read before its rules take effect.
-/// </remarks>
-internal readonly record struct PlasticityRule(float Fraction, float Floor)
-{
-    public static PlasticityRule Current => new(FixedForNow.DriftDampingFraction, FixedForNow.DriftDampingFloor);
-
-    public float For(float weight) => (Fraction * float.Abs(weight)) + Floor;
-}
-
-/// <summary>
 /// Turns genomes into files and back.
 /// </summary>
 internal static class GenomeFiles
 {
-    public static GenomeFile ToFile(Genome genome, PlasticityRule plasticity)
+    public static GenomeFile ToFile(Genome genome)
     {
         var brain = genome.Brain;
-        PlannedNames names = new(brain);
 
         OrderedDictionary<string, GeneValue> genes = [];
         foreach (var trait in Genes.Traits) genes[Files.Name(trait.Name)] = new(genome[trait], genome[Genes.DimorphismOf(trait)]);
 
         OrderedDictionary<string, EyeFile> eyes = [];
-        foreach (var eye in brain.Eyes) eyes[PlannedNames.Of(eye.Id)] = ToFile(eye);
+        foreach (var eye in brain.Eyes) eyes[eye.Id.Name] = ToFile(eye);
 
         OrderedDictionary<string, NeuronFile> neurons = [];
-        foreach (var node in brain.Nodes.Where(node => node.Kind is NodeKind.Hidden)) neurons[names[node.Id]] = new();
+        foreach (var neuron in brain.Hidden) neurons[neuron.Name] = new();
 
-        // Every bias, even an input's: it does nothing in the brain, but it does count towards how
-        // different two genomes are.
         OrderedDictionary<string, ConnectionFile> connections = [];
-        foreach (var node in brain.Nodes) connections[names.BiasOf(node.Id)] = new(node.Bias, 0);
-
-        foreach (var connection in brain.Connections)
-        {
-            foreach (var name in names.ConnectionsOf(connection)) connections[name] = new(connection.Weight, plasticity.For(connection.Weight));
-        }
+        foreach (var connection in brain.Connections) connections[NameOf(connection)] = new(connection.Weight, connection.Plasticity);
 
         return new(Files.Format, genome.Generation, genes, eyes, neurons, connections);
     }
 
+    /// <summary>
+    /// What a connection is called in a file.
+    /// </summary>
+    public static string NameOf(ConnectionGene connection) => $"{connection.From}-{connection.To}";
+
     private static EyeFile ToFile(EyeGene eye)
     {
-        GeneValue value(GeneDescriptor trait) => new(eye[trait], eye[EyeGenes.Set.DimorphismOf(trait)]);
+        GeneValue ofEye(GeneDescriptor trait) => new(eye[trait], eye[EyeGenes.Set.DimorphismOf(trait)]);
+        static GeneValue ofCone(ConeGene cone, GeneDescriptor trait) => new(cone[trait], cone[ConeGenes.Set.DimorphismOf(trait)]);
 
-        return new(
-            value(EyeGenes.Direction),
-            value(EyeGenes.FieldOfView),
-            value(EyeGenes.Range),
-            new(value(EyeGenes.Rods)),
-            new() { [PlannedNames.Cone] = new(value(EyeGenes.Cones), value(EyeGenes.ConeHue), value(EyeGenes.ConeHueWidth)) });
+        OrderedDictionary<string, ConeFile> cones = [];
+        foreach (var cone in eye.Cones) cones[cone.Name] = new(ofCone(cone, ConeGenes.Strength), ofCone(cone, ConeGenes.Hue), ofCone(cone, ConeGenes.HueWidth));
+
+        return new(ofEye(EyeGenes.Direction), ofEye(EyeGenes.FieldOfView), ofEye(EyeGenes.Range), new(ofEye(EyeGenes.Rods)), cones);
     }
 
-    /// <summary>
-    /// The genome in a file, as long as today's structure can hold everything in it.
-    /// </summary>
-    public static Genome FromFile(GenomeFile file, PlasticityRule plasticity)
+    public static Genome FromFile(GenomeFile file)
     {
         Files.CheckFormat(file.Format);
+
+        foreach (var name in file.Genes.Keys)
+        {
+            if (Genes.Traits.All(trait => Files.Name(trait.Name) != name)) throw new InvalidDataException($"This version has no {name} gene.");
+        }
 
         var values = Values(Genes.Set, trait => file.Genes.TryGetValue(Files.Name(trait.Name), out var value)
             ? value
             : throw new InvalidDataException($"It has no {Files.Name(trait.Name)} gene."));
 
-        Genome genome = new(values, BrainFromFile(file), file.Generation);
-        Files.CheckNothingLost(file, ToFile(genome, plasticity), FilesContext.Default.GenomeFile);
-
-        return genome;
+        return new(values, BrainFromFile(file), file.Generation);
     }
 
     /// <summary>
@@ -103,67 +83,64 @@ internal static class GenomeFiles
 
     private static BrainBlueprint BrainFromFile(GenomeFile file)
     {
-        ImmutableArray<EyeGene> eyes = [.. file.Eyes.Select(pair => EyeFromFile(PlannedNames.Parse(pair.Key), pair.Value))];
-        ImmutableArray<NodeId> hidden = [.. file.Neurons.Keys.Select(PlannedNames.Parse)];
+        ImmutableArray<EyeGene> eyes = [.. file.Eyes.Select(pair => EyeFromFile(Named(pair.Key, NeuronNameKind.Eye), pair.Value))];
+        ImmutableArray<NeuronId> hidden = [.. file.Neurons.Keys.Select(name => Named(name, NeuronNameKind.Hidden))];
 
-        // An eye's halves are where the eye was, among the other inputs.
-        NodeId[] founderEyes = [Inputs.LeftEye, Inputs.RightEye, Inputs.ForwardEye];
-        var inputs = Inputs.All.SelectMany(input => founderEyes.Contains(input)
-            ? eyes.Select(eye => eye.Id).Where(id => PlannedNames.Root(id) == input.Path)
-            : [input]);
+        HashSet<NeuronId> inputs = [.. Inputs.BuiltIn, .. eyes.SelectMany(eye => eye.Sensors)];
+        HashSet<NeuronId> others = [.. hidden, .. Outputs.All];
 
-        List<(NodeId Id, NodeKind Kind)> nodes =
-        [
-            .. inputs.Select(id => (id, NodeKind.Input)),
-            .. hidden.Select(id => (id, NodeKind.Hidden)),
-            .. Outputs.All.Select(id => (id, NodeKind.Output)),
-        ];
-        var known = nodes.Select(node => node.Id).ToHashSet();
-        if (known.Count < nodes.Count) throw new InvalidDataException("It has two neurons with the same name.");
-
-        NodeId neuron(string name)
-        {
-            var id = PlannedNames.Parse(name.EndsWith(PlannedNames.Cone, StringComparison.Ordinal) ? name[..^PlannedNames.Cone.Length] : name);
-            return known.Contains(id) ? id : throw new InvalidDataException($"It has a connection to or from {name}, which it doesn't have.");
-        }
-
-        Dictionary<NodeId, float> biases = [];
         List<ConnectionGene> connections = [];
-
         foreach (var (name, connection) in file.Connections)
         {
-            if (name.Split('-') is not [var from, var to]) throw new InvalidDataException($"{name} isn't the name of a connection.");
+            if (name.Split('-') is not [var fromName, var toName]) throw new InvalidDataException($"{name} isn't the name of a connection.");
 
-            // Today an eye's rods can't be connected any differently from its cone, so there's
-            // nothing to take from theirs: that they're the same is checked with everything else.
-            if (from.EndsWith(PlannedNames.Rods, StringComparison.Ordinal)) continue;
+            var (from, to) = (new NeuronId(fromName), new NeuronId(toName));
+            var isOldBias = file.Format == 1 && from == Inputs.Fix;
 
-            if (from == PlannedNames.Fix)
-            {
-                biases[neuron(to)] = connection.Weight;
-            }
-            else
-            {
-                connections.Add(new(neuron(from), neuron(to), connection.Weight));
-            }
+            // Inputs used to have biases that did nothing.
+            if (isOldBias && inputs.Contains(to)) continue;
+
+            if (!inputs.Contains(from) && !others.Contains(from)) throw new InvalidDataException($"{name} is from a neuron it doesn't have.");
+            if (inputs.Contains(to)) throw new InvalidDataException($"{name} goes to an input, which nothing can.");
+            if (!others.Contains(to)) throw new InvalidDataException($"{name} goes to a neuron it doesn't have.");
+            if (connection.Plasticity < 0) throw new InvalidDataException($"{name} can't have a plasticity below zero.");
+
+            // And biases used not to learn, but connections from fix do.
+            connections.Add(isOldBias ? ConnectionGene.Create(from, to, connection.Weight) : new(from, to, connection.Weight, connection.Plasticity));
         }
 
-        return new([.. nodes.Select(node => new NodeGene(node.Id, node.Kind, biases.GetValueOrDefault(node.Id)))], [.. connections], eyes);
+        return new(hidden, [.. connections], eyes);
     }
 
-    private static EyeGene EyeFromFile(NodeId id, EyeFile file)
+    private static NeuronId Named(string name, NeuronNameKind kind)
     {
-        if (!file.Cones.TryGetValue(PlannedNames.Cone, out var cone)) throw new InvalidDataException($"Every eye has to have a cone called {PlannedNames.Cone}.");
+        NeuronId id = new(name);
+        return id.Kind == kind ? id : throw new InvalidDataException($"{name} can't be the name of {(kind is NeuronNameKind.Eye ? "an eye" : "a neuron")}.");
+    }
 
-        return new(id, Values(EyeGenes.Set, trait => trait switch
+    private static EyeGene EyeFromFile(NeuronId id, EyeFile file)
+    {
+        var values = Values(EyeGenes.Set, trait => trait switch
         {
             _ when trait == EyeGenes.Direction => file.Direction,
             _ when trait == EyeGenes.FieldOfView => file.FieldOfView,
             _ when trait == EyeGenes.Range => file.Range,
             _ when trait == EyeGenes.Rods => file.Rods.Strength,
-            _ when trait == EyeGenes.Cones => cone.Strength,
-            _ when trait == EyeGenes.ConeHue => cone.Hue,
-            _ when trait == EyeGenes.ConeHueWidth => cone.HueWidth,
+            _ => throw new InvalidOperationException($"Nowhere in a file for {trait.Name}."),
+        });
+
+        return new(id, values, [.. file.Cones.Select(pair => ConeFromFile(id, pair.Key, pair.Value))]);
+    }
+
+    private static ConeGene ConeFromFile(NeuronId eye, string name, ConeFile file)
+    {
+        if (!name.EndsWith('C') || new NeuronId($"{eye}{name}").Kind is not NeuronNameKind.Sensor) throw new InvalidDataException($"{name} can't be the name of a cone.");
+
+        return new(name, Values(ConeGenes.Set, trait => trait switch
+        {
+            _ when trait == ConeGenes.Strength => file.Strength,
+            _ when trait == ConeGenes.Hue => file.Hue,
+            _ when trait == ConeGenes.HueWidth => file.HueWidth,
             _ => throw new InvalidOperationException($"Nowhere in a file for {trait.Name}."),
         }));
     }

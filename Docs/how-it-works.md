@@ -7,10 +7,11 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
-birth and starve. Each has a brain fed by its eyes, energy and food, with a few hidden nodes and
-satisfaction-driven learning of its weights. Rare mutations split a hidden node or an eye, and each
-eye has genes of its own. Scalar traits and eye genes are inherited through evolvable dimorphism
-genes; the brain's biases and weights are a plain midpoint blend plus mutation. The world's tunable
+birth and starve. Each has a brain fed by its eyes, energy and food, with a few hidden neurons and
+satisfaction-driven learning of its weights. Mutations add and drop connections, and rarely form a
+neuron or split a neuron or an eye, and each eye has genes of its own. Scalar traits and eye genes are
+inherited through evolvable dimorphism genes; the brain's weights are a plain midpoint blend plus
+mutation. The world's tunable
 numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Repeatable runs and the probe
@@ -76,16 +77,17 @@ Currently on the list:
 - How far between birth weights and learned weights an offspring's seed falls.
 - How much energy learning costs per unit of satisfaction away from neutral.
 - How often the brain steps.
-- Where learned-weight drift starts being damped, and how steeply.
+- How plastic a founder's or newly formed connection is, and how steeply drift past that is damped.
 - How long the cooldowns after fathering, after giving birth and after a failed try at mothering last.
 - How fast a fetus grows, relative to its own growth curve once born.
 - How near adult size counts as full grown.
-- How much a mutation changes each brain bias and weight.
+- How much a mutation changes each brain weight and each connection's plasticity.
 - How much random change learning makes to each weight per step.
 - How long the running average of satisfaction remembers.
 - How fast aging makes everything dearer and weaker.
-- How often a child gets a hidden node split, and how often an eye split.
-- How likely a child is to keep a split only one parent has.
+- How often a child gets each kind of change to its brain's structure.
+- How likely a child is to keep a split, or anything else, that only one parent has.
+- How much something only one of two sabpoles has counts towards genetic distance.
 
 ## World
 
@@ -158,7 +160,7 @@ A sabpole is three things with different lifetimes:
 - **Body**: derived from the genome and current state, such as mass and energy capacity. Computed,
   not stored.
 - **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
-  weights, the running satisfaction average, and each node's last activation.
+  weights, the running satisfaction average, and what each neuron last output.
 
 The genome and brain are plain C#, with no dependency on Sabric. Only the `Sabpole` game object and
 the space know about both.
@@ -169,7 +171,8 @@ Blending, mutation and genetic distance are generic over the descriptors; distan
 compares each gene scaled by its range. Circular genes such as hue blend the short way round. A
 `GeneSet` is a list of traits with a dimorphism gene each: the genome's own genes are one, and every
 eye carries values for another (`EyeGenes`), since the number of eyes varies. An eye's genes live
-on the brain blueprint with the input node it feeds, so they split, line up and cross with it.
+on the brain blueprint with the inputs it feeds, so they split, line up and cross with it. Each of
+its cones carries values for a third (`ConeGenes`).
 
 Nothing groups genes together. In particular there are no hardcoded dimorphism groups (see
 Reproduction).
@@ -178,16 +181,31 @@ Reproduction).
 
 Each creature has a simple neural network controlling its behaviour.
 
-**Node identity by descent.** Every node has an ID recording how it descends. A node that forms
-from scratch is its kind and a number that goes up every time one forms: founders have `eye1`
-(left), `eye2` (right) and `eye3` (ahead), and `hidden1` to `hidden4`. A split appends `a` and `b`, so `eye1` splits
-into `eye1a` and `eye1b`, and `eye1a` into `eye1aa` and `eye1ab`. Nodes in two parents match by
-prefix, and "split at most once between them" means their IDs differ by at most one letter. Merging
-is the inverse of a split. A connection is identified by its endpoint IDs; an absent connection is a
-weight of zero. Inputs other than
-eyes, and outputs, never split.
+**Neuron names.** Every neuron's name is built from how it came to exist, in postfix notation, so it's
+unique within a brain, repeatable, and describes its provenance. That's what lets two parents' brains
+be matched up.
 
-**Evaluation.** Each node is `tanh` of the weighted sum of its inputs' activations from the
+- **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
+  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched).
+  - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `bab` (give birth), `eat`,
+    `sat` (satisfaction).
+- **Formed on a connection** is a number and `N`, after the two neurons it formed between: `fixmov1N`
+  is the first neuron formed on `fix-mov`. The number is the lowest, from 1, for which no neuron in the
+  brain has that name anywhere in its own: if `fixmov1NA` or `fixmov1Ntrn1N` exists, the next is
+  `fixmov2N`.
+- **Split** is `A` or `B` on the end: `fixmov1N` becomes `fixmov1NA` and `fixmov1NB`. Two neurons are
+  related by splitting only if their names differ just by `A`s and `B`s on the end; one name merely
+  starting with the other isn't enough.
+- **Eyes** are a number and `E`, with `R` after it for the eye's rods and a number and `C` for each of
+  its cones: `1ER`, `1E1C`. The rods and each cone are separate inputs. Splitting the eye gives `1EAR`
+  and `1EA1C`, `1EBR` and `1EB1C`.
+
+**Connections exist or they don't.** One that exists can have any weight, including zero, and one that
+doesn't isn't the same as one at zero. They come and go only by mutation and inheritance, never during
+life. A connection can come from any neuron, outputs included, and go to any but an input, itself
+included. There are no biases: a connection from `fix` does the same job, and learns like any other.
+
+**Evaluation.** Each neuron is `tanh` of the weighted sum of its inputs' activations from the
 *previous* brain step. Recurrence and short-term memory come free, and nothing needs ordering into
 layers. The brain steps at a fixed rate, 20 times a second, less often than the 4 ms engine tick.
 Each sabpole looks just before its brain steps, and swims by its outputs every tick.
@@ -196,18 +214,20 @@ Each sabpole looks just before its brain steps, and swims by its outputs every t
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
 
-Learning is driven by **satisfaction**, a network output that starts out disconnected. The rule is
+Learning is driven by **satisfaction**, a network output. The rule is
 weight perturbation: every brain step each current weight gets a little noise, and is also nudged
 along its previous noise, scaled by satisfaction after diminishing returns. At a neutral value
 that is just random change. The only sense in which that counts as learning is selection: a
 creature that drifts into something better is more likely to survive and breed, which partially
 preserves the improvement.
 
-**Drift damping.** Past a certain distance from a weight's birth value, a perturbation that would
-take it further away is reduced, exponentially in how far away it already is. There's no fixed
-bound, only a probabilistic one. Where damping starts is relative to the birth value's size (a
-quarter of it, plus 0.05), and so is its steepness, so a weight born near zero is likely to stay near
-zero while one born large has more room to learn.
+**Plasticity.** Each connection has a plasticity: how far its weight can drift from its birth value
+before a change that would take it further away is reduced, exponentially in how far away it already
+is. There's no fixed bound, only a probabilistic one, except that a connection with no plasticity at
+all never changes. A founder's connection, or a newly formed one, has a quarter of its weight's size
+plus 0.05, so one that starts near zero is likely to stay near zero while one that starts large has
+more room to learn. After that it's inherited: a child's is the midpoint of its parents' plus a
+little mutation.
 
 What a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
 getting bitten feels bad, being well fed feels good, starving feels bad" should all be things that
@@ -226,37 +246,40 @@ happening ("wireheading"). Two measures together counter that:
   nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
   effect of pleasure without making every change punishing.
 
-As built, only weights learn, not biases. The nudge is satisfaction (after diminishing returns)
+The nudge is satisfaction (after diminishing returns)
 times the previous step's noise, and the recent average is an exponential moving average.
 
-**Structural mutation.** Mutations can change:
+**Structural mutation.** After a child's genes are crossed and mutated, each of these can happen, by a
+chance of its own:
 
-- physical characteristics;
-- network weights;
-- topology, by **splitting a hidden node** or **splitting an eye**: rare, a small chance of each
-  per child, made after the child's genes are crossed and mutated, so the two halves are born
-  identical and only drift apart in later generations.
+- a hidden neuron splits (rare);
+- an eye splits (rare);
+- a neuron forms in the middle of a connection, replacing it (rare): `fix-mov` becomes `fix-fixmov1N`,
+  with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had;
+- a connection is added, with a low weight, between two neurons that didn't have one (easy);
+- a connection with a weight near zero is dropped (easy).
 
-Both splits are behaviour-preserving. A hidden node's halves have its bias and incoming weights,
-and each passes on half of every outgoing weight to the same destinations (itself and its other
-half included), so the total effect is unchanged. An eye's halves are the same eye with half the
-rods and half the cones each, and each keeps the full outgoing weights, so their signals add up to
-the original's. After that, ordinary mutation of each eye's genes moves them apart: in direction,
-field of view, hue and the rest.
+Both splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
+each passes on half of every outgoing weight to the same destinations (itself and its other half
+included), so the total effect is unchanged. An eye's halves are the same eye with half the rods and
+half the cones each, and each keeps the full outgoing weights, so their signals add up to the
+original's. After that, ordinary mutation moves the halves apart.
 
-A merge only happens when a child drops a split one parent has (below).
+A hidden neuron that can't be reached from any input, or can't reach any output, is then dropped. That
+goes by following connections, since a loop can be cut off from everything and still have some.
 
-**Combining parents' networks.** Two parents are fertile only if any given node or eye has split at
-most once between them; otherwise they're infertile outright. That makes their networks
-equivalent. For each split only one parent has, the child keeps it or not, 50/50:
+**Combining parents' networks.** Any two parents' brains can be crossed. First each split only one
+parent has is kept or not, 50/50:
 
 - kept, the unsplit parent counts as if it had made the same split;
-- dropped, the split parent's halves are merged back into one, the exact inverse of a split: bias,
-  incoming weights and eye genes averaged, outgoing weights summed for a hidden node, and for an eye
-  its rods and cones summed and outgoing weights averaged.
+- dropped, the split parent's halves are merged back into one, the exact inverse of a split: incoming
+  weights and eye genes averaged, outgoing weights summed for a hidden neuron, and for an eye its rods
+  and cones summed and outgoing weights averaged.
 
-Then both have the same nodes and eyes, and cross as usual. Genetic distance lines them up keeping
-every split.
+Then whatever both have is blended, and whatever only one has the child gets just as that parent has it
+or not at all, 50/50. A neuron counts as one thing with its connections and the connection it replaced,
+which its name tells: the child gets the one or the other, not both or neither. How this works is
+provisional (see the open decisions in `WIP/brains.md`).
 
 ## Body and appearance
 
@@ -362,27 +385,24 @@ Dimorphism genes themselves blend, and so does the brain.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still try to mate if willing, and still pay the energy, so there's an advantage to being
-selective about whom to try with. Distance averages over every inherited number alike: each scalar
-gene and eye gene scaled by its range, and each brain bias and weight (a difference of 2 or more
-counting as fully different), so the brain, being most of the numbers, is most of the distance. The brains
-compared are the ones each would pass on, partway between birth and what it has learned, so that
-similar "personalities" are more compatible; drift damping keeps learning from swamping the genetic
-difference. A count above each sabpole of how many others it isn't more likely than not to be
-fertile with exists but is switched off, being expensive; the probe reports the same for the whole
-population. This is
-purely probabilistic, never certain short
-of being as far apart as genes can be. The only hard cutoff is structural: topology differences
-beyond one split per node or input are infertile outright.
+selective about whom to try with. Distance adds up over every inherited number alike: each scalar gene
+and eye gene scaled by its range, and each brain weight (a difference of 2 or more counting as fully
+different). Something only one of them has counts as a small fixed amount plus the size of its weight.
+Being a sum rather than an average, it counts one difference the same in a small brain as in a big one.
+The brains compared are the ones each would pass on, partway between birth and what it has learned, so
+that similar "personalities" are more compatible; plasticity's limits keep learning from swamping the
+genetic difference. It's purely probabilistic, with no hard cutoff for differences in structure. A count above each sabpole of how many others it isn't more likely than not to be
+fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 ## Starting creature
 
-The starting brain swims ahead at a steady speed: the second hidden node's bias, through a weight
-of 1 to thrust, holds it against the water's drag, and the forward eye seeing another sabpole
-pushes that node up a little, so it speeds up towards one. It also steers towards whichever side
-eye sees more, through the third hidden node (left eye at -1, right eye at +1, then +1 to turn), so
+The starting brain swims ahead at a steady speed: `fixmov1N`'s connection from `fix`, through a weight
+of 1 to `mov`, holds it against the water's drag, and the forward eye seeing another sabpole
+pushes that neuron up a little, so it speeds up towards one. It also steers towards whichever side
+eye sees more, through `fixtrn1N` (left eye at -1, right eye at +1, then +1 to `trn`), so
 a founder tends to follow food rather than swim straight out of its thicket. The only other
-non-zero values are the path from energy to satisfaction (below), so the willingnesses sit at an
-"average" level, and the starting brain draws as seven lines. Founders are spawned as babies scattered
+connections are the path from energy to satisfaction (below), so the willingnesses sit at an
+"average" level. Founders are spawned as babies scattered
 round their thicket, facing any way, and newborns face within a quarter turn of the way their
 mother does.
 
@@ -390,25 +410,21 @@ Founders have weak muscles (0.3) and long tails (2), and cruise slowly (5 units 
 each tends to stay in one area rather than roam the whole map: populations in different places then
 have a chance to drift apart.
 
-**The starting brain, before splitting.** Until splits exist, the brain stands in for what they
-would grow: three eyes instead of one, and four hidden nodes. The inputs are the three eyes, energy
-(-1 empty, 0 half full, 1 full), and food (how much plant it overlaps, as a fraction of its own
-area, up to 1). Founders are all violet. Every input connects to every hidden
-node, and every hidden node to every hidden node (itself included) and every output. Energy is routed to satisfaction through the
-first hidden node (energy to it at 1, its bias 1, it to satisfaction at 0.6), so that even the
-founders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
+**Three eyes and three hidden neurons.** The founders start with some of what evolution would otherwise
+have to grow. The inputs are `fix`, energy (-1 empty, 0 half full, 1 full), food (how much plant it
+overlaps, as a fraction of its own area, up to 1), and the eyes. Founders are all violet. Energy is
+routed to satisfaction through `nrgsat1N` (energy to it at 1, `fix` to it at 1, it to satisfaction at
+0.6), so that even thefounders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
 when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
-starving just to learn that starving is bad would be cruel. So three hidden nodes start out different
-from the other. Each side eye has a 90° field of view, turned 30° to its own side so the two
+starving just to learn that starving is bad would be cruel. Each side eye has a 90° field of view, turned 30° to its own side so the two
 overlap by 30° and together see 150°, a range of 40, cones tuned to the plants' green 40° wide and
 no rods, and reads the sum over everything in view of proximity times centrality. A third eye,
-`eye3`, is the same but looking straight ahead with cones tuned to the founders' own violet, so it
+`3E`, is the same but looking straight ahead with cones tuned to the founders' own violet, so it
 sees other sabpoles and not plants. It feeds the thrust hidden node at 0.5, so seeing another
 sabpole close and dead ahead takes a founder from 5 to about 6.2 units a second; turning towards
 mates is for evolution and learning to find. It's there because founders otherwise can't
 see each other, and late generations were seen circling well fed in small patches with no one to
 mate with.
-Zero isn't special yet: every connection exists in every brain, and splits keep it that way.
 
 **Showing the eyes.** Each eye is drawn from its own genes, relative to the founders':
 
@@ -429,11 +445,12 @@ Zero isn't special yet: every connection exists in every brain, and splits keep 
 Each sits on the skin in the direction its field of view points.
 
 **Showing the brain.** A small circle in the
-front of the body, clear of the belly, has a point on its rim for each node, evenly spaced: inputs
-at the front, outputs at the back, hidden nodes between. Each connection whose current weight is at
+front of the body, clear of the belly, has a point on its rim for each neuron, evenly spaced: inputs
+at the front, with each eye's on the side it looks, outputs at the back, hidden neurons between. Each
+connection whose current weight is at
 least 0.1 from zero is a line between its points, kept modest so anything shows at all: positive
 from #aaa up to white at 1, negative from #555 down to black at -1. Only the 12 furthest from zero
-are drawn, since mutation spreads the weights until most would be.
+are drawn, to keep it readable in bigger brains.
 
 ## Swimming and eating
 

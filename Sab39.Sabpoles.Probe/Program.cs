@@ -292,15 +292,23 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
     }
 
     var eyeCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Eyes.Length).ToList();
-    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Nodes.Count(node => node.Kind is NodeKind.Hidden)).ToList();
+    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Hidden.Length).ToList();
+    var connectionCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Connections.Length).ToList();
     Console.WriteLine(
         $"eyes min {eyeCounts.Min()} mean {eyeCounts.Average():F2} max {eyeCounts.Max()}; "
-        + $"hidden nodes min {hiddenCounts.Min()} mean {hiddenCounts.Average():F2} max {hiddenCounts.Max()}; every eye of every sabpole:");
+        + $"hidden neurons min {hiddenCounts.Min()} mean {hiddenCounts.Average():F2} max {hiddenCounts.Max()}; "
+        + $"connections min {connectionCounts.Min()} mean {connectionCounts.Average():F2} max {connectionCounts.Max()}; every eye of every sabpole:");
 
     var eyes = sabpoles.SelectMany(sabpole => sabpole.Genome.Brain.Eyes).ToList();
     foreach (var trait in EyeGenes.Set.Traits)
     {
         traitLine(trait, [.. eyes.Select(eye => eye[trait])], [.. eyes.Select(eye => eye[EyeGenes.Set.DimorphismOf(trait)])]);
+    }
+
+    var cones = eyes.SelectMany(eye => eye.Cones).ToList();
+    foreach (var trait in ConeGenes.Set.Traits)
+    {
+        traitLine(trait, [.. cones.Select(cone => cone[trait])], [.. cones.Select(cone => cone[ConeGenes.Set.DimorphismOf(trait)])]);
     }
 
     distances(sabpoles);
@@ -319,8 +327,6 @@ static void traitLine(GeneDescriptor trait, List<float> values, List<float> dimo
         + $"  min {values.Min(),8:F3} max {values.Max(),8:F3}   dimorphism mean {dimorphisms.Average():F2} sd {standardDeviation(dimorphisms):F2}");
 }
 
-// Distances are only over pairs whose brains line up; the rest are counted apart, being infertile
-// outright.
 static void distances(List<Sabpole> sabpoles)
 {
     var seeds = sabpoles.Select(sabpole => sabpole.Brain.Seed()).ToList();
@@ -334,27 +340,22 @@ static void distances(List<Sabpole> sabpoles)
         for (var j = i + 1; j < sabpoles.Count; j++)
         {
             pairs++;
-            if (!BrainBlueprint.AreCompatible(seeds[i], seeds[j])) continue;
 
             var (a, b) = (sabpoles[i].Genome, sabpoles[j].Genome);
             var scalars = Genes.All.Select(gene => gene.NormalizedDifference(a[gene], b[gene])).ToList();
             var brains = seeds[i].Differences(seeds[j]).ToList();
 
-            scalar.Add(scalars.Average());
-            brain.Add(brains.Average());
+            scalar.Add(scalars.Sum());
+            brain.Add(brains.Sum());
             total.Add(Genome.Distance(a, seeds[i], b, seeds[j]));
         }
     }
 
     if (pairs == 0) return;
 
-    var structural = pairs - total.Count;
-    Console.WriteLine($"pairs too different in structure to line up {structural} of {pairs}");
-    if (total.Count == 0) return;
-
-    var incompatible = total.Count(distance => distance * WorldRules.InfertilityPerDistance >= 0.5f) + structural;
+    var incompatible = total.Count(distance => distance * WorldRules.InfertilityPerDifference >= 0.5f);
     Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}   scalar mean {scalar.Average():F4} max {scalar.Max():F4}   brain mean {brain.Average():F4} max {brain.Max():F4}");
-    Console.WriteLine($"  infertility chance mean (lined-up pairs) {total.Average() * WorldRules.InfertilityPerDistance:P1}; incompatible pairs {incompatible} of {pairs}");
+    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * WorldRules.InfertilityPerDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
 }
 
 static float standardDeviation(List<float> values)

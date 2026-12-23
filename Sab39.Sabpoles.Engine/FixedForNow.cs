@@ -47,9 +47,14 @@ public static class FixedForNow
     public static float BrainStepsPerSecond { get; set; } = 20;
 
     /// <summary>
-    /// The standard deviation of the change a mutation makes to each brain bias and weight.
+    /// The standard deviation of the change a mutation makes to each brain weight.
     /// </summary>
     public static float BrainMutationSize { get; set; } = 0.05f;
+
+    /// <summary>
+    /// The standard deviation of the change a mutation makes to each connection's plasticity.
+    /// </summary>
+    public static float PlasticityMutationSize { get; set; } = 0.01f;
 
     /// <summary>
     /// The standard deviation of the random change learning makes to each weight every brain step.
@@ -57,18 +62,19 @@ public static class FixedForNow
     public static float LearningNoiseSize { get; set; } = 0.01f;
 
     /// <summary>
-    /// How far a weight can drift from its birth value before learning that would take it further
-    /// away starts being damped, as a fraction of the birth value's size. On top of
-    /// <see cref="DriftDampingFloor"/>.
+    /// How plastic a founder's connection or a newly formed one is, as a fraction of its weight's
+    /// size: how far the weight can drift from its birth value before learning that would take it
+    /// further away starts being damped. On top of <see cref="DriftDampingFloor"/>.
     /// </summary>
     /// <remarks>
-    /// So a weight born near zero is likely to stay near zero, and one born large has more room to
-    /// learn.
+    /// So a weight that starts near zero is likely to stay near zero, and one that starts large has
+    /// more room to learn. After that plasticity is inherited: see
+    /// <see cref="Brains.ConnectionGene.Plasticity"/>.
     /// </remarks>
     public static float DriftDampingFraction { get; set; } = 0.25f;
 
     /// <summary>
-    /// How far even a weight born at zero can drift before learning starts being damped.
+    /// How plastic even a founder's or a newly formed connection with a weight of zero is.
     /// </summary>
     public static float DriftDampingFloor { get; set; } = 0.05f;
 
@@ -113,7 +119,7 @@ public static class FixedForNow
     public static float AgingTimescale { get; set; } = 125;
 
     /// <summary>
-    /// The chance that a child has one of its hidden nodes, picked at random, split in two.
+    /// The chance that a child has one of its hidden neurons, picked at random, split in two.
     /// </summary>
     public static float NeuronSplitChance { get; set; } = 0.02f;
 
@@ -127,4 +133,44 @@ public static class FixedForNow
     /// the two halves merged back into one.
     /// </summary>
     public static float OneSidedSplitKeptChance { get; set; } = 0.5f;
+
+    /// <summary>
+    /// The chance that a child keeps a neuron, connection, eye or cone that only one of its parents
+    /// has.
+    /// </summary>
+    public static float OneSidedStructureKeptChance { get; set; } = 0.5f;
+
+    /// <summary>
+    /// The chance that a child has a new neuron form in the middle of one of its connections, picked
+    /// at random.
+    /// </summary>
+    public static float NeuronFormChance { get; set; } = 0.03f;
+
+    /// <summary>
+    /// The chance that a child has a new connection, between two neurons picked at random that didn't
+    /// have one.
+    /// </summary>
+    public static float AddConnectionChance { get; set; } = 0.3f;
+
+    /// <summary>
+    /// The standard deviation of a new connection's weight.
+    /// </summary>
+    public static float NewConnectionWeightSize { get; set; } = 0.1f;
+
+    /// <summary>
+    /// The chance that a child loses one of its connections weaker than
+    /// <see cref="DroppableWeight"/>, picked at random, if it has any.
+    /// </summary>
+    public static float DropConnectionChance { get; set; } = 0.2f;
+
+    /// <summary>
+    /// How close to zero a weight has to be for a mutation to be able to drop the connection.
+    /// </summary>
+    public static float DroppableWeight { get; set; } = 0.05f;
+
+    /// <summary>
+    /// How much a connection, eye or cone that only one of two sabpoles has counts towards the
+    /// genetic distance between them, before what its strength counts for.
+    /// </summary>
+    public static float StructuralDifference { get; set; } = 0.1f;
 }

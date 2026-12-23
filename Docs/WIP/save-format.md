@@ -2,17 +2,15 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-Saving a world is built, and so is loading one back exactly as it was, by the code in
-`Sab39.Sabpoles.Engine/Saving`. Not built: `founder.genome.json`, since founders are still made in
-code, and loading brains with any structure but today's, which are refused with a message.
+Saving a world is built, and so is loading one, by the code in `Sab39.Sabpoles.Engine/Saving`. Not
+built: `founder.genome.json`, since founders are still made in code.
 
 The format is a proposal sketched by Claude for Stuart. The zip of JSON files, with a genome and a
 state file for each sabpole, is Stuart's design (`running-worlds.md`), as are the neuron names,
 `fix`, plasticity (`brains.md`), each sabpole's place being in its state file, and random IDs. The
 rest is open to change.
 
-It's meant to hold everything the engine has now while leaving room for what's planned. The brain is
-in the planned structure, so today's needs converting (below).
+It's meant to hold everything the engine has now while leaving room for what's planned.
 
 ## Files
 
@@ -31,7 +29,8 @@ sabpoles/qhvtkzra.state.json
 - IDs are scrambled from the world's seed and how many sabpoles came into it before, so that
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
-- Each file has its own `format` version, since a sabpole's files can be moved between worlds.
+- Each file has its own `format` version, since a sabpole's files can be moved between worlds. It's 2
+  now, and 1 can still be loaded (below).
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that a value can be a
   range to pick from, such as `"value": [3.5, 4.5]`. It can also fill in any gene that a sabpole from
   an older save lacks.
@@ -42,7 +41,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "generation": 0,
   "genes": {
     "hue":         { "value": 270, "dimorphism": 0.5 },
@@ -76,12 +75,14 @@ Shortened: the real thing has every gene, eye and connection.
 - `neurons` lists only the ones that aren't built in. A neuron's kind comes from its name.
 - A connection that's listed exists, whatever its weight, and one that isn't doesn't.
 - Every value is an object, even with only one thing in it, so that more can be added beside it.
+- To add a connection by hand, add it here. It doesn't need anything in the state file: anything
+  missing there starts as it would at birth.
 
 ## State
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -111,7 +112,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -139,26 +140,18 @@ Shortened: the real thing has every gene, eye and connection.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
 - Carcasses and currents would be new sections here.
 
-## Converting today's brains
+## Format 1
 
-- `hidden1` to `hidden3` become `nrgsat1N`, `fixmov1N` and `fixtrn1N`. `hidden4` does nothing in the
-  founders, so its name is arbitrary: `plteat1N`, say. Halves keep their `a`s and `b`s, as `A`s and
-  `B`s.
-- `eye1` to `eye3` become `1E` to `3E`. An eye's connections become the same connections from its cone
-  (`1E1C`), and from its rods (`1ER`) at the same weight if they aren't zero, as they can be in
-  founders' descendants. That behaves the same at birth, but the two then learn separately.
-- A node's bias becomes a connection from `fix`, with a plasticity of 0 to match biases not learning
-  now. That includes inputs' biases: they do nothing in the brain, but count towards genetic
-  distance, so dropping them would change who's fertile with whom.
-- Every other connection's plasticity is the distance at which drift damping starts now: a quarter of
-  its birth weight's size, plus 0.05.
-- An eye's last output is saved as its cone's, rods and all, since today it has only the one. It's
-  only for drawing: every eye looks again before the brain next steps.
+Files from before connections could be missing. Every connection that could exist was there, most of
+them near zero, and every neuron, inputs included, had one from `fix` with a plasticity of 0, since
+biases didn't learn. Loading drops the ones into inputs and gives the others from `fix` the plasticity a
+founder's would have. The rest load as they are, and evolution is left to drop what it doesn't use.
 
 ## Resuming exactly
 
 - A loaded world carries on just as the saved one would have, on the same .NET runtime and the same
-  version of the code.
+  version of the code. That's all that's promised, to help with debugging: loading a world saved by an
+  older version and letting it evolve on by the new rules is fine.
 - The order of neurons, connections, eyes, plants and sabpoles matters, since it decides which random
   number each gets, so it's kept from the order they're in in the files.
 - Rules belong to the whole process, as the random numbers do, so in server mode loading a world

@@ -81,14 +81,11 @@ public static class Mating
     }
 
     /// <summary>
-    /// The chance that two would-be parents, passing on these brains, are infertile together:
-    /// certain if any node or eye has split more than once between them, and otherwise in
+    /// The chance that two would-be parents, passing on these brains, are infertile together: in
     /// proportion to how different they are.
     /// </summary>
     public static float Infertility(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => BrainBlueprint.AreCompatible(firstBrain, secondBrain)
-            ? Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDistance
-            : 1;
+        => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDifference);
 
     /// <summary>
     /// Shows a try that found no partner for it: only the role it was furthest over the threshold

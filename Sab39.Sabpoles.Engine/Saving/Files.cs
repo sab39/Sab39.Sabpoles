@@ -1,8 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 
 namespace Sab39.Sabpoles.Engine.Saving;
 
@@ -109,7 +107,11 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 1;
+    /// <remarks>
+    /// Format 1 is still read. It had a connection from <c>fix</c> to every neuron, inputs included,
+    /// with a plasticity of zero, and every connection that could exist, most of them near zero.
+    /// </remarks>
+    public const int Format = 2;
 
     /// <summary>
     /// A name from the code as it is in a file.
@@ -123,20 +125,6 @@ internal static class Files
 
     public static void CheckFormat(int format)
     {
-        if (format != Format) throw new InvalidDataException($"It's in format {format}, and this version only knows format {Format}.");
-    }
-
-    /// <summary>
-    /// Makes sure nothing was lost in turning a file into what the engine has, given what saving that
-    /// again would come to.
-    /// </summary>
-    /// <remarks>
-    /// The files can describe brains that the engine can't have yet, so this is what refuses them.
-    /// </remarks>
-    public static void CheckNothingLost<T>(T file, T savedAgain, JsonTypeInfo<T> type)
-    {
-        if (JsonNode.DeepEquals(JsonSerializer.SerializeToNode(file, type), JsonSerializer.SerializeToNode(savedAgain, type))) return;
-
-        throw new InvalidDataException("It has something in it that this version can't do, such as a brain wired differently from today's.");
+        if (format is < 1 or > Format) throw new InvalidDataException($"It's in format {format}, and this version only knows up to format {Format}.");
     }
 }
