@@ -37,7 +37,8 @@
 {
     <g transform="@Transform">
         <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
-        @if (ShowsCoarseDetail)
+        @* Not without muscles: even fins with no reach would poke out of the body as they flapped. *@
+        @if (ShowsCoarseDetail && GameObject.Genome.MuscleStrength > 0)
         {
             <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
             <g transform="scale(1 -1)">

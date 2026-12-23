@@ -6,7 +6,8 @@ What's planned for brains, eyes and how both mutate. How they work now is in `Do
 
 ## Inputs and outputs
 
-Built so far: eyes, energy, food and the direction of nourishment as inputs, and every output planned here. Still to come, all
+Built so far: eyes, energy, food and the direction of nourishment as inputs, and every output planned here. One
+of those, `bab`, is to go: see "Pregnancy and birth" in `willingness-and-costs.md`. Still to come, all
 Stuart's plan:
 
 - **Inputs:** pregnancy level, movement speed, turn speed, and maybe each of those compared to its
@@ -45,6 +46,8 @@ The possible mutations to the structure that aren't built:
   the average centre of everything it's seeing is, between all its rods and cones.
 - **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
   evolutionary value of their own.
+- **Eyes mostly at the front.** An eye can still be at any angle, but should be likelier at the front. For
+  now a new one looks any way at random, and too many end up at the back.
 - **New eyes as data.** What a newly evolved eye looks like is data-driven, as founders are, rather than
   by the rules in `FixedForNow`. One
   option, maybe the default, starts it with a cone tuned to the sabpole's own hue and another to

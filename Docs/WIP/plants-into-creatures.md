@@ -13,7 +13,7 @@ struggles with a hundred or so sabpoles.
 
 - **Starting state.** A photosynthesis gene generates a small amount of energy from ambient
   sunlight, more efficiently the closer the hue is to green. No movement beyond drifting with
-  currents in the water. All three reproductive willingnesses at max.
+  currents in the water. Willingness to mother and to father both at max.
 - **Mating at a distance.** Father-side mating can trigger without any touch once value and energy
   are high enough, releasing gametes that float in the currents. Mother-side mating can trigger by
   being touched by a gamete.

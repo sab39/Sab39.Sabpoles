@@ -416,8 +416,10 @@ could mother, only one does, chosen at random weighted by how far each exceeds 1
 
 **Pregnancy and birth.** "Willingness to give birth" is another possible output, acting as a
 threshold on what the pregnancy has cost so far: average willingness means giving birth once the
-pregnancy's growing reaches a set cost. The fetus grows along its own growth curve at 28% of
-the speed, so a pregnancy lasts some tens of seconds. As well as its growth, the mother pays for
+pregnancy's growing reaches a set cost. That willingness existing at all is a mistake rather than a
+decision (see `WIP/willingness-and-costs.md`). The fetus grows along its own growth curve at 28% of
+the speed, so a pregnancy lasts some tens of seconds for classic founders, and well under a second for
+`gentle` ones, whose willingness is at maximum. As well as its growth, the mother pays for
 carrying it, more the bigger it gets, the longer its tail and the more efficient its eating. That
 hasn't changed since costs came to go by exertion, so carrying a child costs far more than a child at
 rest pays once it's born (see `WIP/willingness-and-costs.md`).A newborn starts full of energy, all of it the mother's, and the birth costs her more on

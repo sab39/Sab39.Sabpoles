@@ -14,6 +14,34 @@ Stuart's ideas, not yet built, in no particular order within each group.
   obscure. It should be much more direct, and probably not depend on current energy at all, so that
   nothing stops a sabpole mating itself to death except learning or evolving its way out of it.
 
+## Mating attempts
+
+Sabpoles wear themselves out trying to mate (see Open questions). Stuart has no definite conclusion yet about
+what to do, but these are possibilities:
+
+- a cooldown that gets longer over time, like the backoff used when retrying failed network calls;
+- some memory of each partner, so that attempts get less likely with ones that haven't reciprocated;
+- attempts to mother getting less likely with fertility distance;
+- attempts that aren't reciprocated feeling bad rather than good, but costing much less;
+- attempts pushing the two apart more energetically.
+
+## Pregnancy and birth
+
+- **No willingness to give birth.** Stuart thinks the whole idea is flawed. How long a pregnancy lasts, and
+  what it costs, should go up with the child's size and complexity instead. So `gentle` founders keep their
+  very short pregnancies, and pregnancies get longer and dearer by themselves as sabpoles evolve, without
+  that having to evolve separately.
+- **Size at birth as a gene.** For now a newborn's size only comes from its growth and how long the pregnancy
+  lasted.
+- **The child's whole body is paid for**, as growth from nothing, spread over the pregnancy. For now a fetus
+  starts with a radius of `ConceptionRadius` that nobody pays for, which is most of a `gentle` newborn.
+- **Carrying a child costs what it's capable of.** What it should come to: the child's costs of existing
+  and growing, plus some more as if it were exerting everything it's capable of a small amount, so that
+  a more complex child costs more to carry, plus a premium for how genetically distant it is from its
+  mother. For now it's a stand-in: what a child cost to exist before costs went by exertion.
+- **What counts as complexity:** network node count, plus extra features such as armour, jaws, energy
+  storage capacity and the ability to eat meat.
+
 ## Costs and aging
 
 - **Principle: each factor's cost grows super-linearly, and factors are independent.** This goes for
@@ -26,10 +54,10 @@ Stuart's ideas, not yet built, in no particular order within each group.
   Tentatively, with the maths still to be worked out: it's a feature's cost per use that grows
   super-linearly, so swimming would cost "muscle cost" times thrust, where muscle cost is what grows
   super-linearly with muscle strength.
-- **Carrying a child costs what it's capable of.** What it should come to: the child's costs of existing
-  and growing, plus some more as if it were exerting everything it's capable of a small amount, so that
-  a more complex child costs more to carry, plus a premium for how genetically distant it is from its
-  mother. For now it's a stand-in: what a child cost to exist before costs went by exertion.
+
+  Not every cost has to be energy. Not decided, but what goes up super-linearly with eyes, for instance,
+  could be what using them costs, what they add to a pregnancy, how unlikely another is to evolve in the
+  first place, and so on.
 - **Willingness to mate costs energy**, as willingness to eat does now, so that the pressure isn't
   purely to maximise it.
 - **One simpler cost for eating.** Probably replace today's two costs (upkeep for eating efficiency,
@@ -39,8 +67,9 @@ Stuart's ideas, not yet built, in no particular order within each group.
   than it costs.
 - **Willingnesses only cost the active.** What makes a willingness cost anything is whether the
   sabpole is currently doing something that takes energy, not whether the willingness itself is being
-  acted on. That's what lets minimal founders (`founders-and-world.md`) keep theirs at maximum for free, with the cost
-  arriving once descendants have muscles and neurons and use them.
+  acted on. That's deliberate: minimal founders (`founders-and-world.md`) are meant to exist basically for
+  free, floating around doing nothing and still able to mate, with their willingnesses always at maximum.
+  Descendants only start paying for that as they get more complex and able to do things.
 
 ## Open questions
 
@@ -54,6 +83,6 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - How to stop sabpoles wearing themselves out trying to mate. In new `gentle` worlds, founders that drift
   together keep trying, and mostly failing, until few have the energy to try at all. Births all but stop, and
   most of these worlds fall back to founding within 20 minutes. Mating takes most of the energy they ever
-  spend.
+  spend. See Mating attempts for possibilities.
 - How exactly willingness should turn into trying to mate, and how cooldowns fit in, given that it
   should be direct and probably ignore energy (see Willingnesses).
