@@ -1,0 +1,69 @@
+# Ecosystem stability
+
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
+Worlds boom and then crash, and evolution doesn't survive the crash. This is what's known about why, and what might be
+done about it. It's all about `gentle` worlds.
+
+## What happens
+
+- **A new world booms, then crashes.** It grows to several hundred sabpoles in its first 20 to 40 minutes, then sinks to
+  about 80 within the hour and stays there.
+- **Founders hold it at 80**, which is where they stop arriving. Food is plentiful there, so there's little pressure to
+  evolve, and a steady trickle of founders keeps bringing the starting genes back in.
+- **Evolved lines die out in the crash.** One line got to where most of it had both fins and a tail, and had several
+  hundred sabpoles, but every run carried on from it lost the line within about an hour. What replaces it is founders and
+  their children. In worlds that start fresh, eyes spread, but fins and tails come and go without building up.
+
+## Why
+
+**Pregnancy and birth cause most deaths**, on both sides:
+
+| | Fresh worlds | An evolved line |
+|---|---|---|
+| Births that kill the mother | 59-72% | 42-54% |
+| Deaths that are in childbirth | 42-72% | 41-56% |
+| Deaths that are within a second of being born, mostly nearly empty | 15-22% | 13-22% |
+
+Mothers are about 80% full when they give birth, but it usually takes more than that. So the child gets whatever is left,
+the mother dies, and if there's hardly anything left so does the child.
+
+**So more births don't help.** Each one adds little more than it takes away, and through a crash births stay high while
+deaths keep pace with them.
+
+What it isn't, though each looks likely at first:
+
+- **Hunger.** Sabpoles average 65-95% full, even in a crash. The biggest booms do thin the plants out, but smaller ones
+  crash just the same.
+- **Infertility.** It stays at 12-20% however complex they get, now that genetic distance is an average.
+- **Too many founders for too long.** With founders and drops both gone by 40 sabpoles rather than 80 and 120, worlds
+  settle at 40 instead, and some have so little food that they hardly breed.
+
+## What's already there to help
+
+How each works is in `Docs/how-it-works.md`:
+
+- founders and nourishment fade out and back in with the population;
+- pregnant mothers can hold more energy, and `gentle` founders are likelier to conceive on food;
+- the chance of trying to mate goes by energy, failed tries are cheap, and trying pushes the two apart;
+- hungry sabpoles grow more slowly;
+- genetic distance is an average, so evolving doesn't make a population infertile.
+
+## What might come next
+
+- **Pregnancies that wait for food**: see "Pregnancy and birth" in `willingness-and-costs.md`. Stuart thinks something
+  like this is wanted.
+- **Searching for settings that work**, over many worlds and unattended: see "Searching for good settings" in
+  `running-worlds.md`.
+- **Litters**, so that a birth that kills the mother can still leave more behind than it took. Claude suggested it, and
+  Stuart hasn't said what he thinks.
+
+Whatever changes, Stuart wants a baby nearly as big as its mother to be able to kill her, so that there's pressure for a
+difference between size at birth and adult size. That pressure works, but slowly: size at birth falls over dozens of
+generations, and founders bring it back up.
+
+## Also open
+
+- **Big populations wear out the ground.** Eating gives back only part of a plant's nourishment, so in a long boom there's
+  less and less fertile ground until the population falls far enough for drops to start again.
+- **What should put pressure on sabpoles** in a world that's stable and has plenty of food.

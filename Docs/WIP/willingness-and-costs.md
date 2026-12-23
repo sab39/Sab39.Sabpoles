@@ -15,6 +15,10 @@ conclusion about them, but they're possibilities:
 
 ## Pregnancy and birth
 
+- **Pregnancies that wait for food.** Something like the mother holding off giving birth until she's ready, since most births
+  kill her (see `ecosystem-stability.md`). Maybe the pregnancy just doesn't progress, or barely does, while she
+  hasn't enough food. She shouldn't be able to hold off indefinitely: it should work less and less well as time goes on, and
+  at some point the birth happens regardless. So it aims for births that both survive, without guaranteeing them.
 - **What counts as complexity:** so far, how many hidden neurons, rods and cones there are, and having muscles and a
   tail. Later, extra features such as armour, jaws, energy storage capacity and the ability to eat meat.
 
@@ -65,12 +69,9 @@ that's worked out is Claude's, to get something working, so it's open:
 - Whether charging for neurons changing state is right when they drive nothing. A minimal founder's
   nourishment sense keeps changing its turn output, so it pays for that although it has no tail to turn
   with. Stuart doesn't see an obvious general solution yet.
-- Whether fins should cost a bit less. In `gentle` worlds run for an hour, fins average about 22% of a
-  population, against 51% for tails and 28% for eyes. Stuart's thinking is that a tail costs nothing except
-  when turning, while fins cost whenever they're used, so how they're wired matters as much as the cost:
-  when founders swam all the time rather than only off plants, fins averaged about 12%.
-- How to stop sabpoles dying young. A mother with little left gives birth to a child with little. While mating ignored
-  energy, about 40% of those born in `gentle` worlds died within 10 seconds.
+- Whether fins should cost a bit less. Stuart's thinking is that a tail costs nothing except when turning, while fins
+  cost whenever they're used, so how they're wired matters as much as the cost: fins were about twice as common once
+  founders swam only off plants rather than all the time.
 - The numbers in how mating is decided. That the chance should depend on energy without a threshold, simply enough to
   show, that failed tries should be much cheaper, and that mating should feel good or bad, is Stuart's. Willingness times
   energy, waiting a second after deciding not to, and how much each costs and is felt are Claude's.

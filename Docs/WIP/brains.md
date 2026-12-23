@@ -11,7 +11,7 @@ Stuart's plan:
 
 - **Inputs:** pregnancy level, movement speed, turn speed, and maybe each of those compared to its
   recent average.
-- **Complexity** gets a visual representation and has a cost.
+- **Complexity** gets a visual representation. It already costs something, by making pregnancies longer and births dearer.
 
 The rest is Stuart's ideas, not yet built, in no particular order within each group.
 

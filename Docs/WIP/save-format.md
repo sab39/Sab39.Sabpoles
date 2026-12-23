@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 9, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
+  current one, 9, can be read. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
   be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It

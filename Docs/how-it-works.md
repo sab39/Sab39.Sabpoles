@@ -1,6 +1,7 @@
 # How Sabpoles works
 
-What's built now. What's planned is in `WIP/`, starting from `WIP/sabpoles.md`.
+What's built now. What's planned is in `WIP/`, starting from `WIP/sabpoles.md`, with everything still to do listed in
+`WIP/to-do.md`.
 
 An evolution sim in the vein of Bibites, built on Sabric with physics of its own. Repo layout
 follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
@@ -51,7 +52,9 @@ on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
 population was established and when founding first started again, how many founders there have been, and every `--snapshot` seconds
 the living population by generation, mean energy, how many are ready to mate, how far each is from
-its nearest neighbour, and collisions by outcome and deaths since the snapshot before. `--save FILE` saves
+its nearest neighbour, and collisions by outcome and deaths since the snapshot before. In `gentle`, where founding fades rather
+than stopping, being established only means having reached the population where no founders come, and founding starts again
+whenever it drops below that. `--save FILE` saves
 the world as the run ends, to load or carry on from, and `--save-every S` saves it every S simulated seconds
 on the way too, keeping the `--keep N` most recent. Carrying on from any of them gives the same run as never
 having stopped. `Utils/Search-StableRules.ps1` runs the probe endlessly with
@@ -129,7 +132,8 @@ least some seconds apart. Once the population has reached the starting number, d
 stop and the world is left to itself. If it falls well short again, drops start again, and if it
 falls further, founding does too, each until it's back to the starting number. That's `classic`: in `gentle`, drops and
 founders fade out as the population grows instead, and back in as it shrinks. Founders come at their full rate up to 20
-sabpoles, slowing evenly to none at 80, and drops at theirs up to 30, slowing to none at 120.
+sabpoles, slowing evenly to none at 80, and drops at theirs up to 30, slowing to none at 120. What that does to worlds is in
+`WIP/ecosystem-stability.md`.
 
 How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
 
@@ -424,7 +428,7 @@ as little as possible does:
 
 Exponentially, everything a creature does becomes more expensive and less effective the more energy it
 has spent in its life, per unit of its body area at the time. So one that hardly exerts itself hardly
-ages. A factor of e to its wear multiplies every energy cost it pays anddivides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
+ages. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.

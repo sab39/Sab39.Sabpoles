@@ -11,15 +11,17 @@ virtually no costs. Worlds, on the other hand, don't have to start from scratch 
 progress can be captured and transplanted, so evolution can run for longer without needing a single
 uninterrupted simulation.
 
-Each area has its own doc in this folder:
+**`to-do.md` lists everything still to be done or under consideration**, starting with what's next. Each area has its own doc in
+this folder, with the detail:
 
+- `ecosystem-stability.md`: why worlds boom and crash, and what might be done about it.
 - `brains.md`: brain inputs and neurons, neuron names, eyes, mutation and reproduction.
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, mating attempts, pregnancy, what costs energy, and
   aging.
 - `carnivores-and-health.md`: carcasses, eating meat, biting, armour, health and cooperation. Not on the
   short-term radar.
-- `running-worlds.md`: saving and loading, world parameters, speed and stats.
+- `running-worlds.md`: saving and loading, world parameters, speed and stats, and searching for good settings.
 - `save-format.md`: the JSON format for saved worlds and sabpoles, partly built.
 - `performance.md`: why big populations run slowly on screen.
 - `plants-into-creatures.md`: a someday idea, not planned for any time soon.
@@ -34,7 +36,8 @@ Each area has its own doc in this folder:
 - **Spots and stripes.** Creatures can evolve spots and stripes of other colours. Being
   able to see them evolves too (see "Detecting patterns" in `brains.md`).
 - **Reversible mutations.** Every kind of mutation should be reversible, so the inverse operations
-  are wanted too: dropping and merging nodes and pathways.
+  are wanted too. Hidden neurons and weak connections can be lost, and split neurons merged again, but eyes and
+  cones that split can't be merged by a mutation.
 - **Live values in the brain drawing.** Dots showing each node's live value might come later.
 
 ## Open decisions

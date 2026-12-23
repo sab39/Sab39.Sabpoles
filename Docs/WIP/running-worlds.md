@@ -14,3 +14,14 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Stats over time.** The stats "zoom" shows are there when running normally as well.
 - **Inspecting a sabpole.** Select one to get a full view of its stats and its neural net.
 
+## Searching for good settings
+
+Stuart wants a script that can run for a long time unattended, such as overnight:
+
+- it's given a set of goals for a world that can be measured;
+- it picks settings at random, and tries each lot over several seeds, in random worlds;
+- it finds how well each lot of settings meets the goals.
+
+`Utils/Search-StableRules.ps1` does a little of this, but not enough. It tries each lot of settings on only one seed, and all it
+judges by is whether founding starts again. That can't judge `gentle`, where founding fades rather than stopping, and the script
+only runs `classic`. What the goals should be isn't decided.
