@@ -68,6 +68,8 @@ public sealed class GeneSet
     /// child splits a little differently.
     ///
     /// Dimorphism genes themselves are blended, with no dimorphism of their own.
+    ///
+    /// Something that can be absent, and that only one parent has, is all or nothing instead.
     /// </remarks>
     public ImmutableArray<float> Cross(ImmutableArray<float> mother, ImmutableArray<float> father)
         => [.. All.Select(gene => gene.Mutate(Inherit(gene, mother, father)))];
@@ -76,6 +78,13 @@ public sealed class GeneSet
     {
         var index = IndexOf(gene);
         if (IsDimorphism(gene)) return gene.Midpoint(mother[index], father[index]);
+
+        // Something only one parent has isn't blended with nothing: the child has it as that parent does,
+        // or not at all.
+        if (gene.IsAbsent(mother[index]) != gene.IsAbsent(father[index]))
+        {
+            return Randomness.Chance(FixedForNow.OneSidedStructureKeptChance) ? float.Max(mother[index], father[index]) : 0;
+        }
 
         var dimorphism = DimorphismOf(gene);
         var dimorphismIndex = IndexOf(dimorphism);
@@ -89,8 +98,9 @@ public sealed class GeneSet
 
     /// <summary>
     /// How different each gene is between two sets of values, scaled by its range, one value per
-    /// gene.
+    /// gene. Something only one has at all counts as <see cref="FixedForNow.StructuralDifference"/> more.
     /// </summary>
     public IEnumerable<float> Differences(ImmutableArray<float> first, ImmutableArray<float> second)
-        => All.Select((gene, index) => gene.NormalizedDifference(first[index], second[index]));
+        => All.Select((gene, index) => gene.NormalizedDifference(first[index], second[index])
+            + (gene.IsAbsent(first[index]) != gene.IsAbsent(second[index]) ? FixedForNow.StructuralDifference : 0));
 }

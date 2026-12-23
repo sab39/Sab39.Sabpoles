@@ -60,6 +60,9 @@ internal static class GenomeFiles
     {
         FromFile(file, number => number.Min);
         FromFile(file, number => number.Max);
+
+        // Just inside the range too, for something that can't be small without being absent.
+        FromFile(file, number => float.Lerp(number.Min, number.Max, 0.001f));
     }
 
     private static Genome FromFile(GenomeFile file, Func<NumberOrRange, float> read)
@@ -88,9 +91,9 @@ internal static class GenomeFiles
     private static ImmutableArray<float> Values(GeneSet set, Func<GeneDescriptor, GeneValue> valueOf, Func<NumberOrRange, float> read)
     {
         float inRange(GeneDescriptor gene, float value)
-            => value >= gene.Min && value <= gene.Max
+            => gene.IsValid(value)
                 ? value
-                : throw new InvalidDataException($"{gene.Name} has to be from {gene.Min} to {gene.Max}, not {value}.");
+                : throw new InvalidDataException($"{gene.Name} has to be {(gene.Smallest is { } smallest ? $"0 or from {smallest}" : $"from {gene.Min}")} to {gene.Max}, not {value}.");
 
         return
         [

@@ -106,6 +106,9 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   weight out.
 - How fertility should go by distance. `InfertilityPerDifference` was set so that the average pair is as
   likely to be infertile as before distance was added up. Pairs vary much more round that average now.
+- How muscles and tails come and go. Stuart's point is that going from none to some should be a larger
+  leap, so that not everyone ends up with them. The chance of gaining or losing one, the smallest sizes
+  and inheriting them all or nothing are provisional.
 
 Still to decide:
 

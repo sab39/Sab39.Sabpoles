@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Engine;
 /// A class rather than a record so that two descriptors are never equal just because they happen to
 /// describe the same numbers: a genome finds its slot for a gene by reference.
 /// </remarks>
-public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false)
+public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false, float? smallest = null)
 {
     public string Name { get; } = name;
 
@@ -30,12 +30,32 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     public bool IsCircular { get; } = isCircular;
 
     /// <summary>
+    /// For a gene for something a sabpole can be without, the smallest it can be if it's there at all.
+    /// Null for any other gene.
+    /// </summary>
+    /// <remarks>
+    /// Nothing between zero, for not having it, and this. So going from none to some is a leap, rare
+    /// and big enough to matter, rather than something that everyone drifts into.
+    /// </remarks>
+    public float? Smallest { get; } = smallest;
+
+    /// <summary>
+    /// Whether <paramref name="value"/> means not having what this gene is for at all.
+    /// </summary>
+    public bool IsAbsent(float value) => Smallest is not null && value <= 0;
+
+    /// <summary>
+    /// Whether this gene can have a value.
+    /// </summary>
+    public bool IsValid(float value) => value >= Min && value <= Max && (IsAbsent(value) || value >= (Smallest ?? Min));
+
+    /// <summary>
     /// Brings a value back into range: round the circle for a circular gene, clamped otherwise.
     /// </summary>
     public float Normalize(float value)
         => IsCircular
             ? Min + ((((value - Min) % Range) + Range) % Range)
-            : float.Clamp(value, Min, Max);
+            : IsAbsent(value) ? 0 : float.Clamp(value, Smallest ?? Min, Max);
 
     /// <summary>
     /// How far apart two values are: the short way round for a circular gene.
@@ -77,5 +97,17 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
         return Normalize(a + (offset * t));
     }
 
-    public float Mutate(float value) => Normalize(value + (Randomness.NextGaussian() * MutationSize));
+    /// <summary>
+    /// A value after mutation: a little more or less, and for something that can be absent, now and
+    /// then gained at its smallest or lost altogether.
+    /// </summary>
+    public float Mutate(float value)
+    {
+        if (Smallest is not { } smallest) return Normalize(value + (Randomness.NextGaussian() * MutationSize));
+
+        var isFlipped = Randomness.Chance(FixedForNow.GainOrLossChance);
+        if (IsAbsent(value)) return isFlipped ? smallest : 0;
+
+        return isFlipped ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
+    }
 }

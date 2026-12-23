@@ -284,12 +284,22 @@ public static class WorldRules
     public static float FertileNourishment { get; set; } = 3;
 
     /// <summary>
+    /// How much nourishment a sabpole leaves in the ground under it by eating, per unit of plant area
+    /// it eats.
+    /// </summary>
+    /// <remarks>
+    /// About what a small plant uses up in growing that much (see
+    /// <see cref="GrowthNourishmentPerArea"/>), so that a crowd eating everything that sprouts doesn't
+    /// keep the ground under it nourished by that alone.
+    /// </remarks>
+    public static float EatenNourishmentPerArea { get; set; } = 0.25f;
+
+    /// <summary>
     /// How much nourishment a sabpole leaves just by being somewhere, per unit of its body area per
     /// second.
     /// </summary>
     /// <remarks>
-    /// Tiny: a founder leaves about a fortieth of a unit a second, against the sixth or so it leaves
-    /// by eating.
+    /// Tiny: a classic founder leaves about a fortieth of a unit a second.
     /// </remarks>
     public static float PresenceNourishmentPerArea { get; set; } = 0.0005f;
 

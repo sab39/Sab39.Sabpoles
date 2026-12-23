@@ -89,6 +89,7 @@ Currently on the list:
 - How long the running average of satisfaction remembers.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How often a child gets each kind of change to its brain's structure.
+- How often a child gains or loses its muscles or its tail.
 - How likely a child is to keep a split, or anything else, that only one parent has.
 - How much something only one of two sabpoles has counts towards genetic distance.
 
@@ -158,7 +159,7 @@ already there and the square can spare a seedling's nourishment with a reserve o
 on. Sprouting also slows by the square of how close the world is to a cap on the number of plants,
 and stops at it.
 
-**Fertility comes from nourishment.** Each square's nourishment gets a unit for every unit of plant
+**Fertility comes from nourishment.** Each square's nourishment gets a quarter of a unit for every unit of plant
 area eaten there, a trickle from every sabpole just for being there, a lot from every one that dies
 there, and some back from plants dying there; seedlings and growth use it up. Ten times a second
 every square loses a fraction of it and blends towards its neighbours, so what's left in one place
@@ -416,6 +417,12 @@ parent's value), starting at 0.5 in the founders. For each trait in each child, 
 at random, and the child gets the parents' blended dimorphism, plus some noise, of the way from
 the midpoint to the picked parent's value: so 0.5 averages a 75/25 split, varying trait by trait.
 Dimorphism genes themselves blend, and so does the brain.
+
+**Muscles and tails are there or they aren't.** Neither can be smaller than a set size without being
+absent altogether, so going from none to some is a leap, big enough to matter, and whether it was
+worth having shows in whether it spreads. A child without one gains it at its smallest, or with one
+loses it, by a small chance. If only one parent has one, the child has it as that parent does or not
+at all, 50/50, rather than half of it.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still try to mate if willing, and still pay the energy, so there's an advantage to being

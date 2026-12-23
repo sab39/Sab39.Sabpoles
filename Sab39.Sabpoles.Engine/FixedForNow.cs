@@ -133,8 +133,8 @@ public static class FixedForNow
     public static float OneSidedSplitKeptChance { get; set; } = 0.5f;
 
     /// <summary>
-    /// The chance that a child keeps a neuron, connection, eye or cone that only one of its parents
-    /// has.
+    /// The chance that a child keeps a neuron, connection, eye, cone, muscles or tail that only one of
+    /// its parents has.
     /// </summary>
     public static float OneSidedStructureKeptChance { get; set; } = 0.5f;
 
@@ -165,6 +165,12 @@ public static class FixedForNow
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
     public static float DroppableWeight { get; set; } = 0.05f;
+
+    /// <summary>
+    /// The chance that a child without muscles gains some, or that one with them loses them, and the
+    /// same again for a tail.
+    /// </summary>
+    public static float GainOrLossChance { get; set; } = 0.04f;
 
     /// <summary>
     /// How much a connection, eye or cone that only one of two sabpoles has counts towards the

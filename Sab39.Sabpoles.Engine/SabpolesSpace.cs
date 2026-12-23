@@ -305,7 +305,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         var touched = TouchingPlants(sabpole);
         var eaten = sabpole.Feed(touched, seconds);
-        Grid.Enrich(sabpole.Position, eaten + (WorldRules.PresenceNourishmentPerArea * sabpole.Area * seconds));
+        Grid.Enrich(sabpole.Position, (WorldRules.EatenNourishmentPerArea * eaten) + (WorldRules.PresenceNourishmentPerArea * sabpole.Area * seconds));
 
         if (eaten > 0)
         {

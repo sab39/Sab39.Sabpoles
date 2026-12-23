@@ -43,7 +43,7 @@ public static class Genes
     /// <remarks>
     /// Shown as the size of its fins.
     /// </remarks>
-    public static GeneDescriptor MuscleStrength { get; } = new(nameof(MuscleStrength), 0, 4, 0.1f);
+    public static GeneDescriptor MuscleStrength { get; } = new(nameof(MuscleStrength), 0, 4, 0.1f, smallest: 0.1f);
 
     /// <summary>
     /// How long its tail is. Mostly it scales how hard it can turn
@@ -51,7 +51,7 @@ public static class Genes
     /// effect, it also scales how strongly the tail turns it to face the way it is moving. See
     /// <see cref="WorldRules.TailStabilityPerLength"/>.
     /// </summary>
-    public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0, 3, 0.1f);
+    public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0, 3, 0.1f, smallest: 0.6f);
 
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's
