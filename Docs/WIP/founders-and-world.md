@@ -17,10 +17,9 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
   Still missing for them:
-  - with nothing to move them they hardly ever meet, so they don't breed, and the world keeps going
-    back to founding;
   - there's no mutability gene, and no mating input for satisfaction, so it only goes by plants touched;
-  - existing costs them as much as it does anything else their size;
+  - existing costs them as much as it does anything else their size, so they die too quickly. That's for
+    costs from exertion to fix (`willingness-and-costs.md`), not for tuning `gentle` to make up for;
   - no mutation makes a new eye, so their descendants could never have any.
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders
@@ -29,8 +28,5 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## World
 
-- **Currents.** A small pervasive flow towards, say, WNW, with a vector field on top so that
-  currents vary over time. They affect nourishment, and move sabpoles in inverse proportion to
-  their mass.
 - **Gentler early nourishment.** `gentle` has more frequent and more varied drops. Still to come is them
   fading in and out gradually rather than cutting off.

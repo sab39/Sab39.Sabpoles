@@ -47,6 +47,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     public WorldGrid Grid { get; } = new();
 
+    /// <summary>
+    /// How the water is moving.
+    /// </summary>
+    public Currents Currents { get; } = new(session.Seed);
+
     private readonly int seed = session.Seed;
 
     /// <summary>
@@ -138,6 +143,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var seconds = delta / 1000f;
 
+        Currents.Update(Session.TotalMillis);
+
         // Snapshotted, because births and deaths change the list it came from.
         var sabpoles = GameObjects.OfType<Sabpole>().ToList();
 
@@ -159,7 +166,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <summary>
     /// Thinks, if a brain step is due, then swims: thrust along the way it faces and turning push
-    /// it, the tail swings it to face the way it's moving, and the water drags against both.
+    /// it, the tail swings it to face the way it's moving through the water, and the water drags
+    /// against both, taking it along with the current.
     /// </summary>
     /// <remarks>
     /// Drag as Box2D and Aether apply it, dividing by one plus drag times the step, so movement
@@ -171,10 +179,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         var facing = Heading(sabpole.Rotation);
 
-        var velocity = sabpole.Velocity + (facing * sabpole.SwimAcceleration * seconds);
+        var drift = Currents.Drift(sabpole.Position, sabpole.Mass);
+
+        var velocity = sabpole.Velocity + (((facing * sabpole.SwimAcceleration) + (drift * WorldRules.WaterDrag)) * seconds);
         sabpole.Velocity = velocity / (1 + (seconds * WorldRules.WaterDrag));
 
-        var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity));
+        var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity - drift));
         sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * WorldRules.TurnDrag));
 
         sabpole.Position = Wrap(sabpole.Position + (sabpole.Velocity * seconds));
@@ -404,6 +414,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         foreach (var plant in gone) Grid.RemovePlant(plant);
 
         Grid.UpdateLargestPlantRadius();
+        Grid.CarryNourishment(Currents, step);
         Grid.StepNourishment(step);
         SpawnSeedlings(step);
         Found(step);

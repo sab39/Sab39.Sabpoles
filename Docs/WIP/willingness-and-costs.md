@@ -29,7 +29,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Costs come from doing.** Almost all the cost of existence is tied to actively doing something
   that takes energy, such as using muscles or neurons, rather than simply existing. Aging goes by
   energy spent too. So a sabpole with no muscles, tail or hidden neurons pays almost nothing to go on
-  living, and barely ages.
+  living, and barely ages. It's
+  tuned so that classic founders still pay about as much to exist as they do now.
 - **Willingness to mate costs energy**, as willingness to eat does now, so that the pressure isn't
   purely to maximise it.
 - **One simpler cost for eating.** Probably replace today's two costs (upkeep for eating efficiency,

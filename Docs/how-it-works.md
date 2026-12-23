@@ -125,6 +125,13 @@ falls further, founding does too, each until it's back to the starting number.
 
 How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
 
+**Currents.** The water can move: a steady flow, plus a pattern of eddies that changes over time and
+wraps with the world. It isn't only swirls, so there are places where the water comes together and
+what drifts in it gathers. It carries nourishment from square to square, and sabpoles along with it: at
+the water's own speed up to a set mass, and in inverse proportion to mass past that. Plants stay put.
+The tail turns a sabpole to face the way it's moving through the water, not over the ground. The
+pattern comes from the seed and the time alone. `classic` has no currents.
+
 **A genesis** is what a new world starts from: its rules, and what a founder is. It's only a saved
 world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
 JSON files in `Sab39.Sabpoles.Engine/Genesis`:
@@ -135,8 +142,8 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   come one at a time, a few seconds apart, wherever there's a smaller thicket, however near others are,
   so they can gather in clusters. The founders are minimal: tiny, quick to mature, with no eyes, hidden
   neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
-  from touching plants. The numbers are guesses. They don't breed yet: see
-  `WIP/founders-and-world.md`.
+  from touching plants. Currents carry them about, which is how they meet. The numbers are guesses, and
+  the rules that would let them live long aren't built: see `WIP/founders-and-world.md`.
 
 **What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
 from for each founder. A sabpole's genome from a saved world works as one.

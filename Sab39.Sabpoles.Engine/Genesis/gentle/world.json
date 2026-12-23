@@ -1,6 +1,11 @@
 {
   "format": 2,
   "rules": {
+    "currentSpeed": 2,
+    "currentDirection": 202.5,
+    "currentVariation": 4,
+    "currentPeriod": 300,
+    "currentMass": 3,
     "nourishmentDropMinInterval": 2,
     "nourishmentDropMaxInterval": 10,
     "nourishmentDropMinPeak": 6,

@@ -392,6 +392,36 @@ public static class WorldRules
     /// </summary>
     public static float FounderClearance { get; set; } = 50;
 
+    // Currents: see Currents. There are none unless a world's rules say so.
+
+    /// <summary>
+    /// How fast the steady part of the current flows, the same everywhere, in world units per second.
+    /// </summary>
+    public static float CurrentSpeed { get; set; }
+
+    /// <summary>
+    /// Which way the steady part of the current flows, in degrees clockwise from the right of the
+    /// screen: a bit north of west.
+    /// </summary>
+    public static float CurrentDirection { get; set; } = 202.5f;
+
+    /// <summary>
+    /// How fast the part of the current that varies from place to place and over time flows, on
+    /// average, in world units per second.
+    /// </summary>
+    public static float CurrentVariation { get; set; }
+
+    /// <summary>
+    /// About how long the varying part of the current takes to change completely, in seconds.
+    /// </summary>
+    public static float CurrentPeriod { get; set; } = 120;
+
+    /// <summary>
+    /// The most mass, which is to say body area, that the current carries along at its full speed.
+    /// Anything heavier drifts more slowly in inverse proportion.
+    /// </summary>
+    public static float CurrentMass { get; set; } = 3;
+
     // Each drop of nourishment is different: how long until the next, how much it leaves and how far it
     // reaches are each picked evenly between a least and a most. The same for both is no variety.
 

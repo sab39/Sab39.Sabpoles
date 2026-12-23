@@ -209,6 +209,42 @@ public sealed class WorldGrid
     private readonly float[] nextNourishment = new float[Columns * Rows];
 
     /// <summary>
+    /// Carries nourishment along with the water for <paramref name="seconds"/>: out of each square
+    /// across each edge the water crosses, as much of it as the water that crosses is of the square.
+    /// </summary>
+    /// <remarks>
+    /// None is gained or lost, so it builds up where the water comes together and thins out where it
+    /// spreads apart.
+    /// </remarks>
+    public void CarryNourishment(Currents currents, float seconds)
+    {
+        if (!Currents.IsMoving) return;
+
+        Array.Clear(this.nextNourishment);
+
+        void carry(GridSquare from, GridSquare to, float speed)
+        {
+            // Backwards across the edge if the water is.
+            var (source, target) = speed >= 0 ? (from, to) : (to, from);
+            var moved = source.Nourishment * float.Min(0.25f, float.Abs(speed) * seconds / WorldRules.GridSquareSize);
+
+            this.nextNourishment[(source.Row * Columns) + source.Column] -= moved;
+            this.nextNourishment[(target.Row * Columns) + target.Column] += moved;
+        }
+
+        foreach (var square in this.squares)
+        {
+            var (column, row) = (square.Column, square.Row);
+            var here = currents[column, row];
+
+            carry(square, this[column + 1, row], (here.X + currents[column + 1, row].X) / 2);
+            carry(square, this[column, row + 1], (here.Y + currents[column, row + 1].Y) / 2);
+        }
+
+        for (var i = 0; i < this.squares.Length; i++) this.squares[i].Nourishment = float.Max(0, this.squares[i].Nourishment + this.nextNourishment[i]);
+    }
+
+    /// <summary>
     /// Each square's fertility added up with every square before it, as of the last
     /// <see cref="StepNourishment"/>: for picking one in proportion to how fertile it is.
     /// </summary>
