@@ -1,5 +1,7 @@
 # Someday: evolving from plants into creatures
 
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
 Stuart's idea, recorded for the future and not planned for any time soon: organisms start out
 plant-like and evolve into creatures, so that photosynthesis, herbivore and carnivore become a
 spectrum rather than separate kinds.

@@ -1,0 +1,79 @@
+@* What a page puts on screen: the choice of a world, and then one SabpolesUI at a time, replaced by a
+   whole new one whenever a saved world is loaded, since a run lasts exactly as long as the component
+   it's in. *@
+@if (this.run is null)
+{
+    <StartView OnSeedChosen="StartNew" OnLoaded="ShowLoaded" />
+}
+else
+{
+    <SabpolesUI @key="this.run" Run="this.run" OnLoaded="ShowLoaded" OnExit="Exit" />
+}
+
+@code {
+    [Inject]
+    private NavigationManager navigation { get; set; } = default!;
+
+    private SabpolesSession? run;
+
+    /// <summary>
+    /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, so a run can be
+    /// repeated from its address.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        if (RequestedSeed() is { } seed) StartNew(seed);
+    }
+
+    /// <summary>
+    /// Starts a new world from a seed, and puts the seed into the page's address.
+    /// </summary>
+    private void StartNew(int seed)
+    {
+        // A world loaded earlier, here or in another tab in server mode, might have changed them.
+        Rules.Reset();
+
+        this.run = new(seed);
+        if (RequestedSeed() != seed) PutInAddress(seed);
+    }
+
+    /// <summary>
+    /// Shows a world that's been loaded, and takes any seed out of the page's address, since the
+    /// loaded world can't be repeated from its seed alone.
+    /// </summary>
+    private void ShowLoaded(SabpolesSession session)
+    {
+        this.run = session;
+        if (RequestedSeed() is not null) PutInAddress(null);
+    }
+
+    /// <summary>
+    /// Goes back to the start screen, and takes any seed out of the page's address so that refreshing
+    /// stays there.
+    /// </summary>
+    private void Exit()
+    {
+        this.run = null;
+        if (RequestedSeed() is not null) PutInAddress(null);
+    }
+
+    /// <remarks>
+    /// Replacing the address rather than adding to history, since going back wouldn't change what's
+    /// on screen.
+    /// </remarks>
+    private void PutInAddress(int? seed)
+        => this.navigation.NavigateTo(this.navigation.GetUriWithQueryParameter("seed", seed), replace: true);
+
+    private int? RequestedSeed()
+    {
+        var query = new Uri(this.navigation.Uri).Query.TrimStart('?');
+
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var (key, value) = pair.IndexOf('=') is var equals and >= 0 ? (pair[..equals], pair[(equals + 1)..]) : (pair, "");
+            if (key == "seed" && int.TryParse(value, out var seed)) return seed;
+        }
+
+        return null;
+    }
+}

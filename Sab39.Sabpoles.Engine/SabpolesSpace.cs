@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Sabric.Engine;
+using Sab39.Sabpoles.Engine.Saving;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -13,7 +14,7 @@ namespace Sab39.Sabpoles.Engine;
 /// as circles, measured the short way round the world. Everything that needs finding by where it
 /// is goes through <see cref="Grid"/>.
 /// </remarks>
-public sealed class SabpolesSpace(GameSessionBase session) : GameSpaceBase<SabpolesObjectBase>(session)
+public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<SabpolesObjectBase>(session)
 {
     /// <summary>
     /// How big the arena is, with (0,0) at its top left corner and Y increasing downwards.
@@ -50,6 +51,77 @@ public sealed class SabpolesSpace(GameSessionBase session) : GameSpaceBase<Sabpo
     /// Sets the world up: empty, to be nourished and founded as it runs.
     /// </summary>
     public void Populate() { }
+
+    private readonly int seed = session.Seed;
+
+    // Saving.
+
+    /// <summary>
+    /// The world as it is now. The sabpoles are themselves rather than copies, so it has to be
+    /// written before the next tick.
+    /// </summary>
+    internal SavedWorld ToSaved()
+    {
+        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
+        var ids = sabpoles.ToDictionary(sabpole => sabpole.Serial, sabpole => sabpole.Id);
+
+        // A pair can still be down as touching if one has just died, but then they never touch again.
+        var pairs = this.touching.Where(pair => ids.ContainsKey(pair.Item1) && ids.ContainsKey(pair.Item2)).Order();
+
+        WorldFile world = new(
+            Files.Format,
+            this.seed,
+            new(SeededRandom.Algorithm, Randomness.State),
+            Session.Ticks,
+            Session.TotalMillis,
+            Files.FromVector(WorldSize),
+            Rules.Values,
+            this.nextSerial,
+            new(IsDropping, IsFounding, this.sinceDrop, this.sinceBatch),
+            new(this.plantStepDue, this.spawnAttemptsDue),
+            [.. Grid.Squares.Select(square => square.Nourishment)],
+            [.. Grid.Squares.SelectMany(square => square.Plants).Select(plant => plant.ToFile())],
+            [.. sabpoles.Select(sabpole => sabpole.Id)],
+            [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })]);
+
+        return new(world, sabpoles);
+    }
+
+    /// <summary>
+    /// Sets the world up as it was when it was saved. Its rules have to be in effect already.
+    /// </summary>
+    /// <remarks>
+    /// Serials start again from zero, since only their order matters, but the next to be given out
+    /// carries on from where it was, since IDs come from it.
+    /// </remarks>
+    internal void Restore(SavedWorld saved)
+    {
+        var world = saved.World;
+
+        for (var i = 0; i < world.Nourishment.Length; i++) Grid.Squares[i].Nourishment = world.Nourishment[i];
+        foreach (var plant in world.Plants) Grid.AddPlant(Plant.FromFile(plant));
+
+        foreach (var sabpole in saved.Sabpoles)
+        {
+            sabpole.Serial = this.nextSerial++;
+            Add(sabpole);
+            Population++;
+        }
+
+        this.nextSerial = long.Max(this.nextSerial, world.Born);
+
+        var serials = saved.Sabpoles.ToDictionary(sabpole => sabpole.Id, sabpole => sabpole.Serial);
+        foreach (var pair in world.Touching)
+        {
+            if (!serials.TryGetValue(pair[0], out var first) || !serials.TryGetValue(pair[1], out var second)) continue;
+
+            this.touching.Add((long.Min(first, second), long.Max(first, second)));
+        }
+
+        (IsDropping, IsFounding) = (world.Founding.IsDropping, world.Founding.IsFounding);
+        (this.sinceDrop, this.sinceBatch) = (world.Founding.SinceDrop, world.Founding.SinceBatch);
+        (this.plantStepDue, this.spawnAttemptsDue) = (world.Due.PlantStep, world.Due.Seedlings);
+    }
 
     /// <remarks>
     /// In order: think and swim, bump into each other, live, eat, give birth and die; then, ten times
@@ -253,6 +325,7 @@ public sealed class SabpolesSpace(GameSessionBase session) : GameSpaceBase<Sabpo
     private void AddSabpole(Sabpole sabpole)
     {
         sabpole.Serial = this.nextSerial++;
+        sabpole.Id = SabpoleIds.Create(this.seed, sabpole.Serial);
         Add(sabpole);
         Population++;
     }

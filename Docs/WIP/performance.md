@@ -1,5 +1,7 @@
 # Performance
 
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
 Why big populations run slowly on screen. What's already done to draw less is in
 `Docs/how-it-works.md` (see "Drawing less").
 

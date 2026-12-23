@@ -1,5 +1,7 @@
 using System.Collections.Frozen;
 
+using Sab39.Sabpoles.Engine.Saving;
+
 namespace Sab39.Sabpoles.Engine.Brains;
 
 /// <summary>
@@ -158,4 +160,51 @@ public sealed class Brain
                 }),
             ],
             this.blueprint.Eyes);
+
+    // Saving.
+
+    /// <summary>
+    /// What it has learned and what it last output, by the names in <see cref="PlannedNames"/>.
+    /// </summary>
+    /// <remarks>
+    /// Biases don't learn, so as connections they have the weight they were born with.
+    /// </remarks>
+    internal BrainFile ToFile(float thinkingDue)
+    {
+        PlannedNames names = new(this.blueprint);
+
+        OrderedDictionary<string, NeuronStateFile> neurons = [];
+        for (var i = 0; i < this.ids.Length; i++) neurons[names[this.ids[i]]] = new(this.activations[i]);
+
+        OrderedDictionary<string, ConnectionStateFile> connections = [];
+        for (var i = 0; i < this.ids.Length; i++) connections[names.BiasOf(this.ids[i])] = new(this.biases[i], 0);
+
+        for (var i = 0; i < this.weights.Length; i++)
+        {
+            foreach (var name in names.ConnectionsOf(this.blueprint.Connections[i])) connections[name] = new(this.weights[i], this.previousNoise[i]);
+        }
+
+        return new(thinkingDue, SatisfactionAverage, neurons, connections);
+    }
+
+    /// <summary>
+    /// Puts back what <see cref="ToFile"/> saved, for a brain with the same blueprint.
+    /// </summary>
+    internal void Restore(BrainFile file)
+    {
+        PlannedNames names = new(this.blueprint);
+
+        for (var i = 0; i < this.ids.Length; i++) this.activations[i] = Find(file.Neurons, names[this.ids[i]]).Output;
+
+        for (var i = 0; i < this.weights.Length; i++)
+        {
+            var connection = Find(file.Connections, names.ConnectionsOf(this.blueprint.Connections[i]).First());
+            (this.weights[i], this.previousNoise[i]) = (connection.Weight, connection.LastNoise);
+        }
+
+        SatisfactionAverage = file.SatisfactionAverage;
+    }
+
+    private static T Find<T>(OrderedDictionary<string, T> values, string name)
+        => values.TryGetValue(name, out var value) ? value : throw new InvalidDataException($"The brain's state has nothing for {name}.");
 }

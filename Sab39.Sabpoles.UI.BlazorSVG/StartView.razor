@@ -1,0 +1,25 @@
+@* What's on screen before there's a world: start a new one from a seed, with a random one filled in, or
+   load a saved one. Nothing is simulated until one of them is chosen. *@
+<div class="sabpoles-start">
+    <form @onsubmit="() => OnSeedChosen.InvokeAsync(this.seed)">
+        <label>Seed <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" required @bind="this.seed" /></label>
+        <button type="submit">New world</button>
+    </form>
+    <div>or a saved world: <SaveLoadView OnLoaded="OnLoaded" /></div>
+</div>
+
+@code {
+    /// <summary>
+    /// Raised with the seed to start a new world from.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnSeedChosen { get; set; }
+
+    /// <summary>
+    /// Raised with a run ready to carry on from a world that's just been loaded.
+    /// </summary>
+    [Parameter]
+    public EventCallback<SabpolesSession> OnLoaded { get; set; }
+
+    private int seed = Random.Shared.Next();
+}

@@ -2,6 +2,7 @@ using System.Numerics;
 
 using Sab39.Core.Components;
 using Sab39.Sabpoles.Engine.Brains;
+using Sab39.Sabpoles.Engine.Saving;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -31,6 +32,12 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// every run.
     /// </summary>
     public long Serial { get; internal set; }
+
+    /// <summary>
+    /// What it's called in a saved world, and stays called in any world it's put into: see
+    /// <see cref="SabpoleIds"/>. Empty until it comes into a world.
+    /// </summary>
+    public string Id { get; internal set; } = "";
 
     /// <summary>
     /// How saturated its colour is, from 0 to 1: its energy as a fraction of capacity, so it greys
@@ -352,7 +359,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// <summary>
     /// How much energy it started its life with.
     /// </summary>
-    public float StartingEnergy { get; } = energy;
+    public float StartingEnergy { get; private init; } = energy;
 
     /// <summary>
     /// Eats from the plants it is touching for <paramref name="seconds"/>, and notes how much plant
@@ -513,5 +520,65 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         Pay(EnergyUse.Birth, WorldRules.BirthCostPerArea * childArea);
 
         return new(pregnancy.ChildGenome, pregnancy.FetusRadius, childEnergy);
+    }
+
+    // Saving.
+
+    /// <summary>
+    /// Everything about it now but its genome. Not what's only for drawing: where its fins are in
+    /// their beat, and signs of trying to mate.
+    /// </summary>
+    internal StateFile ToFile(PlasticityRule plasticity)
+    {
+        OrderedDictionary<string, float> spent = [];
+        foreach (var use in Enum.GetValues<EnergyUse>()) spent[Files.Name($"{use}")] = Spent(use);
+
+        return new(
+            Files.Format,
+            Files.FromVector(Position),
+            Rotation,
+            Files.FromVector(Velocity),
+            AngularVelocity,
+            Age,
+            Radius,
+            Energy,
+            FoodOverlap,
+            new(FatheringCooldown, MotheringCooldown),
+            Brain.ToFile(this.thinkingDue),
+            new(StartingEnergy, Eaten, spent),
+            Pregnancy?.ToFile(plasticity));
+    }
+
+    internal static Sabpole FromFile(string id, Genome genome, StateFile file, PlasticityRule plasticity)
+    {
+        Files.CheckFormat(file.Format);
+
+        Sabpole sabpole = new(genome, file.Radius, file.Energy)
+        {
+            Id = id,
+            Position = Files.ToVector(file.Position),
+            Rotation = file.Rotation,
+            Velocity = Files.ToVector(file.Velocity),
+            AngularVelocity = file.AngularVelocity,
+            Age = file.Age,
+            FoodOverlap = file.FoodOverlap,
+            FatheringCooldown = file.Cooldowns.Fathering,
+            MotheringCooldown = file.Cooldowns.Mothering,
+            Pregnancy = file.Pregnancy is { } pregnancy ? Pregnancy.FromFile(pregnancy, plasticity) : null,
+            StartingEnergy = file.History.StartingEnergy,
+            Eaten = file.History.Eaten,
+            thinkingDue = file.Brain.ThinkingDue,
+        };
+
+        foreach (var use in Enum.GetValues<EnergyUse>()) sabpole.spent[(int)use] = file.History.Spent.GetValueOrDefault(Files.Name($"{use}"));
+
+        sabpole.Brain.Restore(file.Brain);
+
+        var eyes = genome.Brain.Eyes;
+        for (var i = 0; i < eyes.Length; i++) sabpole.sights[i] = sabpole.Brain[eyes[i].Id];
+
+        Files.CheckNothingLost(file, sabpole.ToFile(plasticity), FilesContext.Default.StateFile);
+
+        return sabpole;
     }
 }

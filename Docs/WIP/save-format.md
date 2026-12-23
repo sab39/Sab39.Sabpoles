@@ -1,6 +1,12 @@
 # Save format
 
-A proposal sketched by Claude for Stuart, not yet built. The zip of JSON files, with a genome and a
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
+Saving a world is built, and so is loading one back exactly as it was, by the code in
+`Sab39.Sabpoles.Engine/Saving`. Not built: `founder.genome.json`, since founders are still made in
+code, and loading brains with any structure but today's, which are refused with a message.
+
+The format is a proposal sketched by Claude for Stuart. The zip of JSON files, with a genome and a
 state file for each sabpole, is Stuart's design (`running-worlds.md`), as are the neuron names,
 `fix`, plasticity (`brains.md`), each sabpole's place being in its state file, and random IDs. The
 rest is open to change.
@@ -9,6 +15,8 @@ It's meant to hold everything the engine has now while leaving room for what's p
 in the planned structure, so today's needs converting (below).
 
 ## Files
+
+A saved world is a zip with the extension `.sabpoles`. Loading takes `.zip` too.
 
 ```
 world.json
@@ -20,7 +28,8 @@ sabpoles/qhvtkzra.state.json
 - A sabpole's file name is its ID: 8 random lowercase letters, so that one dropped into another world
   is very unlikely to clash with any already there. Importing a copy of one that's still in the world
   does clash, so the copy needs a new ID.
-- IDs come from the world's own random numbers, so that repeating a run gives the same ones.
+- IDs are scrambled from the world's seed and how many sabpoles came into it before, so that
+  repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that a value can be a
@@ -104,11 +113,12 @@ Shortened: the real thing has every gene, eye and connection.
 {
   "format": 1,
   "seed": 1234,
-  "random": { "algorithm": "...", "state": ["..."] },
+  "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
   "millis": 359996,
   "size": [900, 600],
   "rules": { "waterDrag": 1, "agingTimescale": 125 },
+  "born": 214,
   "founding": { "isDropping": false, "isFounding": false, "sinceDrop": 3.1, "sinceBatch": 8 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
   "nourishment": [0, 0.3, "..."],
@@ -122,6 +132,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 - `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. If one becomes a gene
   later, an older save's sabpoles can get their value for it from here.
+- `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
@@ -136,15 +147,19 @@ Shortened: the real thing has every gene, eye and connection.
 - `eye1` to `eye3` become `1E` to `3E`. An eye's connections become the same connections from its cone
   (`1E1C`), and from its rods (`1ER`) at the same weight if they aren't zero, as they can be in
   founders' descendants. That behaves the same at birth, but the two then learn separately.
-- A hidden or output node's bias becomes a connection from `fix`, with a plasticity of 0 to match biases not learning
-  now. An input's bias does nothing, so it's dropped.
+- A node's bias becomes a connection from `fix`, with a plasticity of 0 to match biases not learning
+  now. That includes inputs' biases: they do nothing in the brain, but count towards genetic
+  distance, so dropping them would change who's fertile with whom.
 - Every other connection's plasticity is the distance at which drift damping starts now: a quarter of
   its birth weight's size, plus 0.05.
+- An eye's last output is saved as its cone's, rods and all, since today it has only the one. It's
+  only for drawing: every eye looks again before the brain next steps.
 
-## What resuming exactly runs into
+## Resuming exactly
 
-- .NET's `Random` doesn't expose its state, so it can't be saved.
+- A loaded world carries on just as the saved one would have, on the same .NET runtime and the same
+  version of the code.
 - The order of neurons, connections, eyes, plants and sabpoles matters, since it decides which random
-  number each gets.
-- A session's first tick takes no time but still runs collisions, so a resumed world would get a tick
-  that an uninterrupted one doesn't.
+  number each gets, so it's kept from the order they're in in the files.
+- Rules belong to the whole process, as the random numbers do, so in server mode loading a world
+  changes them for other tabs too.

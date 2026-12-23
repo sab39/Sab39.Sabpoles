@@ -1,7 +1,7 @@
 # Sabpoles
 
-An evolution sim in the vein of Bibites. How it works now is in `Docs/how-it-works.md`; this folder is
-what's planned.
+An evolution sim in the vein of Bibites. Read `Docs/how-it-works.md` first, for how it works now; this
+folder is what's planned.
 
 ## What's planned
 
@@ -17,7 +17,7 @@ Each area has its own doc in this folder:
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, what costs energy, and aging.
 - `running-worlds.md`: saving and loading, world parameters, speed and stats.
-- `save-format.md`: a proposed JSON format for saved worlds and sabpoles.
+- `save-format.md`: the JSON format for saved worlds and sabpoles, partly built.
 - `performance.md`: why big populations run slowly on screen.
 - `plants-into-creatures.md`: a someday idea, not planned for any time soon.
 

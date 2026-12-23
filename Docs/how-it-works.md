@@ -16,9 +16,12 @@ numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 ## Repeatable runs and the probe
 
 Every run comes from a seed, and two runs with the same seed come out exactly the same. All
-randomness goes through `Randomness`, which the session seeds; the UI takes `?seed=` from the page
-address, or picks one and puts it there, and shows the seed and current tick in the top left, along with ticks per second of real time (250 is
-keeping up) and how many sabpoles are alive.
+randomness goes through `Randomness`, which the session seeds; the UI starts with a choice of
+a new world from a seed, with a random one filled in, or loading a saved one, and simulates nothing
+until then. Starting a new world puts its seed in the page address as `?seed=`, and an address with
+one goes straight into that run. Loading takes it out, since a loaded world can't be repeated from its
+seed alone. The top left shows the seed and current tick, along with ticks per second of real time
+(250 is keeping up) and how many sabpoles are alive.
 
 That depends on every tick being worth a fixed 4 ms of simulation, which Sabric's `GameClock`
 guarantees: in a lag spike it runs fewer ticks and drops the time it owes, so the simulation falls
@@ -30,6 +33,13 @@ population, plants, generations, trait spreads, pairwise genetic distance, and w
 collision against what the fertility symbol showed. A run in server mode is the same .NET as the
 probe; a WebAssembly run in the browser may differ in the last bits of maths functions, which in a
 chaotic simulation is enough to diverge eventually.
+
+**Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, and a pair of
+JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
+transplant. Load replaces the run on screen with a saved one, which carries on exactly as the
+original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
+state exposed. The brains in the files have the planned structure and names rather than today's, and
+what's in the files is in `WIP/save-format.md`. Exit goes back to the start screen without saving.
 
 The rules in `WorldRules` and `FixedForNow` are settable static properties rather than constants,
 so a run can change them without a rebuild; a rule defined from another follows it rather than

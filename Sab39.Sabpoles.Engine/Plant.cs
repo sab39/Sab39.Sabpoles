@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Core.Components;
+using Sab39.Sabpoles.Engine.Saving;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -59,6 +60,16 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
     /// How big it was when it last grew, to tell whether it is being eaten faster than it grows.
     /// </summary>
     private float areaAfterGrowing = Growth.Area(radius);
+
+    internal PlantFile ToFile() => new(Files.FromVector(Position), Radius, Freshness, IsGrowing, this.areaAfterGrowing);
+
+    internal static Plant FromFile(PlantFile file)
+        => new(Files.ToVector(file.Position), file.Radius)
+        {
+            Freshness = file.Freshness,
+            IsGrowing = file.IsGrowing,
+            areaAfterGrowing = file.AreaAfterGrowing,
+        };
 
     /// <summary>
     /// How big it would be after growing for <paramref name="seconds"/> with room to.

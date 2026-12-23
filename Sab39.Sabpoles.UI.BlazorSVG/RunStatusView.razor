@@ -13,7 +13,14 @@
 
     protected override SabpolesSession? Source => Session;
 
-    protected override void Subscribe(SabpolesSession source) => source.Ticked += HandleTicked;
+    protected override void Subscribe(SabpolesSession source)
+    {
+        source.Ticked += HandleTicked;
+
+        // Not zero if it's a loaded world.
+        this.ticksAtLastShown = source.Ticks;
+    }
+
     protected override void Unsubscribe(SabpolesSession source) => source.Ticked -= HandleTicked;
 
     private long shownSecond = -1;

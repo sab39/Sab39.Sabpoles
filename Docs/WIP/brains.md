@@ -1,5 +1,7 @@
 # Brains, eyes and mutation
 
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
 What's planned for brains, eyes and how both mutate. How they work now is in `Docs/how-it-works.md`.
 
 ## Next: making the brains real

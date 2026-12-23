@@ -1,5 +1,7 @@
 # Willingnesses, costs and aging
 
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
 Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Willingnesses

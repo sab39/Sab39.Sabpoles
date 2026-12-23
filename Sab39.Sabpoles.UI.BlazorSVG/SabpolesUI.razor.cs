@@ -17,9 +17,6 @@ namespace Sab39.Sabpoles.UI.BlazorSVG;
 public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
 {
     [Inject]
-    private NavigationManager navigation { get; set; } = default!;
-
-    [Inject]
     private IJSRuntime js { get; set; } = default!;
 
     private Camera camera = null!;
@@ -45,38 +42,25 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         => FormattableString.Invariant($"{-ArenaLayout.Extent.X / 2} {-ArenaLayout.Extent.Y / 2} {ArenaLayout.Extent.X} {ArenaLayout.Extent.Y}");
 
     /// <summary>
-    /// A run from the page's <c>?seed=</c>, if it has one, so a run can be repeated exactly. Without
-    /// one, a seed is picked at random and put into the page's address, so whatever run is on
-    /// screen can always be repeated from its address.
+    /// The run to show, not started yet: a new one or one carrying on from a saved world.
     /// </summary>
-    /// <remarks>
-    /// Replacing the address rather than adding to history, so Back doesn't land on the seedless
-    /// one and pick yet another seed. While prerendering, navigating is a redirect, and the run
-    /// that matters is the one the redirected page starts; interactively, it only rewrites the
-    /// address, and this session carries on with the seed it now shows.
-    /// </remarks>
-    protected override SabpolesSession CreateSession()
-    {
-        if (RequestedSeed() is { } requested) return new(requested);
+    [Parameter]
+    [EditorRequired]
+    public SabpolesSession Run { get; set; } = default!;
 
-        var seed = Random.Shared.Next();
-        this.navigation.NavigateTo(this.navigation.GetUriWithQueryParameter("seed", seed), replace: true);
+    /// <summary>
+    /// Raised when a saved world has been loaded and wants showing in place of this run.
+    /// </summary>
+    [Parameter]
+    public EventCallback<SabpolesSession> OnLoaded { get; set; }
 
-        return new(seed);
-    }
+    /// <summary>
+    /// Raised to leave this run for the start screen.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnExit { get; set; }
 
-    private int? RequestedSeed()
-    {
-        var query = new Uri(this.navigation.Uri).Query.TrimStart('?');
-
-        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var (key, value) = pair.IndexOf('=') is var equals and >= 0 ? (pair[..equals], pair[(equals + 1)..]) : (pair, "");
-            if (key == "seed" && int.TryParse(value, out var seed)) return seed;
-        }
-
-        return null;
-    }
+    protected override SabpolesSession CreateSession() => Run;
 
     /// <remarks>
     /// The camera needs the frame tracker the base built. It starts out over the middle of the

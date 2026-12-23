@@ -6,8 +6,8 @@
     @* Which runtime is actually running the engine: interpreted WebAssembly in the browser, or real
        .NET on the server with the frames arriving over a connection. Constant for the life of the
        component, which renders once - so it costs nothing to keep on screen. Then the seed, tick,
-       speed and population, which keep themselves up to date. *@
-    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" /></div>
+       speed and population, which keep themselves up to date, and buttons to save, load and exit. *@
+    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" /> <SaveLoadView Session="Session" OnLoaded="OnLoaded" OnExit="OnExit" /></div>
 
     @* A marker for every living sabpole, fixed down the right of the screen. *@
     <GenerationColumn Frames="Frames" Space="Session.CurrentSpace" />

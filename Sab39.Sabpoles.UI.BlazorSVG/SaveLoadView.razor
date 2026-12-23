@@ -1,0 +1,94 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+
+@* Buttons that download the world as a file, load one back, and leave the world for the start screen,
+   and what went wrong if one couldn't be loaded. Only loading if there's no world yet. The file input
+   is hidden, with its label standing in for it as a button. Files are zips, but with an extension of
+   their own; plain .zip is taken too, for ones that have been unpacked, edited and zipped up again. *@
+<span>
+    @if (Session is { } session)
+    {
+        <button type="button" class="sabpoles-button" @onclick="() => Save(session)">Save</button>
+    }
+    <label class="sabpoles-button">Load<InputFile hidden accept=".sabpoles,.zip" OnChange="Load" /></label>
+    @if (Session is not null)
+    {
+        <button type="button" class="sabpoles-button" @onclick="OnExit">Exit</button>
+    }
+    @if (this.problem is not null)
+    {
+        <span class="sabpoles-problem">Couldn't load that: @this.problem</span>
+    }
+</span>
+
+@code {
+    [Inject]
+    private IJSRuntime js { get; set; } = default!;
+
+    /// <summary>
+    /// The run to save, or null if there isn't one, which leaves only loading.
+    /// </summary>
+    [Parameter]
+    public SabpolesSession? Session { get; set; }
+
+    /// <summary>
+    /// Raised with a run ready to carry on from a world that's just been loaded.
+    /// </summary>
+    [Parameter]
+    public EventCallback<SabpolesSession> OnLoaded { get; set; }
+
+    /// <summary>
+    /// Raised to leave this world for the start screen, without saving it.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnExit { get; set; }
+
+    /// <summary>
+    /// The biggest file it will try to load, in bytes: far bigger than any world comes to.
+    /// </summary>
+    private const long MaxFileSize = 256 * 1024 * 1024;
+
+    private string? problem;
+
+    /// <remarks>
+    /// All of the saving is before the first await, so no tick can come in the middle of it.
+    /// </remarks>
+    private async Task Save(SabpolesSession session)
+    {
+        MemoryStream file = new();
+        session.Save(file);
+        file.Position = 0;
+
+        var name = $"sabpoles-{session.Seed}-{session.Ticks}.sabpoles";
+        using DotNetStreamReference reference = new(file);
+
+        try
+        {
+            await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", "./_content/Sab39.Sabpoles.UI.BlazorSVG/sabpolesView.js");
+            await module.InvokeVoidAsync("download", name, reference);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser went away, so there's nowhere left to download it to.
+        }
+    }
+
+    private async Task Load(InputFileChangeEventArgs args)
+    {
+        this.problem = null;
+
+        try
+        {
+            // Copied first, because a file from the browser can only be read asynchronously.
+            using MemoryStream file = new();
+            await using (var upload = args.File.OpenReadStream(MaxFileSize)) await upload.CopyToAsync(file);
+
+            file.Position = 0;
+            await OnLoaded.InvokeAsync(SabpolesSession.Load(file));
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        {
+            this.problem = exception.Message;
+        }
+    }
+}

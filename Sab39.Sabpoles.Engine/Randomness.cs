@@ -9,18 +9,29 @@ namespace Sab39.Sabpoles.Engine;
 /// code that draws on it is plain static code with no session to hand. So two sessions running at
 /// once in the same process - two tabs in server mode, say - share it, and neither repeats.
 ///
-/// A seeded <see cref="Random"/> uses the same algorithm on every runtime, so the sequence itself
+/// <see cref="SeededRandom"/> is the same algorithm on every runtime, so the sequence itself
 /// is the same in the browser as on a desktop. What may not be is the floating-point maths the
 /// simulation does with it: see the planning doc.
 /// </remarks>
 public static class Randomness
 {
-    private static Random random = new();
+    private static SeededRandom random = new(Random.Shared.Next());
 
     /// <summary>
     /// Starts the sequence again from <paramref name="seed"/>.
     /// </summary>
     public static void Seed(int seed) => random = new(seed);
+
+    /// <summary>
+    /// Where the sequence has got to, for <see cref="Restore"/>.
+    /// </summary>
+    public static int[] State => random.State;
+
+    /// <summary>
+    /// Carries the sequence on from a <see cref="State"/>.
+    /// </summary>
+    public static void Restore(IReadOnlyList<int> state)
+        => random = SeededRandom.FromState(state) ?? throw new ArgumentException("Not a state.", nameof(state));
 
     /// <summary>
     /// A sample uniformly from 0 up to but not including 1.

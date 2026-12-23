@@ -1,0 +1,34 @@
+.sabpoles-start {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background-color: rgb(16 16 16);
+    color: white;
+    font: 1rem/1.5 monospace;
+}
+
+.sabpoles-start input,
+.sabpoles-start button {
+    padding: 0 0.5rem;
+    border: 1px solid rgb(128 128 128);
+    border-radius: 0.25rem;
+    background-color: rgb(48 48 48);
+    color: inherit;
+    font: inherit;
+}
+
+.sabpoles-start input {
+    width: 9rem;
+}
+
+.sabpoles-start button {
+    cursor: pointer;
+}
+
+.sabpoles-start button:hover {
+    background-color: rgb(80 80 80);
+}

@@ -20,3 +20,16 @@ export function observeSize(element, receiver) {
 export function stopObserving(observer) {
     observer.disconnect();
 }
+
+// Downloads what's in a .NET stream as a file with this name. Always as plain binary data, so that no
+// browser changes the name's extension to suit a more particular type.
+export async function download(name, stream) {
+    const url = URL.createObjectURL(new Blob([await stream.arrayBuffer()], { type: "application/octet-stream" }));
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+
+    URL.revokeObjectURL(url);
+}

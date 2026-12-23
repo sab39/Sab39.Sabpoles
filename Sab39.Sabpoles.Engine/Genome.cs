@@ -15,7 +15,7 @@ public sealed class Genome
 {
     private readonly ImmutableArray<float> values;
 
-    private Genome(ImmutableArray<float> values, BrainBlueprint brain, int generation)
+    internal Genome(ImmutableArray<float> values, BrainBlueprint brain, int generation)
     {
         this.values = values;
         Brain = brain;

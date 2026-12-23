@@ -1,12 +1,11 @@
 # Running and saving worlds
 
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+
 Stuart's ideas, not yet built, in no particular order within each group.
 
-- **Saving a world.** Save its complete state, to pick up and resume from repeatably, which means
-  saving the RNG's current state and not only the original seed. The save file is a zip in which each
-  sabpole is its own pair of JSON files, one for its genome and one for its state, so sabpoles are
-  easy to transplant. The browser UI can save a world, load one from an upload, and import a
-  sabpole. A proposal for what's in the files is in `save-format.md`.
+- **Importing a sabpole** from a saved world into the one that's running. Saving and loading whole
+  worlds is built: see `Docs/how-it-works.md`, and `save-format.md` for the files.
 - **World parameters in the UI**, adjustable before starting and while running, including what a
   founder is.
 - **Speed settings.** Fast, normal, slow and stop (the same as today's pause), plus "zoom": no

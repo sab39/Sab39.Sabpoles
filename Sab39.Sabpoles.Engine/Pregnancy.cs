@@ -1,3 +1,5 @@
+using Sab39.Sabpoles.Engine.Saving;
+
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -36,4 +38,9 @@ public sealed class Pregnancy(Genome childGenome)
 
         return growing + carrying;
     }
+
+    internal PregnancyFile ToFile(PlasticityRule plasticity) => new(FetusRadius, Cost, GenomeFiles.ToFile(ChildGenome, plasticity));
+
+    internal static Pregnancy FromFile(PregnancyFile file, PlasticityRule plasticity)
+        => new(GenomeFiles.FromFile(file.Child, plasticity)) { FetusRadius = file.FetusRadius, Cost = file.Cost };
 }
