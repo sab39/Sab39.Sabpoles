@@ -17,6 +17,10 @@ using Sab39.Sabpoles.Engine.Brains;
 // --result FILE: when the run ends, appends what came of it to FILE as one line of JSON, with the
 // rules it changed and every rule's value as the run had it.
 // --save FILE: when the run ends, however it ends, saves the world to FILE, to load or carry on from.
+// --save-every S: saves it every S simulated seconds too, so that a run that's cut short can be carried on
+// from the last of them, or what led up to something looked into. Each goes beside FILE, with how many
+// seconds in it was in its name: world.t300.sabpoles for world.sabpoles.
+// --keep N: how many of those to keep, the most recent (default 5).
 // --snapshot S: how often that records the living population by generation (default 30 s).
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
 // first established, the population having fallen below WorldRules.RefoundingPopulation.
@@ -49,6 +53,9 @@ var seconds = option("--seconds", 600);
 var every = option("--every", 60);
 var snapshotEvery = option("--snapshot", 30);
 var resultPath = textOption("--result");
+var savePath = textOption("--save");
+var saveEvery = option("--save-every", 0);
+var keep = option("--keep", 5);
 var stopOnRefounding = args.Contains("--stop-on-refounding");
 
 const long tickMillis = 4;
@@ -110,6 +117,7 @@ var nextSnapshot = 0L;
 
 long elapsed = 0;
 var nextReport = (long)every * 1000;
+var nextSave = session.TotalMillis + (saveEvery * 1000L);
 
 // --timing S: every S simulated seconds, how long they took in real time and what the world held.
 // --slowest X: stop once a stretch runs X times slower than real time (default 20), so a run
@@ -179,6 +187,12 @@ while (session.Ticks == 0 || session.TotalMillis < (long)seconds * 1000)
         nextSnapshot += snapshotEvery * 1000L;
     }
 
+    if (saveEvery > 0 && session.TotalMillis >= nextSave)
+    {
+        saveOnTheWay();
+        nextSave = session.TotalMillis + (saveEvery * 1000L);
+    }
+
     if (session.TotalMillis < nextReport) continue;
 
     report(space, session, tally, deaths);
@@ -198,11 +212,7 @@ if (outcome != "too-slow")
 
 Console.WriteLine($"*** outcome {outcome}, max generation {maxGeneration}");
 
-if (textOption("--save") is { } savePath)
-{
-    using var saved = File.Create(savePath);
-    session.Save(saved);
-}
+if (savePath is not null) save(savePath);
 
 if (resultPath is not null)
 {
@@ -225,6 +235,45 @@ if (resultPath is not null)
     };
 
     File.AppendAllText(resultPath, JsonSerializer.Serialize(result) + Environment.NewLine);
+}
+
+void save(string path)
+{
+    // Beside it and then moved over it, so that being cut short halfway through never leaves half a file.
+    var partPath = $"{path}.part";
+    using (var part = File.Create(partPath))
+    {
+        session.Save(part);
+    }
+
+    File.Move(partPath, path, overwrite: true);
+}
+
+// Saves beside the final save, then deletes all but the most recent of those, including any from the run
+// this one carries on from if it saves to the same place.
+void saveOnTheWay()
+{
+    if (savePath is null) return;
+
+    var folder = Path.GetDirectoryName(Path.GetFullPath(savePath))!;
+    var name = Path.GetFileNameWithoutExtension(savePath);
+    var extension = Path.GetExtension(savePath);
+
+    save(Path.Combine(folder, $"{name}.t{session.TotalMillis / 1000}{extension}"));
+
+    // Only what's named exactly as those are, since a pattern alone could match somebody else's file.
+    bool isOnTheWay(FileInfo file)
+        => file.Name.Length > name.Length + extension.Length + 2
+            && file.Name.AsSpan(name.Length + 2, file.Name.Length - name.Length - extension.Length - 2).IndexOfAnyExceptInRange('0', '9') < 0;
+
+    var old = new DirectoryInfo(folder)
+        .EnumerateFiles($"{name}.t*{extension}")
+        .Where(isOnTheWay)
+        .OrderByDescending(file => file.LastWriteTimeUtc)
+        .Skip(int.Max(1, keep))
+        .ToList();
+
+    foreach (var file in old) file.Delete();
 }
 
 int option(string name, int fallback)
