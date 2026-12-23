@@ -151,8 +151,8 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
   muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
-  goes by being on a plant: almost none off one, a half when it's a quarter covered and nearly all when it's half covered,
-  so that they mostly conceive where there's food to eat for two. Satisfaction comes from how being on
+  goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
+  so that they're likelier to conceive where there's food to eat for two. Satisfaction comes from how being on
   a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one and -0.5 for coming off it or eating it away,
   fading to nothing within a few seconds. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
   `mat`. So just floating

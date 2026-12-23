@@ -14,7 +14,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - very small even at full size, so currents (below) blow them around easily;
   - quick to mature;
   - willingness to father and to eat at maximum all the time, wired straight to the `fix` input (`brains.md`), and
-    willingness to mother high on plants and low off them, all of which is free for as long as they aren't actively
+    willingness to mother high on plants and lower off them, all of which is free for as long as they aren't actively
     doing anything (`willingness-and-costs.md`);
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
