@@ -1,21 +1,22 @@
 {
   "format": 3,
   "rules": {
-    "currentSpeed": 2,
+    "currentSpeed": 1.2,
     "currentDirection": 202.5,
-    "currentVariation": 4,
+    "currentVariation": 5,
     "currentPeriod": 300,
     "currentMass": 3,
-    "nourishmentDropMinInterval": 2,
-    "nourishmentDropMaxInterval": 10,
+    "nourishmentDropMinInterval": 1,
+    "nourishmentDropMaxInterval": 5,
     "nourishmentDropMinPeak": 6,
     "nourishmentDropMaxPeak": 20,
     "nourishmentDropMinSpread": 8,
     "nourishmentDropMaxSpread": 30,
     "founderRadius": 0.5,
     "founderBatch": 1,
-    "founderBatchInterval": 3,
+    "founderBatchInterval": 1.5,
     "founderClearance": 0,
+    "foundersPickBestThicket": 0,
     "thicketArea": 30
   }
 }

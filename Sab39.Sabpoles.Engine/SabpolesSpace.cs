@@ -548,7 +548,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <summary>
     /// While the world needs it: drops nourishment somewhere now and then, and spawns a batch of
-    /// founders into the best thicket once there's one that can feed them.
+    /// founders into a thicket once there's one that can feed them.
     /// </summary>
     private void Found(float seconds)
     {
@@ -571,7 +571,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         this.sinceBatch += seconds;
         if (this.sinceBatch < WorldRules.FounderBatchInterval) return;
 
-        if (BestThicket() is not { } thicket) return;
+        if (PickThicket() is not { } thicket) return;
 
         for (var i = 0; i < WorldRules.FounderBatch; i++) AddSabpole(NewFounder(thicket));
         this.sinceBatch = 0;
@@ -596,15 +596,15 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// The middle of the square with the most fresh plant area round it, if that's enough to count
-    /// as a thicket, out of those with no sabpole within <see cref="WorldRules.FounderClearance"/>,
-    /// so founders don't compete for food that others are already eating.
+    /// Where to spawn founders: the middle of a square with enough fresh plant area round it to count
+    /// as a thicket, out of those with no sabpole within <see cref="WorldRules.FounderClearance"/>.
+    /// Either the one with the most or any of them, as
+    /// <see cref="WorldRules.FoundersPickBestThicket"/> says, or null if there are none.
     /// </summary>
-    private Vector2? BestThicket()
+    private Vector2? PickThicket()
     {
         var best = 0f;
-        Vector2? where = null;
-        var clearance = WorldRules.FounderClearance * WorldRules.FounderClearance;
+        List<Vector2> thickets = [];
 
         foreach (var square in Grid.Squares)
         {
@@ -616,16 +616,28 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
                 .Where(plant => Offset(middle, plant.Position).LengthSquared() <= reach)
                 .Sum(plant => plant.FreshArea);
 
-            if (area <= best) continue;
+            if (area < WorldRules.ThicketArea) continue;
+            if (WorldRules.FoundersPickBestThicket && area <= best) continue;
 
-            // Only now, since it's the dearer check and most squares fail the first.
-            if (Grid.SabpolesNear(middle, WorldRules.FounderClearance).Any(sabpole => Offset(middle, sabpole.Position).LengthSquared() < clearance)) continue;
+            // Only now, since it's the dearer check and most squares fail the others.
+            if (!IsClearOfSabpoles(middle)) continue;
 
+            if (WorldRules.FoundersPickBestThicket) thickets.Clear();
             best = area;
-            where = middle;
+            thickets.Add(middle);
         }
 
-        return best >= WorldRules.ThicketArea ? where : null;
+        return thickets.Count > 0 ? Randomness.Pick(thickets) : null;
+    }
+
+    /// <summary>
+    /// Whether there's no sabpole within <see cref="WorldRules.FounderClearance"/>, so that founders
+    /// wouldn't compete for food that others are already eating.
+    /// </summary>
+    private bool IsClearOfSabpoles(Vector2 position)
+    {
+        var clearance = WorldRules.FounderClearance * WorldRules.FounderClearance;
+        return !Grid.SabpolesNear(position, WorldRules.FounderClearance).Any(sabpole => Offset(position, sabpole.Position).LengthSquared() < clearance);
     }
 
     /// <summary>

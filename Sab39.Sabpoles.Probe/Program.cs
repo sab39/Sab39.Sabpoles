@@ -52,7 +52,7 @@ var stopOnRefounding = args.Contains("--stop-on-refounding");
 
 const long tickMillis = 4;
 
-var genesis = textOption("--genesis") ?? Genesis.Default;
+var genesis = textOption("--genesis") ?? Genesis.Classic;
 var newRules = changedRules.ToDictionary(pair => JsonNamingPolicy.CamelCase.ConvertName(pair.Key), pair => (float)pair.Value);
 
 SabpolesSession session;

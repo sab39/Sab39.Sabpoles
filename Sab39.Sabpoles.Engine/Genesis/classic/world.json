@@ -10,6 +10,7 @@
     "founderBatch": 5,
     "founderBatchInterval": 15,
     "founderClearance": 50,
+    "foundersPickBestThicket": 1,
     "thicketArea": 60
   }
 }

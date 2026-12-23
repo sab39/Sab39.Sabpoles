@@ -32,7 +32,7 @@ else
     private void StartNew((int Seed, string Genesis) chosen)
     {
         this.run = SabpolesSession.Create(chosen.Seed, chosen.Genesis);
-        PutInAddress(chosen.Seed, chosen.Genesis == Genesis.Default ? null : chosen.Genesis);
+        PutInAddress(chosen.Seed, chosen.Genesis);
     }
 
     /// <summary>

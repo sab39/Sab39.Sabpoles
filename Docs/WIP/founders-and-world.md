@@ -21,8 +21,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - no mutation makes a new eye, so their descendants could never have any.
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders
-  not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` just lets
-  them spawn near anything.
+  not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` spawns
+  them in any thicket at random, whoever is near.
 
 ## World
 

@@ -20,7 +20,7 @@ Every run comes from a seed, and two runs with the same seed come out exactly th
 randomness goes through `Randomness`, which the session seeds; the UI starts with a choice of
 a new world from a seed, with a random one filled in, and a genesis (see World), or loading a saved
 one, and simulates nothing until then. Starting a new world puts what it started from in the page
-address, as `?seed=` and `genesis=` if it's not the default, and an address with a seed goes straight
+address, as `?seed=` and `genesis=`, and an address with a seed goes straight
 into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
 left shows the seed and current tick, along with ticks per second of real time (250 is keeping up) and
 how many sabpoles are alive.
@@ -137,10 +137,11 @@ world with nothing in it yet, so any saved file with no sabpoles does as one too
 JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 
 - `classic`: every drop is the same, 12 seconds apart, and founders come five at a time, 15 seconds
-  apart, well away from any other sabpole.
-- `gentle`: drops are more frequent, and vary in size, intensity and how far apart they are. Founders
-  come one at a time, a few seconds apart, wherever there's a smaller thicket, however near others are,
-  so they can gather in clusters. The founders are minimal: tiny, quick to mature, with no eyes, hidden
+  apart, into the best thicket well away from any other sabpole. The probe uses this one unless told
+  otherwise.
+- `gentle`, the default: drops are much more frequent, and vary in size, intensity and how far apart they
+  are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
+  neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, with no eyes, hidden
   neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
   from touching plants. They're wired to swim as hard as they can and to turn towards nourishment, which
   does nothing until they evolve muscles and a tail, but then puts them to use straight away. Currents carry them about, which is how they meet, and with nothing to exert

@@ -401,6 +401,15 @@ public static class WorldRules
     public static float ThicketArea { get; set; } = 60;
 
     /// <summary>
+    /// Whether founders are spawned into the best thicket there is, rather than into any of them,
+    /// picked at random.
+    /// </summary>
+    /// <remarks>
+    /// The best stays the best for a while, so batches tend to land in the same place.
+    /// </remarks>
+    public static bool FoundersPickBestThicket { get; set; } = true;
+
+    /// <summary>
     /// How far round somewhere counts towards whether it's a thicket.
     /// </summary>
     public static float ThicketReach { get; set; } = 15;
