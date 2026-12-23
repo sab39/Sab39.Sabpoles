@@ -101,9 +101,14 @@ internal sealed record SavedWorld(WorldFile World, GenomeFile Founder, IReadOnly
 
         try
         {
-            return convert(JsonSerializer.Deserialize(stream, type) ?? throw new InvalidDataException("There's nothing in it."));
+            using var json = JsonDocument.Parse(stream);
+
+            // Before anything else, since a file in another format might not have the same things in it.
+            if (json.RootElement.TryGetProperty("format", out var format) && format.TryGetInt32(out var number)) Files.CheckFormat(number);
+
+            return convert(json.Deserialize(type) ?? throw new InvalidDataException("There's nothing in it."));
         }
-        catch (Exception problem) when (problem is JsonException or InvalidDataException)
+        catch (Exception problem) when (problem is JsonException or InvalidDataException or InvalidOperationException)
         {
             throw new InvalidDataException($"{name}: {problem.Message}", problem);
         }

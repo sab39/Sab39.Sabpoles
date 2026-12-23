@@ -78,7 +78,7 @@ only job is to hold those values.
 Currently on the list:
 
 - How far between birth weights and learned weights an offspring's seed falls.
-- How much energy learning costs per unit of satisfaction away from neutral.
+- How much energy learning costs per unit that it changes a weight by.
 - How often the brain steps.
 - How plastic a founder's or newly formed connection is, and how steeply drift past that is damped.
 - How long the cooldowns after fathering, after giving birth and after a failed try at mothering last.
@@ -87,7 +87,7 @@ Currently on the list:
 - How much a mutation changes each brain weight and each connection's plasticity.
 - How much random change learning makes to each weight per step.
 - How long the running average of satisfaction remembers.
-- How fast aging makes everything dearer and weaker.
+- How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How often a child gets each kind of change to its brain's structure.
 - How likely a child is to keep a split, or anything else, that only one parent has.
 - How much something only one of two sabpoles has counts towards genetic distance.
@@ -142,8 +142,8 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   come one at a time, a few seconds apart, wherever there's a smaller thicket, however near others are,
   so they can gather in clusters. The founders are minimal: tiny, quick to mature, with no eyes, hidden
   neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
-  from touching plants. Currents carry them about, which is how they meet. The numbers are guesses, and
-  the rules that would let them live long aren't built: see `WIP/founders-and-world.md`.
+  from touching plants. Currents carry them about, which is how they meet, and with nothing to exert
+  they live long unless they mate a lot. The numbers are guesses.
 
 **What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
 from for each founder. A sabpole's genome from a saved world works as one.
@@ -265,9 +265,9 @@ If satisfaction drives learning, and lifetime learning can change what produces 
 the cheapest thing for a creature to learn is to make itself satisfied regardless of what's
 happening ("wireheading"). Two measures together counter that:
 
-- **Learning costs energy.** Strongly rewarded or punished learning (satisfaction far from neutral)
-  burns energy faster. The cost is charged on raw satisfaction, before diminishing returns, so
-  being blissed out has an evolutionary cost.
+- **Learning costs energy**, in proportion to how much it changes the weights, leaving out the random
+  changes it learns from. So strong satisfaction costs more, but not once diminishing returns (below)
+  have cut what it does: being blissed out for good costs next to nothing.
 - **Satisfaction has diminishing returns.** A satisfaction signal in the same direction as its
   recent average is reduced in proportion to that average; a signal in the opposite direction is
   unaffected. So a blissed-out creature's positive satisfaction keeps its sign but shrinks to almost
@@ -332,7 +332,8 @@ so they don't shrink with age. The fins flap while it thrusts, faster and wider 
 tail swings into the turn while it steers.
 
 **Generation column.** A column fixed down the right of the screen has a marker for every living
-sabpole, in its colour, with its generation number in it, rising with age (to the top at twice the aging timescale, 250 s, about where even a well-fed one starts dying of age)
+sabpole, in its colour, with its generation number in it, rising as it wears out (to the top about where even a
+well-fed one starts dying of age)
 and shifted sideways with energy so they don't all pile up. It sits beside the game rather than
 over it, opaque, taking whatever width is left once the game is exactly 3:2 at full height (with a
 minimum), so on a wide enough window the game fills its area exactly. On any other shape the view
@@ -362,9 +363,9 @@ as little as possible does:
 
 ## Aging
 
-Very slowly but exponentially, everything a creature does becomes more expensive and less
-effective: a factor of e to the age over a fixed timescale multiplies every energy cost it pays and
-divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
+Exponentially, everything a creature does becomes more expensive and less effective the more energy it
+has spent in its life, per unit of its body area at the time. So one that hardly exerts itself hardly
+ages. A factor of e to its wear multiplies every energy cost it pays anddivides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
@@ -391,8 +392,9 @@ could mother, only one does, chosen at random weighted by how far each exceeds 1
 threshold on what the pregnancy has cost so far: average willingness means giving birth once the
 pregnancy's growing reaches a set cost. The fetus grows along its own growth curve at 28% of
 the speed, so a pregnancy lasts some tens of seconds. As well as its growth, the mother pays for
-carrying it: what staying alive would cost the child at the size it is, so carrying gets dearer as
-it grows. A newborn starts full of energy, all of it the mother's, and the birth costs her more on
+carrying it, more the bigger it gets, the longer its tail and the more efficient its eating. That
+hasn't changed since costs came to go by exertion, so carrying a child costs far more than a child at
+rest pays once it's born (see `WIP/willingness-and-costs.md`).A newborn starts full of energy, all of it the mother's, and the birth costs her more on
 top in proportion to the child's size.
 
 **Dimorphism.** How much a characteristic is inherited from one parent or the other (chosen at
@@ -483,11 +485,26 @@ least 0.1 from zero is a line between its points, kept modest so anything shows 
 from #aaa up to white at 1, negative from #555 down to black at -1. Only the 12 furthest from zero
 are drawn, to keep it readable in bigger brains.
 
+## What existing costs
+
+Existing costs energy by exertion. Only being alive costs almost nothing: a full sabpole that did
+nothing would last over an hour. The rest is for:
+
+- **swimming**, in proportion to thrust times muscle strength;
+- **turning**, in proportion to how hard it pushes;
+- **thinking**, in proportion to how much its neurons' outputs change, its eyes and other inputs
+  included, so a brain with nothing changing in it is free however big it is;
+- **learning**, in proportion to how much it changes the weights.
+
+Everything is per unit of body area. It's tuned so that classic founders pay about a hundredth of their
+capacity a second between them, as they did when most of that was for being alive: now over a third is
+swimming, over a third thinking, and the rest mostly turning and learning. Trying to mate, growing and
+giving birth cost what they do on top.
+
 ## Swimming and eating
 
 The water drags against moving and turning, so speed comes from the thrust output pushing against
-it. Thrust only pushes forward, as hard as the muscle-strength gene allows. Swimming costs energy in
-proportion to thrust times muscle strength, on top of a fixed metabolism.
+it. Thrust only pushes forward, as hard as the muscle-strength gene allows.
 
 The turn output is the turning speed a sabpole wants, not a force: it pushes its turning towards
 that speed, holding it against the drag, as hard as its tail allows. So asking not to turn brings

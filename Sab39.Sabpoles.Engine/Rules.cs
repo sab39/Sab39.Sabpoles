@@ -39,16 +39,6 @@ public static class Rules
     }
 
     /// <summary>
-    /// Rules that an older save can have and there's nothing for now, so they're ignored.
-    /// </summary>
-    private static readonly HashSet<string> retired =
-    [
-        "infertilityPerDistance",
-        "founderHue", "founderMuscleStrength", "founderTailLength", "founderEyeFieldOfView", "founderSightRange", "founderConeHueWidth",
-        "nourishmentDropInterval", "nourishmentDropPeak", "nourishmentDropSpread",
-    ];
-
-    /// <summary>
     /// The rules given, later ones over earlier, and the default for every other.
     /// </summary>
     internal static OrderedDictionary<string, float> WithDefaults(params IEnumerable<IReadOnlyDictionary<string, float>> given)
@@ -56,7 +46,6 @@ public static class Rules
         OrderedDictionary<string, float> all = [with(defaults)];
         foreach (var (name, value) in given.SelectMany(values => values))
         {
-            if (retired.Contains(name)) continue;
             if (!all.ContainsKey(name)) throw new InvalidDataException($"This version has no rule called {name}.");
 
             all[name] = value;

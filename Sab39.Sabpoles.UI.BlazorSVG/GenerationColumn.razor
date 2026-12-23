@@ -2,7 +2,7 @@
 @inherits SubscribingViewBase<FrameTracker>
 
 @* A column down the right of the screen with a marker for every living sabpole: its own colour,
-   with its generation in it, rising with age (reaching the top at AgeSpan) and shifted right the
+   with its generation in it, rising as it ages (reaching the top at WearSpan) and shifted right the
    more energy it has, so markers spread out rather than piling up. Fixed to the screen rather than
    the world, so it stays put however the camera moves - which is why it is drawn here, from the
    space's list, rather than by each sabpole's own view. Beside the game rather than over it.
@@ -39,10 +39,10 @@
     private const float Height = 200;
 
     /// <summary>
-    /// The age a marker reaches the top of the column at, in seconds: about where even a well-fed
-    /// sabpole starts dying of age. Older sabpoles stay there.
+    /// How worn out (see <see cref="Sabpole.Wear"/>) a marker reaches the top of the column at: about
+    /// where even a well-fed sabpole starts dying of age. Older sabpoles stay there.
     /// </summary>
-    private static float AgeSpan => 2 * FixedForNow.AgingTimescale;
+    private const float WearSpan = 2;
 
     private const float MarkerRadius = 3.5f;
 
@@ -54,7 +54,7 @@
     private static string MarkerTransform(Sabpole sabpole)
     {
         var x = (Width / 2) + (EnergySpread * ((2 * sabpole.EnergyFraction) - 1));
-        var y = float.Lerp(Height - MarkerRadius, MarkerRadius, float.Clamp(sabpole.Age / AgeSpan, 0, 1));
+        var y = float.Lerp(Height - MarkerRadius, MarkerRadius, float.Clamp(sabpole.Wear / WearSpan, 0, 1));
 
         return string.Create(CultureInfo.InvariantCulture, $"translate({x:0.#} {y:0.#})");
     }

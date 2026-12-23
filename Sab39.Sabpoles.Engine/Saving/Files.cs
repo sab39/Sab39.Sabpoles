@@ -30,8 +30,7 @@ internal sealed record WorldFile(
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
-/// <param name="SinceDrop">Only in older files, and ignored.</param>
-internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceBatch, float UntilDrop = 0, float? SinceDrop = null);
+internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceBatch, float UntilDrop);
 
 internal sealed record DueFile(float PlantStep, float Seedlings);
 
@@ -110,6 +109,7 @@ internal sealed record StateFile(
     float[] Velocity,
     float AngularVelocity,
     float Age,
+    float SpentPerArea,
     float Radius,
     float Energy,
     float FoodOverlap,
@@ -156,13 +156,9 @@ internal sealed partial class FilesContext : JsonSerializerContext;
 internal static class Files
 {
     /// <summary>
-    /// The version every kind of file is at.
+    /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    /// <remarks>
-    /// Format 1 is still read. It had a connection from <c>fix</c> to every neuron, inputs included,
-    /// with a plasticity of zero, and every connection that could exist, most of them near zero.
-    /// </remarks>
-    public const int Format = 2;
+    public const int Format = 3;
 
     /// <summary>
     /// A name from the code as it is in a file.
@@ -176,6 +172,6 @@ internal static class Files
 
     public static void CheckFormat(int format)
     {
-        if (format is < 1 or > Format) throw new InvalidDataException($"It's in format {format}, and this version only knows up to format {Format}.");
+        if (format != Format) throw new InvalidDataException($"It's in format {format}, and this version can only read format {Format}.");
     }
 }

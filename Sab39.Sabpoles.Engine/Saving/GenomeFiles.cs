@@ -113,10 +113,6 @@ internal static class GenomeFiles
             if (name.Split('-') is not [var fromName, var toName]) throw new InvalidDataException($"{name} isn't the name of a connection.");
 
             var (from, to) = (new NeuronId(fromName), new NeuronId(toName));
-            var isOldBias = file.Format == 1 && from == Inputs.Fix;
-
-            // Inputs used to have biases that did nothing.
-            if (isOldBias && inputs.Contains(to)) continue;
 
             if (!inputs.Contains(from) && !others.Contains(from)) throw new InvalidDataException($"{name} is from a neuron it doesn't have.");
             if (inputs.Contains(to)) throw new InvalidDataException($"{name} goes to an input, which nothing can.");
@@ -124,8 +120,7 @@ internal static class GenomeFiles
             var (weight, plasticity) = (read(connection.Weight), read(connection.Plasticity));
             if (plasticity < 0) throw new InvalidDataException($"{name} can't have a plasticity below zero.");
 
-            // And biases used not to learn, but connections from fix do.
-            connections.Add(isOldBias ? ConnectionGene.Create(from, to, weight) : new(from, to, weight, plasticity));
+            connections.Add(new(from, to, weight, plasticity));
         }
 
         return new(hidden, [.. connections], eyes);

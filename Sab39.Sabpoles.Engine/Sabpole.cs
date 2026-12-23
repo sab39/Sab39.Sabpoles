@@ -69,9 +69,22 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// does is divided by it.
     /// </summary>
     /// <remarks>
-    /// 1 at birth, growing exponentially over <see cref="FixedForNow.AgingTimescale"/>.
+    /// 1 at birth, growing exponentially with <see cref="Wear"/>.
     /// </remarks>
-    public float Aging => float.Exp(Age / FixedForNow.AgingTimescale);
+    public float Aging => float.Exp(Wear);
+
+    /// <summary>
+    /// How worn out it is by everything it has spent energy on: 0 at birth, and 1 more for every
+    /// <see cref="FixedForNow.AgingEnergy"/> per unit of its body area at the time. So one that hardly
+    /// exerts itself hardly ages.
+    /// </summary>
+    public float Wear => this.spentPerArea / FixedForNow.AgingEnergy;
+
+    /// <summary>
+    /// How much energy it has spent in its life, per unit of its body area at the time. Before aging
+    /// made it dearer, so that aging doesn't make it age faster.
+    /// </summary>
+    private float spentPerArea;
 
     /// <summary>
     /// How effective what it does is, after aging: 1 at birth, falling towards 0.
@@ -117,6 +130,11 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// </summary>
     private float thinkingDue;
 
+    // How much its neurons and its learning have changed since it last paid for them, which it does
+    // in the same tick as it thinks.
+    private float neuronChange;
+    private float learnedChange;
+
     /// <summary>
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
     /// thinking rate, looking before each step and learning after it.
@@ -140,8 +158,8 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
             Brain.SetInput(Inputs.Food, FoodOverlap);
 
-            Brain.Step();
-            Brain.Learn(Satisfaction, Effectiveness);
+            this.neuronChange += Brain.Step();
+            this.learnedChange += Brain.Learn(Satisfaction, Effectiveness);
             this.thinkingDue -= stepLength;
         }
     }
@@ -275,11 +293,12 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// Growth only happens while there is energy to pay for it, so a starving sabpole stops growing
     /// before it dies.
     ///
-    /// Staying alive costs more with a longer tail and with more efficient eating, both being more
-    /// body to keep. Swimming is charged on thrust times muscle strength, so stronger muscles cost
-    /// more to use, and turning on turn times tail length likewise. Learning is charged on raw
-    /// satisfaction, so being blissed out costs energy even though diminishing returns mean it
-    /// teaches almost nothing. Every cost is multiplied by <see cref="Aging"/>.
+    /// Only being alive costs almost nothing, a little more with a longer tail and with more efficient
+    /// eating, both being more body to keep. The rest is for exertion. Swimming is charged on thrust
+    /// times muscle strength, so stronger muscles cost more to use, and turning on how hard it pushes.
+    /// Thinking is charged on how much its neurons change, so a brain with nothing changing in it is
+    /// free however big it is, and learning on how much it changes the weights. Every cost is
+    /// multiplied by <see cref="Aging"/>, and adds to it.
     /// </remarks>
     public void Live(float seconds)
     {
@@ -289,9 +308,11 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         var perAreaSecond = Area * seconds;
 
         Pay(EnergyUse.Upkeep, UpkeepPerArea(Genome) * perAreaSecond);
-        Pay(EnergyUse.Swimming, WorldRules.SwimCostPerArea * Thrust * Genome.MuscleStrength * perAreaSecond);
+        Pay(EnergyUse.Swimming, WorldRules.SwimmingCostPerArea * Thrust * Genome.MuscleStrength * perAreaSecond);
         Pay(EnergyUse.Turning, WorldRules.TurnCostPerArea * (float.Abs(TurnPush) / WorldRules.MaxTurnAcceleration) * perAreaSecond);
-        Pay(EnergyUse.Learning, FixedForNow.LearningCostPerArea * float.Abs(Satisfaction) * perAreaSecond);
+        Pay(EnergyUse.Thinking, WorldRules.ThinkingCostPerArea * this.neuronChange * Area);
+        Pay(EnergyUse.Learning, FixedForNow.LearningCostPerArea * this.learnedChange * Area);
+        (this.neuronChange, this.learnedChange) = (0, 0);
 
         var grown = Growth.Grow(Radius, Genome, seconds);
         var growthCost = Growth.Cost(Radius, grown);
@@ -316,7 +337,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// keep.
     /// </summary>
     public static float UpkeepPerArea(Genome genome)
-        => WorldRules.MetabolismPerArea
+        => WorldRules.RestingCostPerArea
             + (WorldRules.TailUpkeepPerArea * genome.TailLength)
             + (WorldRules.EatingUpkeepPerArea * genome.EatingEfficiency);
 
@@ -339,12 +360,13 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         var paid = cost * Aging;
         Energy -= paid;
         this.spent[(int)use] += paid;
+        this.spentPerArea += cost / Area;
     }
 
     /// <summary>
     /// What it has spent energy on.
     /// </summary>
-    public enum EnergyUse { Upkeep, Swimming, Turning, Learning, Growth, Pregnancy, Mating, Birth, IdleAppetite }
+    public enum EnergyUse { Upkeep, Swimming, Turning, Learning, Growth, Pregnancy, Mating, Birth, IdleAppetite, Thinking }
 
     private readonly float[] spent = new float[Enum.GetValues<EnergyUse>().Length];
 
@@ -543,6 +565,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             Files.FromVector(Velocity),
             AngularVelocity,
             Age,
+            this.spentPerArea,
             Radius,
             Energy,
             FoodOverlap,
@@ -571,6 +594,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             StartingEnergy = file.History.StartingEnergy,
             Eaten = file.History.Eaten,
             thinkingDue = file.Brain.ThinkingDue,
+            spentPerArea = file.SpentPerArea,
         };
 
         foreach (var use in Enum.GetValues<EnergyUse>()) sabpole.spent[(int)use] = file.History.Spent.GetValueOrDefault(Files.Name($"{use}"));

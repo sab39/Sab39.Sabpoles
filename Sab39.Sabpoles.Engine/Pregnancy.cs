@@ -24,8 +24,8 @@ public sealed class Pregnancy(Genome childGenome)
 
     /// <summary>
     /// Grows the child for <paramref name="seconds"/>, returning the energy that cost: its growth,
-    /// and carrying it - what staying alive would cost the child at the size it is now, so carrying
-    /// it gets dearer as it grows.
+    /// and carrying it, which gets dearer as it grows, and is dearer the longer its tail and the more
+    /// efficient its eating.
     /// </summary>
     public float Advance(float seconds)
     {
@@ -34,7 +34,8 @@ public sealed class Pregnancy(Genome childGenome)
         FetusRadius = grown;
         Cost += growing;
 
-        var carrying = Sabpole.UpkeepPerArea(ChildGenome) * Growth.Area(FetusRadius) * seconds;
+        var perArea = WorldRules.CarryingCostPerArea * (1 + (0.2f * ChildGenome.TailLength) + (0.00625f * ChildGenome.EatingEfficiency));
+        var carrying = perArea * Growth.Area(FetusRadius) * seconds;
 
         return growing + carrying;
     }

@@ -86,43 +86,51 @@ public static class WorldRules
     /// </summary>
     public static float EnergyPerArea { get; set; } = 1;
 
+    // What existing costs goes by exertion: almost nothing for only being alive, and most of it for
+    // swimming, turning and thinking. Calibrated so that between them they cost the classic founders
+    // about a hundredth of their capacity a second.
+
     /// <summary>
-    /// How much energy staying alive costs, per unit of body area per second, before swimming.
+    /// How much energy only being alive costs, doing nothing, per unit of body area per second.
     /// </summary>
     /// <remarks>
-    /// Together with swimming at the starting thrust, one hundred and twentieth of capacity, so a
-    /// full sabpole with the starting brain that never eats lasts two minutes, before its tail,
-    /// eating and learning add to that.
+    /// Almost nothing: a full sabpole that did nothing at all would last over an hour.
     /// </remarks>
-    public static float MetabolismPerArea { get; set; } = EnergyPerArea / 240;
+    public static float RestingCostPerArea { get; set; } = EnergyPerArea / 4800;
+
+    /// <summary>
+    /// How much energy a brain's neurons changing costs, per unit of body area, per unit of change in
+    /// what one of them outputs. An input counts as if it were squashed as the rest are.
+    /// </summary>
+    public static float ThinkingCostPerArea { get; set; } = 0.0009f;
 
     /// <summary>
     /// How much energy swimming at full thrust costs, per unit of body area per second. Less thrust
     /// costs proportionally less.
     /// </summary>
-    public static float SwimCostPerArea { get; set; } = EnergyPerArea / 120;
+    public static float SwimmingCostPerArea { get; set; } = EnergyPerArea / 48;
 
     /// <summary>
     /// How much energy turning costs, per unit of body area per second, when pushing at
     /// <see cref="MaxTurnAcceleration"/>. Pushing less hard costs proportionally less, so turning
     /// steadily costs only what holding the turn against the water takes.
     /// </summary>
-    public static float TurnCostPerArea => SwimCostPerArea / 8;
+    public static float TurnCostPerArea => SwimmingCostPerArea / 8;
 
     /// <summary>
     /// How much having a tail adds to the cost of staying alive, per unit of body area per second,
     /// per unit of <see cref="Genes.TailLength"/>: it's more body to keep.
     /// </summary>
-    public static float TailUpkeepPerArea => MetabolismPerArea * 0.2f;
+    public static float TailUpkeepPerArea => RestingCostPerArea * 0.2f;
 
     /// <summary>
     /// How much being able to eat adds to the cost of staying alive, per unit of body area per
     /// second, per unit of <see cref="Genes.EatingEfficiency"/>.
     /// </summary>
     /// <remarks>
-    /// Marginal: a founder pays an extra twentieth of metabolism for it.
+    /// Marginal: a classic founder pays an extra twentieth of what resting costs for it.
     /// </remarks>
-    public static float EatingUpkeepPerArea => MetabolismPerArea * 0.00625f;
+    public static float EatingUpkeepPerArea => RestingCostPerArea * 0.00625f;
 
     /// <summary>
     /// What being ready to eat with nothing to eat costs, per unit of body area per second, per
@@ -130,9 +138,20 @@ public static class WorldRules
     /// costs proportionally less, and touching any plant costs nothing.
     /// </summary>
     /// <remarks>
-    /// Tiny: a founder at average willingness pays an extra fiftieth of metabolism away from food.
+    /// Tiny: a classic founder at average willingness pays an extra fiftieth of what resting costs, away
+    /// from food.
     /// </remarks>
-    public static float IdleAppetiteCostPerArea => MetabolismPerArea * 0.005f;
+    public static float IdleAppetiteCostPerArea => RestingCostPerArea * 0.005f;
+
+    /// <summary>
+    /// How much energy carrying a child costs its mother, per unit of the child's body area per
+    /// second, before what its tail and its eating efficiency add: see <see cref="Pregnancy"/>.
+    /// </summary>
+    /// <remarks>
+    /// Far more than a child costs itself at rest once it's born. A stand-in until carrying one goes
+    /// by what it's capable of.
+    /// </remarks>
+    public static float CarryingCostPerArea { get; set; } = EnergyPerArea / 240;
 
 
     /// <summary>

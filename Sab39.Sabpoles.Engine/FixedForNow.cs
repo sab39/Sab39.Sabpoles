@@ -96,13 +96,10 @@ public static class FixedForNow
     public static float SatisfactionMemory { get; set; } = 10;
 
     /// <summary>
-    /// How much energy learning costs per unit of raw satisfaction away from neutral, per unit of
-    /// body area per second.
+    /// How much energy learning costs, per unit of body area, per unit that it changes a weight by.
+    /// Only what learning does counts, not the random changes it learns from.
     /// </summary>
-    /// <remarks>
-    /// At full satisfaction or dissatisfaction, as much again as staying alive costs.
-    /// </remarks>
-    public static float LearningCostPerArea => WorldRules.MetabolismPerArea;
+    public static float LearningCostPerArea { get; set; } = 0.005f;
 
     /// <summary>
     /// Where between a parent's birth weights (0) and the weights it has learned (1) the weights it
@@ -111,12 +108,13 @@ public static class FixedForNow
     public static float LearnedInheritance { get; set; } = 0.5f;
 
     /// <summary>
-    /// How long aging takes to multiply every cost by e and divide every effect by it, in seconds.
+    /// How much energy a sabpole has to spend, per unit of its body area at the time, for aging to
+    /// multiply every cost by e and divide every effect by it.
     /// </summary>
     /// <remarks>
     /// Exponential, so it's barely noticeable for a while and then gets steep.
     /// </remarks>
-    public static float AgingTimescale { get; set; } = 125;
+    public static float AgingEnergy { get; set; } = 2.4f;
 
     /// <summary>
     /// The chance that a child has one of its hidden neurons, picked at random, split in two.

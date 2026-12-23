@@ -28,8 +28,9 @@ sabpoles/qhvtkzra.state.json
 - IDs are scrambled from the world's seed and how many sabpoles came into it before, so that
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
-- Each file has its own `format` version, since a sabpole's files can be moved between worlds. It's 2
-  now, and 1 can still be loaded (below).
+- Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
+  current one, 3, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
+  loading until he says otherwise.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
   be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
   could also fill in any gene that a sabpole from an older save lacks, which isn't built.
@@ -40,7 +41,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "generation": 0,
   "genes": {
     "hue":         { "value": 270, "dimorphism": 0.5 },
@@ -81,12 +82,13 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
   "angularVelocity": 0,
   "age": 31.2,
+  "spentPerArea": 0.41,
   "radius": 3.6,
   "energy": 28.4,
   "foodOverlap": 0.2,
@@ -104,6 +106,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 - Place and motion can be changed when importing into a different world.
 - `neurons` includes the built-in ones here, since they all have a last output.
+- `spentPerArea` is what aging goes by.
 - `history` is only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
 
@@ -111,13 +114,13 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
   "millis": 359996,
   "size": [900, 600],
-  "rules": { "waterDrag": 1, "agingTimescale": 125 },
+  "rules": { "waterDrag": 1, "agingEnergy": 2.4 },
   "born": 214,
   "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
@@ -141,13 +144,6 @@ Shortened: the real thing has every gene, eye and connection.
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
 - Carcasses and currents would be new sections here.
-
-## Format 1
-
-Files from before connections could be missing. Every connection that could exist was there, most of
-them near zero, and every neuron, inputs included, had one from `fix` with a plasticity of 0, since
-biases didn't learn. Loading drops the ones into inputs and gives the others from `fix` the plasticity a
-founder's would have. The rest load as they are, and evolution is left to drop what it doesn't use.
 
 ## Resuming exactly
 

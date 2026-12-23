@@ -26,11 +26,10 @@ Stuart's ideas, not yet built, in no particular order within each group.
   Tentatively, with the maths still to be worked out: it's a feature's cost per use that grows
   super-linearly, so swimming would cost "muscle cost" times thrust, where muscle cost is what grows
   super-linearly with muscle strength.
-- **Costs come from doing.** Almost all the cost of existence is tied to actively doing something
-  that takes energy, such as using muscles or neurons, rather than simply existing. Aging goes by
-  energy spent too. So a sabpole with no muscles, tail or hidden neurons pays almost nothing to go on
-  living, and barely ages. It's
-  tuned so that classic founders still pay about as much to exist as they do now.
+- **Carrying a child costs what it's capable of.** What it should come to: the child's costs of existing
+  and growing, plus some more as if it were exerting everything it's capable of a small amount, so that
+  a more complex child costs more to carry, plus a premium for how genetically distant it is from its
+  mother. For now it's a stand-in: what a child cost to exist before costs went by exertion.
 - **Willingness to mate costs energy**, as willingness to eat does now, so that the pressure isn't
   purely to maximise it.
 - **One simpler cost for eating.** Probably replace today's two costs (upkeep for eating efficiency,

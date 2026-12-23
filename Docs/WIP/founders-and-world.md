@@ -18,8 +18,6 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
   Still missing for them:
   - there's no mutability gene, and no mating input for satisfaction, so it only goes by plants touched;
-  - existing costs them as much as it does anything else their size, so they die too quickly. That's for
-    costs from exertion to fix (`willingness-and-costs.md`), not for tuning `gentle` to make up for;
   - no mutation makes a new eye, so their descendants could never have any.
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders

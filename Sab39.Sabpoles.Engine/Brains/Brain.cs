@@ -69,17 +69,35 @@ public sealed class Brain
     public IEnumerable<(NeuronId From, NeuronId To, float Weight)> Connections
         => this.blueprint.Connections.Select((connection, i) => (connection.From, connection.To, this.weights[i]));
 
-    public void Step()
+    /// <summary>
+    /// One step for every neuron at once.
+    /// </summary>
+    /// <returns>
+    /// How much its neurons changed, added up: how far what each outputs moved, with an input counted
+    /// as if it were squashed as the rest are.
+    /// </returns>
+    public float Step()
     {
+        var inputCount = this.blueprint.InputCount;
+        var change = 0f;
+
+        // What's in next is from the step before, so its inputs are what they were for that.
+        for (var i = 0; i < inputCount; i++) change += float.Abs(float.Tanh(this.activations[i]) - float.Tanh(this.next[i]));
+
         Array.Clear(this.next);
         for (var i = 0; i < this.weights.Length; i++) this.next[this.targets[i]] += this.weights[i] * this.activations[this.sources[i]];
 
         // An input holds whatever it was last set to; everything else is squashed.
-        var inputCount = this.blueprint.InputCount;
         Array.Copy(this.activations, this.next, inputCount);
-        for (var i = inputCount; i < this.next.Length; i++) this.next[i] = float.Tanh(this.next[i]);
+        for (var i = inputCount; i < this.next.Length; i++)
+        {
+            this.next[i] = float.Tanh(this.next[i]);
+            change += float.Abs(this.next[i] - this.activations[i]);
+        }
 
         (this.activations, this.next) = (this.next, this.activations);
+
+        return change;
     }
 
     /// <summary>
@@ -109,7 +127,8 @@ public sealed class Brain
     /// <param name="effectiveness">
     /// How effective the nudge is, from 1 down towards 0 with age. The noise isn't affected.
     /// </param>
-    public void Learn(float satisfaction, float effectiveness)
+    /// <returns>How much the nudges changed the weights, added up, leaving out the noise.</returns>
+    public float Learn(float satisfaction, float effectiveness)
     {
         var effective = effectiveness * (float.Sign(satisfaction) == float.Sign(SatisfactionAverage)
             ? satisfaction * (1 - float.Abs(SatisfactionAverage))
@@ -118,6 +137,7 @@ public sealed class Brain
         var blend = 1 / (FixedForNow.SatisfactionMemory * FixedForNow.BrainStepsPerSecond);
         SatisfactionAverage = float.Lerp(SatisfactionAverage, satisfaction, blend);
 
+        var learned = 0f;
         var connections = this.blueprint.Connections;
         for (var i = 0; i < this.weights.Length; i++)
         {
@@ -125,18 +145,24 @@ public sealed class Brain
             if (plasticity <= 0) continue;
 
             var noise = Randomness.NextGaussian() * FixedForNow.LearningNoiseSize;
-            var change = noise + (effective * this.previousNoise[i]);
+            var nudge = effective * this.previousNoise[i];
+            var change = noise + nudge;
             this.previousNoise[i] = noise;
 
             var drift = this.weights[i] - birthWeight;
             var excess = float.Abs(drift) - plasticity;
             if (excess > 0 && float.Sign(change) == float.Sign(drift))
             {
-                change *= float.Exp(-FixedForNow.DriftDampingSteepness * excess / plasticity);
+                var damping = float.Exp(-FixedForNow.DriftDampingSteepness * excess / plasticity);
+                change *= damping;
+                nudge *= damping;
             }
 
             this.weights[i] += change;
+            learned += float.Abs(nudge);
         }
+
+        return learned;
     }
 
     /// <summary>
@@ -193,6 +219,9 @@ public sealed class Brain
 
             (this.weights[i], this.previousNoise[i]) = (state.Weight, state.LastNoise);
         }
+
+        // As after a step, so that the next one can tell how much its inputs have changed.
+        Array.Copy(this.activations, this.next, this.next.Length);
 
         SatisfactionAverage = file.SatisfactionAverage;
     }
