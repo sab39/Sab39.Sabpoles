@@ -175,7 +175,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </remarks>
     private void Swim(Sabpole sabpole, float seconds)
     {
-        sabpole.Think(seconds, sights => Vision.See(sabpole, sabpole.Rotation, Grid, sights));
+        sabpole.Think(seconds, Grid);
 
         var facing = Heading(sabpole.Rotation);
 

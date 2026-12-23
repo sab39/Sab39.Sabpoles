@@ -142,7 +142,8 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   come one at a time, a few seconds apart, wherever there's a smaller thicket, however near others are,
   so they can gather in clusters. The founders are minimal: tiny, quick to mature, with no eyes, hidden
   neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
-  from touching plants. Currents carry them about, which is how they meet, and with nothing to exert
+  from touching plants. They're wired to swim as hard as they can and to turn towards nourishment, which
+  does nothing until they evolve muscles and a tail, but then puts them to use straight away. Currents carry them about, which is how they meet, and with nothing to exert
   they live long unless they mate a lot. The numbers are guesses.
 
 **What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
@@ -214,7 +215,9 @@ unique within a brain, repeatable, and describes its provenance. That's what let
 be matched up.
 
 - **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
-  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched).
+  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched), `nos` (which way the ground
+    gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
+    behind).
   - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `bab` (give birth), `eat`,
     `sat` (satisfaction).
 - **Formed on a connection** is a number and `N`, after the two neurons it formed between: `fixmov1N`
@@ -493,7 +496,8 @@ nothing would last over an hour. The rest is for:
 - **swimming**, in proportion to thrust times muscle strength;
 - **turning**, in proportion to how hard it pushes;
 - **thinking**, in proportion to how much its neurons' outputs change, its eyes and other inputs
-  included, so a brain with nothing changing in it is free however big it is;
+  included, so a brain with nothing changing in it is free however big it is, and so is an input that
+  nothing's connected to;
 - **learning**, in proportion to how much it changes the weights.
 
 Everything is per unit of body area. It's tuned so that classic founders pay about a hundredth of their

@@ -44,5 +44,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Open questions
 
+- Whether charging for neurons changing state is right when they drive nothing. A minimal founder's
+  nourishment sense keeps changing its turn output, so it pays for that although it has no tail to turn
+  with. Stuart doesn't see an obvious general solution yet.
 - How exactly willingness should turn into trying to mate, and how cooldowns fit in, given that it
   should be direct and probably ignore energy (see Willingnesses).

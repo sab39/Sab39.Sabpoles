@@ -23,8 +23,20 @@ public static class Inputs
     /// </summary>
     public static NeuronId Food { get; } = new("plt");
 
+    /// <summary>
+    /// Which way the ground gets more nourished fastest, relative to the way it's facing: 0 straight
+    /// ahead, up to 1 clockwise and down to -1 anticlockwise for right behind. 0 where it's all the same.
+    /// </summary>
+    /// <remarks>
+    /// So a positive connection to <see cref="Outputs.Turn"/> turns it that way. Plants tend to be
+    /// where nourishment is, so it leads roughly towards food without needing an eye.
+    ///
+    /// Named for somewhere between nourishment and nose, being something like smell.
+    /// </remarks>
+    public static NeuronId Nourishment { get; } = new("nos");
+
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
-    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Energy, Food];
+    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Energy, Food, Nourishment];
 }

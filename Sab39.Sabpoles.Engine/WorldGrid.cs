@@ -309,7 +309,25 @@ public sealed class WorldGrid
     /// How fertile the ground is at <paramref name="position"/>, from 0 to 1, blended between the
     /// four nearest square centres so there are no steps at square edges.
     /// </summary>
-    public float FertilityAt(Vector2 position)
+    public float FertilityAt(Vector2 position) => Blended(position, square => square.Fertility);
+
+    /// <summary>
+    /// Which way the ground round <paramref name="position"/> gets more nourished fastest, and how
+    /// fast, per world unit: going by a square's width each way.
+    /// </summary>
+    public Vector2 NourishmentGradient(Vector2 position)
+    {
+        var step = WorldRules.GridSquareSize;
+        float at(float x, float y) => Blended(position + new Vector2(x, y), square => square.Nourishment);
+
+        return new Vector2(at(step, 0) - at(-step, 0), at(0, step) - at(0, -step)) / (2 * step);
+    }
+
+    /// <summary>
+    /// Something about the ground at <paramref name="position"/>, blended between the four nearest
+    /// square centres.
+    /// </summary>
+    private float Blended(Vector2 position, Func<GridSquare, float> valueOf)
     {
         var x = (position.X / WorldRules.GridSquareSize) - 0.5f;
         var y = (position.Y / WorldRules.GridSquareSize) - 0.5f;
@@ -319,8 +337,8 @@ public sealed class WorldGrid
         var across = x - column;
         var down = y - row;
 
-        var top = float.Lerp(this[column, row].Fertility, this[column + 1, row].Fertility, across);
-        var bottom = float.Lerp(this[column, row + 1].Fertility, this[column + 1, row + 1].Fertility, across);
+        var top = float.Lerp(valueOf(this[column, row]), valueOf(this[column + 1, row]), across);
+        var bottom = float.Lerp(valueOf(this[column, row + 1]), valueOf(this[column + 1, row + 1]), across);
 
         return float.Lerp(top, bottom, down);
     }

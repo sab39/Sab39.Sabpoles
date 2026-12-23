@@ -139,11 +139,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
     /// thinking rate, looking before each step and learning after it.
     /// </summary>
-    /// <param name="look">
-    /// Fills in what each eye's rods and cones see now, in the order of
-    /// <see cref="BrainBlueprint.Sensors"/>. Only called when a step is due.
-    /// </param>
-    public void Think(float seconds, Action<float[]> look)
+    public void Think(float seconds, WorldGrid grid)
     {
         var stepLength = 1 / FixedForNow.BrainStepsPerSecond;
 
@@ -152,16 +148,28 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         this.thinkingDue += seconds;
         while (this.thinkingDue >= stepLength)
         {
-            look(this.sights);
+            Vision.See(this, Rotation, grid, this.sights);
             for (var i = 0; i < sensors.Length; i++) Brain.SetInput(sensors[i], this.sights[i]);
 
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
             Brain.SetInput(Inputs.Food, FoodOverlap);
+            Brain.SetInput(Inputs.Nourishment, TowardsNourishment(grid));
 
             this.neuronChange += Brain.Step();
             this.learnedChange += Brain.Learn(Satisfaction, Effectiveness);
             this.thinkingDue -= stepLength;
         }
+    }
+
+    /// <summary>
+    /// What <see cref="Inputs.Nourishment"/> reads.
+    /// </summary>
+    private float TowardsNourishment(WorldGrid grid)
+    {
+        var gradient = grid.NourishmentGradient(Position);
+        if (gradient == Vector2.Zero) return 0;
+
+        return float.Ieee754Remainder(float.Atan2(gradient.Y, gradient.X) - Rotation, float.Tau) / float.Pi;
     }
 
     /// <summary>

@@ -23,6 +23,10 @@ public sealed class Brain
     // One entry per connection in each.
     private readonly int[] sources;
     private readonly int[] targets;
+
+    // The inputs something is connected to: the only ones that cost anything when they change.
+    private readonly int[] usedInputs;
+
     private readonly float[] weights;
     private readonly float[] previousNoise;
 
@@ -38,6 +42,7 @@ public sealed class Brain
 
         this.sources = [.. blueprint.Connections.Select(connection => this.indices[connection.From])];
         this.targets = [.. blueprint.Connections.Select(connection => this.indices[connection.To])];
+        this.usedInputs = [.. this.sources.Where(source => source < blueprint.InputCount).Distinct().Order()];
         this.weights = [.. blueprint.Connections.Select(connection => connection.Weight)];
         this.previousNoise = new float[this.weights.Length];
 
@@ -74,7 +79,7 @@ public sealed class Brain
     /// </summary>
     /// <returns>
     /// How much its neurons changed, added up: how far what each outputs moved, with an input counted
-    /// as if it were squashed as the rest are.
+    /// as if it were squashed as the rest are, and not at all if nothing's connected to it.
     /// </returns>
     public float Step()
     {
@@ -82,7 +87,7 @@ public sealed class Brain
         var change = 0f;
 
         // What's in next is from the step before, so its inputs are what they were for that.
-        for (var i = 0; i < inputCount; i++) change += float.Abs(float.Tanh(this.activations[i]) - float.Tanh(this.next[i]));
+        foreach (var i in this.usedInputs) change += float.Abs(float.Tanh(this.activations[i]) - float.Tanh(this.next[i]));
 
         Array.Clear(this.next);
         for (var i = 0; i < this.weights.Length; i++) this.next[this.targets[i]] += this.weights[i] * this.activations[this.sources[i]];

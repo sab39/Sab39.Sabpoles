@@ -6,7 +6,7 @@ What's planned for brains, eyes and how both mutate. How they work now is in `Do
 
 ## Inputs and outputs
 
-Built so far: eyes, energy and food as inputs, and every output planned here. Still to come, all
+Built so far: eyes, energy, food and the direction of nourishment as inputs, and every output planned here. Still to come, all
 Stuart's plan:
 
 - **Inputs:** pregnancy level, movement speed, turn speed, and maybe each of those compared to its
@@ -47,6 +47,10 @@ The possible mutations to the structure that aren't built:
 - **Several cones.** An eye can have several cones tuned to different hues. The brain, eye and save
   code allow it, but nothing makes a second cone yet. Each cone has a gene for how far its hue is
   absolute or relative to the sabpole's own.
+- **Direction from eyes.** As well as how much it sees, each eye has an output for roughly which way
+  the average centre of everything it's seeing is, between all its rods and cones.
+- **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
+  evolutionary value of their own.
 - **New eyes as data.** What a newly evolved eye looks like is data-driven, as founders are. One
   option, maybe the default, starts it with a cone tuned to the sabpole's own hue and another to
   plant green, for a head start on being useful. A new eye should start out weak, but without both
