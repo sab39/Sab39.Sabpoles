@@ -453,7 +453,7 @@ cone, and having muscles and having a tail. So it's two or three seconds for `ge
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time. The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
-little with every neuron. All of that is dearer the more genetically different it is from her.
+little with every neuron.
 
 She eats for two: she can hold more energy the bigger the child gets, up to half of what giving birth will cost her on
 top of her own capacity by the time it's born, filling it with energy included. How full she is goes by that, so she's

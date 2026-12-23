@@ -9,14 +9,9 @@ namespace Sab39.Sabpoles.Engine;
 /// How long it takes and what it costs both go by the child alone, more for a bigger child and for a more
 /// complex one, so pregnancies get longer and dearer by themselves as sabpoles evolve.
 /// </remarks>
-public sealed class Pregnancy(Genome childGenome, float distance)
+public sealed class Pregnancy(Genome childGenome)
 {
     public Genome ChildGenome { get; } = childGenome;
-
-    /// <summary>
-    /// How different the child is from its mother.
-    /// </summary>
-    private readonly float distance = distance;
 
     /// <summary>
     /// How long it's been so far, in seconds.
@@ -57,8 +52,7 @@ public sealed class Pregnancy(Genome childGenome, float distance)
     /// </summary>
     /// <remarks>
     /// That's all of its growth, from nothing, and carrying it: what it would cost it just to be alive at the
-    /// size it is, and some of what it could spend on exerting itself. All of it is dearer the more different
-    /// the child is from its mother.
+    /// size it is, and some of what it could spend on exerting itself.
     /// </remarks>
     public float Advance(float seconds)
     {
@@ -69,10 +63,10 @@ public sealed class Pregnancy(Genome childGenome, float distance)
         var perArea = Sabpole.UpkeepPerArea(ChildGenome) + (WorldRules.CarriedExertion * Sabpole.FullExertionPerArea(ChildGenome));
         var carrying = perArea * Growth.Area(to) * seconds;
 
-        return (Growth.Cost(from, to) + carrying) * (1 + (WorldRules.DistantChildPremium * this.distance));
+        return Growth.Cost(from, to) + carrying;
     }
 
-    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, GenomeFiles.ToFile(ChildGenome));
+    internal PregnancyFile ToFile() => new(this.elapsed, GenomeFiles.ToFile(ChildGenome));
 
-    internal static Pregnancy FromFile(PregnancyFile file) => new(GenomeFiles.FromFile(file.Child), file.Distance) { elapsed = file.Elapsed };
+    internal static Pregnancy FromFile(PregnancyFile file) => new(GenomeFiles.FromFile(file.Child)) { elapsed = file.Elapsed };
 }

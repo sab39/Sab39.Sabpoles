@@ -150,12 +150,6 @@ public static class WorldRules
     public static float CarriedExertion { get; set; } = 0.25f;
 
     /// <summary>
-    /// How much more growing and carrying a child costs its mother per unit of genetic difference between
-    /// them, as a fraction: see <see cref="Genome.Distance"/>.
-    /// </summary>
-    public static float DistantChildPremium { get; set; } = 0.2f;
-
-    /// <summary>
     /// How long a pregnancy lasts, in seconds, per unit of body area the child is born with, for one as
     /// simple as can be. More for a more complex one: see <see cref="ComplexityPerPart"/>.
     /// </summary>

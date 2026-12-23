@@ -69,10 +69,9 @@ The possible mutations to the structure that aren't built:
   as a probability rather than a hard cutoff. Whether an attempt leads to pregnancy goes by the
   genetic distance and the mother's value of this gene; the father's doesn't count. Today it's a rule,
   the same for all.
-- **Distant children cost more.** The greater the genetic distance between child and mother, the more
-  the pregnancy costs. Distance can also mean the child is born with less than full energy: the
-  mother still pays in full, and the surplus becomes nourishment in the area. Far enough apart, the
-  child might not be viable at all.
+- **Distant children are born with less.** The greater the genetic distance between child and mother, the less full of
+  energy it might be born, with the mother still paying in full and the surplus becoming nourishment in the area. Far
+  enough apart, the child might not be viable at all. It shouldn't cost her any more than another child, though.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances in `FixedForNow` are guesses.

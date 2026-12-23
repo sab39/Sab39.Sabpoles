@@ -86,8 +86,7 @@ public static class Mating
         var (motherSeed, fatherSeed) = (mother.Brain.Seed(), father.Brain.Seed());
         if (Randomness.Chance(Infertility(mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
 
-        var child = Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed);
-        mother.Conceive(child, Genome.Distance(mother.Genome, motherSeed, child, child.Brain));
+        mother.Conceive(Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed));
         return Outcome.Conceived;
     }
     /// <summary>

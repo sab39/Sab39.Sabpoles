@@ -1,5 +1,5 @@
 {
-  "format": 7,
+  "format": 8,
   "rules": {
     "nourishmentDropMinInterval": 12,
     "nourishmentDropMaxInterval": 12,

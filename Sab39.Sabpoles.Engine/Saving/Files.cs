@@ -121,7 +121,7 @@ internal sealed record StateFile(
 
 internal sealed record CooldownsFile(float Fathering, float Mothering);
 
-internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child);
+internal sealed record PregnancyFile(float Elapsed, GenomeFile Child);
 
 internal sealed record BrainFile(
     float ThinkingDue,
@@ -159,7 +159,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    public const int Format = 7;
+    public const int Format = 8;
 
     /// <summary>
     /// A name from the code as it is in a file.

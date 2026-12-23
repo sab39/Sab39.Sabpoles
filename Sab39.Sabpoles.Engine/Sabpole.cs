@@ -566,9 +566,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
         return float.Atan2(offset.Y, offset.X) - Rotation;
     }
 
-    /// <param name="childGenome">Who the child will be.</param>
-    /// <param name="distance">How different the child is from its mother: see <see cref="Genome.Distance"/>.</param>
-    public void Conceive(Genome childGenome, float distance) => Pregnancy = new(childGenome, distance);
+    public void Conceive(Genome childGenome) => Pregnancy = new(childGenome);
 
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of

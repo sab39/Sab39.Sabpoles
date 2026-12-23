@@ -22,8 +22,8 @@ conclusion about them, but they're possibilities:
 the child, that its whole body should be paid for over the pregnancy, and that size at birth should be a gene. How
 that's worked out is Claude's, to get something working, so it's open:
 
-- every number: seconds per unit of area, how much each part adds, how much of what the child could exert is charged,
-  and the premium for genetic distance;
+- every number: seconds per unit of area, how much each part adds, and how much of what the child could exert is
+  charged;
 - complexity adding up evenly, rather than super-linearly as in the principle below;
 - size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
 - exactly what the birth cost that a pregnant mother can hold half of extra is made of. That she can, and that it grows
