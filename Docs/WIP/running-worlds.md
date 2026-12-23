@@ -7,7 +7,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Importing a sabpole** from a saved world into the one that's running. Saving and loading whole
   worlds is built: see `Docs/how-it-works.md`, and `save-format.md` for the files.
 - **World parameters in the UI**, adjustable before starting and while running, including what a
-  founder is.
+  founder is. For now they can only be changed by picking a genesis, or by editing a saved file.
 - **Speed settings.** Fast, normal, slow and stop (the same as today's pause), plus "zoom": no
   rendering at all, only stats changing over time, with the simulation running as fast as the
   processor can.

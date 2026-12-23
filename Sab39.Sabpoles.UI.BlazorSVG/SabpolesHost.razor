@@ -3,7 +3,7 @@
    it's in. *@
 @if (this.run is null)
 {
-    <StartView OnSeedChosen="StartNew" OnLoaded="ShowLoaded" />
+    <StartView OnChosen="StartNew" OnLoaded="ShowLoaded" />
 }
 else
 {
@@ -17,61 +17,62 @@ else
     private SabpolesSession? run;
 
     /// <summary>
-    /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, so a run can be
-    /// repeated from its address.
+    /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, and <c>genesis=</c>, so a
+    /// run can be repeated from its address.
     /// </summary>
     protected override void OnInitialized()
     {
-        if (RequestedSeed() is { } seed) StartNew(seed);
+        var genesis = InAddress("genesis") ?? Genesis.Default;
+        if (int.TryParse(InAddress("seed"), out var seed) && Genesis.Names.Contains(genesis)) this.run = SabpolesSession.Create(seed, genesis);
     }
 
     /// <summary>
-    /// Starts a new world from a seed, and puts the seed into the page's address.
+    /// Starts a new world, and puts what it started from into the page's address.
     /// </summary>
-    private void StartNew(int seed)
+    private void StartNew((int Seed, string Genesis) chosen)
     {
-        // A world loaded earlier, here or in another tab in server mode, might have changed them.
-        Rules.Reset();
-
-        this.run = new(seed);
-        if (RequestedSeed() != seed) PutInAddress(seed);
+        this.run = SabpolesSession.Create(chosen.Seed, chosen.Genesis);
+        PutInAddress(chosen.Seed, chosen.Genesis == Genesis.Default ? null : chosen.Genesis);
     }
 
     /// <summary>
-    /// Shows a world that's been loaded, and takes any seed out of the page's address, since the
-    /// loaded world can't be repeated from its seed alone.
+    /// Shows a world that's been loaded, and takes any other run out of the page's address, since the
+    /// loaded world can't be repeated from an address.
     /// </summary>
     private void ShowLoaded(SabpolesSession session)
     {
         this.run = session;
-        if (RequestedSeed() is not null) PutInAddress(null);
+        PutInAddress(null, null);
     }
 
     /// <summary>
-    /// Goes back to the start screen, and takes any seed out of the page's address so that refreshing
+    /// Goes back to the start screen, and takes the run out of the page's address so that refreshing
     /// stays there.
     /// </summary>
     private void Exit()
     {
         this.run = null;
-        if (RequestedSeed() is not null) PutInAddress(null);
+        PutInAddress(null, null);
     }
 
     /// <remarks>
     /// Replacing the address rather than adding to history, since going back wouldn't change what's
     /// on screen.
     /// </remarks>
-    private void PutInAddress(int? seed)
-        => this.navigation.NavigateTo(this.navigation.GetUriWithQueryParameter("seed", seed), replace: true);
+    private void PutInAddress(int? seed, string? genesis)
+    {
+        var address = this.navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["seed"] = seed, ["genesis"] = genesis });
+        if (address != this.navigation.Uri) this.navigation.NavigateTo(address, replace: true);
+    }
 
-    private int? RequestedSeed()
+    private string? InAddress(string name)
     {
         var query = new Uri(this.navigation.Uri).Query.TrimStart('?');
 
         foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var (key, value) = pair.IndexOf('=') is var equals and >= 0 ? (pair[..equals], pair[(equals + 1)..]) : (pair, "");
-            if (key == "seed" && int.TryParse(value, out var seed)) return seed;
+            if (key == name) return value;
         }
 
         return null;

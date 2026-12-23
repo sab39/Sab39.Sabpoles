@@ -8,25 +8,30 @@ namespace Sab39.Sabpoles.Engine.Saving;
 // wherever the engine goes through the things in them in order, since that decides which random
 // number each gets.
 
+/// <remarks>
+/// Everything but the format can be left out, so that what a new world starts from (see
+/// <see cref="Genesis"/>) only has to say what's different about it: the rules it changes, usually.
+/// </remarks>
 internal sealed record WorldFile(
     int Format,
-    int Seed,
-    RandomFile Random,
-    int Ticks,
-    long Millis,
-    float[] Size,
-    OrderedDictionary<string, float> Rules,
-    long Born,
-    FoundingFile Founding,
-    DueFile Due,
-    float[] Nourishment,
-    PlantFile[] Plants,
-    string[] Sabpoles,
-    string[][] Touching);
+    int? Seed = null,
+    RandomFile? Random = null,
+    int Ticks = 0,
+    long Millis = 0,
+    float[]? Size = null,
+    OrderedDictionary<string, float>? Rules = null,
+    long Born = 0,
+    FoundingFile? Founding = null,
+    DueFile? Due = null,
+    float[]? Nourishment = null,
+    PlantFile[]? Plants = null,
+    string[]? Sabpoles = null,
+    string[][]? Touching = null);
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
-internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceDrop, float SinceBatch);
+/// <param name="SinceDrop">Only in older files, and ignored.</param>
+internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceBatch, float UntilDrop = 0, float? SinceDrop = null);
 
 internal sealed record DueFile(float PlantStep, float Seedlings);
 
@@ -40,7 +45,53 @@ internal sealed record GenomeFile(
     OrderedDictionary<string, NeuronFile> Neurons,
     OrderedDictionary<string, ConnectionFile> Connections);
 
-internal sealed record GeneValue(float Value, float Dimorphism);
+internal sealed record GeneValue(NumberOrRange Value, NumberOrRange Dimorphism);
+
+/// <summary>
+/// A number in a genome, or in what a founder is, the least and most of a range to pick one from.
+/// </summary>
+[JsonConverter(typeof(NumberOrRangeConverter))]
+internal readonly record struct NumberOrRange(float Min, float Max)
+{
+    public bool IsRange => Min != Max;
+
+    public static implicit operator NumberOrRange(float number) => new(number, number);
+}
+
+/// <summary>
+/// Writes one as just a number, or as a pair for a range.
+/// </summary>
+internal sealed class NumberOrRangeConverter : JsonConverter<NumberOrRange>
+{
+    public override NumberOrRange Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType is JsonTokenType.Number) return reader.GetSingle();
+
+        if (reader.TokenType is JsonTokenType.StartArray
+            && reader.Read() && reader.TokenType is JsonTokenType.Number && reader.GetSingle() is var min
+            && reader.Read() && reader.TokenType is JsonTokenType.Number && reader.GetSingle() is var max
+            && reader.Read() && reader.TokenType is JsonTokenType.EndArray)
+        {
+            return new(min, max);
+        }
+
+        throw new JsonException("It has to be a number, or the least and most of a range.");
+    }
+
+    public override void Write(Utf8JsonWriter writer, NumberOrRange value, JsonSerializerOptions options)
+    {
+        if (!value.IsRange)
+        {
+            writer.WriteNumberValue(value.Min);
+            return;
+        }
+
+        writer.WriteStartArray();
+        writer.WriteNumberValue(value.Min);
+        writer.WriteNumberValue(value.Max);
+        writer.WriteEndArray();
+    }
+}
 
 internal sealed record EyeFile(GeneValue Direction, GeneValue FieldOfView, GeneValue Range, RodsFile Rods, OrderedDictionary<string, ConeFile> Cones);
 
@@ -50,7 +101,7 @@ internal sealed record ConeFile(GeneValue Strength, GeneValue Hue, GeneValue Hue
 
 internal sealed record NeuronFile();
 
-internal sealed record ConnectionFile(float Weight, float Plasticity);
+internal sealed record ConnectionFile(NumberOrRange Weight, NumberOrRange Plasticity);
 
 internal sealed record StateFile(
     int Format,

@@ -15,7 +15,7 @@ public static class Genes
     /// <summary>
     /// The size growth heads towards, in world units of radius.
     /// </summary>
-    public static GeneDescriptor AdultRadius { get; } = new(nameof(AdultRadius), 1.5f, 8, 0.1f);
+    public static GeneDescriptor AdultRadius { get; } = new(nameof(AdultRadius), 0.5f, 8, 0.1f);
 
     /// <summary>
     /// How fast it grows, as the fraction of the remaining way to adult size covered per second.
@@ -43,7 +43,7 @@ public static class Genes
     /// <remarks>
     /// Shown as the size of its fins.
     /// </remarks>
-    public static GeneDescriptor MuscleStrength { get; } = new(nameof(MuscleStrength), 0.05f, 4, 0.1f);
+    public static GeneDescriptor MuscleStrength { get; } = new(nameof(MuscleStrength), 0, 4, 0.1f);
 
     /// <summary>
     /// How long its tail is. Mostly it scales how hard it can turn
@@ -51,7 +51,7 @@ public static class Genes
     /// effect, it also scales how strongly the tail turns it to face the way it is moving. See
     /// <see cref="WorldRules.TailStabilityPerLength"/>.
     /// </summary>
-    public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0.25f, 3, 0.1f);
+    public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0, 3, 0.1f);
 
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's

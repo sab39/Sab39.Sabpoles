@@ -10,4 +10,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- What new worlds can start from, each a folder laid out as a saved world is: see Genesis.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Genesis\**\*.json" LogicalName="Genesis/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

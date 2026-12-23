@@ -10,6 +10,8 @@ using Sab39.Sabpoles.Engine.Brains;
 //
 //   Sab39.Sabpoles.Probe [--seed N] [--seconds S] [--every R]
 //
+// --genesis NAME: what the world starts from, one of Genesis.Names, or a saved world's file to carry on
+// from, with --seed replacing its seed if given. Seconds count from when the world began.
 // --list-rules: every settable rule in WorldRules and FixedForNow and its value, as JSON, then stop.
 // --set Name=Value: changes a rule before the run starts; as many as wanted.
 // --result FILE: when the run ends, appends what came of it to FILE as one line of JSON, with the
@@ -38,8 +40,7 @@ foreach (var setting in args.Zip(args.Skip(1)).Where(pair => pair.First == "--se
     if (!rules.TryGetValue(name, out var rule)) throw new ArgumentException($"No settable rule called {name}.");
 
     var value = double.Parse(text, CultureInfo.InvariantCulture);
-    rule.SetValue(null, Convert.ChangeType(value, rule.PropertyType, CultureInfo.InvariantCulture));
-    changedRules[name] = Convert.ToDouble(rule.GetValue(null));
+    changedRules[name] = Convert.ToDouble(Convert.ChangeType(value, rule.PropertyType, CultureInfo.InvariantCulture));
 }
 
 var seed = option("--seed", 1);
@@ -51,7 +52,21 @@ var stopOnRefounding = args.Contains("--stop-on-refounding");
 
 const long tickMillis = 4;
 
-SabpolesSession session = new(seed);
+var genesis = textOption("--genesis") ?? Genesis.Default;
+var newRules = changedRules.ToDictionary(pair => JsonNamingPolicy.CamelCase.ConvertName(pair.Key), pair => (float)pair.Value);
+
+SabpolesSession session;
+if (File.Exists(genesis))
+{
+    using var file = File.OpenRead(genesis);
+    session = SabpolesSession.Load(file, textOption("--seed") is null ? null : seed, newRules);
+    seed = session.Seed;
+}
+else
+{
+    session = SabpolesSession.Create(seed, genesis, newRules);
+}
+
 session.Init();
 
 var space = session.CurrentSpace;
@@ -71,7 +86,7 @@ if (args.Contains("--deaths"))
         + string.Join(", ", Enum.GetValues<Sabpole.EnergyUse>().Where(use => sabpole.Spent(use) >= 0.05f).Select(use => $"{use} {sabpole.Spent(use):F1}")));
 }
 
-Console.WriteLine($"seed {seed}, {seconds} s, reporting every {every} s");
+Console.WriteLine($"{genesis}, seed {seed}, {seconds} s, reporting every {every} s");
 if (changedRules.Count > 0) Console.WriteLine($"rules changed: {string.Join(", ", changedRules.Select(pair => $"{pair.Key}={pair.Value:G6}"))}");
 
 // What the result records: when the population was first established, when founding first started
@@ -187,6 +202,7 @@ if (resultPath is not null)
     var result = new
     {
         seed,
+        genesis,
         seconds,
         simulatedSeconds = session.TotalMillis / 1000f,
         rules = changedRules,
@@ -238,6 +254,9 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
     ];
     var finite = nearest.Where(float.IsFinite).Order().ToList();
 
+    // How far classic founders see.
+    const float sightRange = 40;
+
     var snapshot = new
     {
         t = now,
@@ -252,7 +271,7 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
         readyToMother = sabpoles.Count(sabpole => sabpole.ExcessToMother is not null),
         meanNearest = finite.Count > 0 ? finite.Average() : (float?)null,
         medianNearest = finite.Count > 0 ? finite[finite.Count / 2] : (float?)null,
-        withinSight = nearest.Count(distance => distance < WorldRules.FounderSightRange),
+        withinSight = nearest.Count(distance => distance < sightRange),
         collisions = Enum.GetValues<Mating.Outcome>().ToDictionary(outcome => $"{outcome}", collisions.GetValueOrDefault),
         deaths,
     };
@@ -319,6 +338,9 @@ static List<Plant> allPlants(SabpolesSpace space) => [.. space.Grid.Squares.Sele
 
 static void traitLine(GeneDescriptor trait, List<float> values, List<float> dimorphisms)
 {
+    // Such as an eye's, when nothing has eyes.
+    if (values.Count == 0) return;
+
     var spread = trait.IsCircular ? circularSpread(values) : standardDeviation(values);
     var centre = trait.IsCircular ? circularMean(values) : values.Average();
 

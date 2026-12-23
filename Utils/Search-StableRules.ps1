@@ -49,7 +49,7 @@ param(
     # Rules never tweaked: units, the thresholds that decide what counts as surviving, things that
     # only change how it looks, and how often brains step, which mostly changes how long runs take.
     [string[]] $Exclude = @(
-        'EnergyPerArea', 'GridSquareSize', 'FounderHue', 'PlantHue', 'PlantCap',
+        'EnergyPerArea', 'GridSquareSize', 'PlantHue', 'PlantCap',
         'StartingPopulation', 'RenourishingPopulation', 'RefoundingPopulation', 'FounderBatch',
         'BrainStepsPerSecond'
     )

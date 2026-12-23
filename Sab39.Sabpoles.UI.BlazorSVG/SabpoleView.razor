@@ -290,7 +290,7 @@
     {
         get
         {
-            var length = 2.6f * GameObject.Genome.TailLength / WorldRules.FounderTailLength;
+            var length = 2.6f * GameObject.Genome.TailLength / ClassicTailLength;
 
             return string.Create(
                 CultureInfo.InvariantCulture,
@@ -310,7 +310,7 @@
     {
         get
         {
-            var reach = 0.7f * float.Sqrt(GameObject.Genome.MuscleStrength / WorldRules.FounderMuscleStrength);
+            var reach = 0.7f * float.Sqrt(GameObject.Genome.MuscleStrength / ClassicMuscleStrength);
 
             return string.Create(
                 CultureInfo.InvariantCulture,
@@ -396,6 +396,13 @@
     // fully stimulated, pure white and black and a fully saturated iris. All relative to the
     // founders' eyes.
 
+    // The classic founders' genes, which bodies and eyes are drawn relative to whatever a world's own
+    // founders are like, so that sabpoles from different worlds can be compared by eye.
+    private const float ClassicTailLength = 2;
+    private const float ClassicMuscleStrength = 0.3f;
+    private const float ClassicSightRange = 40;
+    private const float ClassicFieldOfView = 90;
+
     /// <summary>
     /// The eyeball's radius with the founders' range, in body radii.
     /// </summary>
@@ -405,7 +412,7 @@
     /// By the square root of range relative to the founders', so the range it can take doesn't
     /// make eyes vanish or swamp the body.
     /// </summary>
-    private static float EyeRadius(EyeGene eye) => FounderEyeRadius * float.Sqrt(eye.Range / WorldRules.FounderSightRange);
+    private static float EyeRadius(EyeGene eye) => FounderEyeRadius * float.Sqrt(eye.Range / ClassicSightRange);
 
     /// <summary>
     /// How far out of the skin the eyeball's centre is, as a fraction of its radius: half a
@@ -413,7 +420,7 @@
     /// the founders' eyes sit centred on the skin.
     /// </summary>
     private static float Bulge(EyeGene eye)
-        => float.Clamp(0.5f * float.Log2(eye.FieldOfView / WorldRules.FounderEyeFieldOfView), -MaxBulge, MaxBulge);
+        => float.Clamp(0.5f * float.Log2(eye.FieldOfView / ClassicFieldOfView), -MaxBulge, MaxBulge);
 
     private const float MaxBulge = 0.7f;
 

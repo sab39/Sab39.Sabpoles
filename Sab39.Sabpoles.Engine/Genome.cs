@@ -40,11 +40,6 @@ public sealed class Genome
     public BrainBlueprint Brain { get; }
 
     /// <summary>
-    /// A genome for the starting population, built gene by gene, with the starting brain.
-    /// </summary>
-    public static Genome Create(Func<GeneDescriptor, float> valueOf) => new(Genes.Set.Create(valueOf), BrainBlueprint.Starting, 0);
-
-    /// <summary>
     /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene the
     /// midpoint of the parents', then everything mutated; and the brain crossed.
     /// </summary>

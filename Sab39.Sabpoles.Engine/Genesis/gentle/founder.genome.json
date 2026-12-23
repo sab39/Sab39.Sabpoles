@@ -1,0 +1,21 @@
+{
+  "format": 2,
+  "generation": 0,
+  "genes": {
+    "hue": { "value": 270, "dimorphism": 0.5 },
+    "adultRadius": { "value": [0.9, 1.1], "dimorphism": 0.5 },
+    "growthRate": { "value": [0.4, 0.6], "dimorphism": 0.5 },
+    "eatingEfficiency": { "value": 2, "dimorphism": 0.5 },
+    "muscleStrength": { "value": 0, "dimorphism": 0.5 },
+    "tailLength": { "value": 0, "dimorphism": 0.5 }
+  },
+  "eyes": {},
+  "neurons": {},
+  "connections": {
+    "fix-dad": { "weight": 3, "plasticity": 0.8 },
+    "fix-mom": { "weight": 3, "plasticity": 0.8 },
+    "fix-bab": { "weight": 3, "plasticity": 0.8 },
+    "fix-eat": { "weight": 3, "plasticity": 0.8 },
+    "plt-sat": { "weight": 1, "plasticity": 0.3 }
+  }
+}

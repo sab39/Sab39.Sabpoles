@@ -44,6 +44,13 @@
     public EventCallback OnExit { get; set; }
 
     /// <summary>
+    /// A seed for a loaded world to have instead of its own, starting its random numbers again, or null
+    /// to carry them on.
+    /// </summary>
+    [Parameter]
+    public int? NewSeed { get; set; }
+
+    /// <summary>
     /// The biggest file it will try to load, in bytes: far bigger than any world comes to.
     /// </summary>
     private const long MaxFileSize = 256 * 1024 * 1024;
@@ -84,7 +91,7 @@
             await using (var upload = args.File.OpenReadStream(MaxFileSize)) await upload.CopyToAsync(file);
 
             file.Position = 0;
-            await OnLoaded.InvokeAsync(SabpolesSession.Load(file));
+            await OnLoaded.InvokeAsync(SabpolesSession.Load(file, NewSeed));
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException)
         {

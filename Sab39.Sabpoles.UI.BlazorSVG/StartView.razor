@@ -1,19 +1,30 @@
-@* What's on screen before there's a world: start a new one from a seed, with a random one filled in, or
-   load a saved one. Nothing is simulated until one of them is chosen. *@
+@* What's on screen before there's a world: start a new one from a seed, with a random one filled in, and
+   one of the built-in geneses, or load a saved one, which can be given the seed here instead of its
+   own. A saved world with nothing in it yet is a genesis too. Nothing is simulated until one of them
+   is chosen. *@
 <div class="sabpoles-start">
-    <form @onsubmit="() => OnSeedChosen.InvokeAsync(this.seed)">
+    <form @onsubmit="() => OnChosen.InvokeAsync((this.seed, this.genesis))">
         <label>Seed <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" required @bind="this.seed" /></label>
+        <label>Genesis <select @bind="this.genesis">
+            @foreach (var name in Genesis.Names)
+            {
+                <option value="@name">@name</option>
+            }
+        </select></label>
         <button type="submit">New world</button>
     </form>
-    <div>or a saved world: <SaveLoadView OnLoaded="OnLoaded" /></div>
+    <div>
+        or a saved world: <SaveLoadView OnLoaded="OnLoaded" NewSeed="@(this.replacesSeed ? this.seed : null)" />
+        <label><input type="checkbox" @bind="this.replacesSeed" /> with the seed above instead of its own</label>
+    </div>
 </div>
 
 @code {
     /// <summary>
-    /// Raised with the seed to start a new world from.
+    /// Raised with the seed and the name of the genesis to start a new world from.
     /// </summary>
     [Parameter]
-    public EventCallback<int> OnSeedChosen { get; set; }
+    public EventCallback<(int Seed, string Genesis)> OnChosen { get; set; }
 
     /// <summary>
     /// Raised with a run ready to carry on from a world that's just been loaded.
@@ -22,4 +33,8 @@
     public EventCallback<SabpolesSession> OnLoaded { get; set; }
 
     private int seed = Random.Shared.Next();
+
+    private string genesis = Genesis.Default;
+
+    private bool replacesSeed;
 }

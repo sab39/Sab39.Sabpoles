@@ -18,11 +18,12 @@ numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 Every run comes from a seed, and two runs with the same seed come out exactly the same. All
 randomness goes through `Randomness`, which the session seeds; the UI starts with a choice of
-a new world from a seed, with a random one filled in, or loading a saved one, and simulates nothing
-until then. Starting a new world puts its seed in the page address as `?seed=`, and an address with
-one goes straight into that run. Loading takes it out, since a loaded world can't be repeated from its
-seed alone. The top left shows the seed and current tick, along with ticks per second of real time
-(250 is keeping up) and how many sabpoles are alive.
+a new world from a seed, with a random one filled in, and a genesis (see World), or loading a saved
+one, and simulates nothing until then. Starting a new world puts what it started from in the page
+address, as `?seed=` and `genesis=` if it's not the default, and an address with a seed goes straight
+into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
+left shows the seed and current tick, along with ticks per second of real time (250 is keeping up) and
+how many sabpoles are alive.
 
 That depends on every tick being worth a fixed 4 ms of simulation, which Sabric's `GameClock`
 guarantees: in a lag spike it runs fewer ticks and drops the time it owes, so the simulation falls
@@ -39,12 +40,14 @@ chaotic simulation is enough to diverge eventually.
 JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
 transplant. Load replaces the run on screen with a saved one, which carries on exactly as the
 original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
-state exposed. The brains in the files have the planned structure and names rather than today's, and
-what's in the files is in `WIP/save-format.md`. Exit goes back to the start screen without saving.
+state exposed. What's in the files is in `WIP/save-format.md`. A saved world can be loaded with another
+seed in place of its own, for a different run from the same start. Exit goes back to the start screen
+without saving.
 
 The rules in `WorldRules` and `FixedForNow` are settable static properties rather than constants,
 so a run can change them without a rebuild; a rule defined from another follows it rather than
-being settable. The probe's `--set Name=Value` changes one before the run, `--list-rules` lists
+being settable. The probe's `--genesis` picks what the world starts from, or a saved file to carry
+on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
 population was established and when founding first started again, and every `--snapshot` seconds
 the living population by generation, mean energy, how many are ready to mate, how far each is from
@@ -113,12 +116,30 @@ off each other as circles, perfectly elastically and without friction, their mas
 Two that start touching get their chance to mate.
 
 **Let there be light.** The world starts empty. Every so often a drop of nourishment lands
-somewhere at random, most in the middle and falling off as a wide bell curve. Plants sprout and grow
+somewhere at random, most in the middle and falling off as a bell curve. Plants sprout and grow
 where it's fertile, and whenever there's a thicket - enough fresh plant area round one spot, with no
-sabpole near enough to be competing for it - a batch of founders is spawned into it as babies, at
+sabpole within a set distance - a batch of founders is spawned into it as babies, at
 least some seconds apart. Once the population has reached the starting number, drops and founding
 stop and the world is left to itself. If it falls well short again, drops start again, and if it
 falls further, founding does too, each until it's back to the starting number.
+
+How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
+
+**A genesis** is what a new world starts from: its rules, and what a founder is. It's only a saved
+world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
+JSON files in `Sab39.Sabpoles.Engine/Genesis`:
+
+- `classic`: every drop is the same, 12 seconds apart, and founders come five at a time, 15 seconds
+  apart, well away from any other sabpole.
+- `gentle`: drops are more frequent, and vary in size, intensity and how far apart they are. Founders
+  come one at a time, a few seconds apart, wherever there's a smaller thicket, however near others are,
+  so they can gather in clusters. The founders are minimal: tiny, quick to mature, with no eyes, hidden
+  neurons, muscles or tail, every willingness at maximum by a connection from `fix`, and satisfaction
+  from touching plants. The numbers are guesses. They don't breed yet: see
+  `WIP/founders-and-world.md`.
+
+**What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
+from for each founder. A sabpole's genome from a saved world works as one.
 
 Seedlings **sprout from fertile ground**, wherever it is and whether or not any plant is near: tries
 at a rate proportional to how much fertile ground there is, each somewhere picked in proportion to
@@ -395,6 +416,9 @@ genetic difference. It's purely probabilistic, with no hard cutoff for differenc
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 ## Starting creature
+
+This is the classic founder, in `Genesis/classic/founder.genome.json`. Sabpoles are drawn relative to its
+eyes, fins and tail, whatever a world's own founders are like.
 
 The starting brain swims ahead at a steady speed: `fixmov1N`'s connection from `fix`, through a weight
 of 1 to `mov`, holds it against the water's drag, and the forward eye seeing another sabpole

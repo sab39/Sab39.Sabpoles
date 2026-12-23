@@ -14,8 +14,8 @@ namespace Sab39.Sabpoles.Engine;
 public static class WorldRules
 {
     /// <summary>
-    /// How fast the starting brain swims with the founders' muscles, in world units per second.
-    /// Founders and newborns start out moving at this speed too.
+    /// How fast founders and newborns start out moving, in world units per second: as fast as the
+    /// classic founders cruise.
     /// </summary>
     /// <remarks>
     /// Slow, so that a sabpole tends to stay in one area, which gives populations in different
@@ -24,54 +24,10 @@ public static class WorldRules
     public static float StartingSwimSpeed { get; set; } = 5;
 
     /// <summary>
-    /// The founders' <see cref="Genes.Hue"/>: violet, about as far round the colour wheel from the
-    /// plants as can be, so that eyes tuned to plants barely see them.
-    /// </summary>
-    public static float FounderHue { get; set; } = 270;
-
-    /// <summary>
     /// The hue plants are, in degrees round the colour wheel: the green they are drawn in, and what
     /// eyes are tuned to.
     /// </summary>
     public static float PlantHue { get; set; } = 101;
-
-    /// <summary>
-    /// The founders' <see cref="Genes.MuscleStrength"/>: weak, for the same reason as
-    /// <see cref="StartingSwimSpeed"/>. Fins are drawn relative to this.
-    /// </summary>
-    public static float FounderMuscleStrength { get; set; } = 0.3f;
-
-    /// <summary>
-    /// The founders' <see cref="Genes.TailLength"/>: long. Tails are drawn relative to this.
-    /// </summary>
-    public static float FounderTailLength { get; set; } = 2;
-
-    /// <summary>
-    /// The founders' eyes' <see cref="EyeGenes.FieldOfView"/>, in degrees. Eyes are drawn bulging
-    /// out of the skin relative to this.
-    /// </summary>
-    public static float FounderEyeFieldOfView { get; set; } = 90;
-
-    /// <summary>
-    /// How far the founders' eyes are turned off straight ahead, each to its own side, in degrees:
-    /// their <see cref="EyeGenes.Direction"/>.
-    /// </summary>
-    /// <remarks>
-    /// A third of the field of view, so the two fields overlap by a third of each and together
-    /// see 150° round the front.
-    /// </remarks>
-    public static float FounderEyeTurn => FounderEyeFieldOfView / 3;
-
-    /// <summary>
-    /// The founders' eyes' <see cref="EyeGenes.Range"/>, in world units. Eyeballs are drawn sized
-    /// relative to this.
-    /// </summary>
-    public static float FounderSightRange { get; set; } = 40;
-
-    /// <summary>
-    /// The founders' cones' <see cref="ConeGenes.HueWidth"/>, in degrees.
-    /// </summary>
-    public static float FounderConeHueWidth { get; set; } = 40;
 
     /// <summary>
     /// How strongly the water slows moving and turning, as the fraction of speed lost per second.
@@ -436,21 +392,41 @@ public static class WorldRules
     /// </summary>
     public static float FounderClearance { get; set; } = 50;
 
-    /// <summary>
-    /// How often, in seconds, a drop of nourishment lands somewhere at random while the world is
-    /// dropping. The first lands at once.
-    /// </summary>
-    public static float NourishmentDropInterval { get; set; } = 12;
+    // Each drop of nourishment is different: how long until the next, how much it leaves and how far it
+    // reaches are each picked evenly between a least and a most. The same for both is no variety.
 
     /// <summary>
-    /// How much nourishment a drop leaves in the square it's centred on. Squares round it get less,
-    /// as a bell curve <see cref="NourishmentDropSpread"/> wide.
+    /// The least time, in seconds, from one drop of nourishment landing somewhere at random to the
+    /// next, while the world is dropping. The first lands at once.
     /// </summary>
-    public static float NourishmentDropPeak { get; set; } = 15;
+    public static float NourishmentDropMinInterval { get; set; } = 12;
 
     /// <summary>
-    /// How far a drop of nourishment reaches: the standard deviation of its bell curve, in world
+    /// The most time from one drop of nourishment to the next: see
+    /// <see cref="NourishmentDropMinInterval"/>.
+    /// </summary>
+    public static float NourishmentDropMaxInterval { get; set; } = 12;
+
+    /// <summary>
+    /// The least nourishment a drop leaves in the square it's centred on. Squares round it get less,
+    /// as a bell curve.
+    /// </summary>
+    public static float NourishmentDropMinPeak { get; set; } = 15;
+
+    /// <summary>
+    /// The most nourishment a drop leaves in the square it's centred on: see
+    /// <see cref="NourishmentDropMinPeak"/>.
+    /// </summary>
+    public static float NourishmentDropMaxPeak { get; set; } = 15;
+
+    /// <summary>
+    /// The least far a drop of nourishment reaches: the standard deviation of its bell curve, in world
     /// units.
     /// </summary>
-    public static float NourishmentDropSpread { get; set; } = 25;
+    public static float NourishmentDropMinSpread { get; set; } = 25;
+
+    /// <summary>
+    /// The furthest a drop of nourishment reaches: see <see cref="NourishmentDropMinSpread"/>.
+    /// </summary>
+    public static float NourishmentDropMaxSpread { get; set; } = 25;
 }

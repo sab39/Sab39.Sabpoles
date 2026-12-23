@@ -2,8 +2,7 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-Saving a world is built, and so is loading one, by the code in `Sab39.Sabpoles.Engine/Saving`. Not
-built: `founder.genome.json`, since founders are still made in code.
+Saving a world is built, and so is loading one, by the code in `Sab39.Sabpoles.Engine/Saving`.
 
 The format is a proposal sketched by Claude for Stuart. The zip of JSON files, with a genome and a
 state file for each sabpole, is Stuart's design (`running-worlds.md`), as are the neuron names,
@@ -31,9 +30,9 @@ sabpoles/qhvtkzra.state.json
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. It's 2
   now, and 1 can still be loaded (below).
-- `founder.genome.json` is what a founder is. It's an ordinary genome, except that a value can be a
-  range to pick from, such as `"value": [3.5, 4.5]`. It can also fill in any gene that a sabpole from
-  an older save lacks.
+- `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
+  be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
+  could also fill in any gene that a sabpole from an older save lacks, which isn't built.
 
 ## Genome
 
@@ -120,7 +119,7 @@ Shortened: the real thing has every gene, eye and connection.
   "size": [900, 600],
   "rules": { "waterDrag": 1, "agingTimescale": 125 },
   "born": 214,
-  "founding": { "isDropping": false, "isFounding": false, "sinceDrop": 3.1, "sinceBatch": 8 },
+  "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
   "nourishment": [0, 0.3, "..."],
   "plants": [
@@ -131,8 +130,11 @@ Shortened: the real thing has every gene, eye and connection.
 }
 ```
 
-- `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. If one becomes a gene
-  later, an older save's sabpoles can get their value for it from here.
+- Everything but `format` can be left out, which gives a new, empty world. That's all a genesis is: see
+  `Docs/how-it-works.md`. Without `random`, the random numbers start from the seed, and without `seed`,
+  from one picked at random.
+- `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. Any left out has its
+  default. If one becomes a gene later, an older save's sabpoles can get their value for it from here.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with

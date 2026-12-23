@@ -45,6 +45,24 @@ internal static class GenomeFiles
     }
 
     public static Genome FromFile(GenomeFile file)
+        => FromFile(file, number => number.IsRange ? throw new InvalidDataException("Only what a founder is can have ranges.") : number.Min);
+
+    /// <summary>
+    /// A founder, given what one is: a genome with some ranges to pick from.
+    /// </summary>
+    public static Genome Founder(GenomeFile file)
+        => FromFile(file with { Generation = 0 }, number => number.IsRange ? Randomness.NextBetween(number.Min, number.Max) : number.Min);
+
+    /// <summary>
+    /// Makes sure founders can be made from what one is, whatever is picked from its ranges.
+    /// </summary>
+    public static void CheckFounder(GenomeFile file)
+    {
+        FromFile(file, number => number.Min);
+        FromFile(file, number => number.Max);
+    }
+
+    private static Genome FromFile(GenomeFile file, Func<NumberOrRange, float> read)
     {
         Files.CheckFormat(file.Format);
 
@@ -55,9 +73,9 @@ internal static class GenomeFiles
 
         var values = Values(Genes.Set, trait => file.Genes.TryGetValue(Files.Name(trait.Name), out var value)
             ? value
-            : throw new InvalidDataException($"It has no {Files.Name(trait.Name)} gene."));
+            : throw new InvalidDataException($"It has no {Files.Name(trait.Name)} gene."), read);
 
-        return new(values, BrainFromFile(file), file.Generation);
+        return new(values, BrainFromFile(file, read), file.Generation);
     }
 
     /// <summary>
@@ -67,7 +85,7 @@ internal static class GenomeFiles
     /// Refused rather than brought into range if they're out of it, because doing that to a value
     /// that's in range already can change its last few bits.
     /// </remarks>
-    private static ImmutableArray<float> Values(GeneSet set, Func<GeneDescriptor, GeneValue> valueOf)
+    private static ImmutableArray<float> Values(GeneSet set, Func<GeneDescriptor, GeneValue> valueOf, Func<NumberOrRange, float> read)
     {
         float inRange(GeneDescriptor gene, float value)
             => value >= gene.Min && value <= gene.Max
@@ -76,14 +94,14 @@ internal static class GenomeFiles
 
         return
         [
-            .. set.Traits.Select(trait => inRange(trait, valueOf(trait).Value)),
-            .. set.Traits.Select(trait => inRange(set.DimorphismOf(trait), valueOf(trait).Dimorphism)),
+            .. set.Traits.Select(trait => inRange(trait, read(valueOf(trait).Value))),
+            .. set.Traits.Select(trait => inRange(set.DimorphismOf(trait), read(valueOf(trait).Dimorphism))),
         ];
     }
 
-    private static BrainBlueprint BrainFromFile(GenomeFile file)
+    private static BrainBlueprint BrainFromFile(GenomeFile file, Func<NumberOrRange, float> read)
     {
-        ImmutableArray<EyeGene> eyes = [.. file.Eyes.Select(pair => EyeFromFile(Named(pair.Key, NeuronNameKind.Eye), pair.Value))];
+        ImmutableArray<EyeGene> eyes = [.. file.Eyes.Select(pair => EyeFromFile(Named(pair.Key, NeuronNameKind.Eye), pair.Value, read))];
         ImmutableArray<NeuronId> hidden = [.. file.Neurons.Keys.Select(name => Named(name, NeuronNameKind.Hidden))];
 
         HashSet<NeuronId> inputs = [.. Inputs.BuiltIn, .. eyes.SelectMany(eye => eye.Sensors)];
@@ -103,10 +121,11 @@ internal static class GenomeFiles
             if (!inputs.Contains(from) && !others.Contains(from)) throw new InvalidDataException($"{name} is from a neuron it doesn't have.");
             if (inputs.Contains(to)) throw new InvalidDataException($"{name} goes to an input, which nothing can.");
             if (!others.Contains(to)) throw new InvalidDataException($"{name} goes to a neuron it doesn't have.");
-            if (connection.Plasticity < 0) throw new InvalidDataException($"{name} can't have a plasticity below zero.");
+            var (weight, plasticity) = (read(connection.Weight), read(connection.Plasticity));
+            if (plasticity < 0) throw new InvalidDataException($"{name} can't have a plasticity below zero.");
 
             // And biases used not to learn, but connections from fix do.
-            connections.Add(isOldBias ? ConnectionGene.Create(from, to, connection.Weight) : new(from, to, connection.Weight, connection.Plasticity));
+            connections.Add(isOldBias ? ConnectionGene.Create(from, to, weight) : new(from, to, weight, plasticity));
         }
 
         return new(hidden, [.. connections], eyes);
@@ -118,7 +137,7 @@ internal static class GenomeFiles
         return id.Kind == kind ? id : throw new InvalidDataException($"{name} can't be the name of {(kind is NeuronNameKind.Eye ? "an eye" : "a neuron")}.");
     }
 
-    private static EyeGene EyeFromFile(NeuronId id, EyeFile file)
+    private static EyeGene EyeFromFile(NeuronId id, EyeFile file, Func<NumberOrRange, float> read)
     {
         var values = Values(EyeGenes.Set, trait => trait switch
         {
@@ -127,12 +146,12 @@ internal static class GenomeFiles
             _ when trait == EyeGenes.Range => file.Range,
             _ when trait == EyeGenes.Rods => file.Rods.Strength,
             _ => throw new InvalidOperationException($"Nowhere in a file for {trait.Name}."),
-        });
+        }, read);
 
-        return new(id, values, [.. file.Cones.Select(pair => ConeFromFile(id, pair.Key, pair.Value))]);
+        return new(id, values, [.. file.Cones.Select(pair => ConeFromFile(id, pair.Key, pair.Value, read))]);
     }
 
-    private static ConeGene ConeFromFile(NeuronId eye, string name, ConeFile file)
+    private static ConeGene ConeFromFile(NeuronId eye, string name, ConeFile file, Func<NumberOrRange, float> read)
     {
         if (!name.EndsWith('C') || new NeuronId($"{eye}{name}").Kind is not NeuronNameKind.Sensor) throw new InvalidDataException($"{name} can't be the name of a cone.");
 
@@ -142,6 +161,6 @@ internal static class GenomeFiles
             _ when trait == ConeGenes.Hue => file.Hue,
             _ when trait == ConeGenes.HueWidth => file.HueWidth,
             _ => throw new InvalidOperationException($"Nowhere in a file for {trait.Name}."),
-        }));
+        }, read));
     }
 }

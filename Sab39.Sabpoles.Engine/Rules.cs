@@ -41,15 +41,20 @@ public static class Rules
     /// <summary>
     /// Rules that an older save can have and there's nothing for now, so they're ignored.
     /// </summary>
-    private static readonly HashSet<string> retired = ["infertilityPerDistance"];
+    private static readonly HashSet<string> retired =
+    [
+        "infertilityPerDistance",
+        "founderHue", "founderMuscleStrength", "founderTailLength", "founderEyeFieldOfView", "founderSightRange", "founderConeHueWidth",
+        "nourishmentDropInterval", "nourishmentDropPeak", "nourishmentDropSpread",
+    ];
 
     /// <summary>
-    /// The rules given, and the default for every other.
+    /// The rules given, later ones over earlier, and the default for every other.
     /// </summary>
-    internal static OrderedDictionary<string, float> WithDefaults(OrderedDictionary<string, float> values)
+    internal static OrderedDictionary<string, float> WithDefaults(params IEnumerable<IReadOnlyDictionary<string, float>> given)
     {
         OrderedDictionary<string, float> all = [with(defaults)];
-        foreach (var (name, value) in values)
+        foreach (var (name, value) in given.SelectMany(values => values))
         {
             if (retired.Contains(name)) continue;
             if (!all.ContainsKey(name)) throw new InvalidDataException($"This version has no rule called {name}.");
@@ -71,9 +76,4 @@ public static class Rules
             property.SetValue(null, Convert.ChangeType(all[Files.Name(property.Name)], property.PropertyType, CultureInfo.InvariantCulture));
         }
     }
-
-    /// <summary>
-    /// Puts every rule back to its default, in case a loaded world had changed any.
-    /// </summary>
-    public static void Reset() => Set([]);
 }

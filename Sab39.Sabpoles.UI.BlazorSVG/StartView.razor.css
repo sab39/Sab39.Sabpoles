@@ -12,6 +12,7 @@
 }
 
 .sabpoles-start input,
+.sabpoles-start select,
 .sabpoles-start button {
     padding: 0 0.5rem;
     border: 1px solid rgb(128 128 128);
@@ -21,7 +22,7 @@
     font: inherit;
 }
 
-.sabpoles-start input {
+.sabpoles-start input[type=number] {
     width: 9rem;
 }
 

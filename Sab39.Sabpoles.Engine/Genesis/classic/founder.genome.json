@@ -1,0 +1,65 @@
+{
+  "format": 2,
+  "generation": 0,
+  "genes": {
+    "hue": { "value": 270, "dimorphism": 0.5 },
+    "adultRadius": { "value": [3.5, 4.5], "dimorphism": 0.5 },
+    "growthRate": { "value": [0.12, 0.18], "dimorphism": 0.5 },
+    "eatingEfficiency": { "value": 8, "dimorphism": 0.5 },
+    "muscleStrength": { "value": 0.3, "dimorphism": 0.5 },
+    "tailLength": { "value": 2, "dimorphism": 0.5 }
+  },
+  "eyes": {
+    "1E": {
+      "direction": { "value": -30, "dimorphism": 0.5 },
+      "fieldOfView": { "value": 90, "dimorphism": 0.5 },
+      "range": { "value": 40, "dimorphism": 0.5 },
+      "rods": { "strength": { "value": 0, "dimorphism": 0.5 } },
+      "cones": {
+        "1C": {
+          "strength": { "value": 1, "dimorphism": 0.5 },
+          "hue": { "value": 101, "dimorphism": 0.5 },
+          "hueWidth": { "value": 40, "dimorphism": 0.5 }
+        }
+      }
+    },
+    "2E": {
+      "direction": { "value": 30, "dimorphism": 0.5 },
+      "fieldOfView": { "value": 90, "dimorphism": 0.5 },
+      "range": { "value": 40, "dimorphism": 0.5 },
+      "rods": { "strength": { "value": 0, "dimorphism": 0.5 } },
+      "cones": {
+        "1C": {
+          "strength": { "value": 1, "dimorphism": 0.5 },
+          "hue": { "value": 101, "dimorphism": 0.5 },
+          "hueWidth": { "value": 40, "dimorphism": 0.5 }
+        }
+      }
+    },
+    "3E": {
+      "direction": { "value": 0, "dimorphism": 0.5 },
+      "fieldOfView": { "value": 90, "dimorphism": 0.5 },
+      "range": { "value": 40, "dimorphism": 0.5 },
+      "rods": { "strength": { "value": 0, "dimorphism": 0.5 } },
+      "cones": {
+        "1C": {
+          "strength": { "value": 1, "dimorphism": 0.5 },
+          "hue": { "value": 270, "dimorphism": 0.5 },
+          "hueWidth": { "value": 40, "dimorphism": 0.5 }
+        }
+      }
+    }
+  },
+  "neurons": { "nrgsat1N": {}, "fixmov1N": {}, "fixtrn1N": {} },
+  "connections": {
+    "nrg-nrgsat1N": { "weight": 1, "plasticity": 0.3 },
+    "fix-nrgsat1N": { "weight": 1, "plasticity": 0.3 },
+    "nrgsat1N-sat": { "weight": 0.6, "plasticity": 0.2 },
+    "fix-fixmov1N": { "weight": 0.7354388, "plasticity": 0.2338597 },
+    "3E1C-fixmov1N": { "weight": 0.5, "plasticity": 0.175 },
+    "fixmov1N-mov": { "weight": 1, "plasticity": 0.3 },
+    "1E1C-fixtrn1N": { "weight": -1, "plasticity": 0.3 },
+    "2E1C-fixtrn1N": { "weight": 1, "plasticity": 0.3 },
+    "fixtrn1N-trn": { "weight": 1, "plasticity": 0.3 }
+  }
+}

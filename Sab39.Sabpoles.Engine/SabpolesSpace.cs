@@ -47,12 +47,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     public WorldGrid Grid { get; } = new();
 
-    /// <summary>
-    /// Sets the world up: empty, to be nourished and founded as it runs.
-    /// </summary>
-    public void Populate() { }
-
     private readonly int seed = session.Seed;
+
+    /// <summary>
+    /// What a founder is, with ranges to pick from for whatever varies between them.
+    /// </summary>
+    private GenomeFile founder = null!;
 
     // Saving.
 
@@ -77,18 +77,19 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             Files.FromVector(WorldSize),
             Rules.Values,
             this.nextSerial,
-            new(IsDropping, IsFounding, this.sinceDrop, this.sinceBatch),
+            new(IsDropping, IsFounding, this.sinceBatch, this.untilDrop),
             new(this.plantStepDue, this.spawnAttemptsDue),
             [.. Grid.Squares.Select(square => square.Nourishment)],
             [.. Grid.Squares.SelectMany(square => square.Plants).Select(plant => plant.ToFile())],
             [.. sabpoles.Select(sabpole => sabpole.Id)],
             [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })]);
 
-        return new(world, sabpoles);
+        return new(world, this.founder, sabpoles);
     }
 
     /// <summary>
-    /// Sets the world up as it was when it was saved. Its rules have to be in effect already.
+    /// Sets the world up as it was when it was saved, which for a new one is empty, to be nourished
+    /// and founded as it runs. Its rules have to be in effect already.
     /// </summary>
     /// <remarks>
     /// Serials start again from zero, since only their order matters, but the next to be given out
@@ -98,8 +99,10 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var world = saved.World;
 
-        for (var i = 0; i < world.Nourishment.Length; i++) Grid.Squares[i].Nourishment = world.Nourishment[i];
-        foreach (var plant in world.Plants) Grid.AddPlant(Plant.FromFile(plant));
+        this.founder = saved.Founder;
+
+        foreach (var (i, nourishment) in (world.Nourishment ?? []).Index()) Grid.Squares[i].Nourishment = nourishment;
+        foreach (var plant in world.Plants ?? []) Grid.AddPlant(Plant.FromFile(plant));
 
         foreach (var sabpole in saved.Sabpoles)
         {
@@ -111,16 +114,20 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         this.nextSerial = long.Max(this.nextSerial, world.Born);
 
         var serials = saved.Sabpoles.ToDictionary(sabpole => sabpole.Id, sabpole => sabpole.Serial);
-        foreach (var pair in world.Touching)
+        foreach (var pair in world.Touching ?? [])
         {
             if (!serials.TryGetValue(pair[0], out var first) || !serials.TryGetValue(pair[1], out var second)) continue;
 
             this.touching.Add((long.Min(first, second), long.Max(first, second)));
         }
 
-        (IsDropping, IsFounding) = (world.Founding.IsDropping, world.Founding.IsFounding);
-        (this.sinceDrop, this.sinceBatch) = (world.Founding.SinceDrop, world.Founding.SinceBatch);
-        (this.plantStepDue, this.spawnAttemptsDue) = (world.Due.PlantStep, world.Due.Seedlings);
+        if (world.Founding is { } founding)
+        {
+            (IsDropping, IsFounding) = (founding.IsDropping, founding.IsFounding);
+            (this.sinceBatch, this.untilDrop) = (founding.SinceBatch, founding.UntilDrop);
+        }
+
+        if (world.Due is { } due) (this.plantStepDue, this.spawnAttemptsDue) = (due.PlantStep, due.Seedlings);
     }
 
     /// <remarks>
@@ -524,8 +531,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     public bool IsFounding { get; private set; } = true;
 
-    // Starting due, so the first drop lands at once.
-    private float sinceDrop = WorldRules.NourishmentDropInterval;
+    // Both starting due, so the first drop lands at once.
+    private float untilDrop;
     private float sinceBatch = WorldRules.FounderBatchInterval;
 
     /// <summary>
@@ -540,11 +547,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         if (IsDropping)
         {
-            this.sinceDrop += seconds;
-            if (this.sinceDrop >= WorldRules.NourishmentDropInterval)
+            this.untilDrop -= seconds;
+            if (this.untilDrop <= 0)
             {
                 DropNourishment(new Vector2(Randomness.NextSingle(), Randomness.NextSingle()) * WorldSize);
-                this.sinceDrop = 0;
+                this.untilDrop = Randomness.NextBetween(WorldRules.NourishmentDropMinInterval, WorldRules.NourishmentDropMaxInterval);
             }
         }
 
@@ -561,18 +568,19 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <summary>
     /// Nourishes the ground round <paramref name="centre"/>: most in the middle, falling off as a
-    /// bell curve.
+    /// bell curve. How much and how far is different each time.
     /// </summary>
     private void DropNourishment(Vector2 centre)
     {
-        var spread = WorldRules.NourishmentDropSpread;
+        var spread = Randomness.NextBetween(WorldRules.NourishmentDropMinSpread, WorldRules.NourishmentDropMaxSpread);
+        var peak = Randomness.NextBetween(WorldRules.NourishmentDropMinPeak, WorldRules.NourishmentDropMaxPeak);
 
         foreach (var square in Grid.Near(centre, 3 * spread))
         {
             var middle = square.Corner + new Vector2(WorldRules.GridSquareSize / 2);
             var distance = Offset(centre, middle).Length();
 
-            square.Nourishment += WorldRules.NourishmentDropPeak * float.Exp(-(distance * distance) / (2 * spread * spread));
+            square.Nourishment += peak * float.Exp(-(distance * distance) / (2 * spread * spread));
         }
     }
 
@@ -610,22 +618,13 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// One of the founders, as a baby in a thicket near <paramref name="thicket"/>: all violet, but
-    /// otherwise much like the others, so that the founders are mostly fertile with each other.
+    /// One of the founders, as a baby in a thicket near <paramref name="thicket"/>. Much like the
+    /// others, except where the founders' genome has a range to pick from, so that they're mostly
+    /// fertile with each other.
     /// </summary>
-    private static Sabpole NewFounder(Vector2 thicket)
+    private Sabpole NewFounder(Vector2 thicket)
     {
-        var genome = Genome.Create(gene => gene switch
-        {
-            _ when gene == Genes.Hue => WorldRules.FounderHue,
-            _ when gene == Genes.AdultRadius => Randomness.NextBetween(3.5f, 4.5f),
-            _ when gene == Genes.GrowthRate => Randomness.NextBetween(0.12f, 0.18f),
-            _ when gene == Genes.EatingEfficiency => 8,
-            _ when gene == Genes.MuscleStrength => WorldRules.FounderMuscleStrength,
-            _ when gene == Genes.TailLength => WorldRules.FounderTailLength,
-            _ when Genes.IsDimorphism(gene) => 0.5f,
-            _ => throw new InvalidOperationException($"No founding value for {gene.Name}."),
-        });
+        var genome = GenomeFiles.Founder(this.founder);
 
         var radius = WorldRules.FounderRadius;
         var energy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(radius);

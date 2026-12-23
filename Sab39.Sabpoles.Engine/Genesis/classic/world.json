@@ -1,0 +1,15 @@
+{
+  "format": 2,
+  "rules": {
+    "nourishmentDropMinInterval": 12,
+    "nourishmentDropMaxInterval": 12,
+    "nourishmentDropMinPeak": 15,
+    "nourishmentDropMaxPeak": 15,
+    "nourishmentDropMinSpread": 25,
+    "nourishmentDropMaxSpread": 25,
+    "founderBatch": 5,
+    "founderBatchInterval": 15,
+    "founderClearance": 50,
+    "thicketArea": 60
+  }
+}
