@@ -105,9 +105,8 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     {
         if (Smallest is not { } smallest) return Normalize(value + (Randomness.NextGaussian() * MutationSize));
 
-        var isFlipped = Randomness.Chance(FixedForNow.GainOrLossChance);
-        if (IsAbsent(value)) return isFlipped ? smallest : 0;
+        if (IsAbsent(value)) return Randomness.Chance(FixedForNow.GainChance) ? smallest : 0;
 
-        return isFlipped ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
+        return Randomness.Chance(FixedForNow.LossChance) ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
     }
 }

@@ -167,10 +167,18 @@ public static class FixedForNow
     public static float DroppableWeight { get; set; } = 0.05f;
 
     /// <summary>
-    /// The chance that a child without muscles gains some, or that one with them loses them, and the
-    /// same again for a tail.
+    /// The chance that a child without muscles gains some, and the same again for a tail.
     /// </summary>
-    public static float GainOrLossChance { get; set; } = 0.04f;
+    public static float GainChance { get; set; } = 0.04f;
+
+    /// <summary>
+    /// The chance that a child loses its muscles altogether, and the same again for a tail.
+    /// </summary>
+    /// <remarks>
+    /// Less than <see cref="GainChance"/>, as losing anything should be: what isn't worth having can
+    /// always be lost by those with it dying off, but gaining it takes a mutation.
+    /// </remarks>
+    public static float LossChance { get; set; } = 0.01f;
 
     /// <summary>
     /// How much a connection, eye or cone that only one of two sabpoles has counts towards the

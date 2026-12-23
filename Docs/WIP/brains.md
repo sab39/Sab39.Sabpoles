@@ -66,6 +66,9 @@ The possible mutations to the structure that aren't built:
 
 ## Mutation and reproduction
 
+- **Principle: gaining is more common than losing.** Any mutation that adds something should be likelier
+  than the one that takes it away. A characteristic can always be lost just by those with it dying off;
+  it's gaining one that's hard and relies on randomness.
 - **Mutability as a gene** itself.
 - **Fertile distance as a gene.** How genetically distant a partner can be for mating to be fertile,
   as a probability rather than a hard cutoff. Whether an attempt leads to pregnancy goes by the

@@ -420,8 +420,8 @@ Dimorphism genes themselves blend, and so does the brain.
 
 **Muscles and tails are there or they aren't.** Neither can be smaller than a set size without being
 absent altogether, so going from none to some is a leap, big enough to matter, and whether it was
-worth having shows in whether it spreads. A child without one gains it at its smallest, or with one
-loses it, by a small chance. If only one parent has one, the child has it as that parent does or not
+worth having shows in whether it spreads. A child without one gains it at its smallest by a small
+chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
 at all, 50/50, rather than half of it.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
