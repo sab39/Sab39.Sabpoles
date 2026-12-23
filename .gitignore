@@ -488,3 +488,5 @@ $RECYCLE.BIN/
 
 # Local-only files, not for the published repo
 *.local.*
+# Saved worlds worth keeping, too big and changeable to publish
+/Worlds/
