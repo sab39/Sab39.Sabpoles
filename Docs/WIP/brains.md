@@ -17,8 +17,7 @@ The rest is Stuart's ideas, not yet built, in no particular order within each gr
 
 ## Inputs and neurons
 
-- **Event inputs.** Neurons that fire on collision; on eating; on mating, more strongly when it's
-  paired and most strongly when it succeeds; and maybe on another sabpole's unsuccessful attempt to
+- **Event inputs.** Neurons that fire on collision; on eating; and maybe on another sabpole's unsuccessful attempt to
   mate with this one. They exist in every brain, but connections to them have to evolve.
 - **More operator neurons**, besides the ones that multiply and that go by change.
 - **Plasticity from learning.** A child's plasticity is meant to be partly inherited, and partly based
@@ -28,7 +27,7 @@ The rest is Stuart's ideas, not yet built, in no particular order within each gr
 
 What's built is in `Docs/how-it-works.md`. Still to come:
 
-- **More built-in inputs:** `mat` (mating attempt), `prg` (pregnancy), `bmp` (bump), and others not
+- **More built-in inputs:** `prg` (pregnancy), `bmp` (bump), and others not
   named yet.
 
 The possible mutations to the structure that aren't built:
@@ -60,8 +59,11 @@ The possible mutations to the structure that aren't built:
 
 - **Principle: gaining is more common than losing.** Any mutation that adds something should be likelier
   than the one that takes it away. A characteristic can always be lost just by those with it dying off;
-  it's gaining one that's hard and relies on randomness. The same goes for what only one parent has: a child should
-  have at least an 80% chance of keeping it.
+  it's gaining one that's hard and relies on randomness.
+- **Principle: the more there is, the likelier some of it is lost**, so that creatures with bigger brains and more eyes
+  are likelier to lose some of them.
+- **Principle: a child is about as complex as its more complex parent, or slightly more.** Complexity should be strongly
+  biased towards going up, but slowly and carefully, without the explosion that comes from keeping everything from both.
 - **Mutability as a gene** itself.
 - **Fertile distance as a gene.** How genetically distant a partner can be for mating to be fertile,
   as a probability rather than a hard cutoff. Whether an attempt leads to pregnancy goes by the
@@ -71,8 +73,6 @@ The possible mutations to the structure that aren't built:
   the pregnancy costs. Distance can also mean the child is born with less than full energy: the
   mother still pays in full, and the surplus becomes nourishment in the area. Far enough apart, the
   child might not be viable at all.
-- **Merging and dropping as mutations** in their own right: neurons are only merged when a child
-  drops a split one parent has, and only dropped when they're disconnected.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances in `FixedForNow` are guesses.
@@ -85,8 +85,9 @@ An arbitrary choice is fine for any of these to get something working: see "Open
 **Provisional choices.** These are built the way described, but only to get something working. Claude
 proposed them, and Stuart agreed to them on that basis, so each is still open.
 
-- What a child gets when only one parent has something, other than that it's likelier kept than not. For now, all of
-  it or none of it, by chance. A
+- How a child ends up about as complex as its more complex parent. For now each thing only one parent has is kept or
+  not by one chance for the whole child, set to come out at that on average. Without anything dying, that still takes the
+  average from 10 connections to 100 or more in 30 generations, since every child is measured against the bigger parent. A
   neuron formed on a connection counts as one thing with the connection it replaced, so the child gets
   the one or the other.
 - How differences in structure count towards genetic distance, and whether there's a point at which
@@ -107,10 +108,10 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   Stuart's: its field of view, range, strength and connection, and how near is near.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
   weight out.
-- How fertility should go by distance. `InfertilityPerDifference` was set so that the average pair is as
-  likely to be infertile as before distance was added up. Pairs vary much more round that average now.
+- How fertility should go by distance. Stuart wants it possible at greater distances than it was. `InfertilityPerDifference`
+  is a guess at that, and distance still grows with complexity, since everything only one has adds to it.
 - How muscles and tails come and go. Stuart's point is that going from none to some should be a larger
-  leap, so that not everyone ends up with them. The chance of gaining or losing one, the smallest sizes
+  leap, so that not everyone ends up with them. The chances of gaining and losing one, the smallest sizes
   and inheriting them all or nothing are provisional.
 
 - How the operators work: a multiplying neuron multiplying what it formed after by one plus everything else, one that

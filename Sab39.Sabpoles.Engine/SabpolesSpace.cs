@@ -274,7 +274,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// Two sabpoles have just bumped into each other: each willing one tries to mate, which pushes them
+    /// Two sabpoles have just bumped into each other: each might try to mate, which pushes them
     /// apart, much harder if nothing came of it.
     /// </summary>
     /// <remarks>
@@ -282,9 +282,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </remarks>
     private void Meet(Sabpole first, Sabpole second)
     {
-        // Taken before the attempt, which changes energy and cooldown.
-        var states = Collided is null ? default : (Mating.State.Of(first), Mating.State.Of(second));
-        var outcome = Mating.Attempt(first, second);
+        var (outcome, firstState, secondState) = Mating.Attempt(first, second);
 
         var push = outcome switch
         {
@@ -294,7 +292,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         };
         if (push > 0) PushApart(first, second, push);
 
-        Collided?.Invoke(this, new(first, states.Item1!, second, states.Item2!, outcome));
+        Collided?.Invoke(this, new(first, firstState, second, secondState, outcome));
     }
 
     /// <summary>

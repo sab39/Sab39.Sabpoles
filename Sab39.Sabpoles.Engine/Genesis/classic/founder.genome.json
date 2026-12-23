@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "generation": 0,
   "genes": {
     "hue": { "value": 270, "dimorphism": 0.5 },
@@ -65,10 +65,6 @@
     "1E1C-fixtrn1N": { "weight": -1, "plasticity": 0.3 },
     "2E1C-fixtrn1N": { "weight": 1, "plasticity": 0.3 },
     "fixtrn1N-trn": { "weight": 1, "plasticity": 0.3 },
-    "nrg-dad": { "weight": 2, "plasticity": 0.55 },
-    "fix-dad": { "weight": -1.2, "plasticity": 0.35 },
-    "nrg-mom": { "weight": 2, "plasticity": 0.55 },
-    "fix-mom": { "weight": -1.2, "plasticity": 0.35 },
     "fix-eat": { "weight": 3, "plasticity": 0.8 }
   }
 }

@@ -69,12 +69,21 @@ public sealed class GeneSet
     ///
     /// Dimorphism genes themselves are blended, with no dimorphism of their own.
     ///
-    /// Something that can be absent, and that only one parent has, is all or nothing instead.
+    /// Something that can be absent, and that only one parent has, is all or nothing instead, as
+    /// <paramref name="keep"/> says.
     /// </remarks>
-    public ImmutableArray<float> Cross(ImmutableArray<float> mother, ImmutableArray<float> father)
-        => [.. All.Select(gene => gene.Mutate(Inherit(gene, mother, father)))];
+    public ImmutableArray<float> Cross(ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
+        => [.. All.Select(gene => gene.Mutate(Inherit(gene, mother, father, keep)))];
 
-    private float Inherit(GeneDescriptor gene, ImmutableArray<float> mother, ImmutableArray<float> father)
+    /// <summary>
+    /// How many things that can be absent only the first of two sets of values has, and only the second.
+    /// </summary>
+    public (int First, int Second) OnlyIn(ImmutableArray<float> first, ImmutableArray<float> second)
+        => (
+            All.Index().Count(gene => !gene.Item.IsAbsent(first[gene.Index]) && gene.Item.IsAbsent(second[gene.Index])),
+            All.Index().Count(gene => gene.Item.IsAbsent(first[gene.Index]) && !gene.Item.IsAbsent(second[gene.Index])));
+
+    private float Inherit(GeneDescriptor gene, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
     {
         var index = IndexOf(gene);
         if (IsDimorphism(gene)) return gene.Midpoint(mother[index], father[index]);
@@ -83,7 +92,7 @@ public sealed class GeneSet
         // or not at all.
         if (gene.IsAbsent(mother[index]) != gene.IsAbsent(father[index]))
         {
-            return Randomness.Chance(FixedForNow.OneSidedStructureKeptChance) ? float.Max(mother[index], father[index]) : 0;
+            return keep() ? float.Max(mother[index], father[index]) : 0;
         }
 
         var dimorphism = DimorphismOf(gene);

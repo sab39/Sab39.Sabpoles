@@ -6,13 +6,12 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Mating attempts
 
-Sabpoles wear themselves out trying to mate (see Open questions). Trying pushes the two apart, harder if nothing
-came of it. Stuart has no definite conclusion yet about what else to do, but these are possibilities:
+Other ways to stop sabpoles wearing themselves out trying to mate, besides what's built. Stuart has no definite
+conclusion about them, but they're possibilities:
 
 - a cooldown that gets longer over time, like the backoff used when retrying failed network calls;
 - some memory of each partner, so that attempts get less likely with ones that haven't reciprocated;
-- attempts to mother getting less likely with fertility distance;
-- attempts that aren't reciprocated feeling bad rather than good, but costing much less.
+- attempts to mother getting less likely with fertility distance.
 
 ## Pregnancy and birth
 
@@ -67,13 +66,12 @@ that's worked out is Claude's, to get something working, so it's open:
   population, against 51% for tails and 28% for eyes. Stuart's thinking is that a tail costs nothing except
   when turning, while fins cost whenever they're used, so how they're wired matters as much as the cost:
   when founders swam all the time rather than only off plants, fins averaged about 12%.
-- How to stop sabpoles wearing themselves out trying to mate. In new `gentle` worlds, founders that drift
-  together keep trying, and mostly failing, until few have the energy to try at all. Births all but stop, and
-  most of these worlds fall back to founding within 20 minutes. Mating takes most of the energy they ever
-  spend. See Mating attempts for possibilities.
-- How exactly willingness should turn into trying to mate, and how cooldowns fit in. For now it tries whenever
-  it's more willing than not, ignoring energy. Only that it should be direct, and probably ignore energy, is
-  Stuart's.
+- How to stop sabpoles dying young. Growing up uses most of the energy a newborn starts with, so it reaches adulthood
+  nearly empty, and a mother with little left gives birth to a child with little or none. While mating ignored energy, about
+  40% of those born in `gentle` worlds died within 10 seconds.
+- The numbers in how mating is decided. That the chance should depend on energy without a threshold, simply enough to
+  show, that failed tries should be much cheaper, and that mating should feel good or bad, is Stuart's. Willingness times
+  energy, waiting a second after deciding not to, and how much each costs and is felt are Claude's.
 - How willingness to eat should control eating. For now it scales how fast it eats, which is Claude's choice.
 - How hard mating should push the two apart. That it should, and much harder when it fails, is Stuart's, but the
   numbers are guesses.

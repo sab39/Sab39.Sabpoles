@@ -130,18 +130,27 @@ public sealed class EyeGene
             })]);
 
     /// <summary>
-    /// A child's eye, from the same eye in each parent: see <see cref="GeneSet.Cross"/>. A cone only
-    /// one parent has is kept, just as that parent has it, or not, as <paramref name="keep"/> says.
+    /// A child's eye, from the same eye in each parent: see <see cref="GeneSet.Cross"/>. Rods or a cone only
+    /// one parent has are kept, just as that parent has it, or not, as <paramref name="keep"/> says.
     /// </summary>
     public static EyeGene Cross(EyeGene mother, EyeGene father, Func<bool> keep)
         => new(
             mother.Id,
-            EyeGenes.Set.Cross(mother.Values, father.Values),
+            EyeGenes.Set.Cross(mother.Values, father.Values, keep),
             [.. Matched(mother, father).SelectMany<(ConeGene? First, ConeGene? Second), ConeGene>(pair => (pair.First, pair.Second) switch
             {
-                ({ } a, { } b) => [ConeGene.Cross(a, b)],
+                ({ } a, { } b) => [ConeGene.Cross(a, b, keep)],
                 var (a, b) => keep() ? [(a ?? b)!] : [],
             })]);
+
+    /// <summary>
+    /// How many rods and cones only the first of two eyes has, and only the second.
+    /// </summary>
+    public static (int First, int Second) OnlyIn(EyeGene first, EyeGene second)
+    {
+        var shared = first.Sensors.Intersect(second.Sensors).Count();
+        return (first.Sensors.Length - shared, second.Sensors.Length - shared);
+    }
 
     /// <summary>
     /// How different each gene is from the same eye's in another, scaled by its range. A cone only
@@ -248,5 +257,5 @@ public sealed class ConeGene
                 : gene.Midpoint(first.Values[index], second.Values[index])),
         ]);
 
-    public static ConeGene Cross(ConeGene mother, ConeGene father) => new(mother.Name, ConeGenes.Set.Cross(mother.Values, father.Values));
+    public static ConeGene Cross(ConeGene mother, ConeGene father, Func<bool> keep) => new(mother.Name, ConeGenes.Set.Cross(mother.Values, father.Values, keep));
 }

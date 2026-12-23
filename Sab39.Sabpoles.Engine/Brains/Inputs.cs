@@ -35,8 +35,14 @@ public static class Inputs
     /// </remarks>
     public static NeuronId Nourishment { get; } = new("nos");
 
+    /// <summary>
+    /// How mating last went: 1 the moment it works and -1 the moment it fails, fading to 0 within a few
+    /// seconds. 0 for one that hasn't tried lately.
+    /// </summary>
+    public static NeuronId Mating { get; } = new("mat");
+
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
-    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Energy, Food, Nourishment];
+    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Energy, Food, Nourishment, Mating];
 }

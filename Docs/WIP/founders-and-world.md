@@ -17,9 +17,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
     which is free for as long as they aren't actively doing anything (`willingness-and-costs.md`);
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
-  Still missing for them: there's no mutability gene, and no mating input for satisfaction, so it only goes
-  by how being on a plant is changing. That only takes it from -0.5 to 0.5, which Stuart chose to leave room
-  for a big boost from mating.
+  Still missing for them: there's no mutability gene. Satisfaction only goes from -0.5 to 0.5 by how being on a plant
+  is changing, which Stuart chose to leave room for a big boost from mating.
 
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders

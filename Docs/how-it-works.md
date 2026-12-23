@@ -84,7 +84,8 @@ Currently on the list:
 - How much energy learning costs per unit that it changes a weight by.
 - How often the brain steps.
 - How plastic a founder's or newly formed connection is, and how steeply drift past that is damped.
-- How long the cooldowns after fathering, after giving birth and after a failed try at mothering last.
+- How long the cooldowns after fathering, after giving birth and after deciding whether to mate last, and how long
+  how mating went is felt for.
 - How near adult size counts as full grown.
 - How much a mutation changes each brain weight and each connection's plasticity.
 - How much random change learning makes to each weight per step.
@@ -94,7 +95,7 @@ Currently on the list:
 - How often a child gets each kind of change to its brain's structure.
 - How often a child gains or loses its muscles, its tail, an eye, or an eye's rods or cones.
 - What a newly evolved eye, rods or cone is like.
-- How likely a child is to keep a split, or anything else, that only one parent has.
+- How much more complex than its more complex parent a child tends to be.
 - How much something only one of two sabpoles has counts towards genetic distance.
 
 ## World
@@ -149,7 +150,8 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, with no eyes,
   muscles or tail, and every willingness at maximum by a connection from `fix`. Satisfaction comes from how being on
   a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one and -0.5 for coming off it or eating it away,
-  fading to nothing within a few seconds. That leaves room for more from something else, and means that just floating
+  fading to nothing within a few seconds. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
+  `mat`. So just floating
   about costs nothing in learning. They're wired to swim as hard as they can when they're not on a plant and hold
   still when they're more than half on one, and, through `nostrn1X`, to turn towards nourishment when they're less
   than half full and away from it when they're more, harder the further from half. None of that
@@ -227,7 +229,8 @@ be matched up.
 - **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
   - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
     gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
-    behind).
+    behind), `mat` (how its last try at mating went: 1 the moment it works and -1 the moment it fails, fading to 0
+    within a few seconds).
   - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `eat`, `sat` (satisfaction).
 - **Formed on a connection** is a number and `N`, after the two neurons it formed between: `fixmov1N`
   is the first neuron formed on `fix-mov`. The number is the lowest, from 1, for which no neuron in the
@@ -304,6 +307,8 @@ chance of its own:
 
 - a hidden neuron splits (rare);
 - an eye splits, or one of its cones does (rare);
+- a hidden neuron is lost (very rare), undoing however it came about: halves of one that split are merged, and
+  otherwise the connection it replaced comes back;
 - an eye is lost, or an eye's rods or one of its cones (very rare), along with anything connected to it. An
   eye with nothing left goes altogether;
 - an eye it already has gains rods or a cone, or it gains a new eye with one or the other (rare);
@@ -313,6 +318,10 @@ chance of its own:
   forms beside it instead of replacing it, with a low weight out of it;
 - a connection is added, with a low weight, between two neurons that didn't have one (easy);
 - a connection with a weight near zero is dropped (easy).
+
+Gaining something is one chance for the whole child, but losing something is a chance for each thing there is to lose:
+each hidden neuron, eye, rods or cone, and connection near zero. So the more complex a child is, the likelier it is
+to lose some of that.
 
 Splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
 each passes on half of every outgoing weight to the same destinations (itself and its other half
@@ -332,7 +341,7 @@ A hidden neuron that can't be reached from any input, or can't reach any output,
 goes by following connections, since a loop can be cut off from everything and still have some.
 
 **Combining parents' networks.** Any two parents' brains can be crossed. First each split only one
-parent has is kept or not, with an 80% chance of keeping it:
+parent has is kept or not:
 
 - kept, the unsplit parent counts as if it had made the same split;
 - dropped, the split parent's halves are merged back into one, the exact inverse of a split: incoming
@@ -340,9 +349,14 @@ parent has is kept or not, with an 80% chance of keeping it:
   and cones summed and outgoing weights averaged.
 
 Then whatever both have is blended, and whatever only one has the child gets just as that parent has it
-or not at all, again with an 80% chance of having it. A neuron counts as one thing with its connections and the connection it replaced,
+or not at all. A neuron counts as one thing with its connections and the connection it replaced,
 which its name tells: the child gets the one or the other, not both or neither. How this works is
 provisional (see the open decisions in `WIP/brains.md`).
+
+The chance of keeping each is the same for everything only one parent has, muscles and tail included, and is
+whatever makes the child, on average, as complex as the more complex parent. So if only one parent has anything the
+other doesn't, the child gets it all, and if each has as much as the other, it gets half. Mutation then adds a
+little, so complexity still tends to go up.
 
 Eyes and cones with the same name count as the same one, so ones that evolved separately are blended if
 they happen to have the same number. An eye both parents have is never lost in crossing: if the child would
@@ -362,8 +376,8 @@ newborn's size is a gene of its own, as a fraction of its adult radius.
 sabpole fades as it starves and dies when it turns grey. Pregnancy shows as a smaller circle in the
 belly. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
 with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
-father and the cross as readiness to mother. At full length it would try that role on contact, and otherwise
-it's as long as its willingness, up to half. A role cooling down shows as empty.
+father and the cross as readiness to mother, each being the chance that it tries that role on contact, certain
+at full length. A role cooling down shows as empty.
 
 **Showing genes.** Fins on each side grow with muscle strength (by its square root), and the tail's
 length is the tail-length gene, both relative to the founders' values. Both go by the gene alone,
@@ -416,15 +430,15 @@ toward being **gonochoric**, with separate sexes, or might not; whether it does 
 find out.
 
 **Mating.** "Willingness to father" and "willingness to mother" are network outputs, present at all
-times. When two creatures collide, each one that is more willing than not tries to mate, however little energy
-it has, which costs energy. If both try, and between them they make a complementary mother-father pair, the
+times. When two creatures collide, each one might try to mate, in either role or both, which costs energy. The
+chance for each role is its willingness times how full of energy it is, so a hungry one is less likely to try but still can. If both try, and between them they make a complementary mother-father pair, the
 mother becomes pregnant. Nothing mates until it's full grown (within 5% of its adult size), and an
 adult bumping into a juvenile doesn't try either. Neither role can be tried while pregnant. After trying to father, a
 creature can't father again for 5 s; after giving birth, it can't mate in either role for 15 s;
-after trying to mother without conceiving, it can't mother again for only 1 s.
+and otherwise, whether it tried or not, it waits 1 s before deciding again.
 
-So nothing stops a sabpole mating itself to death except learning or evolving not to. If both
-could mother, only one does, chosen at random weighted by how willing each is to. Trying pushes the two
+Mating costs each of a pair 5% of its capacity when it works, and a try that comes to nothing only 1%. If both
+could mother, only one does, chosen at random weighted by how ready each is to. Trying pushes the two
 apart, four times as hard if nothing came of it, so that a pair that keeps failing doesn't stay together to keep trying.
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
@@ -459,10 +473,10 @@ Dimorphism genes themselves blend, and so does the brain.
 absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
 worth having shows in whether it spreads. A child without one gains it at its smallest by a small
 chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
-at all, with an 80% chance of having it, rather than half of it. Eyes, rods and cones come and go by the same chances.
+at all, rather than half of it. Eyes, rods and cones come by the same chance, and go by the same chance each.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
-They still try to mate if willing, and still pay the energy, so there's an advantage to being
+They still might try to mate, and still pay for trying, so there's an advantage to being
 selective about whom to try with. Distance adds up over every inherited number alike: each scalar gene
 and eye gene scaled by its range, and each brain weight (a difference of 2 or more counting as fully
 different). Something only one of them has counts as a small fixed amount plus the size of its weight.
@@ -482,8 +496,8 @@ of 1 to `mov`, holds it against the water's drag, and the forward eye seeing ano
 pushes that neuron up a little, so it speeds up towards one. It also steers towards whichever side
 eye sees more, through `fixtrn1N` (left eye at -1, right eye at +1, then +1 to `trn`), so
 a founder tends to follow food rather than swim straight out of its thicket. The only other
-connections are the path from energy to satisfaction (below), one from `fix` that keeps willingness to eat at maximum,
-and ones from `nrg` and `fix` that make it willing to mother and to father above 80% energy. Founders are spawned as babies scattered
+connections are the path from energy to satisfaction (below) and one from `fix` that keeps willingness to eat at maximum,
+so willingness to mother and to father sit at an average 0.5. Founders are spawned as babies scattered
 round their thicket, facing any way, and newborns face within a quarter turn of the way their
 mother does.
 

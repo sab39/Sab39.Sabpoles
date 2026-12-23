@@ -192,10 +192,14 @@ public static class WorldRules
     public static float FailedMatingPush { get; set; } = 20;
 
     /// <summary>
-    /// What trying to mate costs, as a fraction of the sabpole's own capacity, whether or not
-    /// anything comes of it.
+    /// What mating costs each of a pair, as a fraction of its own capacity, when it works.
     /// </summary>
     public static float MatingCostFraction { get; set; } = 0.05f;
+
+    /// <summary>
+    /// What trying to mate costs when nothing comes of it, as for <see cref="MatingCostFraction"/>.
+    /// </summary>
+    public static float FailedMatingCostFraction { get; set; } = 0.01f;
 
     /// <summary>
     /// The chance of a pairing being infertile, per unit of genetic difference: see
@@ -205,7 +209,7 @@ public static class WorldRules
     /// Purely probabilistic: nothing is a hard cutoff by itself, though enough differences add up to
     /// certain infertility.
     /// </remarks>
-    public static float InfertilityPerDifference { get; set; } = 0.12f;
+    public static float InfertilityPerDifference { get; set; } = 0.05f;
 
     /// <summary>
     /// How much each trait's dimorphism varies from child to child: the standard deviation of the

@@ -13,63 +13,72 @@ public static class Mating
     public enum Outcome { NeitherTried, Unpaired, Infertile, Conceived }
 
     /// <summary>
-    /// How ready a sabpole was to mate the moment it bumped into another, before trying.
+    /// How likely a sabpole was to try each role the moment it bumped into another, and whether it did.
     /// </summary>
     public sealed record State(float ReadinessToFather, float ReadinessToMother, bool TriesToFather, bool TriesToMother)
     {
-        public static State Of(Sabpole sabpole)
-            => new(
-                sabpole.ReadinessToFather,
-                sabpole.ReadinessToMother,
-                sabpole.WouldFather,
-                sabpole.WouldMother);
+        public bool Tries => TriesToFather || TriesToMother;
+
+        /// <summary>
+        /// Makes up a sabpole's mind, by chance, about each role separately.
+        /// </summary>
+        internal static State Decide(Sabpole sabpole)
+        {
+            var (father, mother) = (sabpole.ReadinessToFather, sabpole.ReadinessToMother);
+            return new(father, mother, Randomness.Chance(father), Randomness.Chance(mother));
+        }
+
+        /// <summary>
+        /// The state of one that never got as far as deciding.
+        /// </summary>
+        internal static State Undecided(Sabpole sabpole) => new(sabpole.ReadinessToFather, sabpole.ReadinessToMother, false, false);
     }
 
     /// <summary>
-    /// Each that is willing to father or to mother tries, and pays for trying. If between them they
-    /// make a mother and a father, the mother conceives - unless they are too different to be
-    /// fertile. Neither tries at all unless both are full grown.
+    /// What came of two sabpoles bumping into each other, and what each had decided.
+    /// </summary>
+    public sealed record Result(Outcome Outcome, State First, State Second);
+
+    /// <summary>
+    /// Each decides, by chance, whether to try to father and whether to try to mother. If between them
+    /// they make a mother and a father, the mother conceives - unless they are too different to be
+    /// fertile. Each that tried pays for it, much less if nothing came of it, and feels good or bad about
+    /// it. Neither tries at all unless both are full grown.
     /// </summary>
     /// <remarks>
-    /// Where either could be the mother, the choice is random but weighted by how willing each is to be,
+    /// Where either could be the mother, the choice is random but weighted by how ready each is to be,
     /// so equally keen pairs are a coin toss.
     /// </remarks>
-    public static Outcome Attempt(Sabpole first, Sabpole second)
+    public static Result Attempt(Sabpole first, Sabpole second)
     {
         // A juvenile is off limits, even to an adult willing to try.
-        if (!first.IsAdult || !second.IsAdult) return Outcome.NeitherTried;
+        if (!first.IsAdult || !second.IsAdult) return new(Outcome.NeitherTried, State.Undecided(first), State.Undecided(second));
 
-        // How willing each is, for the roles it tries.
-        float? firstMothers = first.WouldMother ? first.WillingnessToMother : null;
-        float? firstFathers = first.WouldFather ? first.WillingnessToFather : null;
-        float? secondMothers = second.WouldMother ? second.WillingnessToMother : null;
-        float? secondFathers = second.WouldFather ? second.WillingnessToFather : null;
+        var (firstState, secondState) = (State.Decide(first), State.Decide(second));
+        var outcome = Pair(first, firstState, second, secondState);
 
-        var firstTries = firstMothers is not null || firstFathers is not null;
-        var secondTries = secondMothers is not null || secondFathers is not null;
+        first.NoteDecision(firstState, outcome is Outcome.Conceived);
+        second.NoteDecision(secondState, outcome is Outcome.Conceived);
 
-        if (firstTries) first.PayForMating(firstFathers is not null, firstMothers is not null);
-        if (secondTries) second.PayForMating(secondFathers is not null, secondMothers is not null);
+        return new(outcome, firstState, secondState);
+    }
 
-        var firstCanMother = firstMothers is not null && secondFathers is not null;
-        var secondCanMother = secondMothers is not null && firstFathers is not null;
+    private static Outcome Pair(Sabpole first, State firstState, Sabpole second, State secondState)
+    {
+        var firstCanMother = firstState.TriesToMother && secondState.TriesToFather;
+        var secondCanMother = secondState.TriesToMother && firstState.TriesToFather;
 
-        (Sabpole Mother, Sabpole Father)? pair = (firstCanMother, secondCanMother) switch
+        if (!firstCanMother && !secondCanMother)
         {
-            (true, true) => Randomness.Chance(firstMothers!.Value / (firstMothers.Value + secondMothers!.Value))
-                ? (first, second)
-                : (second, first),
-            (true, false) => (first, second),
-            (false, true) => (second, first),
-            (false, false) => null,
-        };
-
-        if (pair is not (var mother, var father))
-        {
-            if (firstTries) SignalUnpaired(first, second, firstMothers, firstFathers);
-            if (secondTries) SignalUnpaired(second, first, secondMothers, secondFathers);
-            return firstTries || secondTries ? Outcome.Unpaired : Outcome.NeitherTried;
+            if (firstState.Tries) SignalUnpaired(first, second, firstState);
+            if (secondState.Tries) SignalUnpaired(second, first, secondState);
+            return firstState.Tries || secondState.Tries ? Outcome.Unpaired : Outcome.NeitherTried;
         }
+
+        var isFirstMother = firstCanMother && secondCanMother
+            ? Randomness.Chance(firstState.ReadinessToMother / (firstState.ReadinessToMother + secondState.ReadinessToMother))
+            : firstCanMother;
+        var (mother, father) = isFirstMother ? (first, second) : (second, first);
 
         mother.SignalMothering(father);
         mother.SignalFatheredBy(father);
@@ -81,7 +90,6 @@ public static class Mating
         mother.Conceive(child, Genome.Distance(mother.Genome, motherSeed, child, child.Brain));
         return Outcome.Conceived;
     }
-
     /// <summary>
     /// The chance that two would-be parents, passing on these brains, are infertile together: in
     /// proportion to how different they are.
@@ -90,18 +98,13 @@ public static class Mating
         => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerDifference);
 
     /// <summary>
-    /// Shows a try that found no partner for it: only the role it was most willing for, and a coin toss
-    /// between equally keen ones.
+    /// Shows a try that found no partner for it: only one role, and if it tried both, the one it was
+    /// readiest for, or a coin toss between equally ready ones.
     /// </summary>
-    private static void SignalUnpaired(Sabpole sabpole, Sabpole partner, float? mothers, float? fathers)
+    private static void SignalUnpaired(Sabpole sabpole, Sabpole partner, State state)
     {
-        var asMother = (mothers, fathers) switch
-        {
-            (null, _) => false,
-            (_, null) => true,
-            ({ } m, { } f) when m == f => Randomness.Chance(0.5f),
-            ({ } m, { } f) => m > f,
-        };
+        var (mother, father) = (state.ReadinessToMother, state.ReadinessToFather);
+        var asMother = state.TriesToMother && (!state.TriesToFather || mother > father || (mother == father && Randomness.Chance(0.5f)));
 
         if (asMother) sabpole.SignalMothering(partner); else sabpole.SignalUnpairedFathering(partner);
     }

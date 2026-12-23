@@ -24,10 +24,16 @@ public static class FixedForNow
     public static float CooldownAfterBirth { get; set; } = 15;
 
     /// <summary>
-    /// How long after trying to mother without conceiving a sabpole has to wait before it can try to
-    /// mother again, in seconds.
+    /// How long after deciding whether to mate a sabpole has to wait before it can decide again, in seconds,
+    /// whether it tried or not. Longer for fathering if it tried that: see <see cref="FatheringCooldown"/>.
     /// </summary>
-    public static float FailedMotheringCooldown { get; set; } = 1;
+    public static float MatingDecisionInterval { get; set; } = 1;
+
+    /// <summary>
+    /// How long how a sabpole feels about its last try at mating takes to fade, in seconds: the time constant
+    /// of an exponential decay. See <see cref="Brains.Inputs.Mating"/>.
+    /// </summary>
+    public static float MatingFeelingMemory { get; set; } = 1;
 
     /// <summary>
     /// How near its adult size a sabpole has to be, as a fraction of it, to count as full grown and
@@ -133,22 +139,23 @@ public static class FixedForNow
     public static float ConeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
-    /// The chance that a child keeps a split that only one of its parents has, rather than having
-    /// the two halves merged back into one.
+    /// How much more a child gets, on average, than all of what the more complex of its parents has that the
+    /// other doesn't, as a fraction of that: see <see cref="Genome.Cross"/>.
     /// </summary>
     /// <remarks>
-    /// Well over half, as for <see cref="OneSidedStructureKeptChance"/>, since merging loses something too.
+    /// Mutation adds a little to that as it is, so at 0 children still tend to be slightly more complex than
+    /// either parent. Below 0 slows that down.
     /// </remarks>
-    public static float OneSidedSplitKeptChance { get; set; } = 0.8f;
+    public static float ComplexityGrowth { get; set; }
 
     /// <summary>
-    /// The chance that a child keeps a neuron, connection, eye, cone, muscles or tail that only one of
-    /// its parents has.
+    /// The chance that a child loses any one of its hidden neurons.
     /// </summary>
     /// <remarks>
-    /// Well over half, for the same reason <see cref="LossChance"/> is less than <see cref="GainChance"/>.
+    /// For each, as <see cref="LossChance"/> is, so losing one is rarer than gaining one until there are about
+    /// ten.
     /// </remarks>
-    public static float OneSidedStructureKeptChance { get; set; } = 0.8f;
+    public static float NeuronLossChance { get; set; } = 0.005f;
 
     /// <summary>
     /// The chance that a child has a new neuron form in the middle of one of its connections, picked
@@ -178,10 +185,10 @@ public static class FixedForNow
     public static float NewConnectionWeightSize { get; set; } = 0.1f;
 
     /// <summary>
-    /// The chance that a child loses one of its connections weaker than
-    /// <see cref="DroppableWeight"/>, picked at random, if it has any.
+    /// The chance that a child loses any one of its connections weaker than <see cref="DroppableWeight"/>. It
+    /// only ever loses one, but the more it has the likelier that is.
     /// </summary>
-    public static float DropConnectionChance { get; set; } = 0.2f;
+    public static float DropConnectionChance { get; set; } = 0.05f;
 
     /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
@@ -195,12 +202,13 @@ public static class FixedForNow
     public static float GainChance { get; set; } = 0.04f;
 
     /// <summary>
-    /// The chance that a child loses its muscles altogether, and the same again for its tail, for one of
-    /// its eyes, and for one eye's rods or one of its cones.
+    /// The chance that a child loses its muscles altogether, and the same again for its tail, for any one of
+    /// its eyes, and for any one eye's rods or any one cone. It only ever loses one of each of those, but the
+    /// more it has the likelier that is.
     /// </summary>
     /// <remarks>
-    /// Less than <see cref="GainChance"/>, as losing anything should be: what isn't worth having can
-    /// always be lost by those with it dying off, but gaining it takes a mutation.
+    /// Less than <see cref="GainChance"/>, as losing anything should be while there isn't much of it: what
+    /// isn't worth having can always be lost by those with it dying off, but gaining it takes a mutation.
     /// </remarks>
     public static float LossChance { get; set; } = 0.01f;
 

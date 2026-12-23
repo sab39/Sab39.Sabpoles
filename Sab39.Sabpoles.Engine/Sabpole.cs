@@ -154,6 +154,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             Brain.SetInput(Inputs.Energy, (2 * EnergyFraction) - 1);
             Brain.SetInput(Inputs.Food, (2 * FoodOverlap) - 1);
             Brain.SetInput(Inputs.Nourishment, TowardsNourishment(grid));
+            Brain.SetInput(Inputs.Mating, this.matingFeeling);
 
             this.neuronChange += Brain.Step();
             this.learnedChange += Brain.Learn(Satisfaction, Effectiveness);
@@ -262,7 +263,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public float Satisfaction => Brain[Outputs.Satisfaction];
 
     // Every willingness is an output from -1 to 1 read as 0 to 1, so an output at rest is an
-    // average 0.5. It tries to mate in a role whenever it's more willing than that.
+    // average 0.5.
     private float Willingness(NeuronId output) => (Brain[output] + 1) / 2;
 
     public float WillingnessToFather => Willingness(Outputs.WillingnessToFather);
@@ -305,32 +306,21 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
     public int IncompatibleCount { get; internal set => this.SetProperty(ref field, value); }
 
     /// <summary>
-    /// How ready it is to father on contact: 1 if it would try, and otherwise its willingness, which is
-    /// never more than a half, or 0 while it can't try at all, during the cooldown or while pregnant.
+    /// How ready it is to father on contact, which is just the chance that it tries: how willing it is times
+    /// how full of energy it is, or 0 while it can't try at all, during the cooldown or while pregnant.
     /// </summary>
-    public float ReadinessToFather => Readiness(WillingnessToFather, CanTryToFather);
+    public float ReadinessToFather => CanTryToFather ? WillingnessToFather * EnergyFraction : 0;
 
     /// <summary>
-    /// How ready it is to mother on contact, from 0 to 1, as for
-    /// <see cref="ReadinessToFather"/>.
+    /// How ready it is to mother on contact, as for <see cref="ReadinessToFather"/>.
     /// </summary>
-    public float ReadinessToMother => Readiness(WillingnessToMother, CanTryToMother);
-
-    private float Readiness(float willingness, bool canTry)
-        => !canTry ? 0 : IsWilling(willingness) ? 1 : willingness;
+    public float ReadinessToMother => CanTryToMother ? WillingnessToMother * EnergyFraction : 0;
 
     /// <summary>
-    /// Whether it tries to father on contact: whenever it can and it's more willing than not, however
-    /// little energy it has.
+    /// How it feels about mating, from -1 to 1: 1 the moment it works and -1 the moment it fails, fading to
+    /// nothing. What <see cref="Inputs.Mating"/> reads.
     /// </summary>
-    public bool WouldFather => CanTryToFather && IsWilling(WillingnessToFather);
-
-    /// <summary>
-    /// Whether it tries to mother on contact, as for <see cref="WouldFather"/>.
-    /// </summary>
-    public bool WouldMother => CanTryToMother && IsWilling(WillingnessToMother);
-
-    private static bool IsWilling(float willingness) => willingness > 0.5f;
+    private float matingFeeling;
 
     /// <summary>
     /// Lives for <paramref name="seconds"/>: ages, pays for staying alive, swimming and learning,
@@ -374,6 +364,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
         FatheringCooldown = float.Max(0, FatheringCooldown - seconds);
         MotheringCooldown = float.Max(0, MotheringCooldown - seconds);
+        this.matingFeeling *= float.Exp(-seconds / FixedForNow.MatingFeelingMemory);
         Mothering?.Advance(seconds);
         FatheredBy?.Advance(seconds);
         UnpairedFathering?.Advance(seconds);
@@ -516,16 +507,23 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
 
 
     /// <summary>
-    /// Pays for trying to mate, once whichever roles it tried, and starts the wait before it can try
-    /// each role it tried again. A try at mothering waits only briefly: if it conceives, pregnancy
-    /// and then birth keep it from mothering for longer.
+    /// Takes in what it decided about mating and what came of it. If it tried, it pays once, whichever roles
+    /// it tried, much less if nothing came of it, and feels good or bad about it.
     /// </summary>
-    public void PayForMating(bool fathering, bool mothering)
+    /// <remarks>
+    /// Either way it waits before deciding again about each role, longer after trying to father. Two that
+    /// are jostling touch many times a second, so without the wait even a small chance would soon come up.
+    /// If it conceived, pregnancy and then birth keep it from mothering for longer.
+    /// </remarks>
+    internal void NoteDecision(Mating.State state, bool worked)
     {
-        Pay(EnergyUse.Mating, WorldRules.MatingCostFraction * Capacity);
+        FatheringCooldown = float.Max(FatheringCooldown, state.TriesToFather ? FixedForNow.FatheringCooldown : FixedForNow.MatingDecisionInterval);
+        MotheringCooldown = float.Max(MotheringCooldown, FixedForNow.MatingDecisionInterval);
 
-        if (fathering) FatheringCooldown = FixedForNow.FatheringCooldown;
-        if (mothering) MotheringCooldown = FixedForNow.FailedMotheringCooldown;
+        if (!state.Tries) return;
+
+        Pay(EnergyUse.Mating, (worked ? WorldRules.MatingCostFraction : WorldRules.FailedMatingCostFraction) * Capacity);
+        this.matingFeeling = worked ? 1 : -1;
     }
 
     // The signs of trying to mate, kept only to be shown. Paired signals both show in the mother,
@@ -618,6 +616,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             Energy,
             FoodOverlap,
             new(FatheringCooldown, MotheringCooldown),
+            this.matingFeeling,
             Brain.ToFile(this.thinkingDue),
             new(StartingEnergy, Eaten, spent),
             Pregnancy?.ToFile());
@@ -642,6 +641,7 @@ public sealed partial class Sabpole(Genome genome, float radius, float energy) :
             StartingEnergy = file.History.StartingEnergy,
             Eaten = file.History.Eaten,
             thinkingDue = file.Brain.ThinkingDue,
+            matingFeeling = file.MatingFeeling,
             spentPerArea = file.SpentPerArea,
         };
 

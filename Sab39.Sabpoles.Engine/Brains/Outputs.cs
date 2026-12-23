@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// </summary>
 /// <remarks>
 /// An output with nothing connected to it sits at zero, which every willingness reads
-/// as an average 0.5: enough to eat at half speed, but not quite enough to try to mate.
+/// as an average 0.5.
 ///
 /// An output can feed other neurons too, as any neuron can.
 /// </remarks>

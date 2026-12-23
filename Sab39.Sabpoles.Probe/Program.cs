@@ -323,8 +323,9 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
         generations,
         meanEnergy = sabpoles.Count > 0 ? sabpoles.Average(sabpole => sabpole.EnergyFraction) : 0,
         adults = sabpoles.Count(sabpole => sabpole.IsAdult),
-        readyToFather = sabpoles.Count(sabpole => sabpole.WouldFather),
-        readyToMother = sabpoles.Count(sabpole => sabpole.WouldMother),
+        // How many would try on average, if all of them bumped into somebody now.
+        readyToFather = sabpoles.Sum(sabpole => sabpole.ReadinessToFather),
+        readyToMother = sabpoles.Sum(sabpole => sabpole.ReadinessToMother),
         meanNearest = finite.Count > 0 ? finite.Average() : (float?)null,
         medianNearest = finite.Count > 0 ? finite[finite.Count / 2] : (float?)null,
         withinSight = nearest.Count(distance => distance < sightRange),

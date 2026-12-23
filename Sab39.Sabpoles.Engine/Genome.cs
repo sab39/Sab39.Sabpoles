@@ -70,15 +70,26 @@ public sealed class Genome
     /// each parent passes on, from <see cref="Brain.Seed"/> - somewhere between what it was born
     /// with and what it has learned - rather than its own blueprint. The child's own hue comes first,
     /// since cones can be relative to it.
+    ///
+    /// Anything only one parent has is all or nothing, with the same chance of being kept for all of it. That's
+    /// whatever chance makes the child end up, on average, with as much as the more complex parent has, before
+    /// mutation (see <see cref="FixedForNow.ComplexityGrowth"/>). So if only one of them has anything the
+    /// other doesn't, it's all kept, and if each has as much as the other, half of it is.
     /// </remarks>
     public static Genome Cross(Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
     {
-        var values = Genes.Set.Cross(mother.values, father.values);
+        var bodies = Genes.Set.OnlyIn(mother.values, father.values);
+        var brains = BrainBlueprint.OnlyIn(motherBrain, fatherBrain);
+        var (onlyMother, onlyFather) = (bodies.First + brains.First, bodies.Second + brains.Second);
+        var keepChance = (1 + FixedForNow.ComplexityGrowth) * int.Max(onlyMother, onlyFather) / float.Max(1, onlyMother + onlyFather);
+        var keep = () => Randomness.Chance(keepChance);
+
+        var values = Genes.Set.Cross(mother.values, father.values, keep);
         var hue = values[Genes.Set.IndexOf(Genes.Hue)];
 
         return new(
             values,
-            BrainBlueprint.Cross(motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue),
+            BrainBlueprint.Cross(motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue, keep),
             int.Max(mother.Generation, father.Generation) + 1);
     }
 

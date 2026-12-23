@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "generation": 0,
   "genes": {
     "hue": { "value": 270, "dimorphism": 0.5 },
@@ -22,6 +22,7 @@
     "nrg-nostrn1X": { "weight": -1, "plasticity": 0.3 },
     "nostrn1X-trn": { "weight": 1, "plasticity": 0.3 },
     "plt-pltsat1D": { "weight": 1, "plasticity": 0.3 },
-    "pltsat1D-sat": { "weight": 0.57, "plasticity": 0.1925 }
+    "pltsat1D-sat": { "weight": 0.57, "plasticity": 0.1925 },
+    "mat-sat": { "weight": 1, "plasticity": 0.3 }
   }
 }

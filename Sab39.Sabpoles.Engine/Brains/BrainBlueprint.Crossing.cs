@@ -47,19 +47,19 @@ public sealed partial class BrainBlueprint
 
     /// <summary>
     /// Two blueprints with no split only one of them has: each is either made in the other as well or
-    /// merged back in the one, as <paramref name="keep"/> says.
+    /// merged back in the one, as <paramref name="keep"/> says, given whether it's the first that has it.
     /// </summary>
     /// <remarks>
     /// Splitting and merging both leave behaviour as it was, so either way each is still the brain it
     /// was, just laid out to match the other. A neuron split more than once is gone through a split
     /// at a time. They can still have other neurons and connections the other doesn't.
     /// </remarks>
-    private static (BrainBlueprint First, BrainBlueprint Second) LinedUp(BrainBlueprint first, BrainBlueprint second, Func<bool> keep)
+    private static (BrainBlueprint First, BrainBlueprint Second) LinedUp(BrainBlueprint first, BrainBlueprint second, Func<bool, bool> keep)
     {
         while (OneSidedSplit(first, second) is var (id, kind, isSplitInFirst))
         {
             // Splitting is done to the one that hasn't, and merging to the one that has.
-            var isKept = keep();
+            var isKept = keep(isSplitInFirst);
             var changed = isKept == isSplitInFirst ? second : first;
 
             changed = (isKept, kind) switch
@@ -84,15 +84,15 @@ public sealed partial class BrainBlueprint
     /// </summary>
     /// <remarks>
     /// Any two parents can be crossed, however different. Each thing that only one has is either kept
-    /// just as that parent has it, or not at all, by chance:
+    /// just as that parent has it, or not at all, as <paramref name="keep"/> says: see
+    /// <see cref="Genome.Cross"/>.
     ///
-    /// - A split is kept as <see cref="FixedForNow.OneSidedSplitKeptChance"/> says: kept, the other
+    /// - If a split is kept, the other
     ///   parent counts as if it had made the same split; not, the one with the split counts as if its
     ///   halves were merged back into one.
-    /// - A neuron is kept, with its connections, as <see cref="FixedForNow.OneSidedStructureKeptChance"/>
-    ///   says. It replaced a connection when it formed, and its name says which, so that goes with it:
+    /// - A neuron is kept or not along with its connections. It replaced a connection when it formed, and its name says which, so that goes with it:
     ///   the child has the one or the other, rather than both or neither.
-    /// - A connection on its own is kept with the same chance.
+    /// - A connection on its own is kept or not by itself.
     ///
     /// All of that is provisional: see the open decisions in Docs/WIP/brains.md.
     ///
@@ -101,11 +101,9 @@ public sealed partial class BrainBlueprint
     /// gene. The parents' cones should already be shifted for the child's own hue, by
     /// <see cref="WithConesShifted"/>; <paramref name="ownHue"/> is for any new ones.
     /// </remarks>
-    public static BrainBlueprint Cross(BrainBlueprint mother, BrainBlueprint father, float ownHue)
+    public static BrainBlueprint Cross(BrainBlueprint mother, BrainBlueprint father, float ownHue, Func<bool> keep)
     {
-        var keep = () => Randomness.Chance(FixedForNow.OneSidedStructureKeptChance);
-
-        (mother, father) = LinedUp(mother, father, () => Randomness.Chance(FixedForNow.OneSidedSplitKeptChance));
+        (mother, father) = LinedUp(mother, father, _ => keep());
 
         var eyes = CrossEyes(mother, father, keep);
 
@@ -153,6 +151,53 @@ public sealed partial class BrainBlueprint
         BrainBlueprint combined = new([.. mother.Hidden.Union(father.Hidden).Where(hidden.Contains)], [.. connections], eyes);
 
         return combined.Mutated().WithStructuralMutations(ownHue).WithoutDisconnected();
+    }
+
+    /// <summary>
+    /// How much only the first of two blueprints has, and only the second: every split, hidden neuron, eye's
+    /// rods and cone, and connection that crossing them would have to decide whether to keep.
+    /// </summary>
+    /// <remarks>
+    /// Not the connections that go with a neuron only one has, or the one it replaced, since those are
+    /// decided along with it.
+    /// </remarks>
+    public static (int First, int Second) OnlyIn(BrainBlueprint first, BrainBlueprint second)
+    {
+        var (inFirst, inSecond) = (0, 0);
+
+        var (a, b) = LinedUp(first, second, isInFirst =>
+        {
+            if (isInFirst) inFirst++; else inSecond++;
+            return true;
+        });
+
+        List<NeuronId> firstHidden = [.. a.Hidden.Except(b.Hidden)];
+        List<NeuronId> secondHidden = [.. b.Hidden.Except(a.Hidden)];
+        inFirst += firstHidden.Count;
+        inSecond += secondHidden.Count;
+
+        foreach (var id in a.eyeIds.Union(b.eyeIds))
+        {
+            var inA = a.Eyes.FirstOrDefault(eye => eye.Id == id);
+            var inB = b.Eyes.FirstOrDefault(eye => eye.Id == id);
+            var only = inA is not null && inB is not null ? EyeGene.OnlyIn(inA, inB) : (inA?.Sensors.Length ?? 0, inB?.Sensors.Length ?? 0);
+
+            inFirst += only.Item1;
+            inSecond += only.Item2;
+        }
+
+        HashSet<NeuronId> shared = [.. a.Neurons.Intersect(b.Neurons)];
+        HashSet<(NeuronId From, NeuronId To)?> replaced = [.. firstHidden.Concat(secondHidden).Select(neuron => neuron.FormedOn)];
+
+        foreach (var (key, fromFirst, fromSecond) in Matched(a, b))
+        {
+            if (!shared.Contains(key.From) || !shared.Contains(key.To) || replaced.Contains(key)) continue;
+
+            if (fromSecond is null) inFirst++;
+            if (fromFirst is null) inSecond++;
+        }
+
+        return (inFirst, inSecond);
     }
 
     /// <remarks>
@@ -236,7 +281,7 @@ public sealed partial class BrainBlueprint
     {
         static float apart(float difference) => float.Min(1, float.Abs(difference) / 2);
 
-        var (first, second) = LinedUp(this, other, () => true);
+        var (first, second) = LinedUp(this, other, _ => true);
         var otherEyes = second.Eyes.ToDictionary(eye => eye.Id);
 
         var weights = Matched(first, second).Select(pair => (pair.First, pair.Second) switch

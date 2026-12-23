@@ -114,6 +114,7 @@ internal sealed record StateFile(
     float Energy,
     float FoodOverlap,
     CooldownsFile Cooldowns,
+    float MatingFeeling,
     BrainFile Brain,
     HistoryFile History,
     PregnancyFile? Pregnancy = null);
@@ -158,7 +159,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    public const int Format = 5;
+    public const int Format = 6;
 
     /// <summary>
     /// A name from the code as it is in a file.
