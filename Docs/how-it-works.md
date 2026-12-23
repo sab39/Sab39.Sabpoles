@@ -9,7 +9,7 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
 birth and starve. Each has a brain fed by its eyes, energy and food, with a few hidden neurons and
 satisfaction-driven learning of its weights. Mutations add and drop connections, and rarely form a
-neuron or split a neuron or an eye, and each eye has genes of its own. Scalar traits and eye genes are
+neuron, split a neuron, an eye or a cone, or gain or lose an eye, rods or a cone. Each eye has genes of its own. Scalar traits and eye genes are
 inherited through evolvable dimorphism genes; the brain's weights are a plain midpoint blend plus
 mutation. The world's tunable
 numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
@@ -89,7 +89,8 @@ Currently on the list:
 - How long the running average of satisfaction remembers.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How often a child gets each kind of change to its brain's structure.
-- How often a child gains or loses its muscles or its tail.
+- How often a child gains or loses its muscles, its tail, an eye, or an eye's rods or cones.
+- What a newly evolved eye, rods or cone is like.
 - How likely a child is to keep a split, or anything else, that only one parent has.
 - How much something only one of two sabpoles has counts towards genetic distance.
 
@@ -231,7 +232,8 @@ be matched up.
   starting with the other isn't enough.
 - **Eyes** are a number and `E`, with `R` after it for the eye's rods and a number and `C` for each of
   its cones: `1ER`, `1E1C`. The rods and each cone are separate inputs. Splitting the eye gives `1EAR`
-  and `1EA1C`, `1EBR` and `1EB1C`.
+  and `1EA1C`, `1EBR` and `1EB1C`, and splitting the cone gives `1E1CA` and `1E1CB`. A new eye, or a new
+  cone in an eye, takes the next free number, as new neurons do.
 
 **Connections exist or they don't.** One that exists can have any weight, including zero, and one that
 doesn't isn't the same as one at zero. They come and go only by mutation and inheritance, never during
@@ -286,17 +288,27 @@ times the previous step's noise, and the recent average is an exponential moving
 chance of its own:
 
 - a hidden neuron splits (rare);
-- an eye splits (rare);
+- an eye splits, or one of its cones does (rare);
+- an eye is lost, or an eye's rods or one of its cones (very rare), along with anything connected to it. An
+  eye with nothing left goes altogether;
+- an eye it already has gains rods or a cone, or it gains a new eye with one or the other (rare);
 - a neuron forms in the middle of a connection, replacing it (rare): `fix-mov` becomes `fix-fixmov1N`,
   with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had;
 - a connection is added, with a low weight, between two neurons that didn't have one (easy);
 - a connection with a weight near zero is dropped (easy).
 
-Both splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
+Splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
 each passes on half of every outgoing weight to the same destinations (itself and its other half
 included), so the total effect is unchanged. An eye's halves are the same eye with half the rods and
 half the cones each, and each keeps the full outgoing weights, so their signals add up to the
-original's. After that, ordinary mutation moves the halves apart.
+original's. A cone splits the same way as an eye. After that, ordinary mutation moves the halves apart.
+
+**New eyes.** A new eye looks any way at random. It starts with rods a third of the time. Another third,
+it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
+sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
+absolute to relative is possible. What an eye gains later goes the same way, except that rods only go in an
+eye without any. New rods and cones are as strong as the classic founders', with one connection, of low
+weight, to somewhere at random.
 
 A hidden neuron that can't be reached from any input, or can't reach any output, is then dropped. That
 goes by following connections, since a loop can be cut off from everything and still have some.
@@ -313,6 +325,10 @@ Then whatever both have is blended, and whatever only one has the child gets jus
 or not at all, 50/50. A neuron counts as one thing with its connections and the connection it replaced,
 which its name tells: the child gets the one or the other, not both or neither. How this works is
 provisional (see the open decisions in `WIP/brains.md`).
+
+Eyes and cones with the same name count as the same one, so ones that evolved separately are blended if
+they happen to have the same number. An eye both parents have is never lost in crossing: if the child would
+get neither's rods or cones, it gets the eye whole from one of them.
 
 ## Body and appearance
 
@@ -419,10 +435,10 @@ the midpoint to the picked parent's value: so 0.5 averages a 75/25 split, varyin
 Dimorphism genes themselves blend, and so does the brain.
 
 **Muscles and tails are there or they aren't.** Neither can be smaller than a set size without being
-absent altogether, so going from none to some is a leap, big enough to matter, and whether it was
+absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
 worth having shows in whether it spreads. A child without one gains it at its smallest by a small
 chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
-at all, 50/50, rather than half of it.
+at all, 50/50, rather than half of it. Eyes, rods and cones come and go by the same chances.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still try to mate if willing, and still pay the energy, so there's an advantage to being
@@ -543,7 +559,12 @@ which is a mistake rather than a decision (see `WIP/willingness-and-costs.md`).
 and cone hue width, each with a dimorphism gene. Rods are colour-blind: they respond to how much of
 anything is in view. Cones respond to what's near their own hue, falling off as a Gaussian as wide
 as the cone hue width, and only as much as its colour is saturated, so a starving sabpole or a
-dying plant fades from them as its colour drains. Founders have no rods; their side eyes' cones are
+dying plant fades from them as its colour drains. Classic founders have no rods; their side eyes' cones are
 tuned to the plants' green, so those barely see the violet founders and steer by food, and their
 forward eye's to violet, so it sees only other sabpoles.
+
+Each cone also has a gene for how far its hue is relative to the sabpole's own, which only matters to
+how it's inherited: a child's cone hue shifts by that much of the way its own hue has from its parent's. At
+1, a cone tuned to its own kind stays tuned to its own kind.
+
 Range is capped at 100, since everything in range has to be looked at. Eyes cost nothing yet.

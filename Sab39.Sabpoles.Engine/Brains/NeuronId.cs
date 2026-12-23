@@ -12,7 +12,7 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// <item><c>mov</c>: three lowercase letters are a built-in input or output.</item>
 /// <item><c>fixmov1N</c>: the first neuron formed on the connection from <c>fix</c> to <c>mov</c>.</item>
 /// <item><c>fixmov1NA</c>: one half of that, split in two. An eye splits the same way.</item>
-/// <item><c>2E</c>: the second eye. <c>2ER</c> is its rods, and <c>2E1C</c> its first cone.</item>
+/// <item><c>2E</c>: the second eye. <c>2ER</c> is its rods, and <c>2E1C</c> its first cone, which splits into <c>2E1CA</c> and <c>2E1CB</c>.</item>
 /// </list>
 /// </remarks>
 public readonly record struct NeuronId(string Name)
@@ -39,6 +39,20 @@ public readonly record struct NeuronId(string Name)
         => Name.Length > other.Name.Length
             && Name.StartsWith(other.Name, StringComparison.Ordinal)
             && Name.AsSpan(other.Name.Length).IndexOfAnyExcept('A', 'B') < 0;
+
+    /// <summary>
+    /// Whether <paramref name="name"/>, which starts with a number, is this name or any part of it.
+    /// </summary>
+    public bool Mentions(string name)
+    {
+        for (var at = Name.IndexOf(name, StringComparison.Ordinal); at >= 0; at = Name.IndexOf(name, at + 1, StringComparison.Ordinal))
+        {
+            // Not 1E in 11E.
+            if (at == 0 || !char.IsAsciiDigit(Name[at - 1])) return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// The connection this formed on, before any splitting, or null if it didn't form on one.
@@ -102,7 +116,8 @@ public readonly record struct NeuronId(string Name)
                     parts.Push(new($"{last.Name}{suffix}", NeuronNameKind.Sensor));
                     break;
 
-                case ('A' or 'B', false) when last.Kind is NeuronNameKind.Eye or NeuronNameKind.Hidden:
+                // Anything but a built-in or an eye's rods.
+                case ('A' or 'B', false) when last.Kind is not NeuronNameKind.BuiltIn && !last.Name.EndsWith('R'):
                     parts.Push(last with { Name = $"{last.Name}{suffix}" });
                     break;
 

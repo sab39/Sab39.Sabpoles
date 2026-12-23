@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit.
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 3, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
+  current one, 4, can be read. Stuart has no old saves worth keeping yet, so changes needn't keep old files
   loading until he says otherwise.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
   be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
@@ -41,7 +41,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "generation": 0,
   "genes": {
     "hue":         { "value": 270, "dimorphism": 0.5 },
@@ -57,7 +57,8 @@ Shortened: the real thing has every gene, eye and connection.
         "1C": {
           "strength": { "value": 1,   "dimorphism": 0.5 },
           "hue":      { "value": 101, "dimorphism": 0.5 },
-          "hueWidth": { "value": 40,  "dimorphism": 0.5 }
+          "hueWidth": { "value": 40,  "dimorphism": 0.5 },
+          "hueRelativity": { "value": 0, "dimorphism": 0.5 }
         }
       }
     }
@@ -75,6 +76,7 @@ Shortened: the real thing has every gene, eye and connection.
 - `neurons` lists only the ones that aren't built in. A neuron's kind comes from its name.
 - A connection that's listed exists, whatever its weight, and one that isn't doesn't.
 - Every value is an object, even with only one thing in it, so that more can be added beside it.
+- Rods with a strength of 0 aren't there, and nothing can be connected from them.
 - To add a connection by hand, add it here. It doesn't need anything in the state file: anything
   missing there starts as it would at birth.
 
@@ -82,7 +84,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -114,7 +116,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,

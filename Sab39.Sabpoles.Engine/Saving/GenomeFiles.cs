@@ -39,7 +39,7 @@ internal static class GenomeFiles
         static GeneValue ofCone(ConeGene cone, GeneDescriptor trait) => new(cone[trait], cone[ConeGenes.Set.DimorphismOf(trait)]);
 
         OrderedDictionary<string, ConeFile> cones = [];
-        foreach (var cone in eye.Cones) cones[cone.Name] = new(ofCone(cone, ConeGenes.Strength), ofCone(cone, ConeGenes.Hue), ofCone(cone, ConeGenes.HueWidth));
+        foreach (var cone in eye.Cones) cones[cone.Name] = new(ofCone(cone, ConeGenes.Strength), ofCone(cone, ConeGenes.Hue), ofCone(cone, ConeGenes.HueWidth), ofCone(cone, ConeGenes.HueRelativity));
 
         return new(ofEye(EyeGenes.Direction), ofEye(EyeGenes.FieldOfView), ofEye(EyeGenes.Range), new(ofEye(EyeGenes.Rods)), cones);
     }
@@ -151,13 +151,14 @@ internal static class GenomeFiles
 
     private static ConeGene ConeFromFile(NeuronId eye, string name, ConeFile file, Func<NumberOrRange, float> read)
     {
-        if (!name.EndsWith('C') || new NeuronId($"{eye}{name}").Kind is not NeuronNameKind.Sensor) throw new InvalidDataException($"{name} can't be the name of a cone.");
+        if (name is not [>= '1' and <= '9', ..] || new NeuronId($"{eye}{name}").Kind is not NeuronNameKind.Sensor) throw new InvalidDataException($"{name} can't be the name of a cone.");
 
         return new(name, Values(ConeGenes.Set, trait => trait switch
         {
             _ when trait == ConeGenes.Strength => file.Strength,
             _ when trait == ConeGenes.Hue => file.Hue,
             _ when trait == ConeGenes.HueWidth => file.HueWidth,
+            _ when trait == ConeGenes.HueRelativity => file.HueRelativity,
             _ => throw new InvalidOperationException($"Nowhere in a file for {trait.Name}."),
         }, read));
     }

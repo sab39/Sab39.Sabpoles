@@ -16,9 +16,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
     which is free for as long as they aren't actively doing anything (`willingness-and-costs.md`);
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
-  Still missing for them:
-  - there's no mutability gene, and no mating input for satisfaction, so it only goes by plants touched;
-  - no mutation makes a new eye, so their descendants could never have any.
+  Still missing for them: there's no mutability gene, and no mating input for satisfaction, so it only goes
+  by plants touched.
 - **Gentler founding.** The `gentle` genesis is a start on this: founders one at a time, and more
   easily. Still to come is founding fading in and out gradually rather than cutting off, and founders
   not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` spawns

@@ -16,6 +16,7 @@ using Sab39.Sabpoles.Engine.Brains;
 // --set Name=Value: changes a rule before the run starts; as many as wanted.
 // --result FILE: when the run ends, appends what came of it to FILE as one line of JSON, with the
 // rules it changed and every rule's value as the run had it.
+// --save FILE: when the run ends, however it ends, saves the world to FILE, to load or carry on from.
 // --snapshot S: how often that records the living population by generation (default 30 s).
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
 // first established, the population having fallen below WorldRules.RefoundingPopulation.
@@ -196,6 +197,12 @@ if (outcome != "too-slow")
 }
 
 Console.WriteLine($"*** outcome {outcome}, max generation {maxGeneration}");
+
+if (textOption("--save") is { } savePath)
+{
+    using var saved = File.Create(savePath);
+    session.Save(saved);
+}
 
 if (resultPath is not null)
 {

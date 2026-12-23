@@ -47,13 +47,19 @@ public sealed class Genome
     /// See <see cref="GeneSet.Cross"/> for the scalar genes and <see cref="BrainBlueprint.Cross"/>
     /// for the brain and eyes. The brains crossed are what
     /// each parent passes on, from <see cref="Brain.Seed"/> - somewhere between what it was born
-    /// with and what it has learned - rather than its own blueprint.
+    /// with and what it has learned - rather than its own blueprint. The child's own hue comes first,
+    /// since cones can be relative to it.
     /// </remarks>
     public static Genome Cross(Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
-        => new(
-            Genes.Set.Cross(mother.values, father.values),
-            BrainBlueprint.Cross(motherBrain, fatherBrain),
+    {
+        var values = Genes.Set.Cross(mother.values, father.values);
+        var hue = values[Genes.Set.IndexOf(Genes.Hue)];
+
+        return new(
+            values,
+            BrainBlueprint.Cross(motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue),
             int.Max(mother.Generation, father.Generation) + 1);
+    }
 
     /// <summary>
     /// How different two would-be parents are, from 0 for identical, given the brains each would pass

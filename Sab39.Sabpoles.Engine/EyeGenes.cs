@@ -36,10 +36,11 @@ public static class EyeGenes
     /// hue and however grey.
     /// </summary>
     /// <remarks>
-    /// Founders have none, and nothing connected to them. Shown, with the cones, as the iris's size,
-    /// and as the share of it the pupil takes up.
+    /// An eye can be without them, and founders' are. Whether they're gained or lost is decided for the
+    /// whole child, with cones: see <see cref="Brains.BrainBlueprint"/>. Shown, with the cones, as the
+    /// iris's size, and as the share of it the pupil takes up.
     /// </remarks>
-    public static GeneDescriptor Rods { get; } = new(nameof(Rods), 0, 2, 0.02f);
+    public static GeneDescriptor Rods { get; } = new(nameof(Rods), 0, 2, 0.02f, smallest: 0.1f, comesAndGoes: false);
 
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them.
@@ -58,9 +59,10 @@ public static class ConeGenes
     /// saturated it is, so grey is invisible to it.
     /// </summary>
     /// <remarks>
-    /// Shown, with the rods, as the iris's size.
+    /// Never nothing: a cone is there, at least this strong, or it isn't. Shown, with the rods, as the
+    /// iris's size.
     /// </remarks>
-    public static GeneDescriptor Strength { get; } = new(nameof(Strength), 0, 2, 0.02f);
+    public static GeneDescriptor Strength { get; } = new(nameof(Strength), 0.1f, 2, 0.02f);
 
     /// <summary>
     /// The hue it's tuned to, in degrees round the colour wheel.
@@ -81,8 +83,17 @@ public static class ConeGenes
     /// </remarks>
     public static GeneDescriptor HueWidth { get; } = new(nameof(HueWidth), 5, 180, 3);
 
+    /// <summary>
+    /// How far <see cref="Hue"/> is relative to the sabpole's own: 0 for not at all, 1 for entirely.
+    /// </summary>
+    /// <remarks>
+    /// Only matters to how it's inherited: a child's cone hue shifts by this much of the way its own
+    /// hue has shifted from its parent's. See <see cref="ConeGene.Shifted"/>.
+    /// </remarks>
+    public static GeneDescriptor HueRelativity { get; } = new(nameof(HueRelativity), 0, 1, 0.02f);
+
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them.
     /// </remarks>
-    public static GeneSet Set { get; } = new([Strength, Hue, HueWidth]);
+    public static GeneSet Set { get; } = new([Strength, Hue, HueWidth, HueRelativity]);
 }

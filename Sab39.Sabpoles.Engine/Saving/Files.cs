@@ -96,7 +96,7 @@ internal sealed record EyeFile(GeneValue Direction, GeneValue FieldOfView, GeneV
 
 internal sealed record RodsFile(GeneValue Strength);
 
-internal sealed record ConeFile(GeneValue Strength, GeneValue Hue, GeneValue HueWidth);
+internal sealed record ConeFile(GeneValue Strength, GeneValue Hue, GeneValue HueWidth, GeneValue HueRelativity);
 
 internal sealed record NeuronFile();
 
@@ -158,7 +158,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at, and the only one that can be read.
     /// </summary>
-    public const int Format = 3;
+    public const int Format = 4;
 
     /// <summary>
     /// A name from the code as it is in a file.

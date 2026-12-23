@@ -127,6 +127,11 @@ public static class FixedForNow
     public static float EyeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
+    /// The chance that a child has one of its eyes' cones, picked at random, split in two.
+    /// </summary>
+    public static float ConeSplitChance { get; set; } = 0.01f;
+
+    /// <summary>
     /// The chance that a child keeps a split that only one of its parents has, rather than having
     /// the two halves merged back into one.
     /// </summary>
@@ -167,18 +172,63 @@ public static class FixedForNow
     public static float DroppableWeight { get; set; } = 0.05f;
 
     /// <summary>
-    /// The chance that a child without muscles gains some, and the same again for a tail.
+    /// The chance that a child without muscles gains some, and the same again for a tail, for a new eye,
+    /// and for rods or a cone in one of the eyes it has.
     /// </summary>
     public static float GainChance { get; set; } = 0.04f;
 
     /// <summary>
-    /// The chance that a child loses its muscles altogether, and the same again for a tail.
+    /// The chance that a child loses its muscles altogether, and the same again for its tail, for one of
+    /// its eyes, and for one eye's rods or one of its cones.
     /// </summary>
     /// <remarks>
     /// Less than <see cref="GainChance"/>, as losing anything should be: what isn't worth having can
     /// always be lost by those with it dying off, but gaining it takes a mutation.
     /// </remarks>
     public static float LossChance { get; set; } = 0.01f;
+
+    /// <summary>
+    /// The chance that what a new eye starts with, or an eye gains, is rods rather than a cone.
+    /// </summary>
+    public static float NewSensorRodsChance { get; set; } = 1f / 3;
+
+    /// <summary>
+    /// How strong newly evolved rods or a newly evolved cone are.
+    /// </summary>
+    /// <remarks>
+    /// As strong as the classic founders', since it's their connection to the brain that starts weak.
+    /// </remarks>
+    public static float NewSensorStrength { get; set; } = 1;
+
+    /// <summary>
+    /// How closely newly evolved cones keep to being near the plants' green and absolute, or near the
+    /// sabpole's own hue and relative.
+    /// </summary>
+    /// <remarks>
+    /// How far off each is, out of the furthest it could be, is a number picked evenly from 0 to 1 to the
+    /// power of this. So at 1 it could as easily be anything, and the higher the closer.
+    /// </remarks>
+    public static float NewConeFocus { get; set; } = 4;
+
+    /// <summary>
+    /// The <see cref="ConeGenes.HueWidth"/> of a newly evolved cone.
+    /// </summary>
+    public static float NewConeHueWidth { get; set; } = 40;
+
+    /// <summary>
+    /// The <see cref="EyeGenes.FieldOfView"/> of a newly evolved eye.
+    /// </summary>
+    public static float NewEyeFieldOfView { get; set; } = 90;
+
+    /// <summary>
+    /// The <see cref="EyeGenes.Range"/> of a newly evolved eye.
+    /// </summary>
+    public static float NewEyeRange { get; set; } = 40;
+
+    /// <summary>
+    /// Every dimorphism gene of a newly evolved eye or cone.
+    /// </summary>
+    public static float NewDimorphism { get; set; } = 0.5f;
 
     /// <summary>
     /// How much a connection, eye or cone that only one of two sabpoles has counts towards the

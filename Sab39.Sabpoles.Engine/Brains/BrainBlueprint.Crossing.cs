@@ -6,9 +6,12 @@ namespace Sab39.Sabpoles.Engine.Brains;
 public sealed partial class BrainBlueprint
 {
     /// <summary>
-    /// A neuron or eye that only one of two blueprints has split, or null if there isn't one.
+    /// A neuron, eye or cone that only one of two blueprints has split, or null if there isn't one.
     /// </summary>
-    private static (NeuronId Id, bool IsEye, bool IsSplitInFirst)? OneSidedSplit(BrainBlueprint first, BrainBlueprint second)
+    /// <remarks>
+    /// Eyes before cones, so that by the time it gets to cones they're in the same eyes.
+    /// </remarks>
+    private static (NeuronId Id, NeuronNameKind Kind, bool IsSplitInFirst)? OneSidedSplit(BrainBlueprint first, BrainBlueprint second)
     {
         static NeuronId? splitIn(IEnumerable<NeuronId> split, IEnumerable<NeuronId> whole)
         {
@@ -22,14 +25,25 @@ public sealed partial class BrainBlueprint
             return null;
         }
 
-        return splitIn(first.Hidden, second.Hidden) is { } a ? (a, false, true)
-            : splitIn(second.Hidden, first.Hidden) is { } b ? (b, false, false)
-            : splitIn(first.eyeIds, second.eyeIds) is { } c ? (c, true, true)
-            : splitIn(second.eyeIds, first.eyeIds) is { } d ? (d, true, false)
+        return splitIn(first.Hidden, second.Hidden) is { } a ? (a, NeuronNameKind.Hidden, true)
+            : splitIn(second.Hidden, first.Hidden) is { } b ? (b, NeuronNameKind.Hidden, false)
+            : splitIn(first.eyeIds, second.eyeIds) is { } c ? (c, NeuronNameKind.Eye, true)
+            : splitIn(second.eyeIds, first.eyeIds) is { } d ? (d, NeuronNameKind.Eye, false)
+            : splitIn(first.coneIds, second.coneIds) is { } e ? (e, NeuronNameKind.Sensor, true)
+            : splitIn(second.coneIds, first.coneIds) is { } f ? (f, NeuronNameKind.Sensor, false)
             : null;
     }
 
     private IEnumerable<NeuronId> eyeIds => Eyes.Select(eye => eye.Id);
+
+    private IEnumerable<NeuronId> coneIds => Eyes.SelectMany(eye => eye.Cones.Select(eye.IdOf));
+
+    /// <summary>
+    /// The same blueprint with every cone's hue as it is for a child of another hue: see
+    /// <see cref="ConeGene.Shifted"/>.
+    /// </summary>
+    public BrainBlueprint WithConesShifted(float parentHue, float childHue)
+        => new(Hidden, Connections, [.. Eyes.Select(eye => eye.WithCones([.. eye.Cones.Select(cone => cone.Shifted(parentHue, childHue))]))]);
 
     /// <summary>
     /// Two blueprints with no split only one of them has: each is either made in the other as well or
@@ -42,18 +56,20 @@ public sealed partial class BrainBlueprint
     /// </remarks>
     private static (BrainBlueprint First, BrainBlueprint Second) LinedUp(BrainBlueprint first, BrainBlueprint second, Func<bool> keep)
     {
-        while (OneSidedSplit(first, second) is var (id, isEye, isSplitInFirst))
+        while (OneSidedSplit(first, second) is var (id, kind, isSplitInFirst))
         {
             // Splitting is done to the one that hasn't, and merging to the one that has.
             var isKept = keep();
             var changed = isKept == isSplitInFirst ? second : first;
 
-            changed = (isKept, isEye) switch
+            changed = (isKept, kind) switch
             {
-                (true, true) => changed.SplitEye(id),
-                (true, false) => changed.SplitNeuron(id),
-                (false, true) => changed.MergeEye(id),
-                (false, false) => changed.MergeNeuron(id),
+                (true, NeuronNameKind.Eye) => changed.SplitEye(id),
+                (false, NeuronNameKind.Eye) => changed.MergeEye(id),
+                (true, NeuronNameKind.Sensor) => changed.SplitCone(id),
+                (false, NeuronNameKind.Sensor) => changed.MergeCone(id),
+                (true, _) => changed.SplitNeuron(id),
+                (false, _) => changed.MergeNeuron(id),
             };
 
             if (isKept == isSplitInFirst) second = changed; else first = changed;
@@ -82,9 +98,10 @@ public sealed partial class BrainBlueprint
     ///
     /// Weights are fully blended, for the same reason scalar genes are: see
     /// <see cref="GeneSet.Cross"/>. Eye genes inherit as scalar genes do, each with its own dimorphism
-    /// gene.
+    /// gene. The parents' cones should already be shifted for the child's own hue, by
+    /// <see cref="WithConesShifted"/>; <paramref name="ownHue"/> is for any new ones.
     /// </remarks>
-    public static BrainBlueprint Cross(BrainBlueprint mother, BrainBlueprint father)
+    public static BrainBlueprint Cross(BrainBlueprint mother, BrainBlueprint father, float ownHue)
     {
         var keep = () => Randomness.Chance(FixedForNow.OneSidedStructureKeptChance);
 
@@ -135,9 +152,13 @@ public sealed partial class BrainBlueprint
 
         BrainBlueprint combined = new([.. mother.Hidden.Union(father.Hidden).Where(hidden.Contains)], [.. connections], eyes);
 
-        return combined.Mutated().WithStructuralMutations().WithoutDisconnected();
+        return combined.Mutated().WithStructuralMutations(ownHue).WithoutDisconnected();
     }
 
+    /// <remarks>
+    /// An eye both have is never lost in crossing. If they've nothing in common in it and the child would
+    /// get neither's rods or cones, it gets the eye whole from one of them, picked at random.
+    /// </remarks>
     private static ImmutableArray<EyeGene> CrossEyes(BrainBlueprint mother, BrainBlueprint father, Func<bool> keep)
     {
         List<EyeGene> eyes = [];
@@ -148,7 +169,8 @@ public sealed partial class BrainBlueprint
 
             if (fromMother is not null && fromFather is not null)
             {
-                eyes.Add(EyeGene.Cross(fromMother, fromFather, keep));
+                var crossed = EyeGene.Cross(fromMother, fromFather, keep);
+                eyes.Add(crossed.Sensors.IsEmpty ? Randomness.Pick([fromMother, fromFather]) : crossed);
             }
             else if (keep())
             {

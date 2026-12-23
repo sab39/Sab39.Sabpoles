@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Engine;
 /// A class rather than a record so that two descriptors are never equal just because they happen to
 /// describe the same numbers: a genome finds its slot for a gene by reference.
 /// </remarks>
-public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false, float? smallest = null)
+public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false, float? smallest = null, bool comesAndGoes = true)
 {
     public string Name { get; } = name;
 
@@ -38,6 +38,12 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     /// and big enough to matter, rather than something that everyone drifts into.
     /// </remarks>
     public float? Smallest { get; } = smallest;
+
+    /// <summary>
+    /// For a gene for something a sabpole can be without, whether mutating the gene can gain or lose it.
+    /// False if something else decides that.
+    /// </summary>
+    public bool ComesAndGoes { get; } = comesAndGoes;
 
     /// <summary>
     /// Whether <paramref name="value"/> means not having what this gene is for at all.
@@ -83,19 +89,23 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     public float Midpoint(float a, float b) => Lerp(a, b, 0.5f);
 
     /// <summary>
+    /// How far it is from <paramref name="a"/> to <paramref name="b"/>, negative for down: the short way
+    /// round for a circular gene.
+    /// </summary>
+    public float Offset(float a, float b)
+    {
+        var offset = b - a;
+        if (!IsCircular) return offset;
+
+        if (offset > Range / 2) return offset - Range;
+        return offset < -Range / 2 ? offset + Range : offset;
+    }
+
+    /// <summary>
     /// The value <paramref name="t"/> of the way from <paramref name="a"/> to <paramref name="b"/>:
     /// the short way round for a circular gene.
     /// </summary>
-    public float Lerp(float a, float b, float t)
-    {
-        if (!IsCircular) return float.Lerp(a, b, t);
-
-        var offset = b - a;
-        if (offset > Range / 2) offset -= Range;
-        if (offset < -Range / 2) offset += Range;
-
-        return Normalize(a + (offset * t));
-    }
+    public float Lerp(float a, float b, float t) => IsCircular ? Normalize(a + (Offset(a, b) * t)) : float.Lerp(a, b, t);
 
     /// <summary>
     /// A value after mutation: a little more or less, and for something that can be absent, now and
@@ -105,8 +115,8 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     {
         if (Smallest is not { } smallest) return Normalize(value + (Randomness.NextGaussian() * MutationSize));
 
-        if (IsAbsent(value)) return Randomness.Chance(FixedForNow.GainChance) ? smallest : 0;
+        if (IsAbsent(value)) return ComesAndGoes && Randomness.Chance(FixedForNow.GainChance) ? smallest : 0;
 
-        return Randomness.Chance(FixedForNow.LossChance) ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
+        return ComesAndGoes && Randomness.Chance(FixedForNow.LossChance) ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
     }
 }

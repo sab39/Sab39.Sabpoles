@@ -32,26 +32,21 @@ What's built is in `Docs/how-it-works.md`. Still to come:
 - **More built-in inputs:** `mat` (mating attempt), `prg` (pregnancy), `bmp` (bump), and others not
   named yet.
 - **Operator neurons** might get letters other than `N`.
-- **Splitting a cone** gives `1E1CA` and `1E1CB`. A new eye, or a new cone in an existing eye, takes the
-  next free number, as new neurons do. Eye naming isn't fully figured out yet.
 
 The possible mutations to the structure that aren't built:
 
-- split a cone, or add a new eye or cone;
 - if there turn out to be different neuron operators and they're part of a neuron's identity, change
   a neuron's operator, which changes the last `N` (or other operator letter) in its name, since that
   one is always its own.
 
 ## Eyes
 
-- **Several cones.** An eye can have several cones tuned to different hues. The brain, eye and save
-  code allow it, but nothing makes a second cone yet. Each cone has a gene for how far its hue is
-  absolute or relative to the sabpole's own.
 - **Direction from eyes.** As well as how much it sees, each eye has an output for roughly which way
   the average centre of everything it's seeing is, between all its rods and cones.
 - **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
   evolutionary value of their own.
-- **New eyes as data.** What a newly evolved eye looks like is data-driven, as founders are. One
+- **New eyes as data.** What a newly evolved eye looks like is data-driven, as founders are, rather than
+  by the rules in `FixedForNow`. One
   option, maybe the default, starts it with a cone tuned to the sabpole's own hue and another to
   plant green, for a head start on being useful. A new eye should start out weak, but without both
   the eye and its wiring having to evolve before it does anything: an insensitive eye and a
@@ -105,6 +100,12 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   Still to work out is how the distance between birth and learned values should come into it. Random
   noise moves weights away from their birth values too, not only learning, and further the more plastic
   they are and the older the parent is.
+- How eyes and cones that evolved separately are told apart. For now they're blended if they have the same
+  number, however different they are, so two parents' unrelated eyes can average out to one that's no use.
+  Stuart can think of various ways to avoid that, such as the child being likelier to get one parent's or
+  the other's, rather than a blend, the more different their values are.
+- What a newly evolved eye is like, other than the split between rods and the two kinds of cone, which is
+  Stuart's: its field of view, range, strength and connection, and how near is near.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
   weight out.
 - How fertility should go by distance. `InfertilityPerDifference` was set so that the average pair is as

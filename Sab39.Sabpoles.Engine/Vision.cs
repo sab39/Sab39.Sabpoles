@@ -49,6 +49,7 @@ public static class Vision
             foreach (var eye in eyes)
             {
                 var rods = sensor;
+                var cones = eye.HasRods ? rods + 1 : rods;
                 sensor += eye.Sensors.Length;
 
                 if (distance >= eye.Range) continue;
@@ -57,9 +58,9 @@ public static class Vision
                 if (centrality <= 0) continue;
 
                 var seen = (1 - (distance / eye.Range)) * centrality;
-                sights[rods] += seen * eye.Rods;
+                if (eye.HasRods) sights[rods] += seen * eye.Rods;
 
-                for (var i = 0; i < eye.Cones.Length; i++) sights[rods + 1 + i] += seen * Sensitivity(eye.Cones[i], hue) * saturation;
+                for (var i = 0; i < eye.Cones.Length; i++) sights[cones + i] += seen * Sensitivity(eye.Cones[i], hue) * saturation;
             }
         }
 

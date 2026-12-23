@@ -25,7 +25,8 @@ public sealed class EyeGene
         Range = this[EyeGenes.Range];
         Rods = this[EyeGenes.Rods];
 
-        Sensors = [new($"{id}R"), .. cones.Select(cone => new NeuronId($"{id}{cone.Name}"))];
+        HasRods = !EyeGenes.Rods.IsAbsent(Rods);
+        Sensors = [.. HasRods ? [RodsId] : Array.Empty<NeuronId>(), .. cones.Select(IdOf)];
     }
 
     public NeuronId Id { get; }
@@ -35,7 +36,7 @@ public sealed class EyeGene
     public ImmutableArray<ConeGene> Cones { get; }
 
     /// <summary>
-    /// The inputs it feeds: its rods, then each of its cones in the order of <see cref="Cones"/>.
+    /// The inputs it feeds: its rods if it has any, then each of its cones in the order of <see cref="Cones"/>.
     /// </summary>
     public ImmutableArray<NeuronId> Sensors { get; }
 
@@ -46,6 +47,50 @@ public sealed class EyeGene
     public float Range { get; }
     public float Rods { get; }
 
+    public bool HasRods { get; }
+
+    /// <summary>
+    /// What its rods are called, whether or not it has any.
+    /// </summary>
+    public NeuronId RodsId => new($"{Id}R");
+
+    /// <summary>
+    /// What one of its cones is called as an input to the brain.
+    /// </summary>
+    public NeuronId IdOf(ConeGene cone) => new($"{Id}{cone.Name}");
+
+    /// <summary>
+    /// A newly evolved eye, looking any way at random, without any rods or cones yet.
+    /// </summary>
+    public static EyeGene Create(NeuronId id)
+    {
+        var direction = Randomness.NextBetween(EyeGenes.Direction.Min, EyeGenes.Direction.Max);
+
+        return new(
+            id,
+            EyeGenes.Set.Create(gene => gene switch
+            {
+                _ when gene == EyeGenes.Direction => direction,
+                _ when gene == EyeGenes.FieldOfView => FixedForNow.NewEyeFieldOfView,
+                _ when gene == EyeGenes.Range => FixedForNow.NewEyeRange,
+                _ when gene == EyeGenes.Rods => 0,
+                _ => FixedForNow.NewDimorphism,
+            }),
+            []);
+    }
+
+    /// <summary>
+    /// The same eye with rods this strong, or none for 0.
+    /// </summary>
+    public EyeGene WithRods(float strength) => new(Id, Values.SetItem(EyeGenes.Set.IndexOf(EyeGenes.Rods), strength), Cones);
+
+    public EyeGene WithCones(ImmutableArray<ConeGene> cones) => new(Id, Values, cones);
+
+    /// <summary>
+    /// The same eye without its rods or one of its cones.
+    /// </summary>
+    public EyeGene Without(NeuronId sensor) => sensor == RodsId ? WithRods(0) : WithCones([.. Cones.Where(cone => IdOf(cone) != sensor)]);
+
     /// <summary>
     /// The same eye under another name.
     /// </summary>
@@ -55,11 +100,14 @@ public sealed class EyeGene
     /// One half of this eye split in two: the same in every way but seeing half as much, its rods
     /// and cones each half as strong, so the two halves together see what it did.
     /// </summary>
+    /// <remarks>
+    /// Except that neither half's can be weaker than the weakest there can be.
+    /// </remarks>
     public EyeGene Halved(NeuronId id)
         => new(
             id,
-            [.. EyeGenes.Set.All.Select((gene, index) => gene == EyeGenes.Rods ? Values[index] / 2 : Values[index])],
-            [.. Cones.Select(cone => cone.Halved())]);
+            [.. EyeGenes.Set.All.Select((gene, index) => gene == EyeGenes.Rods ? gene.Normalize(Values[index] / 2) : Values[index])],
+            [.. Cones.Select(cone => cone.Halved(cone.Name))]);
 
     /// <summary>
     /// Two halves of a split eye made one again, the reverse of <see cref="Halved"/>: rods and cones
@@ -75,7 +123,7 @@ public sealed class EyeGene
             ],
             [.. Matched(first, second).Select(pair => (pair.First, pair.Second) switch
             {
-                ({ } a, { } b) => ConeGene.Merged(a, b),
+                ({ } a, { } b) => ConeGene.Merged(a.Name, a, b),
                 var (a, b) => (a ?? b)!,
             })]);
 
@@ -129,6 +177,34 @@ public sealed class ConeGene
         Strength = this[ConeGenes.Strength];
         Hue = this[ConeGenes.Hue];
         HueWidth = this[ConeGenes.HueWidth];
+        HueRelativity = this[ConeGenes.HueRelativity];
+    }
+
+    /// <summary>
+    /// A newly evolved cone: as likely as not near the plants' green and nearly absolute, and otherwise
+    /// near the sabpole's own hue and nearly relative to it.
+    /// </summary>
+    /// <remarks>
+    /// It can still be tuned to any hue, and be anywhere from absolute to relative, only much less often
+    /// the further it is from that. See <see cref="FixedForNow.NewConeFocus"/>.
+    /// </remarks>
+    public static ConeGene Create(string name, float ownHue)
+    {
+        static float nearZero() => float.Pow(Randomness.NextSingle(), FixedForNow.NewConeFocus);
+
+        var isRelative = Randomness.Chance(0.5f);
+        var side = Randomness.Chance(0.5f) ? 1 : -1;
+        var hue = (isRelative ? ownHue : WorldRules.PlantHue) + (side * nearZero() * ConeGenes.Hue.Range / 2);
+        var off = nearZero();
+
+        return new(name, ConeGenes.Set.Create(gene => gene switch
+        {
+            _ when gene == ConeGenes.Strength => FixedForNow.NewSensorStrength,
+            _ when gene == ConeGenes.Hue => hue,
+            _ when gene == ConeGenes.HueWidth => FixedForNow.NewConeHueWidth,
+            _ when gene == ConeGenes.HueRelativity => isRelative ? 1 - off : off,
+            _ => FixedForNow.NewDimorphism,
+        }));
     }
 
     public string Name { get; }
@@ -140,12 +216,31 @@ public sealed class ConeGene
     public float Strength { get; }
     public float Hue { get; }
     public float HueWidth { get; }
+    public float HueRelativity { get; }
 
-    public ConeGene Halved()
-        => new(Name, [.. ConeGenes.Set.All.Select((gene, index) => gene == ConeGenes.Strength ? Values[index] / 2 : Values[index])]);
+    /// <summary>
+    /// The same cone under another name.
+    /// </summary>
+    public ConeGene Renamed(string name) => new(name, Values);
 
-    public static ConeGene Merged(ConeGene first, ConeGene second)
-        => new(first.Name, [
+    /// <summary>
+    /// The same cone as it is for a child whose own hue is <paramref name="childHue"/>, from a parent
+    /// whose own is <paramref name="parentHue"/>: shifted as far as it's relative to that.
+    /// </summary>
+    public ConeGene Shifted(float parentHue, float childHue)
+        => new(Name, Values.SetItem(
+            ConeGenes.Set.IndexOf(ConeGenes.Hue),
+            ConeGenes.Hue.Normalize(Hue + (HueRelativity * Genes.Hue.Offset(parentHue, childHue)))));
+
+    /// <summary>
+    /// One half of this cone split in two: the same but half as strong, though never weaker than the
+    /// weakest there can be.
+    /// </summary>
+    public ConeGene Halved(string name)
+        => new(name, [.. ConeGenes.Set.All.Select((gene, index) => gene == ConeGenes.Strength ? gene.Normalize(Values[index] / 2) : Values[index])]);
+
+    public static ConeGene Merged(string name, ConeGene first, ConeGene second)
+        => new(name, [
             .. ConeGenes.Set.All.Select((gene, index) => gene == ConeGenes.Strength
                 ? gene.Normalize(first.Values[index] + second.Values[index])
                 : gene.Midpoint(first.Values[index], second.Values[index])),

@@ -2,8 +2,8 @@ using System.Collections.Immutable;
 
 namespace Sab39.Sabpoles.Engine.Brains;
 
-// Changing a blueprint's structure: splitting and merging, forming neurons, and adding and dropping
-// connections.
+// Changing a blueprint's structure: splitting and merging, gaining and losing eyes, rods and cones,
+// forming neurons, and adding and dropping connections.
 public sealed partial class BrainBlueprint
 {
     /// <summary>
@@ -51,6 +51,29 @@ public sealed partial class BrainBlueprint
                           select connection with { From = source };
 
         return new(Hidden, [.. connections], [.. Eyes.SelectMany<EyeGene, EyeGene>(eye => eye == whole ? [first, second] : [eye])]);
+    }
+
+    /// <summary>
+    /// The same blueprint with one of an eye's cones split in two, behaving as before in the same way as
+    /// <see cref="SplitEye"/>.
+    /// </summary>
+    private BrainBlueprint SplitCone(NeuronId id)
+    {
+        var (first, second) = id.Halves;
+
+        var connections = from connection in Connections
+                          from source in connection.From == id ? [first, second] : new[] { connection.From }
+                          select connection with { From = source };
+
+        return new(
+            Hidden,
+            [.. connections],
+            [
+                .. Eyes.Select(eye => !eye.Sensors.Contains(id) ? eye : eye.WithCones(
+                [
+                    .. eye.Cones.SelectMany<ConeGene, ConeGene>(cone => eye.IdOf(cone) == id ? [cone.Halved($"{cone.Name}A"), cone.Halved($"{cone.Name}B")] : [cone]),
+                ])),
+            ]);
     }
 
     /// <summary>
@@ -111,6 +134,11 @@ public sealed partial class BrainBlueprint
     private BrainBlueprint MergeEyeHalves(NeuronId id)
     {
         List<EyeGene> halves = [.. Eyes.Where(eye => eye.Id == id.Halves.First || eye.Id == id.Halves.Second)];
+
+        // A cone that's split in only one half is made one there first, or the whole eye would have both
+        // it and its halves.
+        if (halves is [var one, var other] && (SplitOnlyIn(one, other) ?? SplitOnlyIn(other, one)) is { } cone) return MergeCone(cone).MergeEyeHalves(id);
+
         var whole = halves is [var first, var second] ? EyeGene.Merged(id, first, second) : halves[0].Renamed(id);
 
         // By name rather than place, since the halves might not have all the same cones.
@@ -124,6 +152,58 @@ public sealed partial class BrainBlueprint
             Hidden,
             Merged(source => sensors.GetValueOrDefault(source, source), target => target, connection => sensors.ContainsKey(connection.From) ? halves.Count : 1),
             [.. Eyes.Where(eye => eye == halves[0] || !halves.Contains(eye)).Select(eye => eye == halves[0] ? whole : eye)]);
+    }
+
+    /// <summary>
+    /// What a cone that's split in one half of an eye and whole in the other was called in the half
+    /// where it's split, or null if there isn't one.
+    /// </summary>
+    private static NeuronId? SplitOnlyIn(EyeGene split, EyeGene whole)
+    {
+        foreach (var cone in whole.Cones)
+        {
+            var id = split.IdOf(cone);
+            if (split.Sensors.Any(sensor => sensor.IsSplitFrom(id))) return id;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The same blueprint with everything split from a cone made one again, the reverse of
+    /// <see cref="SplitCone"/> as many times over as it takes.
+    /// </summary>
+    private BrainBlueprint MergeCone(NeuronId id)
+    {
+        var result = this;
+
+        while (result.Sensors.Where(sensor => sensor.IsSplitFrom(id)).Select(sensor => (NeuronId?)sensor).MaxBy(sensor => sensor?.Name.Length) is { } half)
+        {
+            result = result.MergeConeHalves(half.Whole);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The two halves of a cone made one, as <see cref="MergeEyeHalves"/> does an eye's.
+    /// </summary>
+    private BrainBlueprint MergeConeHalves(NeuronId id)
+    {
+        var (first, second) = id.Halves;
+        bool isHalf(NeuronId sensor) => sensor == first || sensor == second;
+
+        var eye = Eyes.First(eye => eye.Sensors.Any(isHalf));
+        var name = id.Name[eye.Id.Name.Length..];
+        List<ConeGene> halves = [.. eye.Cones.Where(cone => isHalf(eye.IdOf(cone)))];
+        var whole = halves is [var one, var other] ? ConeGene.Merged(name, one, other) : halves[0].Renamed(name);
+
+        var merged = eye.WithCones([.. eye.Cones.Where(cone => cone == halves[0] || !halves.Contains(cone)).Select(cone => cone == halves[0] ? whole : cone)]);
+
+        return new(
+            Hidden,
+            Merged(source => isHalf(source) ? id : source, target => target, connection => isHalf(connection.From) ? halves.Count : 1),
+            [.. Eyes.Select(other => other == eye ? merged : other)]);
     }
 
     /// <summary>
@@ -145,22 +225,94 @@ public sealed partial class BrainBlueprint
     /// The same blueprint, with each of the rare changes to its structure made or not by chance.
     /// </summary>
     /// <remarks>
-    /// Splits first, so that the two halves are born the same, and dropping last. See
+    /// Splits first, so that the two halves are born the same, and dropping last. Eyes, rods and cones
+    /// are lost before any are gained, so that a new one always gets a chance. See
     /// <see cref="FixedForNow"/> for how likely each is: adding and dropping connections is easy, and
-    /// anything that makes a new neuron or eye is rare.
+    /// anything that makes a new neuron or eye is rare. Each is one chance for the whole child, so
+    /// having more eyes doesn't make losing one likelier.
     /// </remarks>
-    private BrainBlueprint WithStructuralMutations()
+    private BrainBlueprint WithStructuralMutations(float ownHue)
     {
         var result = this;
 
         if (Randomness.Chance(FixedForNow.NeuronSplitChance) && result.Hidden.Length > 0) result = result.SplitNeuron(Randomness.Pick(result.Hidden));
         if (Randomness.Chance(FixedForNow.EyeSplitChance) && result.Eyes.Length > 0) result = result.SplitEye(Randomness.Pick(result.Eyes).Id);
+        if (Randomness.Chance(FixedForNow.ConeSplitChance) && result.coneIds.ToList() is { Count: > 0 } cones) result = result.SplitCone(Randomness.Pick(cones));
+
+        if (Randomness.Chance(FixedForNow.LossChance) && result.Eyes.Length > 0) result = result.WithoutEye(Randomness.Pick(result.Eyes));
+        if (Randomness.Chance(FixedForNow.LossChance) && result.Sensors.Length > 0) result = result.WithoutSensor(Randomness.Pick(result.Sensors));
+
+        // In an eye it already has first, so that a new eye only starts with one thing.
+        if (Randomness.Chance(FixedForNow.GainChance) && result.Eyes.Length > 0) result = result.WithNewSensor(result.Eyes, ownHue);
+        if (Randomness.Chance(FixedForNow.GainChance)) result = result.WithNewSensor([EyeGene.Create(new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
+
         if (Randomness.Chance(FixedForNow.NeuronFormChance) && result.Connections.Length > 0) result = result.WithNeuronOn(Randomness.Pick(result.Connections));
         if (Randomness.Chance(FixedForNow.AddConnectionChance)) result = result.WithNewConnection();
         if (Randomness.Chance(FixedForNow.DropConnectionChance)) result = result.WithoutWeakConnection();
 
         return result;
     }
+
+    /// <summary>
+    /// The same blueprint without an eye, or anything connected to it.
+    /// </summary>
+    private BrainBlueprint WithoutEye(EyeGene lost) => WithEyes(Eyes.Where(eye => eye != lost));
+
+    /// <summary>
+    /// The same blueprint without an eye's rods or one of its cones, or anything connected to them. An
+    /// eye that has nothing left goes altogether.
+    /// </summary>
+    private BrainBlueprint WithoutSensor(NeuronId lost)
+        => WithEyes(Eyes.Select(eye => eye.Sensors.Contains(lost) ? eye.Without(lost) : eye).Where(eye => !eye.Sensors.IsEmpty));
+
+    /// <summary>
+    /// The same blueprint with these eyes instead, and without the connections from any rods or cones
+    /// they don't have.
+    /// </summary>
+    private BrainBlueprint WithEyes(IEnumerable<EyeGene> eyes)
+    {
+        ImmutableArray<EyeGene> kept = [.. eyes];
+        var gone = Sensors.Except(kept.SelectMany(eye => eye.Sensors)).ToHashSet();
+
+        return new(Hidden, [.. Connections.Where(connection => !gone.Contains(connection.From))], kept);
+    }
+
+    /// <summary>
+    /// The same blueprint with rods or a cone added to one of <paramref name="eyes"/>, picked at random,
+    /// which is added too if it's new, and a weak connection from them to somewhere.
+    /// </summary>
+    /// <remarks>
+    /// Rods only go in an eye that has none, so if they all have, nothing changes. Only the connection
+    /// starts weak, so that it does something from the start without both it and the eye having to
+    /// evolve first.
+    /// </remarks>
+    private BrainBlueprint WithNewSensor(IReadOnlyList<EyeGene> eyes, float ownHue)
+    {
+        var isRods = Randomness.Chance(FixedForNow.NewSensorRodsChance);
+        List<EyeGene> candidates = [.. eyes.Where(eye => !isRods || !eye.HasRods)];
+        if (candidates.Count == 0) return this;
+
+        var eye = Randomness.Pick(candidates);
+        var name = isRods ? "R" : $"{NextNumber(number => $"{eye.Id}{number}C")}C";
+        var changed = isRods
+            ? eye.WithRods(EyeGenes.Rods.Normalize(FixedForNow.NewSensorStrength))
+            : eye.WithCones([.. eye.Cones, ConeGene.Create(name, ownHue)]);
+
+        var target = Randomness.Pick(Neurons[InputCount..]);
+        var weight = Randomness.NextGaussian() * FixedForNow.NewConnectionWeightSize;
+
+        return new(
+            Hidden,
+            [.. Connections, ConnectionGene.Create(new($"{eye.Id}{name}"), target, weight)],
+            Eyes.Contains(eye) ? [.. Eyes.Select(other => other == eye ? changed : other)] : [.. Eyes, changed]);
+    }
+
+    /// <summary>
+    /// The lowest number, from 1, for which nothing here has the name it gives an eye or cone, even as
+    /// only a part of its own.
+    /// </summary>
+    private int NextNumber(Func<int, string> nameFor)
+        => Enumerable.Range(1, int.MaxValue).First(number => !eyeIds.Concat(Sensors).Concat(Hidden).Any(id => id.Mentions(nameFor(number))));
 
     /// <summary>
     /// The same blueprint with a new neuron in the middle of a connection, replacing it.
