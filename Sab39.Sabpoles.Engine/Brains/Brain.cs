@@ -38,6 +38,9 @@ public sealed class Brain
     private readonly float[] weights;
     private readonly float[] previousNoise;
 
+    // How far learning has moved each weight since birth. The rest of how far it's moved is random. Only for watching.
+    private readonly float[] learned;
+
     // One entry per neuron in each, in the order the blueprint has them, so the inputs are first.
     private float[] activations;
     private float[] next;
@@ -60,6 +63,7 @@ public sealed class Brain
         this.usedInputs = [.. this.sources.Where(source => source < blueprint.InputCount).Distinct().Order()];
         this.weights = [.. blueprint.Connections.Select(connection => connection.Weight)];
         this.previousNoise = new float[this.weights.Length];
+        this.learned = new float[this.weights.Length];
 
         this.operators = [.. blueprint.Neurons.Select(neuron => neuron.Operator)];
         this.isGain = [.. blueprint.Connections.Select(connection => IsGain(connection.From, connection.To))];
@@ -195,7 +199,7 @@ public sealed class Brain
         var blend = 1 / (this.world.FixedForNow.SatisfactionMemory * this.world.FixedForNow.BrainStepsPerSecond);
         SatisfactionAverage = float.Lerp(SatisfactionAverage, satisfaction, blend);
 
-        var learned = 0f;
+        var total = 0f;
         var connections = this.blueprint.Connections;
         for (var i = 0; i < this.weights.Length; i++)
         {
@@ -217,10 +221,32 @@ public sealed class Brain
             }
 
             this.weights[i] += change;
-            learned += float.Abs(nudge);
+            this.learned[i] += nudge;
+            total += float.Abs(nudge);
         }
 
-        return learned;
+        return total;
+    }
+
+    /// <summary>
+    /// How far its weights have been moved since birth, on average, by learning and by the random changes it learns
+    /// from. Between them they add up to where each weight is now, though they might be in opposite directions.
+    /// </summary>
+    public (float Learned, float Random) Drift
+    {
+        get
+        {
+            var connections = this.blueprint.Connections;
+            var (byLearning, atRandom) = (0f, 0f);
+            for (var i = 0; i < this.weights.Length; i++)
+            {
+                byLearning += float.Abs(this.learned[i]);
+                atRandom += float.Abs(this.weights[i] - connections[i].Weight - this.learned[i]);
+            }
+
+            var count = int.Max(1, this.weights.Length);
+            return (byLearning / count, atRandom / count);
+        }
     }
 
     /// <summary>
@@ -257,7 +283,7 @@ public sealed class Brain
         OrderedDictionary<string, ConnectionStateFile> connections = [];
         foreach (var (i, connection) in this.blueprint.Connections.Index())
         {
-            connections[GenomeFiles.NameOf(connection)] = new(this.weights[i], this.previousNoise[i]);
+            connections[GenomeFiles.NameOf(connection)] = new(this.weights[i], this.previousNoise[i], this.learned[i]);
         }
 
         return new(thinkingDue, SatisfactionAverage, neurons, connections);
@@ -281,7 +307,7 @@ public sealed class Brain
         {
             if (!file.Connections.TryGetValue(GenomeFiles.NameOf(connection), out var state)) continue;
 
-            (this.weights[i], this.previousNoise[i]) = (state.Weight, state.LastNoise);
+            (this.weights[i], this.previousNoise[i], this.learned[i]) = (state.Weight, state.LastNoise, state.Learned);
         }
 
         // As after a step, so that the next one can tell how much its inputs have changed.

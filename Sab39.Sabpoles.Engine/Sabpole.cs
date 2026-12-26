@@ -457,6 +457,23 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     /// </summary>
     public float Eaten { get; private set; }
 
+    // More that's only for watching.
+
+    /// <summary>
+    /// How many children it's given birth to.
+    /// </summary>
+    public int Mothered { get; private set; }
+
+    /// <summary>
+    /// How many children have been conceived with it as the father, whether or not they've been born.
+    /// </summary>
+    public int Fathered { get; internal set; }
+
+    /// <summary>
+    /// Whether giving birth killed it.
+    /// </summary>
+    public bool DiedGivingBirth { get; private set; }
+
     /// <summary>
     /// How much energy it started its life with.
     /// </summary>
@@ -613,6 +630,9 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
         var childEnergy = float.Clamp(Energy, 0, pregnancy.ChildCapacity);
         Energy -= childEnergy;
 
+        Mothered++;
+        DiedGivingBirth = IsDead;
+
         return new(World, pregnancy.ChildGenome, pregnancy.FetusRadius, childEnergy);
     }
 
@@ -641,7 +661,7 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
             new(FatheringCooldown, MotheringCooldown),
             this.matingFeeling,
             Brain.ToFile(this.thinkingDue),
-            new(StartingEnergy, Eaten, spent),
+            new(StartingEnergy, Eaten, spent, Mothered, Fathered),
             Pregnancy?.ToFile());
     }
 
@@ -663,6 +683,8 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
             Pregnancy = file.Pregnancy is { } pregnancy ? Pregnancy.FromFile(world, pregnancy) : null,
             StartingEnergy = file.History.StartingEnergy,
             Eaten = file.History.Eaten,
+            Mothered = file.History.Mothered,
+            Fathered = file.History.Fathered,
             thinkingDue = file.Brain.ThinkingDue,
             matingFeeling = file.MatingFeeling,
             spentPerArea = file.SpentPerArea,

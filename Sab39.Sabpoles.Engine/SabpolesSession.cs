@@ -27,14 +27,15 @@ public sealed class SabpolesSession : GameSessionBase
         this.startsFromSeed = seed is not null || saved.File.Random is null;
         Seed = seed ?? saved.File.Seed ?? Random.Shared.Next();
         World = saved.World;
+        History = saved.History ?? new();
 
         Ticked += (_, _) => History.Update(CurrentSpace, TotalMillis);
     }
 
     /// <summary>
-    /// How its population has changed since it started or was loaded.
+    /// How its population has changed since the world started, or since it was loaded if it was saved without that.
     /// </summary>
-    public PopulationHistory History { get; } = new();
+    public PopulationHistory History { get; }
 
     /// <summary>
     /// What everything in this run has in common: its rules and random numbers. Its own, so changing the
@@ -77,7 +78,7 @@ public sealed class SabpolesSession : GameSessionBase
     /// <summary>
     /// Saves the world as it is now, as a zip of JSON files. Has to be between ticks.
     /// </summary>
-    public void Save(Stream stream) => CurrentSpace.ToSaved().Write(stream);
+    public void Save(Stream stream) => (CurrentSpace.ToSaved() with { History = History }).Write(stream);
 
     /// <summary>
     /// Saves only the settings, as they are now: its rules and what a founder is. That's a saved world with
@@ -124,6 +125,7 @@ public sealed class SabpolesSession : GameSessionBase
         if (this.startsFromSeed) World.Randomness.Seed(Seed); else World.Randomness.Restore(world.Random!.State);
 
         CurrentSpace.Restore(this.saved);
+        History.Watch(CurrentSpace);
         Resume(world.Ticks, world.Millis);
 
         // It's all in the space now, and big enough not to want keeping twice.

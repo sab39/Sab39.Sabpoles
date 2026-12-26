@@ -33,3 +33,20 @@ export async function download(name, stream) {
 
     URL.revokeObjectURL(url);
 }
+
+// Keeps something in the browser for next time, by name, and gets it back, or null if there isn't any. A browser that
+// won't keep anything just has nothing to give back.
+export function remember(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+    }
+}
+
+export function recall(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}

@@ -26,6 +26,13 @@ public sealed class Tally
     }
 
     /// <summary>
+    /// The lowest number, then how many there are of it and each one after it, or nothing if there's nothing here.
+    /// </summary>
+    internal int[] ToNumbers() => Total == 0 ? [] : [Lowest, .. this.counts];
+
+    internal static Tally FromNumbers(int[] numbers) => numbers is [var lowest, .. var counts] ? new(lowest, counts) : new(0, []);
+
+    /// <summary>
     /// The lowest number there's any of, or 0 if there's nothing here.
     /// </summary>
     public int Lowest { get; }

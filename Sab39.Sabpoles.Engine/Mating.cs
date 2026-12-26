@@ -90,6 +90,7 @@ public static class Mating
 
         var child = Genome.Cross(world, mother.Genome, motherSeed, father.Genome, fatherSeed);
         mother.Conceive(child, Genome.Distance(world, mother.Genome, motherSeed, child, child.Brain));
+        father.Fathered++;
         return Outcome.Conceived;
     }
 

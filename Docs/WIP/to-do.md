@@ -8,10 +8,6 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- The dashboard, in this order, in `running-worlds.md`:
-  - Saving its history with the world.
-  - Adding, removing and arranging graphs, and saving and loading the layout.
-  - More graphs.
 - Stop worlds booming and crashing: `ecosystem-stability.md`.
   - A script for probing settings, including at a tipping point in a world's evolution, and searching random ones for those
     that meet a set of goals: `running-worlds.md`.
@@ -79,6 +75,7 @@ In `running-worlds.md`:
 
 - Importing a sabpole into a running world.
 - Inspecting a sabpole.
+- To decide: what counts as a separate genetic group.
 
 Elsewhere:
 

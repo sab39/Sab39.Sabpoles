@@ -1,0 +1,338 @@
+@using System.Globalization
+@using System.Text
+
+@* One of the dashboard's graphs, with a key above it if it needs one. What it's like is in the styles for the
+   dashboard, which redraws all of them together. *@
+@switch (Graph)
+{
+    case AgeBandsGraph:
+        // As ages have been over the whole of the history, not as they were at the time.
+        float[] ageLimits = [.. Enumerable.Range(1, AgeBands - 1).Select(band => Data.History.AgePercentile((float)band / AgeBands))];
+        var mostSabpoles = RoundedUp(Data.History.MostSabpoles);
+
+        <p class="key">
+            @for (var band = 0; band < AgeBands; band++)
+            {
+                <span><i class="@($"swatch age-{band}")"></i>@AgeBand(ageLimits, band)</span>
+            }
+        </p>
+        <svg viewBox="0 0 @Width @Height">
+            @TimeAxes(mostSabpoles, Graph.Number)
+
+            @* The whole of it in the oldest's colour, then over that all but the oldest, and so on. *@
+            @for (var band = AgeBands - 1; band >= 0; band--)
+            {
+                var limit = band < ageLimits.Length ? ageLimits[band] : float.PositiveInfinity;
+                <polygon class="@($"age-{band}")" points="@Area(Data.Points.Select(sample => (sample.Seconds, sample[Spread.Age].CountBelow(limit))), mostSabpoles)" />
+            }
+            @Hovers(sample => $"{sample.Population} sabpoles\n{AgeCounts(sample, ageLimits)}")
+        </svg>
+        break;
+
+    case SpreadOverTimeGraph { Scale: var scale }:
+        // One more than the highest, for the room its own row takes up.
+        var highest = Data.History.Peak(scale.Spread) + 1;
+        var mostSteps = scale.Most ?? (scale.EndsAtPeak ? highest : (int)RoundedUp(highest));
+        var rowSize = RowSize(mostSteps);
+        var (shading, top, most) = Shading(scale.Spread, mostSteps);
+
+        <p class="key"><span>1<i class="gradient" style="background: @ShadedImage.Gradient"></i>@most sabpoles@(rowSize > 1 ? $", {rowSize} to a row" : "")</span><span><i class="line-swatch"></i>median</span></p>
+        <svg viewBox="0 0 @Width @Height">
+            @TimeAxes(mostSteps, scale.Format)
+            <image href="@shading" x="@Left" y="@Coordinate(Y(top, mostSteps))" width="@PlotWidth" height="@Coordinate(Bottom - Y(top, mostSteps))" preserveAspectRatio="none" />
+            <polyline class="median" points="@Line(Data.Points.Where(sample => sample[scale.Spread].Total > 0).Select(sample => (sample.Seconds, sample[scale.Spread].Median + 0.5f)), mostSteps)" />
+            @Hovers(sample => sample[scale.Spread] is { Total: > 0 } tally ? $"from {scale.Name(tally.Lowest, tally.Highest)}, median {scale.Name(tally.Median, tally.Median)}" : "none")
+        </svg>
+        break;
+
+    case SpreadNowGraph { Scale: var scale }:
+        var bars = Bars(Data.Now[scale.Spread]);
+        var names = bars.Select(bar => scale.Name(bar.First, bar.Last)).ToList();
+        var mostInBar = RoundedUp(bars.Count > 0 ? bars.Max(bar => bar.Count) : 0);
+
+        // Labels are level until they're for more than one number each, and then slant down to the right to fit, which
+        // takes room under the bars and after the last of them.
+        var isSlanted = !scale.IsWhole || bars.Any(bar => bar.First != bar.Last);
+        var slantedReach = isSlanted ? LabelReach * names.Select(name => name.Length).DefaultIfEmpty(0).Max() : 0;
+        var barWidth = (PlotWidth - slantedReach) / int.Max(1, bars.Count);
+        var drawnWidth = float.Clamp(barWidth - 2, 1, 40);
+
+        <svg viewBox="0 0 @Width @Coordinate(float.Max(Height, Bottom + 18 + slantedReach))">
+            @Axes(mostInBar, Graph.Number, "", "")
+            @foreach (var (i, bar) in bars.Index())
+            {
+                var left = Left + (i * barWidth) + 1;
+                var barTop = Y(bar.Count, mostInBar);
+                <rect class="bar" x="@Coordinate(left)" y="@Coordinate(barTop)" width="@Coordinate(drawnWidth)" height="@Coordinate(Bottom - barTop)">
+                    <title>@names[i]: @bar.Count sabpoles</title>
+                </rect>
+                @BarLabel(left + (drawnWidth / 2), names[i], isSlanted)
+            }
+        </svg>
+        break;
+
+    case SeriesGraph graph:
+        var values = graph.Series.Select(series => (Series: series, Points: Data.Points.Select(sample => (sample.Seconds, Value: ValueAt(series, sample))).ToList())).ToList();
+        var bands = graph.IsStacked ? Stacked([.. values.Select(value => value.Points)]) : [.. values.Select(value => Known(value.Points))];
+        var mostValue = graph.Most ?? RoundedUpTo(bands.SelectMany(band => band).Select(point => point.Value).DefaultIfEmpty(0).Max());
+
+        if (graph.Series.Count > 1)
+        {
+            <p class="key">
+                @foreach (var series in graph.Series)
+                {
+                    <span><i class="swatch" style="background: @series.Colour"></i>@series.Name</span>
+                }
+            </p>
+        }
+        <svg viewBox="0 0 @Width @Height">
+            @TimeAxes(mostValue, graph.Format)
+            @if (graph.IsStacked)
+            {
+                @* From the top down, each over the one before. *@
+                for (var i = bands.Count - 1; i >= 0; i--)
+                {
+                    <polygon points="@Area(bands[i], mostValue)" style="fill: @graph.Series[i].Colour" />
+                }
+            }
+            else
+            {
+                foreach (var (i, band) in bands.Index())
+                {
+                    <polyline class="line" points="@Line(band, mostValue)" style="stroke: @graph.Series[i].Colour" />
+                }
+            }
+            @Hovers(sample => string.Join('\n', graph.Series.Select(series => $"{series.Name}: {(ValueAt(series, sample) is { } value ? graph.Format(value) : "–")}")))
+        </svg>
+        break;
+}
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public Graph Graph { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public GraphData Data { get; set; } = default!;
+
+    // The layout of each graph, in its own units.
+    private const float Width = 800;
+    private const float Height = 162;
+    private const float Left = 52;
+    private const float Top = 10;
+    private const float Bottom = 138;
+    private const float PlotWidth = Width - Left - 10;
+
+    // Ages.
+
+    /// <summary>
+    /// How many bands ages are in, each having had as many sabpoles in it over the whole of the history as any other.
+    /// </summary>
+    private const int AgeBands = 5;
+
+    /// <summary>
+    /// The ages a band goes from and to, in words.
+    /// </summary>
+    private static string AgeBand(float[] limits, int band)
+    {
+        string limit(int index) => Graph.Time(AgeScale.SecondsAt(limits[index]));
+
+        if (band == 0) return $"under {limit(0)}";
+
+        return band == limits.Length ? $"over {limit(band - 1)}" : $"{limit(band - 1)}–{limit(band)}";
+    }
+
+    /// <summary>
+    /// How many were in each band of ages, the oldest first, as they are on the graph.
+    /// </summary>
+    private static string AgeCounts(Sample sample, float[] limits)
+    {
+        float below(int band) => band < 0 ? 0 : band < limits.Length ? sample[Spread.Age].CountBelow(limits[band]) : sample.Population;
+
+        return string.Join('\n', Enumerable.Range(0, AgeBands).Reverse().Select(band => string.Create(CultureInfo.InvariantCulture, $"{AgeBand(limits, band)}: {below(band) - below(band - 1):F0}")));
+    }
+
+    // How many there have been at each step of something.
+
+    /// <summary>
+    /// How many places across the shading over time is.
+    /// </summary>
+    private const int ShadingWidth = 371;
+
+    /// <summary>
+    /// The most rows the shading has. Any more steps than that share them.
+    /// </summary>
+    private const int MostRows = 200;
+
+    /// <summary>
+    /// How many steps share each row of the shading.
+    /// </summary>
+    private static int RowSize(int steps) => ((steps - 1) / MostRows) + 1;
+
+    /// <summary>
+    /// How many sabpoles there were at each step over time, as a picture: a row for each step, or each few, with the lowest
+    /// at the bottom, and lighter the more there were. The lightest is the most there have been in any row at any time.
+    /// </summary>
+    /// <returns>The picture, what step its top is at, and how many sabpoles the lightest shade is.</returns>
+    private (string Image, int Top, int Most) Shading(Spread spread, int steps)
+    {
+        var rowSize = RowSize(steps);
+        var rows = ((steps - 1) / rowSize) + 1;
+
+        // Each sample's rows that have any in them, and how many.
+        List<List<(int Row, int Count)>> counted =
+        [
+            .. Data.Samples.Select(sample => sample[spread]).Select<Tally, List<(int, int)>>(tally =>
+            [
+                .. from row in Enumerable.Range(tally.Lowest / rowSize, (tally.Highest / rowSize) - (tally.Lowest / rowSize) + 1)
+                   let count = Enumerable.Range(row * rowSize, rowSize).Sum(step => tally[step])
+                   where count > 0
+                   select (row, count),
+            ]),
+        ];
+
+        var most = counted.SelectMany(sample => sample).Select(row => row.Count).DefaultIfEmpty(1).Max();
+
+        ShadedImage image = new(ShadingWidth, rows);
+        var index = 0;
+        for (var x = 0; x < ShadingWidth; x++)
+        {
+            var seconds = Data.First + ((Data.Last - Data.First) * (x + 1) / ShadingWidth);
+            while (index + 1 < Data.Samples.Count && Data.Samples[index + 1].Seconds <= seconds) index++;
+
+            foreach (var (row, count) in counted[index])
+            {
+                if (row < rows) image[x, rows - 1 - row] = (float)count / most;
+            }
+        }
+
+        return (image.ToDataUri(), rows * rowSize, most);
+    }
+
+    /// <summary>
+    /// The most bars there are for how things are now. Any more steps than that share them.
+    /// </summary>
+    private const int MostBars = 30;
+
+    /// <summary>
+    /// How many living sabpoles are at each step, or each few if there are too many.
+    /// </summary>
+    private static List<(int First, int Last, int Count)> Bars(Tally tally)
+    {
+        if (tally.Total == 0) return [];
+
+        var (lowest, highest) = (tally.Lowest, tally.Highest);
+        var size = ((highest - lowest) / MostBars) + 1;
+        var counts = new int[((highest - lowest) / size) + 1];
+        for (var step = lowest; step <= highest; step++) counts[(step - lowest) / size] += tally[step];
+
+        return [.. counts.Select((count, i) => (lowest + (i * size), lowest + ((i + 1) * size) - 1, count))];
+    }
+
+    // Things over time.
+
+    private float? ValueAt(Series series, Sample sample) => series.ValueOf(Data.Before(sample.Seconds, Data.Window), sample);
+
+    private static List<(float Seconds, float Value)> Known(List<(float Seconds, float? Value)> points)
+        => [.. points.Where(point => point.Value is not null).Select(point => (point.Seconds, point.Value ?? 0))];
+
+    /// <summary>
+    /// What each adds up to with all the ones before it.
+    /// </summary>
+    private static List<List<(float Seconds, float Value)>> Stacked(List<List<(float Seconds, float? Value)>> series)
+    {
+        List<List<(float Seconds, float Value)>> stacked = [];
+        foreach (var points in series)
+        {
+            var under = stacked is [.., var last] ? last : null;
+            stacked.Add([.. points.Select((point, i) => (point.Seconds, (point.Value ?? 0) + (under?[i].Value ?? 0)))]);
+        }
+
+        return stacked;
+    }
+
+    // Drawing.
+
+    /// <summary>
+    /// The next round number up, for the top of a graph, so that it doesn't change all the time.
+    /// </summary>
+    private static float RoundedUpTo(float value)
+    {
+        if (value <= 0) return 1;
+
+        // Just under, so that a number that's round already stays as it is whichever way it's been rounded.
+        var unit = float.Pow(10, float.Floor(float.Log10(value * 0.9999f)));
+        return new[] { 1f, 2, 5, 10 }.Select(times => times * unit).First(round => round >= value * 0.9999f);
+    }
+
+    /// <summary>
+    /// The same for something that only comes in whole numbers.
+    /// </summary>
+    private static float RoundedUp(int value) => float.Max(1, float.Round(RoundedUpTo(value)));
+
+    private float X(float seconds) => Left + (PlotWidth * (seconds - Data.First) / float.Max(1, Data.Last - Data.First));
+
+    private static float Y(float value, float most) => Bottom - ((Bottom - Top) * value / most);
+
+    private string Line(IEnumerable<(float Seconds, float Value)> points, float most)
+    {
+        StringBuilder line = new();
+        foreach (var (seconds, value) in points) line.Append(CultureInfo.InvariantCulture, $"{X(seconds):0.#},{Y(value, most):0.#} ");
+
+        return $"{line}";
+    }
+
+    /// <summary>
+    /// Everything under a line.
+    /// </summary>
+    private string Area(IEnumerable<(float Seconds, float Value)> points, float most)
+        => string.Create(CultureInfo.InvariantCulture, $"{Left},{Bottom} {Line(points, most)}{X(Data.Last):0.#},{Bottom}");
+
+    private RenderFragment TimeAxes(float most, Func<float, string> format) => Axes(most, format, Graph.Time(Data.First), Graph.Time(Data.Last));
+
+    /// <summary>
+    /// The scale up the side, from 0, and what's at each end along the bottom.
+    /// </summary>
+    /// <remarks>
+    /// Halfway up as well, since not every scale is even, so that isn't always half of what's at the top.
+    /// </remarks>
+    private static RenderFragment Axes(float most, Func<float, string> format, string start, string end)
+        => @<g>
+            <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@Top" y2="@Top" />
+            <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@((Top + Bottom) / 2)" y2="@((Top + Bottom) / 2)" />
+            <line class="base" x1="@Left" x2="@(Left + PlotWidth)" y1="@Bottom" y2="@Bottom" />
+            <text class="side" x="@(Left - 6)" y="@(Top + 4)">@format(most)</text>
+            <text class="side" x="@(Left - 6)" y="@(((Top + Bottom) / 2) + 4)">@format(most / 2)</text>
+            <text class="side" x="@(Left - 6)" y="@(Bottom + 4)">@format(0)</text>
+            <text x="@Left" y="@(Bottom + 18)">@start</text>
+            <text class="side" x="@(Left + PlotWidth)" y="@(Bottom + 18)">@end</text>
+        </g>;
+
+    /// <summary>
+    /// How far across, and down, each letter of a slanted label takes it.
+    /// </summary>
+    private const float LabelReach = 4.8f;
+
+    /// <summary>
+    /// A label under the middle of a bar, or slanting down to the right from there so that a long one doesn't run into
+    /// the next.
+    /// </summary>
+    private static RenderFragment BarLabel(float x, string label, bool isSlanted)
+        => @<g transform="@(isSlanted ? $"translate({Coordinate(x - 3)} {Coordinate(Bottom + 12)}) rotate(45)" : $"translate({Coordinate(x)} {Coordinate(Bottom + 18)})")"><text class="@(isSlanted ? null : "middle")" x="0" y="0">@label</text></g>;
+
+    /// <summary>
+    /// Invisible strips across a graph that say when it was and what was there when they're pointed at.
+    /// </summary>
+    private RenderFragment Hovers(Func<Sample, string> describe)
+        => @<g>
+            @foreach (var (i, sample) in Data.Hovers.Index())
+            {
+                var x = X(sample.Seconds);
+                var before = i > 0 ? X(Data.Hovers[i - 1].Seconds) : Left;
+                <rect class="hover" x="@Coordinate(before)" y="@Top" width="@Coordinate(float.Max(1, x - before))" height="@(Bottom - Top)"><title>@Graph.Time(sample.Seconds)@($"\n{describe(sample)}")</title></rect>
+            }
+        </g>;
+
+    private static string Coordinate(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.#}");
+}

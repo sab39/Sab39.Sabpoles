@@ -5,12 +5,18 @@ using System.Text.Json.Serialization.Metadata;
 namespace Sab39.Sabpoles.Engine.Saving;
 
 /// <summary>
-/// A world as saved: a zip of JSON files, one for the world, one for what a founder is, and two for
-/// each sabpole. The rules and founder that count are the ones the world itself has, once it's been read.
+/// A world as saved: a zip of JSON files, one for the world, one for what a founder is, one for the history of its
+/// population, and two for each sabpole. The rules and founder that count are the ones the world itself has, once it's been read.
 /// </summary>
 internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sabpole> Sabpoles)
 {
+    /// <summary>
+    /// How its population has changed since it started, or null if it doesn't say.
+    /// </summary>
+    public PopulationHistory? History { get; init; }
+
     private const string WorldName = "world.json";
+    private const string HistoryName = "history.json";
     public const string FounderName = "founder.genome.json";
     private const string SabpolesFolder = "sabpoles/";
     private const string GenomeSuffix = ".genome.json";
@@ -28,6 +34,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
 
         write(WorldName, File, FilesContext.Default.WorldFile);
         write(FounderName, World.Founder, FilesContext.Default.GenomeFile);
+        if (History is not null) write(HistoryName, History.ToFile(), HistoryContext.Default.PopulationFile);
 
         foreach (var sabpole in Sabpoles)
         {
@@ -81,7 +88,13 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
             sabpoles.Add(Read(open, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, state => Sabpole.FromFile(world, id, genome, state)));
         }
 
-        return new(file, world, sabpoles);
+        return new(file, world, sabpoles) { History = ReadHistory(open) };
+    }
+
+    private static PopulationHistory? ReadHistory(Func<string, Stream?> open)
+    {
+        using var history = open(HistoryName);
+        return history is null ? null : Read(_ => history, HistoryName, HistoryContext.Default.PopulationFile, PopulationHistory.FromFile);
     }
 
     /// <summary>

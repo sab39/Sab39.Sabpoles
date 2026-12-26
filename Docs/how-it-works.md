@@ -37,8 +37,8 @@ collision against what the fertility symbol showed. A run in server mode is the 
 probe; a WebAssembly run in the browser may differ in the last bits of maths functions, which in a
 chaotic simulation is enough to diverge eventually.
 
-**Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, and a pair of
-JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
+**Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
+population, and a pair of JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
 transplant. Load replaces the run on screen with a saved one, which carries on exactly as the
 original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
 state exposed. What's in the files is in `WIP/save-format.md`. A saved world can be loaded with another
@@ -85,16 +85,33 @@ world is drawn while the dashboard shows.
 sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
 born, * how many founders were spawned and - how many died. Neurons are only hidden ones, and eyes are counted only among those with any.
 
-**The graphs**, two to a row if there's room:
+**The graphs** are two to a row if there's room. "Arrange graphs" is for adding, moving and taking them away, and for saving which ones are
+there to a file and loading it again. The browser remembers them for next time. `Graph.All` lists every one there is, so adding one there is
+all it takes for it to be offered. These are there to start with:
 
 - **Sabpoles over time**, in five bands of age. Where the bands divide goes by every age there's been over the whole history, a fifth of
   it in each, rather than by the ages at the time. So early on, before any could be old, it's all one band.
 - **Generations over time**, lighter the more there were of a generation, with the median as a white line. The lightest is the most there
   have been of any generation at any time. Past 200 generations, several share each row.
-- **Generations now**, in up to 20 bars.
+- **Generations now**, in up to 30 bars.
+
+These can be added:
+
+- **over time and now, like generations:** ages, energy, body, fin and tail sizes, hidden neurons, connections, eyes, how long pregnancies take, and how
+  much of each sabpole's drift is learning;
+- **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
+  life. Each point covers the last minute, or longer once there's a lot of history;
+- **what energy is spent on**, as shares;
+- **the world:** plants, their area, and nourishment in the ground;
+- **learning against random drift:** how far each connection's weight has been moved since birth by learning, and how far at random, on average;
+- **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
+  genomes is slow, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
+
+Every death is from running out of energy, so its cause is the first of these that fits: giving birth, being within a second of being born, being
+worn out enough that even a well-fed sabpole starts to die of it, and otherwise hunger.
 
 What they show is `PopulationHistory`, which takes stock once a simulated second at every speed. It keeps fewer samples the longer it gets, but
-peaks and ages count every one. It starts when the run starts or is loaded, and isn't saved.
+peaks and ages count every one. It's saved with the world and carries on from there when it's loaded.
 
 ## The probe's options
 

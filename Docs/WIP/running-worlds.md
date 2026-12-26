@@ -11,19 +11,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Warp that stops by itself.** An option to switch to another speed, or pause, when the population goes up or down
   sharply. The aim is to be able to warp until a population starts to crash, and then play with the settings to try to
   stop it.
-- **Saving the dashboard's history** with the world, in a file of its own within the zip.
-- **Arranging the dashboard**: adding, removing and moving graphs, and saving and loading a layout, as a file as settings are, with the
-  browser remembering the last one.
-- **More graphs for the dashboard**, not there until they're added:
-  - ages, energy, body, fin and tail sizes, brain complexity, how many eyes, and how long pregnancies last;
-  - life expectancy, as the average age at death, and causes of death, childbirth above all;
-  - births, deaths and spawns over time;
-  - tries at mating, and how many are reciprocated and succeed;
-  - how many children each has mothered and fathered in its life;
-  - what energy is spent on, and how much nourishment is in the ground;
-  - genetic diversity, and if it can be measured without slowing the simulation much, clusters that would show species emerging;
-  - learning: how far weights have drifted at random and how far learning has moved them, both shown, to see whether learning means
-    anything or is being drowned out.
+- **Whether the genetic groups on the dashboard show species.** Stuart wants to see them emerging. What counts as a separate group is Claude's: at least
+  three sabpoles, twice as different from the rest as they are from each other.
 - **Inspecting a sabpole.** Select one to get a full view of its stats and its neural net.
 
 ## Searching for good settings

@@ -18,6 +18,7 @@ A saved world is a zip with the extension `.sabpoles`. Loading takes `.zip` too.
 ```
 world.json
 founder.genome.json
+history.json
 sabpoles/qhvtkzra.genome.json
 sabpoles/qhvtkzra.state.json
 ```
@@ -31,6 +32,7 @@ sabpoles/qhvtkzra.state.json
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
   current one, 9, can be read. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
+- `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
   be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
   could also fill in any gene that a sabpole from an older save lacks, which isn't built.
@@ -102,9 +104,9 @@ Shortened: the real thing has every gene, eye and connection.
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
     "neurons":     { "nrg": { "output": 0.3 }, "fixmov1N": { "output": 0.63 } },
-    "connections": { "nrg-nrgsat1N": { "weight": 1.04, "lastNoise": -0.007 } }
+    "connections": { "nrg-nrgsat1N": { "weight": 1.04, "lastNoise": -0.007, "learned": 0.02 } }
   },
-  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 } }
+  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 }
 }
 ```
 
@@ -114,7 +116,7 @@ Shortened: the real thing has every gene, eye and connection.
 - `spentPerArea` is what aging goes by.
 - `grown` is how much of its growing a child has done, from 0 to 1. Without it, as in saves from before pregnancies waited for
   food, it's grown for as long as it's been.
-- `history` is only for watching. Fin phase and mating signs are only for drawing, so they aren't
+- `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
 
 ## World
@@ -155,6 +157,36 @@ Shortened: the real thing has every gene, eye and connection.
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
 - Carcasses and currents would be new sections here.
+
+## History
+
+Shortened, and really all on one line:
+
+```json
+{
+  "format": 9,
+  "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
+  "mostSabpoles": 173,
+  "peaks": { "generation": 14, "neurons": 4 },
+  "ages": [0, 12, 40, "..."],
+  "totals": { "born": 410, "died": 380 },
+  "spentByDead": { "upkeep": 812.5 },
+  "samples": [
+    {
+      "seconds": 0,
+      "spreads": { "generation": [0, 66, 25, 6, 2], "eyes": [] },
+      "totals": { "born": 0, "died": 0 },
+      "spent": { "upkeep": 0 },
+      "levels": { "plants": 0, "nourishment": 0 }
+    }
+  ]
+}
+```
+
+- `spreads` are how many sabpoles had each amount of something: the lowest amount, then how many had that, and each after it. What
+  the amounts are is in `Spread`.
+- `totals` and `spent` are added up from the start of the history, so what happened between two samples is the difference.
+- Anything that's missing counts as nothing, so more can be added without old files needing to change.
 
 ## Resuming exactly
 

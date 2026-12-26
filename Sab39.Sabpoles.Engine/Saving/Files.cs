@@ -131,9 +131,39 @@ internal sealed record BrainFile(
 
 internal sealed record NeuronStateFile(float Output, float? Average = null);
 
-internal sealed record ConnectionStateFile(float Weight, float LastNoise);
+/// <param name="Weight">What it is now.</param>
+/// <param name="LastNoise">How much it was last changed by at random.</param>
+/// <param name="Learned">How far learning has moved it since birth.</param>
+internal sealed record ConnectionStateFile(float Weight, float LastNoise, float Learned = 0);
 
-internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent);
+internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0);
+
+/// <summary>
+/// The history of the whole population: see <see cref="PopulationHistory"/>.
+/// </summary>
+internal sealed record PopulationFile(
+    int Format,
+    long Interval,
+    long NextSample,
+    long NextStock,
+    int MostSabpoles,
+    OrderedDictionary<string, int> Peaks,
+    long[] Ages,
+    OrderedDictionary<string, double> Totals,
+    OrderedDictionary<string, double> SpentByDead,
+    SampleFile[] Samples);
+
+/// <param name="Seconds">When it was.</param>
+/// <param name="Spreads">For each, the lowest there was, then how many there were of that and each after it.</param>
+/// <param name="Totals">What's been added up by then.</param>
+/// <param name="Spent">How much energy had been spent on each thing by then.</param>
+/// <param name="Levels">What the whole world had.</param>
+internal sealed record SampleFile(
+    float Seconds,
+    OrderedDictionary<string, int[]> Spreads,
+    OrderedDictionary<string, double> Totals,
+    OrderedDictionary<string, double> Spent,
+    OrderedDictionary<string, float> Levels);
 
 /// <summary>
 /// How the files are read and written.
@@ -153,6 +183,18 @@ internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDic
 [JsonSerializable(typeof(GenomeFile))]
 [JsonSerializable(typeof(StateFile))]
 internal sealed partial class FilesContext : JsonSerializerContext;
+
+/// <summary>
+/// The same, for the history, which is mostly long lists of numbers that would each get a line to themselves if it were
+/// laid out to be read.
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    RespectNullableAnnotations = true,
+    RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(PopulationFile))]
+internal sealed partial class HistoryContext : JsonSerializerContext;
 
 internal static class Files
 {

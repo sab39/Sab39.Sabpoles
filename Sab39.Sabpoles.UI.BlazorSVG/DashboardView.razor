@@ -1,125 +1,98 @@
 @using System.Globalization
 @using System.Text
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
 @inherits SubscribingViewBase<PopulationHistory>
 
 @* How the population is doing, in place of the world itself: numbers along the top, which stay there, and under
-   them graphs of how it is now and how it's changed since the run started or was loaded, two to a row if there's
-   room. Redrawn a couple of times a second of real time at most, however fast the world is running. *@
+   them whichever graphs have been chosen, two to a row if there's room. Redrawn a couple of times a second of real
+   time at most, however fast the world is running. *@
 @if (Session.History is { Latest: { } now } history)
 {
-    // Up to now, which might be since the last sample that was kept.
-    List<PopulationHistory.Sample> samples = [.. history.Samples];
-    if (samples is not [.., var newest] || newest != now) samples.Add(now);
-
-    var chartPoints = Thinned(samples, MostPoints);
-    var hoverPoints = Thinned(samples, MostHovers);
-    var (first, last) = (samples[0].Seconds, now.Seconds);
+    GraphData data = new(history);
 
     // Five simulated minutes ago, or as far back as there is.
-    var before = samples.First(sample => sample.Seconds >= now.Seconds - 300);
+    var before = data.Before(now.Seconds, 300);
+    var energy = now[Spread.Energy];
 
     <div class="sabpoles-dashboard">
         <header>
             <dl>
-                <div><dt>World's age</dt><dd>@Time(now.Seconds)</dd></div>
+                <div><dt>World's age</dt><dd>@Graph.Time(now.Seconds)</dd></div>
                 <div><dt>Sabpoles / most</dt><dd>@now.Population / @history.MostSabpoles</dd></div>
             </dl>
             <dl class="scrolling">
-                <div><dt>Generation min / med / max (peak)</dt><dd>@Spread(now.Generations, history.HighestGeneration)</dd></div>
+                <div><dt>Generation min / med / max (peak)</dt><dd>@Range(now, history, Spread.Generation)</dd></div>
                 <div>
                     <dt>Last 5 minutes</dt>
                     <dd>@Change(before, now)</dd>
                     <dd class="detail">
-                        @if (now.Born > before.Born)
+                        @if (now[Total.Born] > before[Total.Born])
                         {
-                            <span class="born" title="Born">+@(now.Born - before.Born)</span>
+                            <span class="born" title="Born">+@(now[Total.Born] - before[Total.Born])</span>
                         }
-                        @if (now.Spawned > before.Spawned)
+                        @if (now[Total.Spawned] > before[Total.Spawned])
                         {
-                            <span class="spawned" title="Spawned as founders">*@(now.Spawned - before.Spawned)</span>
+                            <span class="spawned" title="Spawned as founders">*@(now[Total.Spawned] - before[Total.Spawned])</span>
                         }
-                        @if (now.Died > before.Died)
+                        @if (now[Total.Died] > before[Total.Died])
                         {
-                            <span class="died" title="Died">-@(now.Died - before.Died)</span>
+                            <span class="died" title="Died">-@(now[Total.Died] - before[Total.Died])</span>
                         }
                     </dd>
                 </div>
-                <div><dt>Neurons min / med / max (peak)</dt><dd>@Spread(now.Neurons, history.MostNeurons)</dd></div>
-                <div><dt>Fins</dt><dd>@Percent(now.WithFins, now)</dd></div>
-                <div><dt>Tail</dt><dd>@Percent(now.WithTail, now)</dd></div>
-                <div><dt>Eyes</dt><dd>@Percent(now.Eyes.Total, now)</dd></div>
-                <div title="Of those with any eyes"><dt>Eye count med / max (peak)</dt><dd>@now.Eyes.Median / @now.Eyes.Highest (@history.MostEyes)</dd></div>
-                <div title="Under 20% full of energy, 20 to 50%, 50 to 80%, and over 80%"><dt>Starving / hungry / comfortable / full</dt><dd>@Percent(now.Fullness.Starving, now) / @Percent(now.Fullness.Hungry, now) / @Percent(now.Fullness.Comfortable, now) / @Percent(now.Fullness.Full, now)</dd></div>
-                <div><dt>Pregnant</dt><dd>@now.Pregnant</dd></div>
-                <div title="How many there are, and how much area they have, a dying one counting for less"><dt>Plants (area)</dt><dd>@now.Plants (@now.PlantArea.ToString("F0", CultureInfo.InvariantCulture))</dd></div>
+                <div><dt>Neurons min / med / max (peak)</dt><dd>@Range(now, history, Spread.Neurons)</dd></div>
+                <div><dt>Fins</dt><dd>@Percent(now[Spread.FinSize].Total, now)</dd></div>
+                <div><dt>Tail</dt><dd>@Percent(now[Spread.TailLength].Total, now)</dd></div>
+                <div><dt>Eyes</dt><dd>@Percent(now[Spread.Eyes].Total, now)</dd></div>
+                <div title="Of those with any eyes"><dt>Eye count med / max (peak)</dt><dd>@now[Spread.Eyes].Median / @now[Spread.Eyes].Highest (@history.Peak(Spread.Eyes))</dd></div>
+                <div title="Under 20% full of energy, 20 to 50%, 50 to 80%, and over 80%"><dt>Starving / hungry / comfortable / full</dt><dd>@Percent(FullTo(energy, 0.2f), now) / @Percent(FullTo(energy, 0.5f) - FullTo(energy, 0.2f), now) / @Percent(FullTo(energy, 0.8f) - FullTo(energy, 0.5f), now) / @Percent(energy.Total - FullTo(energy, 0.8f), now)</dd></div>
+                <div><dt>Pregnant</dt><dd>@now[Spread.PregnancyLength].Total</dd></div>
+                <div title="How many there are, and how much area they have, a dying one counting for less"><dt>Plants (area)</dt><dd>@now[Level.Plants] (@now[Level.PlantArea].ToString("F0", CultureInfo.InvariantCulture))</dd></div>
             </dl>
         </header>
 
-        <div class="graphs">
-            <section>
-                @{
-                    // As ages have been over the whole of the history, not as they were at the time.
-                    float[] ageLimits = [.. Enumerable.Range(1, AgeBands - 1).Select(band => history.AgePercentile((float)band / AgeBands))];
-                    var mostSabpoles = RoundedUp(history.MostSabpoles);
+        <div class="scroller">
+            <div class="arranging">
+                <button type="button" aria-expanded="@(this.isArranging ? "true" : "false")" @onclick="ToggleArranging">@(this.isArranging ? "Done" : "Arrange graphs")</button>
+                @if (this.isArranging)
+                {
+                    <select aria-label="Add a graph" disabled="@(this.graphs.Count == Graph.All.Count)" @key="this.graphs.Count" @onchange="Add">
+                        <option value="">Add a graph…</option>
+                        @foreach (var graph in Graph.All.Except(this.graphs))
+                        {
+                            <option value="@graph.Id">@graph.Title</option>
+                        }
+                    </select>
+                    <button type="button" title="Go back to the graphs there are to start with" @onclick="() => Rearrange([.. Graph.Default])">Put back</button>
+                    <button type="button" title="Save which graphs are here to a file" @onclick="Save">Save layout</button>
+                    <label class="button">Load layout<InputFile hidden accept=".json" OnChange="Load" /></label>
                 }
-                <h2>Sabpoles over time, by age</h2>
-                <p class="key">
-                    @for (var band = 0; band < AgeBands; band++)
-                    {
-                        <span><i class="@($"swatch age-{band}")"></i>@AgeBand(ageLimits, band)</span>
-                    }
-                </p>
-                <svg viewBox="0 0 @Width @Height">
-                    @Axes(mostSabpoles, Time(first), Time(last))
-
-                    @* The whole of it in the oldest's colour, then over that all but the oldest, and so on. *@
-                    @for (var band = AgeBands - 1; band >= 0; band--)
-                    {
-                        var limit = band < ageLimits.Length ? ageLimits[band] : float.PositiveInfinity;
-                        <polygon class="@($"age-{band}")" points="@Area(chartPoints, sample => sample.Ages.CountBelow(limit), first, last, mostSabpoles)" />
-                    }
-                    @Hovers(hoverPoints, first, last, sample => $"{Time(sample.Seconds)}: {sample.Population} sabpoles, {sample.Plants} plants\n{AgeCounts(sample, ageLimits)}")
-                </svg>
-            </section>
-
-            <section>
-                @{
-                    // One more than the highest, for the room its own row takes up.
-                    var mostGenerations = RoundedUp(history.HighestGeneration + 1);
-                    var (shading, top, most) = GenerationShading(samples, first, last, mostGenerations);
+                @if (this.loaded is not null)
+                {
+                    <span class="@(this.isProblem ? "problem" : null)" role="status">@this.loaded</span>
                 }
-                <h2>Generations over time, and the median</h2>
-                <p class="key"><span>1<i class="gradient" style="background: @ShadedImage.Gradient"></i>@most sabpoles@(RowSize(mostGenerations) > 1 ? $" in {RowSize(mostGenerations)} generations" : " in a generation")</span></p>
-                <svg viewBox="0 0 @Width @Height">
-                    @Axes(mostGenerations, Time(first), Time(last))
-                    <image href="@shading" x="@Left" y="@Number(Y(top, mostGenerations))" width="@PlotWidth" height="@Number(Bottom - Y(top, mostGenerations))" preserveAspectRatio="none" />
-                    <polyline class="median" points="@Line(chartPoints, sample => sample.Generations.Median + 0.5f, first, last, mostGenerations)" />
-                    @Hovers(hoverPoints, first, last, sample => $"{Time(sample.Seconds)}: generations {sample.Generations.Lowest} to {sample.Generations.Highest}, median {sample.Generations.Median}")
-                </svg>
-            </section>
+            </div>
 
-            <section>
-                <h2>Generations now</h2>
-                @{
-                    var bars = Bars(now.Generations);
-                    var mostInBar = RoundedUp(bars.Count > 0 ? bars.Max(bar => bar.Count) : 0);
-                    var barWidth = PlotWidth / int.Max(1, bars.Count);
-                    var drawnWidth = float.Clamp(barWidth - 2, 1, 40);
+            <div class="graphs">
+                @foreach (var (i, graph) in this.graphs.Index())
+                {
+                    <section @key="graph.Id">
+                        <h2 title="@graph.Note">
+                            @graph.Title
+                            @if (this.isArranging)
+                            {
+                                <span class="moving">
+                                    <button type="button" disabled="@(i == 0)" title="Move it earlier" aria-label="Move @graph.Title earlier" @onclick="() => Move(graph, -1)">←</button>
+                                    <button type="button" disabled="@(i == this.graphs.Count - 1)" title="Move it later" aria-label="Move @graph.Title later" @onclick="() => Move(graph, 1)">→</button>
+                                    <button type="button" title="Take it away" aria-label="Take away @graph.Title" @onclick="() => Rearrange([.. this.graphs.Where(other => other != graph)])">×</button>
+                                </span>
+                            }
+                        </h2>
+                        <GraphView Graph="graph" Data="data" />
+                    </section>
                 }
-                <svg viewBox="0 0 @Width @(Height + SlantedLabelRoom)">
-                    @Axes(mostInBar, "", "")
-                    @foreach (var (i, bar) in bars.Index())
-                    {
-                        var left = Left + (i * barWidth) + 1;
-                        var barTop = Y(bar.Count, mostInBar);
-                        var name = bar.First == bar.Last ? $"{bar.First}" : $"{bar.First}–{bar.Last}";
-                        <rect class="bar" x="@Number(left)" y="@Number(barTop)" width="@Number(drawnWidth)" height="@Number(Bottom - barTop)">
-                            <title>@(bar.First == bar.Last ? "Generation" : "Generations") @name: @bar.Count sabpoles</title>
-                        </rect>
-                        @SlantedLabel(left + (drawnWidth / 2), name)
-                    }
-                </svg>
-            </section>
+            </div>
         </div>
     </div>
 }
@@ -128,6 +101,9 @@
     [Parameter]
     [EditorRequired]
     public SabpolesSession Session { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime js { get; set; } = default!;
 
     protected override PopulationHistory? Source => Session.History;
 
@@ -149,54 +125,23 @@
         Invalidate();
     }
 
-    // The layout of each chart, in its own units.
-    private const float Width = 800;
-    private const float Height = 162;
-    private const float Left = 48;
-    private const float Top = 10;
-    private const float Bottom = 138;
-    private const float PlotWidth = Width - Left - 10;
-
-    /// <summary>
-    /// How much taller a chart is for having slanted labels along the bottom.
-    /// </summary>
-    private const float SlantedLabelRoom = 30;
-
-    /// <summary>
-    /// The most points a line is drawn through.
-    /// </summary>
-    private const int MostPoints = 300;
-
-    /// <summary>
-    /// The most places along a chart that say what was there when they're pointed at.
-    /// </summary>
-    private const int MostHovers = 100;
-
-    /// <summary>
-    /// The most bars there are for the generations now. Any more generations than that share them.
-    /// </summary>
-    private const int MostBars = 20;
-
-    /// <summary>
-    /// Evenly spread samples, no more than <paramref name="most"/> or so, always with the last.
-    /// </summary>
-    private static List<PopulationHistory.Sample> Thinned(IReadOnlyList<PopulationHistory.Sample> samples, int most)
-    {
-        var step = ((samples.Count - 1) / most) + 1;
-        return [.. samples.Where((_, index) => (samples.Count - 1 - index) % step == 0)];
-    }
-
     // The numbers along the top.
 
-    private static string Spread(Tally tally, int peak) => $"{tally.Lowest} / {tally.Median} / {tally.Highest} ({peak})";
+    private static string Range(Sample now, PopulationHistory history, Spread spread)
+        => $"{now[spread].Lowest} / {now[spread].Median} / {now[spread].Highest} ({history.Peak(spread)})";
 
-    private static string Percent(int count, PopulationHistory.Sample of)
+    private static string Percent(int count, Sample of)
         => string.Create(CultureInfo.InvariantCulture, $"{100f * count / int.Max(1, of.Population):F0}%");
+
+    /// <summary>
+    /// How many are less full of energy than this, which has to be a whole number of steps.
+    /// </summary>
+    private static int FullTo(Tally energy, float fraction) => (int)float.Round(energy.CountBelow(float.Round(fraction / Sample.EnergyStep)));
 
     /// <summary>
     /// How the population has changed since an earlier sample.
     /// </summary>
-    private static string Change(PopulationHistory.Sample before, PopulationHistory.Sample now)
+    private static string Change(Sample before, Sample now)
     {
         var change = now.Population - before.Population;
         var sign = change > 0 ? "+" : "";
@@ -206,173 +151,116 @@
             : string.Create(CultureInfo.InvariantCulture, $"{sign}{change}");
     }
 
-    // Ages.
+    // Which graphs there are. The browser remembers them, so that they're the same next time.
+
+    private List<Graph> graphs = [.. Graph.Default];
+
+    private bool isArranging;
 
     /// <summary>
-    /// How many bands ages are in, each having had as many sabpoles in it over the whole of the history as any other.
+    /// What came of the last try at loading a layout, if there's anything to say about it.
     /// </summary>
-    private const int AgeBands = 5;
+    private string? loaded;
+
+    private bool isProblem;
 
     /// <summary>
-    /// The ages a band goes from and to, in words.
+    /// What the browser remembers the layout as.
     /// </summary>
-    private static string AgeBand(float[] limits, int band)
+    private const string LayoutKey = "sabpoles-dashboard";
+
+    private const string PageModule = "./_content/Sab39.Sabpoles.UI.BlazorSVG/sabpolesView.js";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        string limit(int index) => Time(AgeScale.SecondsAt(limits[index]));
+        if (!firstRender) return;
 
-        if (band == 0) return $"under {limit(0)}";
-
-        return band == limits.Length ? $"over {limit(band - 1)}" : $"{limit(band - 1)}–{limit(band)}";
-    }
-
-    /// <summary>
-    /// How many were in each band of ages, the oldest first, as they are on the chart.
-    /// </summary>
-    private static string AgeCounts(PopulationHistory.Sample sample, float[] limits)
-    {
-        float below(int band) => band < 0 ? 0 : band < limits.Length ? sample.Ages.CountBelow(limits[band]) : sample.Population;
-
-        return string.Join('\n', Enumerable.Range(0, AgeBands).Reverse().Select(band => string.Create(CultureInfo.InvariantCulture, $"{AgeBand(limits, band)}: {below(band) - below(band - 1):F0}")));
-    }
-
-    // Generations.
-
-    /// <summary>
-    /// How many places across the shading of generations over time is.
-    /// </summary>
-    private const int ShadingWidth = 371;
-
-    /// <summary>
-    /// The most rows the shading has. Any more generations than that share them.
-    /// </summary>
-    private const int MostRows = 200;
-
-    /// <summary>
-    /// How many generations share each row of the shading.
-    /// </summary>
-    private static int RowSize(int mostGenerations) => ((mostGenerations - 1) / MostRows) + 1;
-
-    /// <summary>
-    /// How many sabpoles there were of each generation over time, as a picture: a row for each generation, or each few,
-    /// with the lowest at the bottom, and lighter the more there were. The lightest is the most there have been in any
-    /// row at any time.
-    /// </summary>
-    /// <returns>The picture, what generation its top is at, and how many sabpoles the lightest shade is.</returns>
-    private static (string Image, int Top, int Most) GenerationShading(List<PopulationHistory.Sample> samples, float first, float last, int mostGenerations)
-    {
-        var rowSize = RowSize(mostGenerations);
-        var rows = ((mostGenerations - 1) / rowSize) + 1;
-
-        int inRow(PopulationHistory.Sample sample, int row)
+        try
         {
-            var count = 0;
-            for (var generation = row * rowSize; generation < (row + 1) * rowSize; generation++) count += sample.Generations[generation];
+            await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", PageModule);
+            if (await module.InvokeAsync<string?>("recall", LayoutKey) is not { } remembered) return;
 
-            return count;
+            this.graphs = DashboardLayout.Read(Encoding.UTF8.GetBytes(remembered)).Graphs;
+            Invalidate();
+        }
+        catch (InvalidDataException)
+        {
+            // Remembered by some other version, so it might as well start again.
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser went away, and what it remembered with it.
+        }
+    }
+
+    private void ToggleArranging()
+    {
+        this.isArranging = !this.isArranging;
+        this.loaded = null;
+        Invalidate();
+    }
+
+    private Task Add(ChangeEventArgs args)
+        => Graph.All.FirstOrDefault(graph => graph.Id == args.Value as string) is { } added && !this.graphs.Contains(added)
+            ? Rearrange([.. this.graphs, added])
+            : Task.CompletedTask;
+
+    private Task Move(Graph graph, int by)
+    {
+        // By where it is now rather than where it was drawn, in case it's been moved since.
+        var from = this.graphs.IndexOf(graph);
+        var to = from + by;
+        if (from < 0 || to < 0 || to >= this.graphs.Count) return Task.CompletedTask;
+
+        List<Graph> moved = [.. this.graphs];
+        (moved[from], moved[to]) = (moved[to], moved[from]);
+
+        return Rearrange(moved);
+    }
+
+    private async Task Rearrange(List<Graph> graphs)
+    {
+        this.graphs = graphs;
+        this.loaded = null;
+        Invalidate();
+
+        await Remember();
+    }
+
+    private async Task Remember()
+    {
+        var layout = Encoding.UTF8.GetString(DashboardLayout.Write(this.graphs));
+
+        try
+        {
+            await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", PageModule);
+            await module.InvokeVoidAsync("remember", LayoutKey, layout);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser went away, so there's nothing left to remember it.
+        }
+    }
+
+    private Task Save() => WorldFiles.Download(this.js, $"sabpoles-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.json", stream => stream.Write(DashboardLayout.Write(this.graphs)));
+
+    private async Task Load(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            using var file = await WorldFiles.Upload(args.File);
+            var (graphs, unknown) = DashboardLayout.Read(file.ToArray());
+
+            await Rearrange(graphs);
+            this.isProblem = false;
+            this.loaded = unknown.Count == 0 ? $"Loaded {args.File.Name}." : $"Loaded {args.File.Name}, except what there's no graph for: {string.Join(", ", unknown)}.";
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        {
+            this.isProblem = true;
+            this.loaded = $"Couldn't load that: {exception.Message}";
         }
 
-        IEnumerable<int> rowsIn(PopulationHistory.Sample sample) => Enumerable.Range(sample.Generations.Lowest / rowSize, (sample.Generations.Highest / rowSize) - (sample.Generations.Lowest / rowSize) + 1);
-
-        var most = int.Max(1, samples.Max(sample => rowsIn(sample).Max(row => inRow(sample, row))));
-
-        ShadedImage image = new(ShadingWidth, rows);
-        var index = 0;
-        for (var x = 0; x < ShadingWidth; x++)
-        {
-            var seconds = first + ((last - first) * (x + 1) / ShadingWidth);
-            while (index + 1 < samples.Count && samples[index + 1].Seconds <= seconds) index++;
-
-            var sample = samples[index];
-            foreach (var row in rowsIn(sample)) image[x, rows - 1 - row] = (float)inRow(sample, row) / most;
-        }
-
-        return (image.ToDataUri(), rows * rowSize, most);
-    }
-
-    /// <summary>
-    /// How many living sabpoles are of each generation, or each few generations if there are too many.
-    /// </summary>
-    private static List<(int First, int Last, int Count)> Bars(Tally generations)
-    {
-        if (generations.Total == 0) return [];
-
-        var (lowest, highest) = (generations.Lowest, generations.Highest);
-        var size = ((highest - lowest) / MostBars) + 1;
-        var counts = new int[((highest - lowest) / size) + 1];
-        for (var generation = lowest; generation <= highest; generation++) counts[(generation - lowest) / size] += generations[generation];
-
-        return [.. counts.Select((count, i) => (lowest + (i * size), lowest + ((i + 1) * size) - 1, count))];
-    }
-
-    // Drawing charts.
-
-    /// <summary>
-    /// The next round number up, for the top of a chart, so that it doesn't change all the time.
-    /// </summary>
-    private static int RoundedUp(int value)
-    {
-        var unit = 1;
-        while (unit * 10 < value) unit *= 10;
-
-        return int.Max(1, new[] { 1, 2, 5, 10 }.Select(times => times * unit).First(round => round >= value));
-    }
-
-    private static float X(float seconds, float first, float last) => Left + (PlotWidth * (seconds - first) / float.Max(1, last - first));
-
-    private static float Y(float value, float most) => Bottom - ((Bottom - Top) * value / most);
-
-    private static string Line(List<PopulationHistory.Sample> samples, Func<PopulationHistory.Sample, float> valueOf, float first, float last, float most)
-    {
-        StringBuilder points = new();
-        foreach (var sample in samples) points.Append(CultureInfo.InvariantCulture, $"{X(sample.Seconds, first, last):0.#},{Y(valueOf(sample), most):0.#} ");
-
-        return $"{points}";
-    }
-
-    /// <summary>
-    /// Everything under a line.
-    /// </summary>
-    private static string Area(List<PopulationHistory.Sample> samples, Func<PopulationHistory.Sample, float> valueOf, float first, float last, float most)
-        => string.Create(CultureInfo.InvariantCulture, $"{Left},{Bottom} {Line(samples, valueOf, first, last, most)}{X(last, first, last):0.#},{Bottom}");
-
-    /// <summary>
-    /// The scale up the side, from 0, and what's at each end along the bottom.
-    /// </summary>
-    private static RenderFragment Axes(int most, string start, string end)
-        => @<g>
-            <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@Top" y2="@Top" />
-            <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@((Top + Bottom) / 2)" y2="@((Top + Bottom) / 2)" />
-            <line class="base" x1="@Left" x2="@(Left + PlotWidth)" y1="@Bottom" y2="@Bottom" />
-            <text class="side" x="@(Left - 6)" y="@(Top + 4)">@most</text>
-            <text class="side" x="@(Left - 6)" y="@(Bottom + 4)">0</text>
-            <text x="@Left" y="@(Bottom + 18)">@start</text>
-            <text class="side" x="@(Left + PlotWidth)" y="@(Bottom + 18)">@end</text>
-        </g>;
-
-    /// <summary>
-    /// A label under a place along the bottom, slanting up to it so that a long one doesn't run into the next.
-    /// </summary>
-    private static RenderFragment SlantedLabel(float x, string label)
-        => @<g transform="@($"translate({Number(x + 3)} {Number(Bottom + 12)}) rotate(-45)")"><text class="side" x="0" y="0">@label</text></g>;
-
-    /// <summary>
-    /// Invisible strips across a chart that say what was there when they're pointed at.
-    /// </summary>
-    private static RenderFragment Hovers(List<PopulationHistory.Sample> samples, float first, float last, Func<PopulationHistory.Sample, string> describe)
-        => @<g>
-            @foreach (var (i, sample) in samples.Index())
-            {
-                var x = X(sample.Seconds, first, last);
-                var before = i > 0 ? X(samples[i - 1].Seconds, first, last) : Left;
-                <rect class="hover" x="@Number(before)" y="@Top" width="@Number(float.Max(1, x - before))" height="@(Bottom - Top)"><title>@describe(sample)</title></rect>
-            }
-        </g>;
-
-    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.#}");
-
-    private static string Time(float seconds)
-    {
-        var time = TimeSpan.FromSeconds(seconds);
-        return time.TotalHours >= 1 ? $"{(int)time.TotalHours}h {time.Minutes:00}m" : $"{time.Minutes}m {time.Seconds:00}s";
+        Invalidate();
     }
 }

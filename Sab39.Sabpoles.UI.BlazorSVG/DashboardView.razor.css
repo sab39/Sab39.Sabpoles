@@ -66,15 +66,57 @@ dd.detail {
     color: #eb6263;
 }
 
-.graphs {
-    display: grid;
+.scroller {
     flex: 1 1 0;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 1rem 1.5rem;
     min-height: 0;
     overflow-y: auto;
     padding: 0.5rem 1rem 1rem;
+}
+
+.arranging {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+}
+
+button,
+select,
+.button {
+    padding: 0 0.5rem;
+    border: 1px solid rgb(128 128 128);
+    border-radius: 0.25rem;
+    background-color: rgb(48 48 48);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+    background-color: rgb(80 80 80);
+}
+
+button:disabled,
+select:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.moving {
+    float: right;
+}
+
+.problem {
+    color: rgb(255 140 120);
+}
+
+.graphs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem 1.5rem;
 }
 
 @media (min-width: 64rem) {
@@ -89,7 +131,8 @@ h2 {
     color: rgb(208 208 208);
 }
 
-.key {
+/* What's in each graph is drawn by GraphView, all to look the same, so it takes ::deep to reach it. */
+.sabpoles-dashboard ::deep .key {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
@@ -98,63 +141,63 @@ h2 {
     color: rgb(176 176 176);
 }
 
-.swatch {
+.sabpoles-dashboard ::deep .swatch {
     display: inline-block;
     width: 0.75em;
     height: 0.75em;
     margin-right: 0.4em;
 }
 
-.gradient {
+.sabpoles-dashboard ::deep .gradient {
     display: inline-block;
     width: 8em;
     height: 0.75em;
     margin: 0 0.5em;
 }
 
-svg {
+.sabpoles-dashboard ::deep svg {
     display: block;
     width: 100%;
 }
 
-image {
+.sabpoles-dashboard ::deep image {
     image-rendering: pixelated;
 }
 
 /* From the youngest to the oldest: one colour, since ages are in order, getting lighter. */
-.age-0 {
+.sabpoles-dashboard ::deep .age-0 {
     fill: #1757ac;
     background-color: #1757ac;
 }
 
-.age-1 {
+.sabpoles-dashboard ::deep .age-1 {
     fill: #257de0;
     background-color: #257de0;
 }
 
-.age-2 {
+.sabpoles-dashboard ::deep .age-2 {
     fill: #519ced;
     background-color: #519ced;
 }
 
-.age-3 {
+.sabpoles-dashboard ::deep .age-3 {
     fill: #84b9f3;
     background-color: #84b9f3;
 }
 
-.age-4 {
+.sabpoles-dashboard ::deep .age-4 {
     fill: #cce3fd;
     background-color: #cce3fd;
 }
 
-.median {
+.sabpoles-dashboard ::deep .median {
     fill: none;
     stroke: white;
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
 }
 
-.bar {
+.sabpoles-dashboard ::deep .bar {
     fill: #338ced;
 }
 
@@ -181,4 +224,22 @@ image {
 
 .sabpoles-dashboard ::deep .side {
     text-anchor: end;
+}
+
+.sabpoles-dashboard ::deep .middle {
+    text-anchor: middle;
+}
+
+.sabpoles-dashboard ::deep .line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.sabpoles-dashboard ::deep .line-swatch {
+    display: inline-block;
+    width: 1.5em;
+    margin-right: 0.4em;
+    border-top: 1px solid white;
+    vertical-align: middle;
 }
