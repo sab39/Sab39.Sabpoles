@@ -40,6 +40,7 @@ public static class Genes
     /// <summary>
     /// How strong its swimming muscles are, as a multiple of
     /// <see cref="WorldRules.MaxSwimAcceleration"/>. Swimming costs energy in proportion too.
+    /// They stop it as well, less hard: see <see cref="WorldRules.FinStopping"/>.
     /// </summary>
     /// <remarks>
     /// Shown as the size of its fins.
@@ -50,7 +51,8 @@ public static class Genes
     /// How long its tail is. Mostly it scales how hard it can turn
     /// deliberately, as a multiple of <see cref="WorldRules.MaxTurnAcceleration"/>; as a side
     /// effect, it also scales how strongly the tail turns it to face the way it is moving. See
-    /// <see cref="WorldRules.TailStabilityPerLength"/>.
+    /// <see cref="WorldRules.TailStabilityPerLength"/>. It helps it stop too: see
+    /// <see cref="WorldRules.TailStopping"/>.
     /// </summary>
     public static GeneDescriptor TailLength { get; } = new(nameof(TailLength), 0, 3, 0.1f, smallest: 0.6f);
 

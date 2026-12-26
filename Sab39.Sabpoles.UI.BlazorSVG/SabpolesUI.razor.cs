@@ -22,6 +22,8 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
 
     private Camera camera = null!;
 
+    private WorldDrawing drawing = null!;
+
     private ElementReference svg;
 
     /// <summary>
@@ -83,6 +85,8 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
             Position = SabpolesSpace.WorldSize / 2,
             Zoom = ArenaLayout.MinZoom,
         };
+
+        this.drawing = new(Frames);
     }
 
     /// <remarks>
@@ -111,9 +115,26 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         StateHasChanged();
     }
 
-    // Speed.
+    // Speed, and what's on screen.
+
+    private static readonly (RunSpeed, string, string)[] speeds =
+    [
+        (RunSpeed.Paused, "Pause", "Stop the world (P)"),
+        (RunSpeed.Half, "½×", "Half speed"),
+        (RunSpeed.Normal, "1×", "Normal speed"),
+        (RunSpeed.Double, "2×", "Double speed"),
+        (RunSpeed.Warp, "Warp", "As fast as it can go, drawing the world only once a second"),
+    ];
+
+    private static readonly (RunDisplay, string, string)[] displays =
+    [
+        (RunDisplay.World, "World", "Show the world itself"),
+        (RunDisplay.Dashboard, "Dashboard", "Show how the population is doing"),
+    ];
 
     private RunSpeed speed = RunSpeed.Normal;
+
+    private RunDisplay display = RunDisplay.World;
 
     /// <summary>
     /// The speed it was at before it was paused, to go back to.
@@ -140,6 +161,18 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         RenderAgain();
     }
 
+    /// <summary>
+    /// Shows the world or the dashboard, at whatever speed it's running.
+    /// </summary>
+    private void SetDisplay(RunDisplay display)
+    {
+        if (display == this.display) return;
+
+        this.display = display;
+        this.drawing.Restart();
+        RenderAgain();
+    }
+
     protected override void OnParametersSet() => ApplySpeed();
 
     private void ApplySpeed()
@@ -154,30 +187,31 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
             _ => 1,
         };
 
-        if (current is RunSpeed.Zoom && !this.isZooming) _ = Zoom();
+        this.drawing.IsSlow = current is RunSpeed.Warp;
+        if (current is RunSpeed.Warp && !this.isWarping) _ = Warp();
     }
 
-    private bool isZooming;
+    private bool isWarping;
     private bool isDisposed;
 
     /// <summary>
-    /// How long to run ticks for at a time while zooming, before seeing to anything else: short enough that
+    /// How long to run ticks for at a time in warp, before seeing to anything else: short enough that
     /// buttons still answer quickly.
     /// </summary>
-    private static readonly TimeSpan zoomBurst = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan warpBurst = TimeSpan.FromMilliseconds(50);
 
     /// <summary>
-    /// Runs the world as fast as it can go for as long as it's meant to be zooming, whether or not the browser
-    /// is asking for frames.
+    /// Runs the world as fast as it can go for as long as it's meant to be in warp, whether or not the browser
+    /// is asking for frames, and draws it once a second if it's on screen.
     /// </summary>
     /// <remarks>
     /// On the same thread as everything else here, so nothing else ever sees a tick half done. Each tick
     /// goes through the clock, as if just the time it's worth had passed, so that its time carries on from
     /// there afterwards.
     /// </remarks>
-    private async Task Zoom()
+    private async Task Warp()
     {
-        this.isZooming = true;
+        this.isWarping = true;
 
         try
         {
@@ -186,10 +220,12 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
                 // In a browser, yielding alone never gets as far as letting it draw.
                 if (OperatingSystem.IsBrowser()) await Task.Delay(1); else await Task.Yield();
 
-                if (this.isDisposed || IsHeld || this.speed is not RunSpeed.Zoom) return;
+                if (this.isDisposed || IsHeld || this.speed is not RunSpeed.Warp) return;
 
                 var started = Stopwatch.GetTimestamp();
-                while (Stopwatch.GetElapsedTime(started) < zoomBurst) Clock.Advance(Clock.TickMillis);
+                while (Stopwatch.GetElapsedTime(started) < warpBurst) Clock.Advance(Clock.TickMillis);
+
+                if (this.display is RunDisplay.World) this.drawing.DrawIfDue();
             }
         }
         catch (Exception exception)
@@ -199,7 +235,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         }
         finally
         {
-            this.isZooming = false;
+            this.isWarping = false;
         }
     }
 
@@ -382,6 +418,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         await base.DisposeAsync();
 
         this.camera.Dispose();
+        this.drawing.Dispose();
 
         try
         {

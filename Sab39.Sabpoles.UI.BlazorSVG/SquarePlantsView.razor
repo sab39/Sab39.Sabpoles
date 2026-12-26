@@ -6,7 +6,8 @@
    is nowhere unless it's a copy drawn past the world's edge. Each plant draws itself, and redraws
    itself straight away when it's eaten. Anything else - plants growing, dying, coming or going -
    refreshes the whole square, but no more than once a second of real time, since plants change
-   slowly and in server mode every redraw has to be sent to the browser. *@
+   slowly and in server mode every redraw has to be sent to the browser. While the whole world is only drawn
+   once a second, it waits to be told to catch up along with everything else. *@
 @if (Square.Plants.Count > 0)
 {
     <g transform="@Transform">
@@ -24,6 +25,26 @@
 
     [Parameter]
     public Vector2 Offset { get; set; }
+
+    /// <summary>
+    /// How many times the world has caught up with being drawn: a new one refreshes this.
+    /// </summary>
+    [Parameter]
+    public int CatchUp { get; set; }
+
+    [CascadingParameter]
+    public WorldDrawing? Drawing { get; set; }
+
+    private int? caughtUpWith;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        var isBehind = this.caughtUpWith is { } last && last != CatchUp;
+        this.caughtUpWith = CatchUp;
+        if (isBehind) RefreshNow();
+    }
 
     protected override GridSquare? Source => Square;
 
@@ -50,7 +71,7 @@
     /// </summary>
     private void HandleChanged(object? sender, EventArgs args)
     {
-        if (this.isRefreshDue) return;
+        if (this.isRefreshDue || Drawing is { IsSlow: true }) return;
 
         var wait = this.lastRefresh + RefreshInterval - Environment.TickCount64;
         if (wait <= 0)

@@ -2,10 +2,29 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-**All of this is from before pregnancies waited for food**, which is meant to stop so many births killing the mother.
+**Apart from "A world that nearly lasted", all of this is from before pregnancies waited for food**, which is meant to stop
+so many births killing the mother, and is about `gentle` worlds, from when that was the default.
 
 Worlds boom and then crash, and evolution doesn't survive the crash. This is what's known about why, and what might be
-done about it. It's all about `gentle` worlds, from when that was the default.
+done about it.
+
+## A world that nearly lasted
+
+Seed 696339334, on the settings that `lively` has since taken on, though eyes and stopping still worked the old way, saved as `sabpoles-696339334-1616383.sabpoles`. For over an hour it did what
+Stuart hopes for: a population neither growing out of control nor dying off, births and deaths in balance, and
+generations in a bell curve round a median that rose steadily. Then it kept falling. Times are simulated, and read off its graphs:
+
+| Time | Sabpoles | |
+|---|---|---|
+| 0:26 | 1064 | Its peak |
+| 0:30-0:45 | about 800 | Holding steady |
+| 0:55-1:07 | 400-500 | Holding steady again |
+| 1:11-1:18 | about 200 | Looked as if it might settle here too |
+| 1:26 | under 80 | Founders start coming again |
+| 1:43 | about 70 | Founders and their children outnumber the evolved line, which is past generation 140 |
+| 1:48 | 71 | Saved, with 9 left of the evolved line, which then died out |
+
+In the hour or two after that it mostly stayed at founding levels, with a few short booms nowhere near as big.
 
 ## What happens
 

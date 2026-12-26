@@ -3,7 +3,10 @@
 
 @* One plant: green while it's alive, fading to brown as it dies. Redrawn straight away whenever it's
    eaten, since that's quick enough to see, and otherwise only when its square refreshes, which is at
-   most once a second. *@
+   most once a second, or while the whole world is only drawn that often. *@
+@{
+    this.drawnFor = Refresh;
+}
 <circle class="plant" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.Radius)" style="@Fill" />
 
 @code {
@@ -18,6 +21,12 @@
     [Parameter]
     public int Refresh { get; set; }
 
+    [CascadingParameter]
+    public WorldDrawing? Drawing { get; set; }
+
+    /// <summary>
+    /// Which refresh it was last drawn for.
+    /// </summary>
     private int? drawnFor;
 
     protected override Plant? Source => Plant;
@@ -26,11 +35,10 @@
     {
         base.OnParametersSet();
 
-        if (Refresh == this.drawnFor) return;
-
-        this.drawnFor = Refresh;
-        Invalidate();
+        if (Refresh != this.drawnFor) Invalidate();
     }
+
+    protected override bool ShouldRender() => (Refresh != this.drawnFor || Drawing is null or { IsDue: true }) && base.ShouldRender();
 
     // Fresh green to dead brown, in hue, saturation and lightness alike.
     private const float DeadHue = 30;

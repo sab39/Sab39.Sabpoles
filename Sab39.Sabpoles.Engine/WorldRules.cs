@@ -45,8 +45,25 @@ public sealed class WorldRules
     /// How hard full thrust accelerates a sabpole forward, in world units per second squared,
     /// whatever its size.
     /// </summary>
-    [Rule("Swimming")]
+    [Rule("Swimming", Min = 0.001f)]
     public float MaxSwimAcceleration { get; set; } = 30;
+
+    /// <summary>
+    /// How hard fins can slow a sabpole to a stop, in world units per second squared, per unit of
+    /// <see cref="Genes.MuscleStrength"/>. The tail does as much of it as it can first.
+    /// </summary>
+    [Rule("Swimming")]
+    public float FinStopping { get; set; } = 7.5f;
+
+    /// <summary>
+    /// How hard a tail can slow a sabpole to a stop, in world units per second squared, per unit of
+    /// <see cref="Genes.TailLength"/>, as well as whatever its fins can do.
+    /// </summary>
+    /// <remarks>
+    /// So the shortest a tail can be does as much as the smallest fins can.
+    /// </remarks>
+    [Rule("Swimming")]
+    public float TailStopping { get; set; } = 1.25f;
 
     /// <summary>
     /// How fast a full turn output asks a sabpole to turn, in radians per second. The turn output
@@ -130,6 +147,23 @@ public sealed class WorldRules
     public float SwimmingCostPerArea { get; set; } = 1f / 48;
 
     /// <summary>
+    /// What stopping with the tail costs, as a fraction of what the same push from the fins would. That costs
+    /// what it does in swimming.
+    /// </summary>
+    [Rule("Energy and aging")]
+    public float TailStoppingCostFraction { get; set; } = 0.5f;
+
+    /// <summary>
+    /// The least that trying to hold still costs, however little there is to stop, as a fraction of what stopping as
+    /// hard as it's trying to would.
+    /// </summary>
+    /// <remarks>
+    /// So that it's some effort even in calm water.
+    /// </remarks>
+    [Rule("Energy and aging", Max = 1)]
+    public float LeastStoppingEffort { get; set; } = 0.1f;
+
+    /// <summary>
     /// How much energy turning costs, per unit of body area per second, when pushing at
     /// <see cref="MaxTurnAcceleration"/>. Pushing less hard costs proportionally less, so turning
     /// steadily costs only what holding the turn against the water takes.
@@ -141,6 +175,23 @@ public sealed class WorldRules
     /// per unit of <see cref="Genes.TailLength"/>: it's more body to keep.
     /// </summary>
     public float TailUpkeepPerArea => RestingCostPerArea * 0.2f;
+
+    /// <summary>
+    /// How much having one eye adds to the cost of staying alive, as a fraction of what only being alive costs. Each
+    /// eye after it adds more: see <see cref="EyeCostGrowth"/>.
+    /// </summary>
+    [Rule("Energy and aging")]
+    public float EyeUpkeep { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How many times as much each eye costs as the one before it, in staying alive, in how long a child with it is
+    /// carried and in giving birth to it.
+    /// </summary>
+    /// <remarks>
+    /// At 2, two eyes cost 3 times what one does, three cost 7 times and four 15 times.
+    /// </remarks>
+    [Rule("Energy and aging", Min = 1)]
+    public float EyeCostGrowth { get; set; } = 2;
 
     /// <summary>
     /// How much being able to eat adds to the cost of staying alive, per unit of body area per
@@ -191,7 +242,8 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much longer a pregnancy lasts, in seconds, for each part the child has, however big it is: each
-    /// hidden neuron, eye's rods and cone, and having muscles and having a tail.
+    /// hidden neuron, eye's rods and cone, and having muscles and having a tail. What eyes have counts for more the
+    /// more eyes there are: see <see cref="EyeCostGrowth"/>.
     /// </summary>
     [Rule("Pregnancy and birth")]
     public float PregnancySecondsPerPart { get; set; } = 1.5f;
@@ -259,8 +311,8 @@ public sealed class WorldRules
     public float BirthCostPerArea { get; set; } = 0.2f;
 
     /// <summary>
-    /// How much more giving birth costs the mother for each part the child has, however big it is: each
-    /// hidden neuron, eye's rods and cone, and having muscles and having a tail.
+    /// How much more giving birth costs the mother for each part the child has, however big it is, counted as
+    /// they are for <see cref="PregnancySecondsPerPart"/>.
     /// </summary>
     [Rule("Pregnancy and birth")]
     public float BirthCostPerPart { get; set; } = 0.34f;

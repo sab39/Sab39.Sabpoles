@@ -1,0 +1,184 @@
+/* The numbers stay where they are along the top, and the graphs scroll under them. In front of where the world
+   goes, which is still there with nothing in it and would otherwise take the pointer to drag the camera. */
+.sabpoles-dashboard {
+    position: absolute;
+    inset: 2.5rem 0 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #191919;
+    color: white;
+    color-scheme: dark;
+    font: 0.875rem/1.5 monospace;
+}
+
+header {
+    display: flex;
+    flex: none;
+    gap: 2.5rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid rgb(56 56 56);
+}
+
+dl {
+    display: flex;
+    flex: none;
+    gap: 2.5rem;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* All but the first few, if they don't all fit. */
+dl.scrolling {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+dl > div {
+    flex: none;
+}
+
+dt {
+    color: rgb(176 176 176);
+}
+
+dd {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+dd.detail {
+    display: flex;
+    gap: 0.75em;
+    font-size: 0.875rem;
+}
+
+.born {
+    color: #53c556;
+}
+
+.spawned {
+    color: #9887ef;
+}
+
+.died {
+    color: #eb6263;
+}
+
+.graphs {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem 1.5rem;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.5rem 1rem 1rem;
+}
+
+@media (min-width: 64rem) {
+    .graphs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+h2 {
+    margin: 0;
+    font: inherit;
+    color: rgb(208 208 208);
+}
+
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    font-size: 0.75rem;
+    color: rgb(176 176 176);
+}
+
+.swatch {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-right: 0.4em;
+}
+
+.gradient {
+    display: inline-block;
+    width: 8em;
+    height: 0.75em;
+    margin: 0 0.5em;
+}
+
+svg {
+    display: block;
+    width: 100%;
+}
+
+image {
+    image-rendering: pixelated;
+}
+
+/* From the youngest to the oldest: one colour, since ages are in order, getting lighter. */
+.age-0 {
+    fill: #1757ac;
+    background-color: #1757ac;
+}
+
+.age-1 {
+    fill: #257de0;
+    background-color: #257de0;
+}
+
+.age-2 {
+    fill: #519ced;
+    background-color: #519ced;
+}
+
+.age-3 {
+    fill: #84b9f3;
+    background-color: #84b9f3;
+}
+
+.age-4 {
+    fill: #cce3fd;
+    background-color: #cce3fd;
+}
+
+.median {
+    fill: none;
+    stroke: white;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+}
+
+.bar {
+    fill: #338ced;
+}
+
+.sabpoles-dashboard ::deep .hover {
+    fill: transparent;
+}
+
+.sabpoles-dashboard ::deep .hover:hover {
+    fill: rgb(255 255 255 / 0.12);
+}
+
+.sabpoles-dashboard ::deep .grid {
+    stroke: rgb(56 56 56);
+}
+
+.sabpoles-dashboard ::deep .base {
+    stroke: rgb(112 112 112);
+}
+
+.sabpoles-dashboard ::deep text {
+    fill: rgb(176 176 176);
+    font-size: 11px;
+}
+
+.sabpoles-dashboard ::deep .side {
+    text-anchor: end;
+}

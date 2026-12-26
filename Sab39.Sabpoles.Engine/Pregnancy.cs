@@ -17,6 +17,11 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     public Genome ChildGenome { get; } = childGenome;
 
     /// <summary>
+    /// How complex the child is, which goes by the world's rules as they are now.
+    /// </summary>
+    private float complexity => ChildGenome.Complexity(this.world);
+
+    /// <summary>
     /// How different the child is from its mother: see <see cref="Genome.Distance"/>.
     /// </summary>
     private readonly float distance = distance;
@@ -36,7 +41,7 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// born, and so long again for how complex it is, neither making the other count for more.
     /// </summary>
     public float Duration
-        => (this.world.Rules.PregnancySecondsPerArea * Growth.Area(ChildGenome.BirthRadius)) + (this.world.Rules.PregnancySecondsPerPart * ChildGenome.PartCount);
+        => (this.world.Rules.PregnancySecondsPerArea * Growth.Area(ChildGenome.BirthRadius)) + (this.world.Rules.PregnancySecondsPerPart * complexity);
 
     public bool IsComplete => this.grown >= 1;
 
@@ -54,7 +59,7 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// What its complexity costs builds up as it grows, until it's all of it when it's ready to be born.
     /// </remarks>
     public float DeliveryCost
-        => (this.world.Rules.BirthCostPerArea * Growth.Area(FetusRadius)) + (this.world.Rules.BirthCostPerPart * ChildGenome.PartCount * this.grown);
+        => (this.world.Rules.BirthCostPerArea * Growth.Area(FetusRadius)) + (this.world.Rules.BirthCostPerPart * complexity * this.grown);
 
     /// <summary>
     /// How much energy it takes to fill the child up at the size it is now.

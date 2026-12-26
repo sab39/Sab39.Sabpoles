@@ -1,14 +1,14 @@
 @inherits GameUIBase<SabpolesSession>
 
 @* tabindex is what lets the container hold focus, which GameUIBase gives it on the first render.
-   P pauses and resumes. What's on this renders again only when the speed changes, the settings are
+   P pauses and resumes. What's on this renders again only when the speed or what's shown changes, the settings are
    opened or closed, or the view changes shape: everything else keeps itself up to date. *@
 <div class="sabpoles-container" @ref="ContainerDiv" tabindex="0" @onkeydown="OnKeyDown" @onkeyup="OnKeyUp">
     @* Which runtime is actually running the engine: interpreted WebAssembly in the browser, or real
        .NET on the server with the frames arriving over a connection. Then the seed, tick, speed and
-       population, which keep themselves up to date, and buttons for how fast to run, the settings,
-       and to save, load and exit. *@
-    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" /> <SpeedView Speed="this.speed" OnChosen="SetSpeed" /> <button type="button" class="sabpoles-settings-button" aria-expanded="@(this.showsSettings ? "true" : "false")" @onclick="ToggleSettings">Settings</button> <SaveLoadView Session="Session" OnLoaded="OnLoaded" OnExit="OnExit" /></div>
+       population, which keep themselves up to date, and buttons for how fast to run, what to show,
+       the settings, and to save, load and exit. *@
+    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" Drawing="@(this.display is RunDisplay.World ? this.drawing : null)" /> <ChoiceView T="RunSpeed" Label="Speed" Options="speeds" Current="this.speed" OnChosen="SetSpeed" /> <ChoiceView T="RunDisplay" Label="Show" Options="displays" Current="this.display" OnChosen="SetDisplay" /> <button type="button" class="sabpoles-settings-button" aria-expanded="@(this.showsSettings ? "true" : "false")" @onclick="ToggleSettings">Settings</button> <SaveLoadView Session="Session" OnLoaded="OnLoaded" OnExit="OnExit" /></div>
 
     @* Over the left of the world, which carries on behind it. Keys typed here are only for here. *@
     @if (this.showsSettings)
@@ -18,19 +18,19 @@
         </div>
     }
 
-    @if (this.speed is RunSpeed.Zoom)
+    @if (this.display is RunDisplay.Dashboard)
     {
-        <StatsView Session="Session" />
+        <DashboardView Session="Session" />
     }
     else
     {
         @* A marker for every living sabpole, fixed down the right of the screen. *@
-        <GenerationColumn Frames="Frames" Space="Session.CurrentSpace" />
+        <GenerationColumn Drawing="this.drawing" Space="Session.CurrentSpace" />
     }
 
     @* The arena through a camera: drag to pan, wheel to zoom about the pointer. The viewBox is the
        static half, centred on the camera; everything that moves is inside the CameraLayer, which
-       invalidates itself. While zooming there's nothing in it at all. The camera cascades so that each
+       invalidates itself. While the dashboard is showing there's nothing in it at all. The camera cascades so that each
        sabpole can choose how much detail to draw at the size it appears, and how much of the view
        is really on screen cascades so that a sabpole off screen can skip redrawing. Panning wraps
        round the world: the ground is drawn square by square for whatever the camera can see, past
@@ -40,19 +40,21 @@
          @onpointerdown="OnPointerDown" @onpointermove="OnPointerMove" @onpointerup="OnPointerUp" @onpointerleave="OnPointerUp"
          @onwheel="OnWheel" @onwheel:preventDefault="true">
         <svg @ref="svg" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="@viewBox" preserveAspectRatio="xMidYMid meet">
-            @if (this.speed is not RunSpeed.Zoom)
+            @if (this.display is RunDisplay.World)
             {
                 <CascadingValue Value="camera" IsFixed="true">
                     <CascadingValue Value="visibleArea" IsFixed="true">
+                    <CascadingValue Value="this.drawing" IsFixed="true">
                         <CameraLayer Camera="camera">
                             @* The water, once, behind the world and every copy of it. *@
                             <rect class="sabpoles-arena" x="@(-SabpolesSpace.WorldSize.X)" y="@(-SabpolesSpace.WorldSize.Y)" width="@(3 * SabpolesSpace.WorldSize.X)" height="@(3 * SabpolesSpace.WorldSize.Y)" />
-                            <WorldSquaresView Camera="camera" Space="Session.CurrentSpace" Frames="Frames" VisibleExtent="visibleExtent" />
+                            <WorldSquaresView Camera="camera" Space="Session.CurrentSpace" VisibleExtent="visibleExtent" />
                             <g id="@SabpolesId">
-                                <GameObjectsView Items="Session.CurrentSpace.GameObjects" />
+                                <WorldObjectsView Items="Session.CurrentSpace.GameObjects" />
                             </g>
                             <WorldCopies Camera="camera" WorldId="@SabpolesId" VisibleExtent="visibleExtent" />
                         </CameraLayer>
+                    </CascadingValue>
                     </CascadingValue>
                 </CascadingValue>
             }

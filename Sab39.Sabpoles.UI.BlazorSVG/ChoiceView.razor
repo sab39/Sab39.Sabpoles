@@ -1,0 +1,30 @@
+@typeparam T
+
+@* A button for each of a few things to choose between, with the one that's chosen lit up. *@
+<span role="group" aria-label="@Label">
+    @foreach (var (value, label, description) in Options)
+    {
+        var isCurrent = EqualityComparer<T>.Default.Equals(value, Current);
+        <button type="button" class="@(isCurrent ? "is-current" : null)" aria-pressed="@(isCurrent ? "true" : "false")" title="@description" @onclick="() => OnChosen.InvokeAsync(value)">@label</button>
+    }
+</span>
+
+@code {
+    /// <summary>
+    /// What's being chosen, for anyone who can't see it.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public string Label { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<(T Value, string Label, string Description)> Options { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public T Current { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<T> OnChosen { get; set; }
+}

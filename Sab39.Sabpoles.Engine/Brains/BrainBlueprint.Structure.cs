@@ -230,14 +230,14 @@ public sealed partial class BrainBlueprint
     /// <see cref="FixedForNow"/> for how likely each is: adding and dropping connections is easy, and
     /// anything that makes a new neuron or eye is rare. Gaining something is one chance for the whole
     /// child, but losing something is a chance for each thing there is to lose, so the more complex it is
-    /// the likelier it is to lose some of that.
+    /// the likelier it is to lose some of that. Another eye also gets rarer the more it has.
     /// </remarks>
     private BrainBlueprint WithStructuralMutations(World world, float ownHue)
     {
         var result = this;
 
         if (world.Randomness.Chance(world.FixedForNow.NeuronSplitChance) && result.Hidden.Length > 0) result = result.SplitNeuron(world.Randomness.Pick(result.Hidden));
-        if (world.Randomness.Chance(world.FixedForNow.EyeSplitChance) && result.Eyes.Length > 0) result = result.SplitEye(world.Randomness.Pick(result.Eyes).Id);
+        if (world.Randomness.Chance(world.FixedForNow.EyeSplitChance * EyeRarity(world, result.Eyes.Length)) && result.Eyes.Length > 0) result = result.SplitEye(world.Randomness.Pick(result.Eyes).Id);
         if (world.Randomness.Chance(world.FixedForNow.ConeSplitChance) && result.coneIds.ToList() is { Count: > 0 } cones) result = result.SplitCone(world.Randomness.Pick(cones));
 
         if (world.Randomness.Chance(ForAnyOf(result.Hidden.Length, world.FixedForNow.NeuronLossChance))) result = result.WithoutNeuron(world, world.Randomness.Pick(result.Hidden));
@@ -246,7 +246,7 @@ public sealed partial class BrainBlueprint
 
         // In an eye it already has first, so that a new eye only starts with one thing.
         if (world.Randomness.Chance(world.FixedForNow.GainChance) && result.Eyes.Length > 0) result = result.WithNewSensor(world, result.Eyes, ownHue);
-        if (world.Randomness.Chance(world.FixedForNow.GainChance)) result = result.WithNewSensor(world, [EyeGene.Create(world, new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
+        if (world.Randomness.Chance(world.FixedForNow.FirstEyeChance * EyeRarity(world, result.Eyes.Length))) result = result.WithNewSensor(world, [EyeGene.Create(world, new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
 
         if (world.Randomness.Chance(world.FixedForNow.NeuronFormChance) && result.Connections.Length > 0) result = result.WithNeuronOn(world, world.Randomness.Pick(result.Connections));
         if (world.Randomness.Chance(world.FixedForNow.AddConnectionChance)) result = result.WithNewConnection(world);
@@ -254,6 +254,12 @@ public sealed partial class BrainBlueprint
 
         return result;
     }
+
+    /// <summary>
+    /// What to multiply the chance of another eye by for something that has this many: see
+    /// <see cref="FixedForNow.EyeRarityExponent"/>.
+    /// </summary>
+    private static float EyeRarity(World world, int eyes) => float.Exp2(-world.FixedForNow.EyeRarityExponent * eyes);
 
     /// <summary>
     /// The chance that something with a chance of <paramref name="each"/> happens to at least one of this many.

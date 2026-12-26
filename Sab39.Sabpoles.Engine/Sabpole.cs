@@ -203,23 +203,33 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
 
     /// <summary>
     /// How it's moving after holding still for <paramref name="seconds"/>, if it's trying to: slowed over
-    /// the ground, whatever the current is doing, as hard as its muscles can manage, weakened by age.
+    /// the ground, whatever set it moving, be that the current or bouncing off another, as hard as its tail and
+    /// fins can manage between them, weakened by age.
     /// </summary>
     /// <remarks>
-    /// Never past stopping, and it only pays for as much as that took.
+    /// Never past stopping, and it only pays for as much as that took, or for a little of what it was trying to do
+    /// if that's more. The tail does it first, being cheaper, and the fins only what the tail isn't strong enough
+    /// to.
     /// </remarks>
     public Vector2 Hold(Vector2 velocity, float seconds)
     {
         HoldEffort = 0;
 
-        var strongest = Genome.MuscleStrength * World.Rules.MaxSwimAcceleration * Effectiveness * seconds;
+        // As hard as they could push if age didn't weaken them, which is what they're charged by.
+        var tail = Genome.TailLength * World.Rules.TailStopping;
+        var fins = Genome.MuscleStrength * World.Rules.FinStopping;
+        var trying = Holding * (tail + fins);
+        if (trying <= 0) return velocity;
+
         var speed = velocity.Length();
-        if (Holding <= 0 || strongest <= 0 || speed <= 0) return velocity;
+        var weakened = Effectiveness * seconds;
+        var slowed = float.Min(speed, trying * weakened);
 
-        var slowed = float.Min(speed, Holding * strongest);
-        HoldEffort = slowed / strongest;
+        var push = float.Max(slowed / weakened, trying * World.Rules.LeastStoppingEffort);
+        var byTail = float.Min(push, tail);
+        HoldEffort = (push - byTail + (byTail * World.Rules.TailStoppingCostFraction)) / World.Rules.MaxSwimAcceleration;
 
-        return velocity * (1 - (slowed / speed));
+        return speed > 0 ? velocity * (1 - (slowed / speed)) : velocity;
     }
 
     /// <summary>
@@ -228,8 +238,8 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     public float Holding => float.Max(0, -Brain[Outputs.Thrust]);
 
     /// <summary>
-    /// How much of its muscles' strength it last used to hold still, from 0 to 1: what it's charged on, as
-    /// swimming is on <see cref="Thrust"/>.
+    /// How hard it last worked to hold still: what it's charged on, as swimming is on <see cref="Thrust"/> times
+    /// muscle strength.
     /// </summary>
     public float HoldEffort { get; private set; }
 
@@ -341,10 +351,10 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     /// Growth slows in proportion to how full of energy it is, so a hungry sabpole grows slowly until it eats
     /// rather than spending the last of its energy on getting bigger.
     ///
-    /// Only being alive costs almost nothing, a little more with a longer tail and with more efficient
-    /// eating, both being more body to keep. The rest is for exertion. Swimming, and holding still, are
-    /// charged on effort times muscle strength, so stronger muscles cost more to use, and turning on how
-    /// hard it pushes.
+    /// Only being alive costs almost nothing, a little more with a longer tail, with more efficient
+    /// eating and with an eye, all being more body to keep, and a lot more with several eyes. The rest is for
+    /// exertion. Swimming is charged on effort times muscle strength, so stronger muscles cost more to use, and
+    /// holding still and turning on how hard it pushes.
     /// Thinking is charged on how much its neurons change, so a brain with nothing changing in it is free
     /// however big it is, and learning on how much it changes the weights. Neither goes by how big a sabpole
     /// it is, only by how nearly full grown, so that each takes the same share of what it can hold all its life. Every cost is
@@ -358,7 +368,7 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
         var perAreaSecond = Area * seconds;
 
         Pay(EnergyUse.Upkeep, UpkeepPerArea(World, Genome) * perAreaSecond);
-        Pay(EnergyUse.Swimming, World.Rules.SwimmingCostPerArea * (Thrust + HoldEffort) * Genome.MuscleStrength * perAreaSecond);
+        Pay(EnergyUse.Swimming, World.Rules.SwimmingCostPerArea * ((Thrust * Genome.MuscleStrength) + HoldEffort) * perAreaSecond);
         Pay(EnergyUse.Turning, World.Rules.TurnCostPerArea * (float.Abs(TurnPush) / World.Rules.MaxTurnAcceleration) * perAreaSecond);
         Pay(EnergyUse.Thinking, World.Rules.ThinkingCost * this.neuronChange * GrownFraction);
         Pay(EnergyUse.Learning, World.FixedForNow.LearningCost * this.learnedChange * GrownFraction);
@@ -384,13 +394,14 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
 
     /// <summary>
     /// What staying alive costs a sabpole with these genes, per unit of body area per second,
-    /// before aging: metabolism, plus its tail and its eating efficiency, both being more body to
+    /// before aging: metabolism, plus its tail, its eating efficiency and its eyes, all being more body to
     /// keep.
     /// </summary>
     public static float UpkeepPerArea(World world, Genome genome)
         => world.Rules.RestingCostPerArea
             + (world.Rules.TailUpkeepPerArea * genome.TailLength)
-            + (world.Rules.EatingUpkeepPerArea * genome.EatingEfficiency);
+            + (world.Rules.EatingUpkeepPerArea * genome.EatingEfficiency)
+            + (world.Rules.RestingCostPerArea * world.Rules.EyeUpkeep * genome.EyeBurden(world));
 
     /// <summary>
     /// What a sabpole with these genes could spend on exerting itself, per unit of body area per second,

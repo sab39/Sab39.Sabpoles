@@ -8,11 +8,15 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
+- The dashboard, in this order, in `running-worlds.md`:
+  - Saving its history with the world.
+  - Adding, removing and arranging graphs, and saving and loading the layout.
+  - More graphs.
 - Stop worlds booming and crashing: `ecosystem-stability.md`.
   - A script for probing settings, including at a tipping point in a world's evolution, and searching random ones for those
     that meet a set of goals: `running-worlds.md`.
 - Playing with worlds as they run, in `running-worlds.md`:
-  - Zoom that stops by itself when the population booms or crashes.
+  - Warp that stops by itself when the population booms or crashes.
   - Changing what a founder is on the settings screen.
 
 ## Mating, pregnancy and costs
@@ -74,7 +78,6 @@ In `founders-and-world.md`:
 In `running-worlds.md`:
 
 - Importing a sabpole into a running world.
-- More advanced stats, graphed over time, and at every speed rather than only in zoom.
 - Inspecting a sabpole.
 
 Elsewhere:

@@ -158,7 +158,8 @@ public sealed class FixedForNow
     public float NeuronSplitChance { get; set; } = 0.02f;
 
     /// <summary>
-    /// The chance that a child has one of its eyes, picked at random, split in two.
+    /// The chance that a child has one of its eyes, picked at random, split in two, before it's made rarer by how
+    /// many eyes the child has already: see <see cref="EyeRarityExponent"/>.
     /// </summary>
     [Rule("Inheritance and mutation", Max = 1)]
     public float EyeSplitChance { get; set; } = 0.01f;
@@ -236,11 +237,25 @@ public sealed class FixedForNow
     public float DroppableWeight { get; set; } = 0.05f;
 
     /// <summary>
-    /// The chance that a child without muscles gains some, and the same again for a tail, for a new eye,
-    /// and for rods or a cone in one of the eyes it has.
+    /// The chance that a child without muscles gains some, and the same again for a tail, and for rods or a cone in
+    /// one of the eyes it has.
     /// </summary>
     [Rule("Inheritance and mutation", Max = 1)]
     public float GainChance { get; set; } = 0.04f;
+
+    /// <summary>
+    /// The chance that a child without any eyes gains one. The more it has the rarer that is: see
+    /// <see cref="EyeRarityExponent"/>.
+    /// </summary>
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float FirstEyeChance { get; set; } = 0.02f;
+
+    /// <summary>
+    /// How much rarer another eye is for each one a child has already, whether it's new or from one splitting: 2 to
+    /// the power of this many times rarer. At 1, each halves the chance, and at 0, they make no difference.
+    /// </summary>
+    [Rule("Inheritance and mutation")]
+    public float EyeRarityExponent { get; set; } = 1;
 
     /// <summary>
     /// The chance that a child loses its muscles altogether, and the same again for its tail, for any one of

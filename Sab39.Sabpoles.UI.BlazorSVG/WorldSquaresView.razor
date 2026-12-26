@@ -4,16 +4,17 @@
    overhanging a square's edge is drawn too: first the tint of fertile ground, then each square's
    plants. Squares past the world's edges are the squares from the other side, drawn where they'd
    be if the world went on, so the wrapping world looks like it wraps. Re-renders only when the
-   camera moves; each square redraws its own plants when they change. *@
+   camera moves; each square redraws its own plants when they change, except that while the world is only
+   drawn once a second they all wait for that. *@
 @{
     var (firstColumn, lastColumn, firstRow, lastRow) = ArenaLayout.VisibleSquares(Space.Grid, Camera, VisibleExtent, Margin);
 }
-<FertilityView Frames="Frames" Space="Space" FirstColumn="firstColumn" LastColumn="lastColumn" FirstRow="firstRow" LastRow="lastRow" />
+<FertilityView Drawing="Drawing" Space="Space" FirstColumn="firstColumn" LastColumn="lastColumn" FirstRow="firstRow" LastRow="lastRow" />
 @for (var row = firstRow; row <= lastRow; row++)
 {
     for (var column = firstColumn; column <= lastColumn; column++)
     {
-        <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(Space.Grid, column, row)" />
+        <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(Space.Grid, column, row)" CatchUp="this.catchUps" />
     }
 }
 
@@ -26,9 +27,8 @@
     [EditorRequired]
     public SabpolesSpace Space { get; set; } = default!;
 
-    [Parameter]
-    [EditorRequired]
-    public FrameTracker Frames { get; set; } = default!;
+    [CascadingParameter]
+    public WorldDrawing? Drawing { get; set; }
 
     /// <summary>
     /// How much of the view is actually on screen at zoom 1: see
@@ -38,6 +38,29 @@
     public System.Numerics.Vector2 VisibleExtent { get; set; } = ArenaLayout.Extent;
 
     protected override Camera? Source => Camera;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Drawing is not null) Drawing.CaughtUp += HandleCaughtUp;
+    }
+
+    protected override void OnDisposing()
+    {
+        base.OnDisposing();
+        if (Drawing is not null) Drawing.CaughtUp -= HandleCaughtUp;
+    }
+
+    /// <summary>
+    /// How many times everything here has caught up, handed to each square so that it does too.
+    /// </summary>
+    private int catchUps;
+
+    private void HandleCaughtUp(object? sender, EventArgs args)
+    {
+        this.catchUps++;
+        Invalidate();
+    }
 
     /// <summary>
     /// How many squares past the edge of the view are drawn: enough for most plants overhanging

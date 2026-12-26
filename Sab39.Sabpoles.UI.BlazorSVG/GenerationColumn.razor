@@ -1,12 +1,12 @@
 @using System.Globalization
-@inherits SubscribingViewBase<FrameTracker>
+@inherits SubscribingViewBase<WorldDrawing>
 
 @* A column down the right of the screen with a marker for every living sabpole: its own colour,
    with its generation in it, rising as it ages (reaching the top at WearSpan) and shifted right the
    more energy it has, so markers spread out rather than piling up. Fixed to the screen rather than
    the world, so it stays put however the camera moves - which is why it is drawn here, from the
    space's list, rather than by each sabpole's own view. Beside the game rather than over it.
-   Redrawn once a frame, but with positions rounded, so that a marker only moves when it would
+   Redrawn whenever the world is, but with positions rounded, so that a marker only moves when it would
    show. *@
 <svg class="sabpoles-generation-column" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @Width @Height" preserveAspectRatio="xMidYMid meet">
     @if (Space is not null)
@@ -23,17 +23,17 @@
 
 @code {
     [Parameter]
-    public FrameTracker? Frames { get; set; }
+    public WorldDrawing? Drawing { get; set; }
 
     [Parameter]
     public SabpolesSpace? Space { get; set; }
 
-    protected override FrameTracker? Source => Frames;
+    protected override WorldDrawing? Source => Drawing;
 
-    protected override void Subscribe(FrameTracker source) => source.Framed += HandleFramed;
-    protected override void Unsubscribe(FrameTracker source) => source.Framed -= HandleFramed;
+    protected override void Subscribe(WorldDrawing source) => source.Drawn += HandleDrawn;
+    protected override void Unsubscribe(WorldDrawing source) => source.Drawn -= HandleDrawn;
 
-    private void HandleFramed(object? sender, EventArgs args) => Invalidate();
+    private void HandleDrawn(object? sender, EventArgs args) => Invalidate();
 
     private const float Width = 24;
     private const float Height = 200;

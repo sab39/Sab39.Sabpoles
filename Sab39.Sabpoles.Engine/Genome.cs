@@ -48,9 +48,32 @@ public sealed class Genome
 
     /// <summary>
     /// How complex it is, as how many parts it has: every hidden neuron, eye's rods and cone, and muscles and
-    /// a tail if it has them.
+    /// a tail if it has them. What eyes have counts for more the more eyes there are, as they do for
+    /// <see cref="EyeBurden"/>.
     /// </summary>
-    public int PartCount => Brain.Hidden.Length + Brain.Sensors.Length + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
+    public float Complexity(World world)
+    {
+        // Shared out evenly, so that it doesn't matter which eye came first.
+        var perSensor = Brain.Eyes.IsEmpty ? 0 : EyeBurden(world) / Brain.Eyes.Length;
+
+        return Brain.Hidden.Length + (Brain.Sensors.Length * perSensor) + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
+    }
+
+    /// <summary>
+    /// How much its eyes cost it, as a multiple of what one eye would: each counts for
+    /// <see cref="WorldRules.EyeCostGrowth"/> times as much as the one before.
+    /// </summary>
+    public float EyeBurden(World world)
+    {
+        var (total, next) = (0f, 1f);
+        for (var i = 0; i < Brain.Eyes.Length; i++)
+        {
+            total += next;
+            next *= world.Rules.EyeCostGrowth;
+        }
+
+        return total;
+    }
 
     /// <summary>
     /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene the

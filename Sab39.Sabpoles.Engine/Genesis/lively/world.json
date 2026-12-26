@@ -22,18 +22,18 @@
     "thicketArea": 10,
     "foundersPickBestThicket": 0,
     "founderClearance": 0,
-    "currentSpeed": 0.8,
+    "currentSpeed": 1,
     "currentDirection": 202.5,
     "currentVariation": 2.5,
-    "currentPeriod": 200,
-    "currentMass": 1.9,
+    "currentPeriod": 220,
+    "currentMass": 2,
     "nourishmentDropMinInterval": 1,
     "nourishmentDropMaxInterval": 3,
     "nourishmentDropMinPeak": 6,
     "nourishmentDropMaxPeak": 20,
     "nourishmentDropMinSpread": 8,
     "nourishmentDropMaxSpread": 30,
-    "agingEnergy": 1.7,
-    "agingPerHour": 1.5
+    "agingEnergy": 1.6,
+    "agingPerHour": 1.6
   }
 }

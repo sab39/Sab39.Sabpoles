@@ -23,8 +23,8 @@ a new world from a seed, with a random one filled in, and a genesis (see World),
 one. Either way its settings come next (see Settings), and nothing is simulated until it's started from there. Starting a new
 world puts what it started from in the page address, as `?seed=`, `genesis=` and any settings changed from the genesis's, and
 an address with a seed goes straight into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
-left shows the seed and current tick, along with ticks per second of real time (250 is normal speed) and
-how many sabpoles are alive.
+left shows the seed and current tick, along with ticks per second of real time, also as a percentage of normal speed
+(250), how many times a second the world is being drawn if it's on screen, and how many sabpoles are alive.
 
 That depends on every tick being worth a fixed 4 ms of simulation, which Sabric's `GameClock`
 guarantees: in a lag spike it runs fewer ticks and drops the time it owes, so the simulation falls
@@ -70,13 +70,31 @@ What a founder is can only be changed by loading it.
 
 ## Speed
 
-Pause, half, normal, double and zoom, by the buttons along the top. P pauses, and resumes at the speed it was at.
+Pause, half, normal, double and warp, by the buttons along the top. P pauses, and resumes at the speed it was at.
 
-**Zoom** runs the world as fast as it can, with none of it drawn, and shows how the population is doing instead: how many
-sabpoles there are and which generations they are, now and over time since the run started or was loaded, and how many were born, died
-and were spawned as founders in the last five simulated minutes. It runs ticks in short bursts on the page's own thread
-rather than when the browser asks for frames. That history is kept at every speed, thinning out as it gets longer, but only zoom shows
-it, and it isn't saved.
+**Warp** runs the world as fast as it can. It runs ticks in short bursts on the page's own thread rather than when the browser asks for
+frames. The world is only drawn once a second then, all of it together (`WorldDrawing`), however fast it's running. Only what the
+camera brings into view is drawn sooner.
+
+## The dashboard
+
+**World and Dashboard**, also along the top, switch between the world itself and how its population is doing, at any speed. None of the
+world is drawn while the dashboard shows.
+
+**The numbers along the top** stay there while the graphs scroll. After the world's age and how many sabpoles there are, the rest scroll
+sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
+born, * how many founders were spawned and - how many died. Neurons are only hidden ones, and eyes are counted only among those with any.
+
+**The graphs**, two to a row if there's room:
+
+- **Sabpoles over time**, in five bands of age. Where the bands divide goes by every age there's been over the whole history, a fifth of
+  it in each, rather than by the ages at the time. So early on, before any could be old, it's all one band.
+- **Generations over time**, lighter the more there were of a generation, with the median as a white line. The lightest is the most there
+  have been of any generation at any time. Past 200 generations, several share each row.
+- **Generations now**, in up to 20 bars.
+
+What they show is `PopulationHistory`, which takes stock once a simulated second at every speed. It keeps fewer samples the longer it gets, but
+peaks and ages count every one. It starts when the run starts or is loaded, and isn't saved.
 
 ## The probe's options
 
@@ -132,6 +150,7 @@ Currently on the list:
 - How often a child gets each kind of change to its brain's structure.
 - How often a child gains or loses its muscles, its tail, an eye, or an eye's rods or cones.
 - What a newly evolved eye, rods or cone is like.
+- How much rarer another eye is the more there are already.
 - How much more complex than its more complex parent a child tends to be.
 - How much something only one of two sabpoles has counts towards genetic distance.
 
@@ -351,12 +370,12 @@ times the previous step's noise, and the recent average is an exponential moving
 chance of its own:
 
 - a hidden neuron splits (rare);
-- an eye splits, or one of its cones does (rare);
+- an eye splits (rarer the more eyes there are), or one of its cones does (rare);
 - a hidden neuron is lost (very rare), undoing however it came about: halves of one that split are merged, and
   otherwise the connection it replaced comes back;
 - an eye is lost, or an eye's rods or one of its cones (very rare), along with anything connected to it. An
   eye with nothing left goes altogether;
-- an eye it already has gains rods or a cone, or it gains a new eye with one or the other (rare);
+- an eye it already has gains rods or a cone (rare), or it gains a new eye with one or the other (rarer still, the more eyes there are);
 - a neuron forms in the middle of a connection, replacing it (rare): `fix-mov` becomes `fix-fixmov1N`,
   with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had. Half are `N`, a quarter `X` and a quarter
   `D`, except that `D` doesn't form on a connection from `fix`. A `D` can't pass on what the connection did, so it
@@ -366,7 +385,7 @@ chance of its own:
 
 Gaining something is one chance for the whole child, but losing something is a chance for each thing there is to lose:
 each hidden neuron, eye, rods or cone, and connection near zero. So the more complex a child is, the likelier it is
-to lose some of that.
+to lose some of that. And each eye it already has makes another half as likely, whether new or by splitting (`EyeRarityExponent`).
 
 Splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
 each passes on half of every outgoing weight to the same destinations (itself and its other half
@@ -490,7 +509,7 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, plus a set time for each part it has: each hidden neuron, eye's rods and
-cone, and having muscles and having a tail. The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for `gentle` founders and about 30 seconds
+cone, and having muscles and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for `gentle` founders and about 30 seconds
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time, as long as its mother has the energy.
 
@@ -533,7 +552,7 @@ Dimorphism genes themselves blend, and so does the brain.
 absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
 worth having shows in whether it spreads. A child without one gains it at its smallest by a small
 chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
-at all, rather than half of it. Eyes, rods and cones come by the same chance, and go by the same chance each.
+at all, rather than half of it. Rods and cones come by the same chance, eyes by a smaller one, and all of them go by the same chance each.
 
 **Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
 They still might try to mate, and still pay for trying, so there's an advantage to being
@@ -613,12 +632,18 @@ are drawn, to keep it readable in bigger brains.
 Existing costs energy by exertion. Only being alive costs almost nothing: a full sabpole that did
 nothing would last over an hour. The rest is for:
 
-- **swimming**, or holding still, in proportion to effort times muscle strength;
+- **swimming**, in proportion to effort times muscle strength;
+- **holding still**, in proportion to how hard its fins and tail push: from the fins, what the same push costs in swimming, and from
+  the tail, half that. Trying to always costs at least a tenth of doing it that hard, so it's some effort even in calm water;
 - **turning**, in proportion to how hard it pushes;
 - **thinking**, in proportion to how much its neurons' outputs change, its eyes and other inputs
   included, so a brain with nothing changing in it is free however big it is, and so is an input that
   nothing's connected to;
 - **learning**, in proportion to how much it changes the weights.
+
+**Eyes** are the exception, costing just to have: little for one, but each twice what the one before it does. One adds a tenth to what only
+being alive costs, two 30%, four 150%, and so on. They add to how long a child is carried and to giving birth to it in the same way
+(`EyeUpkeep` and `EyeCostGrowth`).
 
 Everything but thinking and learning is per unit of body area. Those two cost a full-grown sabpole the same whatever its size, and one that's
 still growing less, in proportion to how much of its full-grown area it has. So they take the same share of what it can hold, and wear it out as fast, all
@@ -632,9 +657,10 @@ giving birth cost what they do on top.
 The water drags against moving and turning, so speed comes from the thrust output pushing against
 it. Thrust only pushes forward, as hard as the muscle-strength gene allows.
 
-When the thrust output is negative, a sabpole holds still instead: its muscles slow it over the ground, whatever
-the current is doing, as hard as the output says and never past stopping. It costs what swimming with the same
-effort would, but only for as much effort as it takes.
+When the thrust output is negative, a sabpole holds still instead: its tail and fins slow it over the ground, whether it's the current or
+bouncing off another that's moving it, as hard as the output says and never past stopping. The tail does as much as it can first, since
+that's cheaper, and the fins only the rest. So a tail is some use for this without fins. Both are much weaker at it than fins are at
+swimming: the smallest fins and the shortest tail together push half as hard as the smallest fins swim.
 
 The turn output is the turning speed a sabpole wants, not a force: it pushes its turning towards
 that speed, holding it against the drag, as hard as its tail allows. So asking not to turn brings
@@ -669,4 +695,4 @@ Each cone also has a gene for how far its hue is relative to the sabpole's own, 
 how it's inherited: a child's cone hue shifts by that much of the way its own hue has from its parent's. At
 1, a cone tuned to its own kind stays tuned to its own kind.
 
-Range is capped at 100, since everything in range has to be looked at. Eyes cost nothing yet.
+Range is capped at 100, since everything in range has to be looked at. How far an eye sees makes no difference to what it costs.

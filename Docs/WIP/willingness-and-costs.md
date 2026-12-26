@@ -24,7 +24,7 @@ that's worked out is Claude's, to get something working, so it's open:
 
 - every number: seconds per unit of area, how much each part adds, how much of what the child could exert is
   charged, and the premium for genetic distance;
-- complexity adding up evenly, part by part, rather than super-linearly as in the principle below. That what size and complexity cost
+- complexity adding up evenly, part by part, rather than super-linearly as in the principle below, except for eyes. That what size and complexity cost
   shouldn't compound is Stuart's;
 - how pregnancies wait for food: going by how much energy the birth would take now, what counts as enough, and how she runs out of
   time. That they should wait, less and less well as time goes on, until the birth happens regardless, is Stuart's;
@@ -38,6 +38,13 @@ that's worked out is Claude's, to get something working, so it's open:
 
 **Provisional choices.** That sabpoles should age by time as well as by the energy they spend is Stuart's. That the two add up, and how much
 of its aging `lively` gets from time, are Claude's.
+
+That one eye should cost little and several a lot, both to have and to be born with, and that each should make another rarer, is
+Stuart's. How much one costs, and each costing twice the one before, are Claude's. So is making splitting an eye rarer in the same way.
+
+That a tail should help with stopping, and cheaper than fins, how strong the smallest of each are together, and that it should be some
+effort even in calm water, is Stuart's. Sharing that strength evenly between them, the tail costing half as much, and the least effort
+being a tenth are Claude's.
 
 - **Principle: each factor's cost grows super-linearly, and factors are independent.** This goes for
   energy costs and any other kind there might be. If a unit of tail length costs X and a unit of size

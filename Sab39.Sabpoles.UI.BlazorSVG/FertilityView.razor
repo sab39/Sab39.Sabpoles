@@ -1,5 +1,5 @@
 @using System.Globalization
-@inherits SubscribingViewBase<FrameTracker>
+@inherits SubscribingViewBase<WorldDrawing>
 
 @* A faint warm tint over fertile ground, behind the plants: for each square of the world in the
    given range with any fertility to speak of, a soft spot centred on it, fading out over its
@@ -31,7 +31,7 @@
 
 @code {
     [Parameter]
-    public FrameTracker? Frames { get; set; }
+    public WorldDrawing? Drawing { get; set; }
 
     [Parameter]
     public SabpolesSpace? Space { get; set; }
@@ -49,15 +49,32 @@
     [Parameter]
     public int LastRow { get; set; }
 
-    protected override FrameTracker? Source => Frames;
+    private (int, int, int, int) drawnRange;
 
-    protected override void Subscribe(FrameTracker source) => source.Framed += HandleFramed;
-    protected override void Unsubscribe(FrameTracker source) => source.Framed -= HandleFramed;
+    /// <remarks>
+    /// Straight away when there are different squares to draw, since while the world is paused it isn't otherwise
+    /// drawn again.
+    /// </remarks>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
 
-    private void HandleFramed(object? sender, EventArgs args)
+        var range = (FirstColumn, LastColumn, FirstRow, LastRow);
+        if (range == this.drawnRange) return;
+
+        this.drawnRange = range;
+        Invalidate();
+    }
+
+    protected override WorldDrawing? Source => Drawing;
+
+    protected override void Subscribe(WorldDrawing source) => source.Drawn += HandleDrawn;
+    protected override void Unsubscribe(WorldDrawing source) => source.Drawn -= HandleDrawn;
+
+    private void HandleDrawn(object? sender, EventArgs args)
     {
         this.framesSinceDrawn++;
-        if (this.framesSinceDrawn < FramesPerRedraw) return;
+        if (this.framesSinceDrawn < FramesPerRedraw && Drawing is not { IsSlow: true }) return;
 
         this.framesSinceDrawn = 0;
         Invalidate();
@@ -66,7 +83,8 @@
     private int framesSinceDrawn;
 
     /// <summary>
-    /// How many frames go by between redraws: about twice a second.
+    /// How many frames go by between redraws: about twice a second. When the world is only drawn once a
+    /// second, this is every time.
     /// </summary>
     private const int FramesPerRedraw = 30;
 

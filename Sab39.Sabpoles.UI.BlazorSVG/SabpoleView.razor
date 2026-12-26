@@ -162,6 +162,12 @@
     public VisibleArea? VisibleArea { get; set; }
 
     /// <summary>
+    /// When the world is drawn, for not redrawing any more often than that.
+    /// </summary>
+    [CascadingParameter]
+    public WorldDrawing? Drawing { get; set; }
+
+    /// <summary>
     /// How far round it, in its own radii, anything of it is drawn: the tail reaches furthest, at
     /// most about four and a half radii behind.
     /// </summary>
@@ -185,20 +191,30 @@
     /// <remarks>
     /// Taken out rather than left as it was last drawn, because the camera might come back to where
     /// that was after the sabpole itself has gone elsewhere.
+    ///
+    /// While the world is only drawn once a second, it otherwise waits for that, but coming into view or
+    /// needing another level of detail is most likely the camera moving, which should show at once.
     /// </remarks>
-    protected override bool ShouldRender() => (this.isDrawn || isOnScreen) && base.ShouldRender();
+    protected override bool ShouldRender()
+        => (this.isDrawn || isOnScreen)
+            && (Drawing is null or { IsDue: true } || !this.isDrawn || detail != this.drawnDetail)
+            && base.ShouldRender();
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         if (Camera is not null) Camera.Changed += HandleCameraChanged;
+        if (Drawing is not null) Drawing.CaughtUp += HandleCaughtUp;
     }
 
     protected override void OnDisposing()
     {
         base.OnDisposing();
         if (Camera is not null) Camera.Changed -= HandleCameraChanged;
+        if (Drawing is not null) Drawing.CaughtUp -= HandleCaughtUp;
     }
+
+    private void HandleCaughtUp(object? sender, EventArgs args) => Invalidate();
 
     private void HandleCameraChanged(object? sender, EventArgs args)
     {
