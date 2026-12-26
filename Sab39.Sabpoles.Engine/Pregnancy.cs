@@ -52,7 +52,7 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
 
     /// <summary>
     /// What giving birth costs the mother apart from filling the child with energy, if it were born at the size
-    /// it is now, before aging: so much for its size, and so much again for how complex it is, neither making
+    /// it is now, before aging and <see cref="WorldRules.EnergyMultiplier"/>: so much for its size, and so much again for how complex it is, neither making
     /// the other count for more.
     /// </summary>
     /// <remarks>
@@ -70,11 +70,11 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// How much more energy the mother can hold for carrying the child, so that she can eat for two: some of
     /// what giving birth to it would cost her now, so it grows as the child does.
     /// </summary>
-    public float ExtraCapacity => this.world.Rules.PregnantCapacityFraction * (DeliveryCost + ChildCapacity);
+    public float ExtraCapacity => this.world.Rules.PregnantCapacityFraction * ((DeliveryCost / this.world.Rules.EnergyMultiplier) + ChildCapacity);
 
     /// <summary>
     /// How fast the child grows, from 0 for not at all to 1 for full speed, for a mother with this much
-    /// energy whom aging makes everything this much dearer for.
+    /// energy who pays this many times what everything costs.
     /// </summary>
     /// <remarks>
     /// Full speed while she could comfortably survive giving birth to it at the size it is now, and slower
@@ -82,12 +82,12 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// she can afford. But only for so long. Once it's been as long as it should have taken, however fast it
     /// has to grow at least speeds up steadily, until it's at full speed whatever that does to her.
     /// </remarks>
-    private float Pace(float energy, float aging)
+    private float Pace(float energy, float costFactor)
     {
         var patience = this.world.Rules.PregnancyPatience;
         if (patience <= 0) return 1;
 
-        var birth = (DeliveryCost * aging) + ChildCapacity;
+        var birth = (DeliveryCost * costFactor) + ChildCapacity;
         var comfortable = birth * (1 + this.world.Rules.PregnancyComfort);
         if (energy >= comfortable) return 1;
 
@@ -98,8 +98,8 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     }
 
     /// <summary>
-    /// Carries the child for <paramref name="seconds"/>, returning the energy that costs its mother, before
-    /// aging.
+    /// Carries the child for <paramref name="seconds"/>, returning what that costs its mother, before
+    /// aging and <see cref="WorldRules.EnergyMultiplier"/>.
     /// </summary>
     /// <remarks>
     /// That's all of its growth, from nothing, and carrying it: what it would cost it just to be alive at the
@@ -107,11 +107,11 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// different the child is from its mother. So waiting isn't free, since she's still carrying it.
     /// </remarks>
     /// <param name="energy">How much energy its mother has.</param>
-    /// <param name="aging">How much dearer aging makes everything for her: see <see cref="Sabpole.Aging"/>.</param>
-    public float Advance(float seconds, float energy, float aging)
+    /// <param name="costFactor">How many times what something costs she really pays, by her age and how plentiful energy is.</param>
+    public float Advance(float seconds, float energy, float costFactor)
     {
         var from = FetusRadius;
-        this.grown = float.Min(1, this.grown + (Pace(energy, aging) * seconds / Duration));
+        this.grown = float.Min(1, this.grown + (Pace(energy, costFactor) * seconds / Duration));
         this.elapsed += seconds;
         var to = FetusRadius;
 

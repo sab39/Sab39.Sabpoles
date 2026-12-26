@@ -114,6 +114,17 @@ public sealed class WorldRules
     [Rule("Energy and aging", Min = 0.001f)]
     public float EnergyPerArea { get; set; } = 1;
 
+    /// <summary>
+    /// How plentiful energy is: everything that costs energy costs this many times less. That's the same as plants,
+    /// and what a sabpole can hold, being worth this many times more. It makes no difference to how fast anything ages.
+    /// </summary>
+    /// <remarks>
+    /// One knob for how easy it is to live, without changing what costs more than what. It's done by costs so that
+    /// changing it in a running world doesn't change how full anything already is.
+    /// </remarks>
+    [Rule("Energy and aging", Min = 0.001f)]
+    public float EnergyMultiplier { get; set; } = 1;
+
     // What existing costs goes by exertion: almost nothing for only being alive, and most of it for
     // swimming, turning and thinking. Calibrated so that between them they cost the classic founders
     // about a hundredth of their capacity a second.

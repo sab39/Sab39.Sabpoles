@@ -29,14 +29,15 @@ In the hour or two after that it mostly stayed at founding levels, with a few sh
 
 ## Lately, in `lively`
 
-- **How soon a world takes off depends mostly on the seed.** Founders stop coming at 80 sabpoles, and most worlds sit there for some minutes,
-  since there are only about 15 conceptions in the first five.
+- **How soon a world takes off depends mostly on the seed.** Founders stopped coming at 80 sabpoles (now 100), and most worlds sat there for some minutes,
+  since there were only about 15 conceptions in the first five.
 - **Founders have to meet.** They can't swim, so they only do by drifting. With plants blocking currents at 2.5 there were virtually no
   births, so it's at 1.5, where worlds still had anything from 5 to 72 births in their first 7 minutes.
 - **Pregnancies waiting for food didn't stop childbirth killing mothers.** It was 131 of 168 deaths in the first 13 minutes of one world, before learning
   changed.
-- **Since learning changed, Stuart has seen worlds die out sooner, mostly of hunger.** That's why founders eat faster and plants hold more
-  energy. Whether the new learning is behind it isn't known.
+- **Since learning changed, Stuart has seen worlds die out sooner, mostly of hunger.** Founders eating a quarter faster
+  and plants holding a quarter more energy didn't help, maybe because eating faster has costs of its own. So instead `EnergyMultiplier` makes everything
+  cheaper, learning costs half what it did, and plants sprout and grow faster. Whether the new learning is behind the hunger isn't known.
 
 ## What happens
 

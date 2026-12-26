@@ -225,9 +225,9 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   apart, into the best thicket well away from any other sabpole. The probe uses this one unless told
   otherwise.
 - `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
-  hold half as much energy again, growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
-  a smaller population, they age faster, some of it by time, and plants hold a quarter more energy and block the current half as much again. Its founders are `gentle`'s, but
-  eat a quarter faster.
+  hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
+  a smaller population, founders stop at a bigger one (100), they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
+  as much again. Its founders are `gentle`'s.
 - `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
@@ -687,6 +687,11 @@ its life, but more for a kind with small adults than for one with big ones. It's
 capacity a second between them, as they did when most of that was for being alive: now over a third is
 swimming, over a third thinking, and the rest mostly turning and learning. Trying to mate, growing and
 giving birth cost what they do on top.
+
+**`EnergyMultiplier`** is one setting for how plentiful energy is. Every cost is divided by it, which comes to the same as plants and what a
+sabpole can hold both being worth that many times more. What costs more than what stays the same, and so does how fast anything ages, since that
+goes by what things cost before dividing. Filling a newborn isn't a cost but energy handed over, so it isn't divided. Mating is divided too, so what's said
+of it as a share of what a sabpole can hold is at an `EnergyMultiplier` of 1.
 
 ## Swimming and eating
 

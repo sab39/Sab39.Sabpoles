@@ -98,6 +98,12 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     private float spentPerArea;
 
     /// <summary>
+    /// How many times what something costs it really pays: more as it ages, and less the more plentiful energy is
+    /// (<see cref="WorldRules.EnergyMultiplier"/>).
+    /// </summary>
+    private float costFactor => Aging / World.Rules.EnergyMultiplier;
+
+    /// <summary>
     /// How effective what it does is, after aging: 1 at birth, falling towards 0.
     /// </summary>
     public float Effectiveness => 1 / Aging;
@@ -376,13 +382,13 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
 
         var grown = Growth.Grow(Radius, Genome, seconds * EnergyFraction);
         var growthCost = Growth.Cost(World, Radius, grown);
-        if (growthCost * Aging < Energy)
+        if (growthCost * costFactor < Energy)
         {
             Pay(EnergyUse.Growth, growthCost);
             Radius = grown;
         }
 
-        if (Pregnancy is { } pregnancy) Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, Energy, Aging));
+        if (Pregnancy is { } pregnancy) Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, Energy, costFactor));
 
         FatheringCooldown = float.Max(0, FatheringCooldown - seconds);
         MotheringCooldown = float.Max(0, MotheringCooldown - seconds);
@@ -429,11 +435,12 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     private const float FinBeatsPerSecond = 3;
 
     /// <summary>
-    /// Pays a cost, made dearer by aging, and notes what it was for.
+    /// Pays a cost, made dearer by aging and cheaper by how plentiful energy is, and notes what it was for. Only the
+    /// cost itself counts towards aging.
     /// </summary>
     private void Pay(EnergyUse use, float cost)
     {
-        var paid = cost * Aging;
+        var paid = cost * costFactor;
         Energy -= paid;
         this.spent[(int)use] += paid;
         this.spentPerArea += cost / Area;

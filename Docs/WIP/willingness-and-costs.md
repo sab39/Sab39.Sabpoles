@@ -46,6 +46,9 @@ That a tail should help with stopping, and cheaper than fins, how strong the sma
 effort even in calm water, is Stuart's. Sharing that strength evenly between them, the tail costing half as much, and the least effort
 being a tenth are Claude's.
 
+That there should be one setting for how plentiful energy is, that `lively` should have it above 1, and that learning should cost it less, is Stuart's.
+Doing it by dividing costs, leaving how fast things age alone, 1.5 for how plentiful, and halving what learning costs are Claude's.
+
 - **Principle: each factor's cost grows super-linearly, and factors are independent.** This goes for
   energy costs and any other kind there might be. If a unit of tail length costs X and a unit of size
   costs X, the two together cost 2X, but two units of tail length cost more than 2X. Stuart is leaning
