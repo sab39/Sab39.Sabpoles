@@ -45,19 +45,19 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// <summary>
     /// The world's squares: its plants, where its sabpoles are, and its nourishment.
     /// </summary>
-    public WorldGrid Grid { get; } = new();
+    public WorldGrid Grid { get; } = new(session.World);
 
     /// <summary>
     /// How the water is moving.
     /// </summary>
-    public Currents Currents { get; } = new(session.Seed);
+    public Currents Currents => field ??= new(World, Grid, this.seed);
 
     private readonly int seed = session.Seed;
 
     /// <summary>
-    /// What a founder is, with ranges to pick from for whatever varies between them.
+    /// What everything here has in common: its rules and random numbers.
     /// </summary>
-    private GenomeFile founder = null!;
+    public World World { get; } = session.World;
 
     // Saving.
 
@@ -76,11 +76,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         WorldFile world = new(
             Files.Format,
             this.seed,
-            new(SeededRandom.Algorithm, Randomness.State),
+            new(SeededRandom.Algorithm, World.Randomness.State),
             Session.Ticks,
             Session.TotalMillis,
             Files.FromVector(WorldSize),
-            Rules.Values,
+            World.RuleValues,
             this.nextSerial,
             new(IsDropping, IsFounding, this.sinceBatch, this.untilDrop),
             new(this.plantStepDue, this.spawnAttemptsDue),
@@ -89,12 +89,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             [.. sabpoles.Select(sabpole => sabpole.Id)],
             [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })]);
 
-        return new(world, this.founder, sabpoles);
+        return new(world, World, sabpoles);
     }
 
     /// <summary>
     /// Sets the world up as it was when it was saved, which for a new one is empty, to be nourished
-    /// and founded as it runs. Its rules have to be in effect already.
+    /// and founded as it runs.
     /// </summary>
     /// <remarks>
     /// Serials start again from zero, since only their order matters, but the next to be given out
@@ -102,12 +102,10 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </remarks>
     internal void Restore(SavedWorld saved)
     {
-        var world = saved.World;
-
-        this.founder = saved.Founder;
+        var world = saved.File;
 
         foreach (var (i, nourishment) in (world.Nourishment ?? []).Index()) Grid.Squares[i].Nourishment = nourishment;
-        foreach (var plant in world.Plants ?? []) Grid.AddPlant(Plant.FromFile(plant));
+        foreach (var plant in world.Plants ?? []) Grid.AddPlant(Plant.FromFile(World, plant));
 
         foreach (var sabpole in saved.Sabpoles)
         {
@@ -181,11 +179,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         var drift = Currents.Drift(sabpole.Position, sabpole.Mass);
 
-        var velocity = sabpole.Velocity + (((facing * sabpole.SwimAcceleration) + (drift * WorldRules.WaterDrag)) * seconds);
-        sabpole.Velocity = sabpole.Hold(velocity / (1 + (seconds * WorldRules.WaterDrag)), seconds);
+        var velocity = sabpole.Velocity + (((facing * sabpole.SwimAcceleration) + (drift * World.Rules.WaterDrag)) * seconds);
+        sabpole.Velocity = sabpole.Hold(velocity / (1 + (seconds * World.Rules.WaterDrag)), seconds);
 
         var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity - drift));
-        sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * WorldRules.TurnDrag));
+        sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * World.Rules.TurnDrag));
 
         sabpole.Position = Wrap(sabpole.Position + (sabpole.Velocity * seconds));
         sabpole.Rotation = float.Ieee754Remainder(sabpole.Rotation + (sabpole.AngularVelocity * seconds), float.Tau);
@@ -287,8 +285,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var push = outcome switch
         {
             Mating.Outcome.NeitherTried => 0,
-            Mating.Outcome.Conceived => WorldRules.MatingPush,
-            _ => WorldRules.FailedMatingPush,
+            Mating.Outcome.Conceived => World.Rules.MatingPush,
+            _ => World.Rules.FailedMatingPush,
         };
         if (push > 0) PushApart(first, second, push);
 
@@ -328,7 +326,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         var touched = TouchingPlants(sabpole);
         var eaten = sabpole.Feed(touched, seconds);
-        Grid.Enrich(sabpole.Position, (WorldRules.EatenNourishmentPerArea * eaten) + (WorldRules.PresenceNourishmentPerArea * sabpole.Area * seconds));
+        Grid.Enrich(sabpole.Position, (World.Rules.EatenNourishmentPerArea * eaten) + (World.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds));
 
         if (eaten > 0)
         {
@@ -339,13 +337,18 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             }
         }
 
-        if (sabpole.IsDueToGiveBirth) AddSabpole(Born(sabpole, sabpole.GiveBirth()));
+        if (sabpole.IsDueToGiveBirth)
+        {
+            AddSabpole(Born(sabpole, sabpole.GiveBirth()));
+            Births++;
+        }
 
         if (!sabpole.IsDead) return;
 
-        Grid.Enrich(sabpole.Position, WorldRules.DeathNourishmentPerArea * sabpole.Area);
+        Grid.Enrich(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
         Remove(sabpole);
         Population--;
+        Deaths++;
         Died?.Invoke(this, sabpole);
     }
 
@@ -359,6 +362,18 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// How many sabpoles are alive: kept as they're born and die, rather than counted.
     /// </summary>
     public int Population { get; private set; }
+
+    /// <summary>
+    /// How many sabpoles have been born since the world started or was loaded, not counting founders: see
+    /// <see cref="FoundersSpawned"/>. Nothing in the simulation reads it: it's for watching from outside.
+    /// </summary>
+    public int Births { get; private set; }
+
+    /// <summary>
+    /// How many sabpoles have died since the world started or was loaded, founders included, for watching from
+    /// outside too.
+    /// </summary>
+    public int Deaths { get; private set; }
 
     private long nextSerial;
 
@@ -380,7 +395,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// Places a newborn just behind its mother, swimming off within a quarter turn of the way she
     /// faces, which is likelier to be along food than away from it.
     /// </summary>
-    private static Sabpole Born(Sabpole mother, Sabpole child)
+    private Sabpole Born(Sabpole mother, Sabpole child)
     {
         child.Position = Wrap(mother.Position - (Heading(mother.Rotation) * (mother.Radius + child.Radius)));
         return Swimming(child, mother.Rotation);
@@ -391,12 +406,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// moving the way the starting brain swims, so it doesn't have to get up to speed from a
     /// standstill.
     /// </summary>
-    private static Sabpole Swimming(Sabpole sabpole, float towards)
+    private Sabpole Swimming(Sabpole sabpole, float towards)
     {
-        var heading = towards + Randomness.NextBetween(-float.Pi / 2, float.Pi / 2);
+        var heading = towards + World.Randomness.NextBetween(-float.Pi / 2, float.Pi / 2);
 
         sabpole.Rotation = heading;
-        sabpole.Velocity = Heading(heading) * WorldRules.StartingSwimSpeed;
+        sabpole.Velocity = Heading(heading) * World.Rules.StartingSwimSpeed;
 
         return sabpole;
     }
@@ -457,7 +472,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         Grid.NotePlantGrowth(plant);
         Grid.NoteChanged(plant);
 
-        var cost = WorldRules.GrowthNourishmentPerArea * (1 + (plant.Area / WorldRules.GrowthCostDoublingArea)) * gained;
+        var cost = World.Rules.GrowthNourishmentPerArea * (1 + (plant.Area / World.Rules.GrowthCostDoublingArea)) * gained;
         if (Grid.Deplete(plant.Position, cost) < cost) plant.StopGrowing();
     }
 
@@ -470,7 +485,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var lost = plant.Wither(seconds);
         if (lost <= 0) return;
 
-        Grid.Enrich(plant.Position, WorldRules.DyingNourishmentPerArea * plant.Area * lost);
+        Grid.Enrich(plant.Position, World.Rules.DyingNourishmentPerArea * plant.Area * lost);
         Grid.NoteChanged(plant);
     }
 
@@ -500,9 +515,9 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private void SpawnSeedlings(float seconds)
     {
-        var fullness = float.Min(1, Grid.PlantCount / (float)WorldRules.PlantCap);
+        var fullness = float.Min(1, Grid.PlantCount / (float)World.Rules.PlantCap);
 
-        this.spawnAttemptsDue += WorldRules.SeedlingsPerFertileArea * Grid.FertileArea * (1 - (fullness * fullness)) * seconds;
+        this.spawnAttemptsDue += World.Rules.SeedlingsPerFertileArea * Grid.FertileArea * (1 - (fullness * fullness)) * seconds;
         while (this.spawnAttemptsDue >= 1)
         {
             TrySpawnSeedling();
@@ -519,14 +534,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private void TrySpawnSeedling()
     {
         if (Grid.RandomFertilePoint() is not { } position) return;
-        if (!Randomness.Chance(Uncrowded(position))) return;
-        if (Grid.At(position).Nourishment < WorldRules.SeedlingNourishment + WorldRules.SeedlingReserve) return;
+        if (!World.Randomness.Chance(Uncrowded(position))) return;
+        if (Grid.At(position).Nourishment < World.Rules.SeedlingNourishment + World.Rules.SeedlingReserve) return;
 
-        var room = Room(position, WorldRules.SeedlingRadius);
+        var room = Room(position, World.Rules.SeedlingRadius);
         if (room <= 0) return;
 
-        Grid.AddPlant(new(position, room));
-        Grid.Deplete(position, WorldRules.SeedlingNourishment);
+        Grid.AddPlant(new(World, position, room));
+        Grid.Deplete(position, World.Rules.SeedlingNourishment);
     }
 
     /// <summary>
@@ -542,9 +557,9 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private float Uncrowded(Vector2 position)
     {
-        var crowdingReach = WorldRules.CrowdingReach * WorldRules.CrowdingReach;
-        var crowding = Grid.PlantsNear(position, WorldRules.CrowdingReach).Count(plant => Offset(position, plant.Position).LengthSquared() <= crowdingReach);
-        var room = 1 - float.Min(1, crowding / WorldRules.FullyCrowdedNeighbours);
+        var crowdingReach = World.Rules.CrowdingReach * World.Rules.CrowdingReach;
+        var crowding = Grid.PlantsNear(position, World.Rules.CrowdingReach).Count(plant => Offset(position, plant.Position).LengthSquared() <= crowdingReach);
+        var room = 1 - float.Min(1, crowding / World.Rules.FullyCrowdedNeighbours);
 
         return room * room;
     }
@@ -581,7 +596,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     // Both starting due, so the first drop lands at once.
     private float untilDrop;
-    private float sinceBatch = WorldRules.FounderBatchInterval;
+    private float sinceBatch = session.World.Rules.FounderBatchInterval;
 
     /// <summary>
     /// While the world needs it: drops nourishment somewhere now and then, and spawns a batch of
@@ -591,17 +606,17 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var (droppingRate, foundingRate) = (1f, 1f);
 
-        if (WorldRules.FoundingFades)
+        if (World.Rules.FoundingFades)
         {
-            droppingRate = Faded(WorldRules.FullDroppingPopulation, WorldRules.NoDroppingPopulation);
-            foundingRate = Faded(WorldRules.FullFoundingPopulation, WorldRules.NoFoundingPopulation);
+            droppingRate = Faded(World.Rules.FullDroppingPopulation, World.Rules.NoDroppingPopulation);
+            foundingRate = Faded(World.Rules.FullFoundingPopulation, World.Rules.NoFoundingPopulation);
             (IsDropping, IsFounding) = (droppingRate > 0, foundingRate > 0);
         }
         else
         {
-            if (Population >= WorldRules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
-            if (Population < WorldRules.RenourishingPopulation) IsDropping = true;
-            if (Population < WorldRules.RefoundingPopulation) IsFounding = true;
+            if (Population >= World.Rules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
+            if (Population < World.Rules.RenourishingPopulation) IsDropping = true;
+            if (Population < World.Rules.RefoundingPopulation) IsFounding = true;
         }
 
         if (IsDropping)
@@ -609,20 +624,20 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             this.untilDrop -= seconds * droppingRate;
             if (this.untilDrop <= 0)
             {
-                DropNourishment(new Vector2(Randomness.NextSingle(), Randomness.NextSingle()) * WorldSize);
-                this.untilDrop = Randomness.NextBetween(WorldRules.NourishmentDropMinInterval, WorldRules.NourishmentDropMaxInterval);
+                DropNourishment(new Vector2(World.Randomness.NextSingle(), World.Randomness.NextSingle()) * WorldSize);
+                this.untilDrop = World.Randomness.NextBetween(World.Rules.NourishmentDropMinInterval, World.Rules.NourishmentDropMaxInterval);
             }
         }
 
         if (!IsFounding) return;
 
         this.sinceBatch += seconds * foundingRate;
-        if (this.sinceBatch < WorldRules.FounderBatchInterval) return;
+        if (this.sinceBatch < World.Rules.FounderBatchInterval) return;
 
         if (PickThicket() is not { } thicket) return;
 
-        for (var i = 0; i < WorldRules.FounderBatch; i++) AddSabpole(NewFounder(thicket));
-        FoundersSpawned += WorldRules.FounderBatch;
+        for (var i = 0; i < World.Rules.FounderBatch; i++) AddSabpole(NewFounder(thicket));
+        FoundersSpawned += World.Rules.FounderBatch;
         this.sinceBatch = 0;
     }
 
@@ -632,12 +647,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private void DropNourishment(Vector2 centre)
     {
-        var spread = Randomness.NextBetween(WorldRules.NourishmentDropMinSpread, WorldRules.NourishmentDropMaxSpread);
-        var peak = Randomness.NextBetween(WorldRules.NourishmentDropMinPeak, WorldRules.NourishmentDropMaxPeak);
+        var spread = World.Randomness.NextBetween(World.Rules.NourishmentDropMinSpread, World.Rules.NourishmentDropMaxSpread);
+        var peak = World.Randomness.NextBetween(World.Rules.NourishmentDropMinPeak, World.Rules.NourishmentDropMaxPeak);
 
         foreach (var square in Grid.Near(centre, 3 * spread))
         {
-            var middle = square.Corner + new Vector2(WorldRules.GridSquareSize / 2);
+            var middle = square.Corner + new Vector2(Grid.SquareSize / 2);
             var distance = Offset(centre, middle).Length();
 
             square.Nourishment += peak * float.Exp(-(distance * distance) / (2 * spread * spread));
@@ -659,24 +674,24 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         {
             if (square.Plants.Count == 0) continue;
 
-            var middle = square.Corner + new Vector2(WorldRules.GridSquareSize / 2);
-            var reach = WorldRules.ThicketReach * WorldRules.ThicketReach;
-            var area = Grid.PlantsNear(middle, WorldRules.ThicketReach)
+            var middle = square.Corner + new Vector2(Grid.SquareSize / 2);
+            var reach = World.Rules.ThicketReach * World.Rules.ThicketReach;
+            var area = Grid.PlantsNear(middle, World.Rules.ThicketReach)
                 .Where(plant => Offset(middle, plant.Position).LengthSquared() <= reach)
                 .Sum(plant => plant.FreshArea);
 
-            if (area < WorldRules.ThicketArea) continue;
-            if (WorldRules.FoundersPickBestThicket && area <= best) continue;
+            if (area < World.Rules.ThicketArea) continue;
+            if (World.Rules.FoundersPickBestThicket && area <= best) continue;
 
             // Only now, since it's the dearer check and most squares fail the others.
             if (!IsClearOfSabpoles(middle)) continue;
 
-            if (WorldRules.FoundersPickBestThicket) thickets.Clear();
+            if (World.Rules.FoundersPickBestThicket) thickets.Clear();
             best = area;
             thickets.Add(middle);
         }
 
-        return thickets.Count > 0 ? Randomness.Pick(thickets) : null;
+        return thickets.Count > 0 ? World.Randomness.Pick(thickets) : null;
     }
 
     /// <summary>
@@ -685,8 +700,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private bool IsClearOfSabpoles(Vector2 position)
     {
-        var clearance = WorldRules.FounderClearance * WorldRules.FounderClearance;
-        return !Grid.SabpolesNear(position, WorldRules.FounderClearance).Any(sabpole => Offset(position, sabpole.Position).LengthSquared() < clearance);
+        var clearance = World.Rules.FounderClearance * World.Rules.FounderClearance;
+        return !Grid.SabpolesNear(position, World.Rules.FounderClearance).Any(sabpole => Offset(position, sabpole.Position).LengthSquared() < clearance);
     }
 
     /// <summary>
@@ -696,14 +711,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private Sabpole NewFounder(Vector2 thicket)
     {
-        var genome = GenomeFiles.Founder(this.founder);
+        var genome = GenomeFiles.Founder(World, World.Founder);
 
         // The same size as one of its own children would be born.
         var radius = genome.BirthRadius;
-        var energy = WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(radius);
-        var scatter = new Vector2(Randomness.NextGaussian(), Randomness.NextGaussian()) * (WorldRules.ThicketReach / 3);
+        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * Growth.Area(radius);
+        var scatter = new Vector2(World.Randomness.NextGaussian(), World.Randomness.NextGaussian()) * (World.Rules.ThicketReach / 3);
 
-        return Swimming(new(genome, radius, energy) { Position = Wrap(thicket + scatter) }, Randomness.NextSingle() * float.Tau);
+        return Swimming(new(World, genome, radius, energy) { Position = Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
     }
 
     // Compatibility counts.
@@ -748,7 +763,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             {
                 var (first, firstSeed) = sabpoles[i];
                 var (second, secondSeed) = sabpoles[j];
-                if (Mating.Infertility(first.Genome, firstSeed, second.Genome, secondSeed) < 0.5f) continue;
+                if (Mating.Infertility(World, first.Genome, firstSeed, second.Genome, secondSeed) < 0.5f) continue;
 
                 counts[i]++;
                 counts[j]++;

@@ -47,18 +47,10 @@ public sealed class Genome
     public float BirthRadius => BirthSize * AdultRadius;
 
     /// <summary>
-    /// How much longer it takes to carry, and how much more it costs to give birth to, than something the
-    /// same size as simple as can be: 1 for that, and more for every hidden neuron, eye's rods and cone, and
-    /// for having muscles and a tail.
+    /// How complex it is, as how many parts it has: every hidden neuron, eye's rods and cone, and muscles and
+    /// a tail if it has them.
     /// </summary>
-    public float ComplexityFactor
-    {
-        get
-        {
-            var parts = Brain.Hidden.Length + Brain.Sensors.Length + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
-            return 1 + (WorldRules.ComplexityPerPart * parts);
-        }
-    }
+    public int PartCount => Brain.Hidden.Length + Brain.Sensors.Length + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
 
     /// <summary>
     /// A child's genome: every trait inherited as its dimorphism gene says, every dimorphism gene the
@@ -76,20 +68,20 @@ public sealed class Genome
     /// mutation (see <see cref="FixedForNow.ComplexityGrowth"/>). So if only one of them has anything the
     /// other doesn't, it's all kept, and if each has as much as the other, half of it is.
     /// </remarks>
-    public static Genome Cross(Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
+    public static Genome Cross(World world, Genome mother, BrainBlueprint motherBrain, Genome father, BrainBlueprint fatherBrain)
     {
         var bodies = Genes.Set.OnlyIn(mother.values, father.values);
         var brains = BrainBlueprint.OnlyIn(motherBrain, fatherBrain);
         var (onlyMother, onlyFather) = (bodies.First + brains.First, bodies.Second + brains.Second);
-        var keepChance = (1 + FixedForNow.ComplexityGrowth) * int.Max(onlyMother, onlyFather) / float.Max(1, onlyMother + onlyFather);
-        var keep = () => Randomness.Chance(keepChance);
+        var keepChance = (1 + world.FixedForNow.ComplexityGrowth) * int.Max(onlyMother, onlyFather) / float.Max(1, onlyMother + onlyFather);
+        var keep = () => world.Randomness.Chance(keepChance);
 
-        var values = Genes.Set.Cross(mother.values, father.values, keep);
+        var values = Genes.Set.Cross(world, mother.values, father.values, keep);
         var hue = values[Genes.Set.IndexOf(Genes.Hue)];
 
         return new(
             values,
-            BrainBlueprint.Cross(motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue, keep),
+            BrainBlueprint.Cross(world, motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue, keep),
             int.Max(mother.Generation, father.Generation) + 1);
     }
 
@@ -108,6 +100,6 @@ public sealed class Genome
     /// between birth and what they have learned, so that similar "personalities" are more
     /// compatible. To revisit.
     /// </remarks>
-    public static float Distance(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => Genes.Set.Differences(first.values, second.values).Concat(firstBrain.Differences(secondBrain)).Average();
+    public static float Distance(World world, Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
+        => Genes.Set.Differences(world, first.values, second.values).Concat(firstBrain.Differences(world, secondBrain)).Average();
 }

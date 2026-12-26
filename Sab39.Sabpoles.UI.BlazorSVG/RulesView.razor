@@ -1,0 +1,150 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+
+@* Every rule a world has, in groups, each with what it does and something to change it with. A change
+   takes effect as soon as it's made, whether or not the world is running. One that isn't what the genesis
+   or the saved world had is marked, with a button to put it back. All of them, and what a founder is, can
+   be saved to a file, which is a world with nothing in it yet, or loaded from any saved world, leaving
+   whatever's in that behind. *@
+<div class="tools">
+    <input type="search" placeholder="Find a setting" aria-label="Find a setting" @bind="this.search" @bind:event="oninput" />
+    <label><input type="checkbox" @bind="this.showsOnlyChanged" /> only changed</label>
+    <button type="button" disabled="@(!world.ChangedRules.Any())" @onclick="PutAllBack">Put all back</button>
+    <button type="button" title="Save these settings on their own, to load here or start a world from" @onclick="Save">Save settings</button>
+    <label class="button" title="Load the settings from any saved world or settings file, and nothing else from it">Load settings<InputFile hidden accept="@WorldFiles.Extensions" OnChange="Load" /></label>
+    @if (this.loaded is not null)
+    {
+        <p class="@(this.isProblem ? "problem" : null)" role="status">@this.loaded</p>
+    }
+</div>
+@foreach (var group in RuleDescriptor.All.Where(IsShown).GroupBy(rule => rule.Group))
+{
+    <details @key="group.Key" open="@(isNarrowed ? true : null)">
+        <summary>@group.Key@(ChangedIn(group.Key))</summary>
+        @foreach (var rule in group)
+        {
+            var isChanged = rule[world] != world.Original(rule);
+            var canChange = Session.CanChange(rule);
+
+            <div @key="rule" class="rule @(isChanged ? "is-changed" : null)">
+                <label title="@rule.Remarks">
+                    <span class="name">@rule.Label</span>
+                    @if (rule.IsSwitch)
+                    {
+                        <input type="checkbox" disabled="@(!canChange)" checked="@(rule[world] != 0)" @onchange="args => Set(rule, args.Value is true ? 1 : 0)" />
+                    }
+                    else
+                    {
+                        <input type="number" step="@(rule.IsWhole ? "1" : "any")" disabled="@(!canChange)" value="@Shown(rule)" @onchange="args => Change(rule, args.Value as string)" />
+                    }
+                </label>
+                @if (isChanged && canChange)
+                {
+                    <button type="button" title="Put it back to @Text(world.Original(rule))" @onclick="() => PutBack(rule)">was @(rule.IsSwitch ? (world.Original(rule) != 0 ? "on" : "off") : Text(world.Original(rule)))</button>
+                }
+                @if (this.refused.ContainsKey(rule))
+                {
+                    <p class="problem">@Limits(rule)</p>
+                }
+                <p>@rule.Summary@(canChange ? null : " It can't be changed once there's a world.")</p>
+            </div>
+        }
+    </details>
+}
+
+@code {
+    /// <summary>
+    /// The run whose world's rules these are.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public SabpolesSession Session { get; set; } = default!;
+
+    private World world => Session.World;
+
+    [Inject]
+    private IJSRuntime js { get; set; } = default!;
+
+    /// <summary>
+    /// What came of the last try at loading settings, if there's been one.
+    /// </summary>
+    private string? loaded;
+
+    private bool isProblem;
+
+    private Task Save() => WorldFiles.Download(this.js, $"sabpoles-settings-{DateTime.Now:yyyyMMdd-HHmmss}.sabpoles", Session.SaveSettings);
+
+    private async Task Load(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            using var file = await WorldFiles.Upload(args.File);
+            var unchanged = Session.LoadSettings(file);
+
+            this.refused.Clear();
+            this.isProblem = false;
+            this.loaded = unchanged.Count == 0
+                ? $"Loaded the settings from {args.File.Name}."
+                : $"Loaded the settings from {args.File.Name}, except what can't be changed once there's a world: {string.Join(", ", unchanged.Select(rule => rule.Label))}.";
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        {
+            this.isProblem = true;
+            this.loaded = $"Couldn't load that: {exception.Message}";
+        }
+    }
+
+    private string search = "";
+
+    private bool showsOnlyChanged;
+
+    /// <summary>
+    /// Whether not everything is shown, in which case what is shouldn't be hidden in closed groups.
+    /// </summary>
+    private bool isNarrowed => this.showsOnlyChanged || !string.IsNullOrWhiteSpace(this.search);
+
+    private bool IsShown(RuleDescriptor rule)
+        => (!this.showsOnlyChanged || rule[world] != world.Original(rule))
+            && this.search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
+                rule.Label.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || rule.Group.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || rule.Summary.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    private string? ChangedIn(string group)
+        => world.ChangedRules.Count(rule => rule.Group == group) is > 0 and var count ? $" ({count} changed)" : null;
+
+    /// <summary>
+    /// What's been typed for a rule that it can't be, which stays there to be put right.
+    /// </summary>
+    private readonly Dictionary<RuleDescriptor, string> refused = [];
+
+    private string Shown(RuleDescriptor rule) => this.refused.GetValueOrDefault(rule) ?? Text(rule[world]);
+
+    private void Change(RuleDescriptor rule, string? text)
+    {
+        if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && rule.IsValid(value)) Set(rule, value);
+        else this.refused[rule] = text ?? "";
+    }
+
+    private void Set(RuleDescriptor rule, float value)
+    {
+        this.refused.Remove(rule);
+        if (Session.CanChange(rule)) rule[world] = value;
+    }
+
+    private void PutBack(RuleDescriptor rule) => Set(rule, world.Original(rule));
+
+    private void PutAllBack()
+    {
+        foreach (var rule in world.ChangedRules.ToList()) PutBack(rule);
+    }
+
+    private static string Limits(RuleDescriptor rule)
+    {
+        var kind = rule.IsWhole ? "a whole number" : "a number";
+        return float.IsFinite(rule.Max) ? $"It has to be {kind} from {Text(rule.Min)} to {Text(rule.Max)}." : $"It has to be {kind}, at least {Text(rule.Min)}.";
+    }
+
+    private static string Text(float value) => value.ToString(CultureInfo.InvariantCulture);
+}

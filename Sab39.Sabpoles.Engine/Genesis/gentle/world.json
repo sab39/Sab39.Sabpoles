@@ -1,6 +1,10 @@
 {
   "format": 9,
   "rules": {
+    "thinkingCost": 0.0028,
+    "learningCost": 0.016,
+    "pregnancySecondsPerPart": 0.19,
+    "birthCostPerPart": 0.043,
     "currentSpeed": 1.2,
     "currentDirection": 202.5,
     "currentVariation": 5,

@@ -11,15 +11,17 @@ namespace Sab39.Sabpoles.Engine;
 /// <remarks>
 /// A plant or a sabpole belongs to the square its centre is in, whatever it overlaps.
 /// </remarks>
-public sealed class GridSquare(int column, int row) : IChangeNotifier
+public sealed class GridSquare(World world, float size, int column, int row) : IChangeNotifier
 {
+    private readonly World world = world;
+
     public int Column { get; } = column;
     public int Row { get; } = row;
 
     /// <summary>
     /// The square's top left corner, in the world.
     /// </summary>
-    public Vector2 Corner => new Vector2(Column, Row) * WorldRules.GridSquareSize;
+    public Vector2 Corner { get; } = new Vector2(column, row) * size;
 
     internal List<Plant> PlantList { get; } = [];
     public IReadOnlyList<Plant> Plants => PlantList;
@@ -41,7 +43,7 @@ public sealed class GridSquare(int column, int row) : IChangeNotifier
     /// How fertile the ground is here, from 0 to 1: rising quickly with nourishment at first, and
     /// levelling off towards 1.
     /// </summary>
-    public float Fertility => 1 - float.Exp(-Nourishment / WorldRules.FertileNourishment);
+    public float Fertility => 1 - float.Exp(-Nourishment / this.world.Rules.FertileNourishment);
 
     /// <summary>
     /// Raised at the end of a tick in which any of its plants grew, died a little, came or went, for
@@ -70,10 +72,35 @@ public sealed class GridSquare(int column, int row) : IChangeNotifier
 /// </remarks>
 public sealed class WorldGrid
 {
-    public static int Columns => (int)float.Ceiling(SabpolesSpace.WorldSize.X / WorldRules.GridSquareSize);
-    public static int Rows => (int)float.Ceiling(SabpolesSpace.WorldSize.Y / WorldRules.GridSquareSize);
+    public WorldGrid(World world)
+    {
+        this.world = world;
 
-    private readonly GridSquare[] squares = [.. Enumerable.Range(0, Columns * Rows).Select(i => new GridSquare(i % Columns, i / Columns))];
+        SquareSize = world.Rules.GridSquareSize;
+        (Columns, Rows) = SizeWith(SquareSize);
+
+        this.squares = [.. Enumerable.Range(0, Columns * Rows).Select(i => new GridSquare(world, SquareSize, i % Columns, i / Columns))];
+        this.nextNourishment = new float[this.squares.Length];
+        this.fertilityUpTo = new float[this.squares.Length];
+    }
+
+    private readonly World world;
+
+    /// <summary>
+    /// How many columns and rows it takes to cover the world with squares this big.
+    /// </summary>
+    public static (int Columns, int Rows) SizeWith(float squareSize)
+        => ((int)float.Ceiling(SabpolesSpace.WorldSize.X / squareSize), (int)float.Ceiling(SabpolesSpace.WorldSize.Y / squareSize));
+
+    /// <summary>
+    /// How big each square is: <see cref="WorldRules.GridSquareSize"/> as it was when the world was laid out.
+    /// </summary>
+    public float SquareSize { get; }
+
+    public int Columns { get; }
+    public int Rows { get; }
+
+    private readonly GridSquare[] squares;
 
     public IReadOnlyList<GridSquare> Squares => this.squares;
 
@@ -93,7 +120,7 @@ public sealed class WorldGrid
     /// </summary>
     public IEnumerable<GridSquare> Near(Vector2 position, float distance)
     {
-        var span = (int)float.Ceiling(distance / WorldRules.GridSquareSize);
+        var span = (int)float.Ceiling(distance / SquareSize);
         var column = ColumnOf(position.X);
         var row = RowOf(position.Y);
 
@@ -206,7 +233,7 @@ public sealed class WorldGrid
         return taken;
     }
 
-    private readonly float[] nextNourishment = new float[Columns * Rows];
+    private readonly float[] nextNourishment;
 
     /// <summary>
     /// Carries nourishment along with the water for <paramref name="seconds"/>: out of each square
@@ -218,7 +245,7 @@ public sealed class WorldGrid
     /// </remarks>
     public void CarryNourishment(Currents currents, float seconds)
     {
-        if (!Currents.IsMoving) return;
+        if (!currents.IsMoving) return;
 
         Array.Clear(this.nextNourishment);
 
@@ -226,7 +253,7 @@ public sealed class WorldGrid
         {
             // Backwards across the edge if the water is.
             var (source, target) = speed >= 0 ? (from, to) : (to, from);
-            var moved = source.Nourishment * float.Min(0.25f, float.Abs(speed) * seconds / WorldRules.GridSquareSize);
+            var moved = source.Nourishment * float.Min(0.25f, float.Abs(speed) * seconds / SquareSize);
 
             this.nextNourishment[(source.Row * Columns) + source.Column] -= moved;
             this.nextNourishment[(target.Row * Columns) + target.Column] += moved;
@@ -248,7 +275,7 @@ public sealed class WorldGrid
     /// Each square's fertility added up with every square before it, as of the last
     /// <see cref="StepNourishment"/>: for picking one in proportion to how fertile it is.
     /// </summary>
-    private readonly float[] fertilityUpTo = new float[Columns * Rows];
+    private readonly float[] fertilityUpTo;
 
     /// <summary>
     /// How much fertile ground there is, in world area, as of the last
@@ -264,8 +291,8 @@ public sealed class WorldGrid
     /// </summary>
     public void StepNourishment(float seconds)
     {
-        var keep = float.Pow(1 - WorldRules.NourishmentFadePerSecond, seconds);
-        var blend = 1 - float.Exp(-WorldRules.NourishmentBlendPerSecond * seconds);
+        var keep = float.Pow(1 - this.world.Rules.NourishmentFadePerSecond, seconds);
+        var blend = 1 - float.Exp(-this.world.Rules.NourishmentBlendPerSecond * seconds);
 
         foreach (var square in this.squares)
         {
@@ -284,7 +311,7 @@ public sealed class WorldGrid
             this.fertilityUpTo[i] = total;
         }
 
-        FertileArea = total * WorldRules.GridSquareSize * WorldRules.GridSquareSize;
+        FertileArea = total * SquareSize * SquareSize;
     }
 
     /// <summary>
@@ -297,12 +324,12 @@ public sealed class WorldGrid
         var total = this.fertilityUpTo[^1];
         if (total <= 0) return null;
 
-        var index = Array.BinarySearch(this.fertilityUpTo, Randomness.NextSingle() * total);
+        var index = Array.BinarySearch(this.fertilityUpTo, this.world.Randomness.NextSingle() * total);
         if (index < 0) index = int.Min(~index, this.fertilityUpTo.Length - 1);
 
-        Vector2 within = new(Randomness.NextSingle(), Randomness.NextSingle());
+        Vector2 within = new(this.world.Randomness.NextSingle(), this.world.Randomness.NextSingle());
 
-        return this.squares[index].Corner + (within * WorldRules.GridSquareSize);
+        return this.squares[index].Corner + (within * SquareSize);
     }
 
     /// <summary>
@@ -317,7 +344,7 @@ public sealed class WorldGrid
     /// </summary>
     public Vector2 NourishmentGradient(Vector2 position)
     {
-        var step = WorldRules.GridSquareSize;
+        var step = SquareSize;
         float at(float x, float y) => Blended(position + new Vector2(x, y), square => square.Nourishment);
 
         return new Vector2(at(step, 0) - at(-step, 0), at(0, step) - at(0, -step)) / (2 * step);
@@ -329,8 +356,8 @@ public sealed class WorldGrid
     /// </summary>
     private float Blended(Vector2 position, Func<GridSquare, float> valueOf)
     {
-        var x = (position.X / WorldRules.GridSquareSize) - 0.5f;
-        var y = (position.Y / WorldRules.GridSquareSize) - 0.5f;
+        var x = (position.X / SquareSize) - 0.5f;
+        var y = (position.Y / SquareSize) - 0.5f;
 
         var column = (int)float.Floor(x);
         var row = (int)float.Floor(y);
@@ -386,8 +413,8 @@ public sealed class WorldGrid
         this.eaten.Clear();
     }
 
-    private static int ColumnOf(float x) => (int)float.Floor(x / WorldRules.GridSquareSize);
-    private static int RowOf(float y) => (int)float.Floor(y / WorldRules.GridSquareSize);
+    private int ColumnOf(float x) => (int)float.Floor(x / SquareSize);
+    private int RowOf(float y) => (int)float.Floor(y / SquareSize);
 
     private static int Wrap(int value, int size) => ((value % size) + size) % size;
 }

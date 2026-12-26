@@ -2,8 +2,10 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
+**All of this is from before pregnancies waited for food**, which is meant to stop so many births killing the mother.
+
 Worlds boom and then crash, and evolution doesn't survive the crash. This is what's known about why, and what might be
-done about it. It's all about `gentle` worlds.
+done about it. It's all about `gentle` worlds, from when that was the default.
 
 ## What happens
 
@@ -47,12 +49,11 @@ How each works is in `Docs/how-it-works.md`:
 - pregnant mothers can hold more energy, and `gentle` founders are likelier to conceive on food;
 - the chance of trying to mate goes by energy, failed tries are cheap, and trying pushes the two apart;
 - hungry sabpoles grow more slowly;
+- pregnancies wait for the mother to have enough energy to survive the birth, though not for ever;
 - genetic distance is an average, so evolving doesn't make a population infertile.
 
 ## What might come next
 
-- **Pregnancies that wait for food**: see "Pregnancy and birth" in `willingness-and-costs.md`. Stuart thinks something
-  like this is wanted.
 - **Searching for settings that work**, over many worlds and unattended: see "Searching for good settings" in
   `running-worlds.md`.
 - **Litters**, so that a birth that kills the mother can still leave more behind than it took. Claude suggested it, and

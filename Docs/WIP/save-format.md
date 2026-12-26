@@ -97,7 +97,7 @@ Shortened: the real thing has every gene, eye and connection.
   "foodOverlap": 0.2,
   "cooldowns": { "fathering": 0, "mothering": 0.4 },
   "matingFeeling": -0.3,
-  "pregnancy": { "elapsed": 4.2, "distance": 0.06, "child": { "...": "a whole genome" } },
+  "pregnancy": { "elapsed": 4.2, "distance": 0.06, "child": { "...": "a whole genome" }, "grown": 0.7 },
   "brain": {
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
@@ -112,6 +112,8 @@ Shortened: the real thing has every gene, eye and connection.
 - `neurons` includes the built-in ones here, since they all have a last output. One that goes by change has its
   `average` too.
 - `spentPerArea` is what aging goes by.
+- `grown` is how much of its growing a child has done, from 0 to 1. Without it, as in saves from before pregnancies waited for
+  food, it's grown for as long as it's been.
 - `history` is only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
 
@@ -143,6 +145,10 @@ Shortened: the real thing has every gene, eye and connection.
   from one picked at random.
 - `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. Any left out has its
   default. If one becomes a gene later, an older save's sabpoles can get their value for it from here.
+- `thinkingCostPerArea` and `learningCostPerArea`, from before those stopped going by body area, are read as `thinkingCost` and
+  `learningCost`: what each came to for one of the world's own founders, full grown.
+- `complexityPerPart`, from before size and complexity stopped compounding, is read as `pregnancySecondsPerPart` and `birthCostPerPart`:
+  what each came to for one of the world's own founders as it's born.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
@@ -157,5 +163,3 @@ Shortened: the real thing has every gene, eye and connection.
   older version and letting it evolve on by the new rules is fine.
 - The order of neurons, connections, eyes, plants and sabpoles matters, since it decides which random
   number each gets, so it's kept from the order they're in in the files.
-- Rules belong to the whole process, as the random numbers do, so in server mode loading a world
-  changes them for other tabs too.

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text.Json;
 
 using Sab39.Sabpoles.Engine;
@@ -28,25 +27,21 @@ using Sab39.Sabpoles.Engine.Brains;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-var rules = new[] { typeof(WorldRules), typeof(FixedForNow) }
-    .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Static))
-    .Where(property => property.CanWrite)
-    .ToDictionary(property => property.Name);
+var rules = RuleDescriptor.All.ToDictionary(rule => rule.Name);
 
 if (args.Contains("--list-rules"))
 {
-    Console.WriteLine(JsonSerializer.Serialize(rules.ToDictionary(pair => pair.Key, pair => Convert.ToDouble(pair.Value.GetValue(null)))));
+    Console.WriteLine(JsonSerializer.Serialize(ruleValues(new())));
     return;
 }
 
-Dictionary<string, double> changedRules = [];
+Dictionary<string, float> changedRules = [];
 foreach (var setting in args.Zip(args.Skip(1)).Where(pair => pair.First == "--set").Select(pair => pair.Second))
 {
     var (name, text) = setting.IndexOf('=') is var equals and >= 0 ? (setting[..equals], setting[(equals + 1)..]) : (setting, "");
-    if (!rules.TryGetValue(name, out var rule)) throw new ArgumentException($"No settable rule called {name}.");
+    if (!rules.ContainsKey(name)) throw new ArgumentException($"No settable rule called {name}.");
 
-    var value = double.Parse(text, CultureInfo.InvariantCulture);
-    changedRules[name] = Convert.ToDouble(Convert.ChangeType(value, rule.PropertyType, CultureInfo.InvariantCulture));
+    changedRules[name] = float.Parse(text, CultureInfo.InvariantCulture);
 }
 
 var seed = option("--seed", 1);
@@ -62,7 +57,7 @@ var stopOnRefounding = args.Contains("--stop-on-refounding");
 const long tickMillis = 4;
 
 var genesis = textOption("--genesis") ?? Genesis.Classic;
-var newRules = changedRules.ToDictionary(pair => JsonNamingPolicy.CamelCase.ConvertName(pair.Key), pair => (float)pair.Value);
+var newRules = changedRules.ToDictionary(pair => rules[pair.Key].FileName, pair => pair.Value);
 
 SabpolesSession session;
 if (File.Exists(genesis))
@@ -224,7 +219,7 @@ if (resultPath is not null)
         seconds,
         simulatedSeconds = session.TotalMillis / 1000f,
         rules = changedRules,
-        allRules = rules.ToDictionary(pair => pair.Key, pair => Convert.ToDouble(pair.Value.GetValue(null))),
+        allRules = ruleValues(session.World),
         outcome,
         establishedAt,
         refoundedAt,
@@ -237,6 +232,8 @@ if (resultPath is not null)
 
     File.AppendAllText(resultPath, JsonSerializer.Serialize(result) + Environment.NewLine);
 }
+
+Dictionary<string, float> ruleValues(World world) => rules.ToDictionary(pair => pair.Key, pair => pair.Value[world]);
 
 void save(string path)
 {
@@ -389,7 +386,7 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
         traitLine(trait, [.. cones.Select(cone => cone[trait])], [.. cones.Select(cone => cone[ConeGenes.Set.DimorphismOf(trait)])]);
     }
 
-    distances(sabpoles);
+    distances(space, sabpoles);
     tally.Print();
 }
 
@@ -408,7 +405,7 @@ static void traitLine(GeneDescriptor trait, List<float> values, List<float> dimo
         + $"  min {values.Min(),8:F3} max {values.Max(),8:F3}   dimorphism mean {dimorphisms.Average():F2} sd {standardDeviation(dimorphisms):F2}");
 }
 
-static void distances(List<Sabpole> sabpoles)
+static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
 {
     var seeds = sabpoles.Select(sabpole => sabpole.Brain.Seed()).ToList();
     List<float> total = [];
@@ -424,19 +421,19 @@ static void distances(List<Sabpole> sabpoles)
 
             var (a, b) = (sabpoles[i].Genome, sabpoles[j].Genome);
             var scalars = Genes.All.Select(gene => gene.NormalizedDifference(a[gene], b[gene])).ToList();
-            var brains = seeds[i].Differences(seeds[j]).ToList();
+            var brains = seeds[i].Differences(space.World, seeds[j]).ToList();
 
             scalar.Add(scalars.Sum());
             brain.Add(brains.Sum());
-            total.Add(Genome.Distance(a, seeds[i], b, seeds[j]));
+            total.Add(Genome.Distance(space.World, a, seeds[i], b, seeds[j]));
         }
     }
 
     if (pairs == 0) return;
 
-    var incompatible = total.Count(distance => distance * WorldRules.InfertilityPerAverageDifference >= 0.5f);
+    var incompatible = total.Count(distance => distance * space.World.Rules.InfertilityPerAverageDifference >= 0.5f);
     Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}   scalar mean {scalar.Average():F4} max {scalar.Max():F4}   brain mean {brain.Average():F4} max {brain.Max():F4}");
-    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * WorldRules.InfertilityPerAverageDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
+    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * space.World.Rules.InfertilityPerAverageDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
 }
 
 static float standardDeviation(List<float> values)

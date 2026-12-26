@@ -16,6 +16,7 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// </remarks>
 public sealed class Brain
 {
+    private readonly World world;
     private readonly BrainBlueprint blueprint;
 
     private readonly FrozenDictionary<NeuronId, int> indices;
@@ -47,8 +48,9 @@ public sealed class Brain
     // The recent average of what comes into each neuron that goes by change. NaN before it's had anything.
     private readonly float[] averages;
 
-    public Brain(BrainBlueprint blueprint)
+    public Brain(World world, BrainBlueprint blueprint)
     {
+        this.world = world;
         this.blueprint = blueprint;
 
         this.indices = blueprint.Neurons.Index().ToFrozenDictionary(pair => pair.Item, pair => pair.Index);
@@ -151,7 +153,7 @@ public sealed class Brain
         if (float.IsNaN(this.averages[neuron])) this.averages[neuron] = value;
 
         var difference = value - this.averages[neuron];
-        this.averages[neuron] += difference * float.Min(1, 1 / (FixedForNow.ChangeMemory * FixedForNow.BrainStepsPerSecond));
+        this.averages[neuron] += difference * float.Min(1, 1 / (this.world.FixedForNow.ChangeMemory * this.world.FixedForNow.BrainStepsPerSecond));
 
         return difference;
     }
@@ -190,7 +192,7 @@ public sealed class Brain
             ? satisfaction * (1 - float.Abs(SatisfactionAverage))
             : satisfaction);
 
-        var blend = 1 / (FixedForNow.SatisfactionMemory * FixedForNow.BrainStepsPerSecond);
+        var blend = 1 / (this.world.FixedForNow.SatisfactionMemory * this.world.FixedForNow.BrainStepsPerSecond);
         SatisfactionAverage = float.Lerp(SatisfactionAverage, satisfaction, blend);
 
         var learned = 0f;
@@ -200,7 +202,7 @@ public sealed class Brain
             var (_, _, birthWeight, plasticity) = connections[i];
             if (plasticity <= 0) continue;
 
-            var noise = Randomness.NextGaussian() * FixedForNow.LearningNoiseSize;
+            var noise = this.world.Randomness.NextGaussian() * this.world.FixedForNow.LearningNoiseSize;
             var nudge = effective * this.previousNoise[i];
             var change = noise + nudge;
             this.previousNoise[i] = noise;
@@ -209,7 +211,7 @@ public sealed class Brain
             var excess = float.Abs(drift) - plasticity;
             if (excess > 0 && float.Sign(change) == float.Sign(drift))
             {
-                var damping = float.Exp(-FixedForNow.DriftDampingSteepness * excess / plasticity);
+                var damping = float.Exp(-this.world.FixedForNow.DriftDampingSteepness * excess / plasticity);
                 change *= damping;
                 nudge *= damping;
             }
@@ -234,7 +236,7 @@ public sealed class Brain
             [
                 .. this.blueprint.Connections.Select((connection, i) => connection with
                 {
-                    Weight = float.Lerp(connection.Weight, this.weights[i], FixedForNow.LearnedInheritance),
+                    Weight = float.Lerp(connection.Weight, this.weights[i], this.world.FixedForNow.LearnedInheritance),
                 }),
             ],
             this.blueprint.Eyes);

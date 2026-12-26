@@ -40,12 +40,23 @@ public sealed class Currents
     private readonly record struct Wave(Vector2 Across, Vector2 Push, float Phase, float Turns);
 
     private readonly ImmutableArray<Wave> waves;
-    private readonly Vector2[] flows = new Vector2[WorldGrid.Columns * WorldGrid.Rows];
+    private readonly World world;
+    private readonly WorldGrid grid;
+    private readonly Vector2[] flows;
 
     private long second = -1;
 
-    public Currents(int seed)
+    /// <summary>
+    /// The rules the pattern was last worked out by, so that changing any of them shows straight away.
+    /// </summary>
+    private (float Speed, float Direction, float Variation, float Period) workedOutBy;
+
+    public Currents(World world, WorldGrid grid, int seed)
     {
+        this.world = world;
+        this.grid = grid;
+        this.flows = new Vector2[grid.Squares.Count];
+
         SeededRandom random = new(seed ^ SeedMixer);
         this.waves = [.. Enumerable.Range(0, WaveCount).Select(_ => NewWave(random))];
     }
@@ -72,32 +83,34 @@ public sealed class Currents
     /// <summary>
     /// Whether the water moves at all in this world.
     /// </summary>
-    public static bool IsMoving => WorldRules.CurrentSpeed != 0 || WorldRules.CurrentVariation != 0;
+    public bool IsMoving => this.world.Rules.CurrentSpeed != 0 || this.world.Rules.CurrentVariation != 0;
 
     /// <summary>
     /// Brings the pattern up to date with how long the world has been running, if it's been a second
-    /// since the last time.
+    /// since the last time or its rules have changed.
     /// </summary>
     public void Update(long millis)
     {
-        if (!IsMoving || millis / 1000 == this.second) return;
+        var rules = this.world.Rules;
+        var by = (rules.CurrentSpeed, rules.CurrentDirection, rules.CurrentVariation, rules.CurrentPeriod);
+        if (!IsMoving || (millis / 1000 == this.second && by == this.workedOutBy)) return;
 
-        this.second = millis / 1000;
+        (this.second, this.workedOutBy) = (millis / 1000, by);
 
-        var (sin, cos) = float.SinCos(float.DegreesToRadians(WorldRules.CurrentDirection));
-        var steady = new Vector2(cos, sin) * WorldRules.CurrentSpeed;
+        var (sin, cos) = float.SinCos(float.DegreesToRadians(this.world.Rules.CurrentDirection));
+        var steady = new Vector2(cos, sin) * this.world.Rules.CurrentSpeed;
 
         // So that the variation's average size, as a root mean square, is what the rule says.
-        var size = WorldRules.CurrentVariation * float.Sqrt(2f / WaveCount);
+        var size = this.world.Rules.CurrentVariation * float.Sqrt(2f / WaveCount);
 
         for (var i = 0; i < this.flows.Length; i++)
         {
-            var middle = new Vector2((i % WorldGrid.Columns) + 0.5f, (i / WorldGrid.Columns) + 0.5f) * WorldRules.GridSquareSize;
+            var middle = new Vector2((i % this.grid.Columns) + 0.5f, (i / this.grid.Columns) + 0.5f) * this.grid.SquareSize;
             var flow = steady;
 
             foreach (var wave in this.waves)
             {
-                var phase = wave.Phase + Vector2.Dot(wave.Across, middle) + (float.Tau * wave.Turns * this.second / WorldRules.CurrentPeriod);
+                var phase = wave.Phase + Vector2.Dot(wave.Across, middle) + (float.Tau * wave.Turns * this.second / this.world.Rules.CurrentPeriod);
                 flow += wave.Push * (size * float.Sin(phase));
             }
 
@@ -109,7 +122,7 @@ public sealed class Currents
     /// How fast the water is moving in the middle of a square, wrapping round the world's edges, in
     /// world units per second.
     /// </summary>
-    public Vector2 this[int column, int row] => this.flows[(Wrap(row, WorldGrid.Rows) * WorldGrid.Columns) + Wrap(column, WorldGrid.Columns)];
+    public Vector2 this[int column, int row] => this.flows[(Wrap(row, this.grid.Rows) * this.grid.Columns) + Wrap(column, this.grid.Columns)];
 
     /// <summary>
     /// How fast the water is moving at <paramref name="position"/>, in world units per second.
@@ -118,8 +131,8 @@ public sealed class Currents
     {
         if (!IsMoving) return Vector2.Zero;
 
-        var x = (position.X / WorldRules.GridSquareSize) - 0.5f;
-        var y = (position.Y / WorldRules.GridSquareSize) - 0.5f;
+        var x = (position.X / this.grid.SquareSize) - 0.5f;
+        var y = (position.Y / this.grid.SquareSize) - 0.5f;
 
         var column = (int)float.Floor(x);
         var row = (int)float.Floor(y);
@@ -135,7 +148,7 @@ public sealed class Currents
     /// fast as it's moving up to <see cref="WorldRules.CurrentMass"/>, and past that in inverse
     /// proportion to its mass.
     /// </summary>
-    public Vector2 Drift(Vector2 position, float mass) => At(position) * float.Min(1, WorldRules.CurrentMass / mass);
+    public Vector2 Drift(Vector2 position, float mass) => At(position) * float.Min(1, this.world.Rules.CurrentMass / mass);
 
     private static int Wrap(int value, int size) => ((value % size) + size) % size;
 }

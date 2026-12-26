@@ -50,8 +50,8 @@ internal static class GenomeFiles
     /// <summary>
     /// A founder, given what one is: a genome with some ranges to pick from.
     /// </summary>
-    public static Genome Founder(GenomeFile file)
-        => FromFile(file with { Generation = 0 }, number => number.IsRange ? Randomness.NextBetween(number.Min, number.Max) : number.Min);
+    public static Genome Founder(World world, GenomeFile file)
+        => FromFile(file with { Generation = 0 }, number => number.IsRange ? world.Randomness.NextBetween(number.Min, number.Max) : number.Min);
 
     /// <summary>
     /// Makes sure founders can be made from what one is, whatever is picked from its ranges.

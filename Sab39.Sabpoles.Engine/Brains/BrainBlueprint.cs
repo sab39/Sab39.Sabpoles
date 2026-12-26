@@ -18,9 +18,9 @@ public sealed record ConnectionGene(NeuronId From, NeuronId To, float Weight, fl
     /// <summary>
     /// A connection with the plasticity a newly formed one of that weight has.
     /// </summary>
-    public static ConnectionGene Create(NeuronId from, NeuronId to, float weight) => new(from, to, weight, StartingPlasticity(weight));
+    public static ConnectionGene Create(World world, NeuronId from, NeuronId to, float weight) => new(from, to, weight, StartingPlasticity(world, weight));
 
-    public static float StartingPlasticity(float weight) => (FixedForNow.DriftDampingFraction * float.Abs(weight)) + FixedForNow.DriftDampingFloor;
+    public static float StartingPlasticity(World world, float weight) => (world.FixedForNow.DriftDampingFraction * float.Abs(weight)) + world.FixedForNow.DriftDampingFloor;
 }
 
 /// <summary>

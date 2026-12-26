@@ -22,14 +22,15 @@ public static class Genesis
     /// <summary>
     /// The one that's used unless another is asked for.
     /// </summary>
-    public const string Default = "gentle";
+    public const string Default = "lively";
 
     /// <summary>
     /// The built-in ones, the default first: <c>gentle</c> has frequent drops of nourishment that are
-    /// all different, and minimal founders one at a time wherever there's food, and <c>classic</c> has
-    /// the same drop every time and founders five at a time well away from any other sabpole.
+    /// all different, and minimal founders one at a time wherever there's food; <c>lively</c> is like it, but
+    /// calmer water, with cheap growing, swimming and thinking, dearer resting, and aging by time as well; and
+    /// <c>classic</c> has the same drop every time and founders five at a time well away from any other sabpole.
     /// </summary>
-    public static IReadOnlyList<string> Names { get; } = [Default, Classic];
+    public static IReadOnlyList<string> Names { get; } = [Default, "gentle", Classic];
 
     internal static SavedWorld Read(string name, IReadOnlyDictionary<string, float>? rules)
         => Names.Contains(name)

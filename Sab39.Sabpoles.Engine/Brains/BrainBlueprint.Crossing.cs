@@ -101,11 +101,11 @@ public sealed partial class BrainBlueprint
     /// gene. The parents' cones should already be shifted for the child's own hue, by
     /// <see cref="WithConesShifted"/>; <paramref name="ownHue"/> is for any new ones.
     /// </remarks>
-    public static BrainBlueprint Cross(BrainBlueprint mother, BrainBlueprint father, float ownHue, Func<bool> keep)
+    public static BrainBlueprint Cross(World world, BrainBlueprint mother, BrainBlueprint father, float ownHue, Func<bool> keep)
     {
         (mother, father) = LinedUp(mother, father, _ => keep());
 
-        var eyes = CrossEyes(mother, father, keep);
+        var eyes = CrossEyes(world, mother, father, keep);
 
         // Which parent says whether each connection that a neuron replaced is there.
         Dictionary<(NeuronId From, NeuronId To), BrainBlueprint> deciding = [];
@@ -150,7 +150,7 @@ public sealed partial class BrainBlueprint
 
         BrainBlueprint combined = new([.. mother.Hidden.Union(father.Hidden).Where(hidden.Contains)], [.. connections], eyes);
 
-        return combined.Mutated().WithStructuralMutations(ownHue).WithoutDisconnected();
+        return combined.Mutated(world).WithStructuralMutations(world, ownHue).WithoutDisconnected();
     }
 
     /// <summary>
@@ -204,7 +204,7 @@ public sealed partial class BrainBlueprint
     /// An eye both have is never lost in crossing. If they've nothing in common in it and the child would
     /// get neither's rods or cones, it gets the eye whole from one of them, picked at random.
     /// </remarks>
-    private static ImmutableArray<EyeGene> CrossEyes(BrainBlueprint mother, BrainBlueprint father, Func<bool> keep)
+    private static ImmutableArray<EyeGene> CrossEyes(World world, BrainBlueprint mother, BrainBlueprint father, Func<bool> keep)
     {
         List<EyeGene> eyes = [];
         foreach (var id in mother.eyeIds.Union(father.eyeIds))
@@ -214,8 +214,8 @@ public sealed partial class BrainBlueprint
 
             if (fromMother is not null && fromFather is not null)
             {
-                var crossed = EyeGene.Cross(fromMother, fromFather, keep);
-                eyes.Add(crossed.Sensors.IsEmpty ? Randomness.Pick([fromMother, fromFather]) : crossed);
+                var crossed = EyeGene.Cross(world, fromMother, fromFather, keep);
+                eyes.Add(crossed.Sensors.IsEmpty ? world.Randomness.Pick([fromMother, fromFather]) : crossed);
             }
             else if (keep())
             {
@@ -254,14 +254,14 @@ public sealed partial class BrainBlueprint
     /// <remarks>
     /// Eye genes are mutated as they're crossed, so they aren't touched here.
     /// </remarks>
-    private BrainBlueprint Mutated()
+    private BrainBlueprint Mutated(World world)
         => new(
             Hidden,
             [
                 .. Connections.Select(connection => connection with
                 {
-                    Weight = connection.Weight + (Randomness.NextGaussian() * FixedForNow.BrainMutationSize),
-                    Plasticity = float.Max(0, connection.Plasticity + (Randomness.NextGaussian() * FixedForNow.PlasticityMutationSize)),
+                    Weight = connection.Weight + (world.Randomness.NextGaussian() * world.FixedForNow.BrainMutationSize),
+                    Plasticity = float.Max(0, connection.Plasticity + (world.Randomness.NextGaussian() * world.FixedForNow.PlasticityMutationSize)),
                 }),
             ],
             Eyes);
@@ -277,7 +277,7 @@ public sealed partial class BrainBlueprint
     /// at all until the halves drift apart. A neuron only one has counts by its connections, and by
     /// the one it replaced. Plasticity doesn't count.
     /// </remarks>
-    public IEnumerable<float> Differences(BrainBlueprint other)
+    public IEnumerable<float> Differences(World world, BrainBlueprint other)
     {
         static float apart(float difference) => float.Min(1, float.Abs(difference) / 2);
 
@@ -287,7 +287,7 @@ public sealed partial class BrainBlueprint
         var weights = Matched(first, second).Select(pair => (pair.First, pair.Second) switch
         {
             ({ } a, { } b) => apart(a.Weight - b.Weight),
-            var (a, b) => FixedForNow.StructuralDifference + apart((a ?? b)!.Weight),
+            var (a, b) => world.FixedForNow.StructuralDifference + apart((a ?? b)!.Weight),
         });
 
         var shared = first.Eyes.Where(eye => otherEyes.ContainsKey(eye.Id)).ToList();
@@ -296,8 +296,8 @@ public sealed partial class BrainBlueprint
         return
         [
             .. weights,
-            .. shared.SelectMany(eye => eye.Differences(otherEyes[eye.Id])),
-            .. Enumerable.Repeat(FixedForNow.StructuralDifference, unmatched),
+            .. shared.SelectMany(eye => eye.Differences(world, otherEyes[eye.Id])),
+            .. Enumerable.Repeat(world.FixedForNow.StructuralDifference, unmatched),
         ];
     }
 }

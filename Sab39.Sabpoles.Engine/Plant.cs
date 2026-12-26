@@ -16,8 +16,10 @@ namespace Sab39.Sabpoles.Engine;
 /// Announces being eaten for itself, so that what's drawn of a plant being eaten can keep up with
 /// it; everything else about it is announced through its square, which can be drawn less often.
 /// </remarks>
-public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
+public sealed class Plant(World world, Vector2 position, float radius) : IChangeNotifier
 {
+    private readonly World world = world;
+
     /// <summary>
     /// Raised at the end of a tick in which it was eaten, for redrawing it. Growing, dying, and
     /// being added or removed are announced through its square instead.
@@ -37,6 +39,11 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
     public float Radius { get; private set; } = radius;
 
     public float Area => Growth.Area(Radius);
+
+    /// <summary>
+    /// The hue it is while it's fresh: see <see cref="WorldRules.PlantHue"/>.
+    /// </summary>
+    public float Hue => this.world.Rules.PlantHue;
 
     /// <summary>
     /// How fresh it is, from 1 while it's alive down to 0 as it dies. What it's worth to eat, how
@@ -63,8 +70,8 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
 
     internal PlantFile ToFile() => new(Files.FromVector(Position), Radius, Freshness, IsGrowing, this.areaAfterGrowing);
 
-    internal static Plant FromFile(PlantFile file)
-        => new(Files.ToVector(file.Position), file.Radius)
+    internal static Plant FromFile(World world, PlantFile file)
+        => new(world, Files.ToVector(file.Position), file.Radius)
         {
             Freshness = file.Freshness,
             IsGrowing = file.IsGrowing,
@@ -74,7 +81,7 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
     /// <summary>
     /// How big it would be after growing for <paramref name="seconds"/> with room to.
     /// </summary>
-    public float RadiusAfterGrowing(float seconds) => float.Sqrt((Area + (WorldRules.PlantGrowthPerSecond * seconds)) / float.Pi);
+    public float RadiusAfterGrowing(float seconds) => float.Sqrt((Area + (this.world.Rules.PlantGrowthPerSecond * seconds)) / float.Pi);
 
     /// <summary>
     /// Grows by <see cref="WorldRules.PlantGrowthPerSecond"/> of area for every second, but never
@@ -90,7 +97,7 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
         if (!IsGrowing) return 0;
 
         var before = Area;
-        var grownArea = before + (WorldRules.PlantGrowthPerSecond * seconds);
+        var grownArea = before + (this.world.Rules.PlantGrowthPerSecond * seconds);
         if (grownArea < this.areaAfterGrowing || Radius >= room)
         {
             StopGrowing();
@@ -124,7 +131,7 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
         if (IsGrowing) return 0;
 
         var before = Freshness;
-        Freshness = float.Max(0, Freshness - (seconds / WorldRules.PlantDyingTime));
+        Freshness = float.Max(0, Freshness - (seconds / this.world.Rules.PlantDyingTime));
 
         return before - Freshness;
     }
@@ -143,5 +150,5 @@ public sealed class Plant(Vector2 position, float radius) : IChangeNotifier
     /// Whether there's nothing left of it worth keeping in the world: eaten down to almost nothing,
     /// or dead.
     /// </summary>
-    public bool IsGone => Radius < WorldRules.SeedlingRadius / 2 || Freshness <= 0;
+    public bool IsGone => Radius < this.world.Rules.SeedlingRadius / 2 || Freshness <= 0;
 }

@@ -1,0 +1,18 @@
+button {
+    padding: 0 0.5rem;
+    border: 1px solid rgb(128 128 128);
+    border-radius: 0.25rem;
+    background-color: rgb(48 48 48);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: rgb(80 80 80);
+}
+
+button.is-current {
+    border-color: white;
+    background-color: rgb(100 100 100);
+}

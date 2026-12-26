@@ -47,7 +47,7 @@
 
             return string.Create(
                 CultureInfo.InvariantCulture,
-                $"fill: hsl({float.Lerp(WorldRules.PlantHue, DeadHue, dead):F0} {float.Lerp(FreshSaturation, DeadSaturation, dead):F0}% {float.Lerp(FreshLightness, DeadLightness, dead):F0}%)");
+                $"fill: hsl({float.Lerp(Plant.Hue, DeadHue, dead):F0} {float.Lerp(FreshSaturation, DeadSaturation, dead):F0}% {float.Lerp(FreshLightness, DeadLightness, dead):F0}%)");
         }
     }
 

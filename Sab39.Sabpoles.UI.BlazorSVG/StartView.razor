@@ -1,7 +1,7 @@
 @* What's on screen before there's a world: start a new one from a seed, with a random one filled in, and
    one of the built-in geneses, or load a saved one, which can be given the seed here instead of its
-   own. A saved world with nothing in it yet is a genesis too. Nothing is simulated until one of them
-   is chosen. *@
+   own. A saved world with nothing in it yet is a genesis too. Either way its settings come next, before
+   anything is simulated. *@
 <div class="sabpoles-start">
     <form @onsubmit="() => OnChosen.InvokeAsync((this.seed, this.genesis))">
         <label>Seed <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" required @bind="this.seed" /></label>

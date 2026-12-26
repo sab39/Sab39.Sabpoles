@@ -9,64 +9,74 @@ namespace Sab39.Sabpoles.Engine;
 ///
 /// Settable, as <see cref="WorldRules"/> are and for the same reason.
 /// </remarks>
-public static class FixedForNow
+public sealed class FixedForNow
 {
     /// <summary>
     /// How long after trying to father a sabpole has to wait before it can try to father again, in
     /// seconds.
     /// </summary>
-    public static float FatheringCooldown { get; set; } = 5;
+    [Rule("Mating")]
+    public float FatheringCooldown { get; set; } = 5;
 
     /// <summary>
     /// How long after giving birth a sabpole has to wait before it can try to mate again in either
     /// role, in seconds.
     /// </summary>
-    public static float CooldownAfterBirth { get; set; } = 15;
+    [Rule("Mating")]
+    public float CooldownAfterBirth { get; set; } = 15;
 
     /// <summary>
     /// How long after deciding whether to mate a sabpole has to wait before it can decide again, in seconds,
     /// whether it tried or not. Longer for fathering if it tried that: see <see cref="FatheringCooldown"/>.
     /// </summary>
-    public static float MatingDecisionInterval { get; set; } = 1;
+    [Rule("Mating")]
+    public float MatingDecisionInterval { get; set; } = 1;
 
     /// <summary>
     /// How long how a sabpole feels about its last try at mating takes to fade, in seconds: the time constant
     /// of an exponential decay. See <see cref="Brains.Inputs.Mating"/>.
     /// </summary>
-    public static float MatingFeelingMemory { get; set; } = 1;
+    [Rule("Mating", Min = 0.001f)]
+    public float MatingFeelingMemory { get; set; } = 1;
 
     /// <summary>
     /// How near its adult size a sabpole has to be, as a fraction of it, to count as full grown and
     /// be able to mate.
     /// </summary>
-    public static float AdulthoodFraction { get; set; } = 0.95f;
+    [Rule("Mating", Max = 0.99f)]
+    public float AdulthoodFraction { get; set; } = 0.95f;
 
 
     /// <summary>
     /// How many times a second a brain steps.
     /// </summary>
-    public static float BrainStepsPerSecond { get; set; } = 20;
+    [Rule("Brains and learning", Min = 1, Max = 250)]
+    public float BrainStepsPerSecond { get; set; } = 20;
 
     /// <summary>
     /// How long the average that a neuron going by change compares with takes to catch up, in seconds: the
     /// time constant of an exponential moving average.
     /// </summary>
-    public static float ChangeMemory { get; set; } = 2;
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float ChangeMemory { get; set; } = 2;
 
     /// <summary>
     /// The standard deviation of the change a mutation makes to each brain weight.
     /// </summary>
-    public static float BrainMutationSize { get; set; } = 0.05f;
+    [Rule("Inheritance and mutation")]
+    public float BrainMutationSize { get; set; } = 0.05f;
 
     /// <summary>
     /// The standard deviation of the change a mutation makes to each connection's plasticity.
     /// </summary>
-    public static float PlasticityMutationSize { get; set; } = 0.01f;
+    [Rule("Inheritance and mutation")]
+    public float PlasticityMutationSize { get; set; } = 0.01f;
 
     /// <summary>
     /// The standard deviation of the random change learning makes to each weight every brain step.
     /// </summary>
-    public static float LearningNoiseSize { get; set; } = 0.01f;
+    [Rule("Brains and learning")]
+    public float LearningNoiseSize { get; set; } = 0.01f;
 
     /// <summary>
     /// How plastic a founder's connection or a newly formed one is, as a fraction of its weight's
@@ -78,12 +88,14 @@ public static class FixedForNow
     /// more room to learn. After that plasticity is inherited: see
     /// <see cref="Brains.ConnectionGene.Plasticity"/>.
     /// </remarks>
-    public static float DriftDampingFraction { get; set; } = 0.25f;
+    [Rule("Brains and learning")]
+    public float DriftDampingFraction { get; set; } = 0.25f;
 
     /// <summary>
     /// How plastic even a founder's or a newly formed connection with a weight of zero is.
     /// </summary>
-    public static float DriftDampingFloor { get; set; } = 0.05f;
+    [Rule("Brains and learning")]
+    public float DriftDampingFloor { get; set; } = 0.05f;
 
     /// <summary>
     /// How steeply learning that takes a weight further away is damped past where damping starts:
@@ -94,25 +106,29 @@ public static class FixedForNow
     /// Relative to the start, like the start itself, so every weight is held as tightly for its
     /// own size.
     /// </remarks>
-    public static float DriftDampingSteepness { get; set; } = 4;
+    [Rule("Brains and learning")]
+    public float DriftDampingSteepness { get; set; } = 4;
 
     /// <summary>
     /// How long the running average of satisfaction takes to catch up with a change, in seconds:
     /// the time constant of an exponential moving average.
     /// </summary>
-    public static float SatisfactionMemory { get; set; } = 10;
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float SatisfactionMemory { get; set; } = 10;
 
     /// <summary>
-    /// How much energy learning costs, per unit of body area, per unit that it changes a weight by.
-    /// Only what learning does counts, not the random changes it learns from.
+    /// How much energy learning costs a full-grown sabpole, however big that is, per unit that it changes a
+    /// weight by. One that's still growing pays less, as for <see cref="WorldRules.ThinkingCost"/>. Only what learning does counts, not the random changes it learns from.
     /// </summary>
-    public static float LearningCostPerArea { get; set; } = 0.005f;
+    [Rule("Brains and learning")]
+    public float LearningCost { get; set; } = 0.25f;
 
     /// <summary>
     /// Where between a parent's birth weights (0) and the weights it has learned (1) the weights it
     /// passes on to a child fall.
     /// </summary>
-    public static float LearnedInheritance { get; set; } = 0.5f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float LearnedInheritance { get; set; } = 0.5f;
 
     /// <summary>
     /// How much energy a sabpole has to spend, per unit of its body area at the time, for aging to
@@ -121,22 +137,37 @@ public static class FixedForNow
     /// <remarks>
     /// Exponential, so it's barely noticeable for a while and then gets steep.
     /// </remarks>
-    public static float AgingEnergy { get; set; } = 2.4f;
+    [Rule("Energy and aging", Min = 0.001f)]
+    public float AgingEnergy { get; set; } = 2.4f;
+
+    /// <summary>
+    /// How much a sabpole ages in an hour just by being alive, however little energy it spends, on top of
+    /// what spending it does. At 1, every hour multiplies every cost by e and divides every effect by it. At
+    /// 0, only spending energy ages it.
+    /// </summary>
+    /// <remarks>
+    /// So that one that hardly exerts itself still grows old.
+    /// </remarks>
+    [Rule("Energy and aging")]
+    public float AgingPerHour { get; set; }
 
     /// <summary>
     /// The chance that a child has one of its hidden neurons, picked at random, split in two.
     /// </summary>
-    public static float NeuronSplitChance { get; set; } = 0.02f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NeuronSplitChance { get; set; } = 0.02f;
 
     /// <summary>
     /// The chance that a child has one of its eyes, picked at random, split in two.
     /// </summary>
-    public static float EyeSplitChance { get; set; } = 0.01f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float EyeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
     /// The chance that a child has one of its eyes' cones, picked at random, split in two.
     /// </summary>
-    public static float ConeSplitChance { get; set; } = 0.01f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float ConeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
     /// How much more a child gets, on average, than all of what the more complex of its parents has that the
@@ -146,7 +177,8 @@ public static class FixedForNow
     /// Mutation adds a little to that as it is, so at 0 children still tend to be slightly more complex than
     /// either parent. Below 0 slows that down.
     /// </remarks>
-    public static float ComplexityGrowth { get; set; }
+    [Rule("Inheritance and mutation", Min = -1)]
+    public float ComplexityGrowth { get; set; }
 
     /// <summary>
     /// The chance that a child loses any one of its hidden neurons.
@@ -155,51 +187,60 @@ public static class FixedForNow
     /// For each, as <see cref="LossChance"/> is, so losing one is rarer than gaining one until there are about
     /// ten.
     /// </remarks>
-    public static float NeuronLossChance { get; set; } = 0.005f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NeuronLossChance { get; set; } = 0.005f;
 
     /// <summary>
     /// The chance that a child has a new neuron form in the middle of one of its connections, picked
     /// at random.
     /// </summary>
-    public static float NeuronFormChance { get; set; } = 0.03f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NeuronFormChance { get; set; } = 0.03f;
 
     /// <summary>
     /// The chance that a neuron that forms is a multiplying one: see <see cref="Brains.NeuronOperator"/>.
     /// </summary>
-    public static float NewNeuronMultiplyChance { get; set; } = 0.25f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NewNeuronMultiplyChance { get; set; } = 0.25f;
 
     /// <summary>
     /// The chance that a neuron that forms goes by change.
     /// </summary>
-    public static float NewNeuronChangeChance { get; set; } = 0.25f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NewNeuronChangeChance { get; set; } = 0.25f;
 
     /// <summary>
     /// The chance that a child has a new connection, between two neurons picked at random that didn't
     /// have one.
     /// </summary>
-    public static float AddConnectionChance { get; set; } = 0.3f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float AddConnectionChance { get; set; } = 0.3f;
 
     /// <summary>
     /// The standard deviation of a new connection's weight.
     /// </summary>
-    public static float NewConnectionWeightSize { get; set; } = 0.1f;
+    [Rule("Inheritance and mutation")]
+    public float NewConnectionWeightSize { get; set; } = 0.1f;
 
     /// <summary>
     /// The chance that a child loses any one of its connections weaker than <see cref="DroppableWeight"/>. It
     /// only ever loses one, but the more it has the likelier that is.
     /// </summary>
-    public static float DropConnectionChance { get; set; } = 0.05f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float DropConnectionChance { get; set; } = 0.05f;
 
     /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
-    public static float DroppableWeight { get; set; } = 0.05f;
+    [Rule("Inheritance and mutation")]
+    public float DroppableWeight { get; set; } = 0.05f;
 
     /// <summary>
     /// The chance that a child without muscles gains some, and the same again for a tail, for a new eye,
     /// and for rods or a cone in one of the eyes it has.
     /// </summary>
-    public static float GainChance { get; set; } = 0.04f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float GainChance { get; set; } = 0.04f;
 
     /// <summary>
     /// The chance that a child loses its muscles altogether, and the same again for its tail, for any one of
@@ -210,12 +251,14 @@ public static class FixedForNow
     /// Less than <see cref="GainChance"/>, as losing anything should be while there isn't much of it: what
     /// isn't worth having can always be lost by those with it dying off, but gaining it takes a mutation.
     /// </remarks>
-    public static float LossChance { get; set; } = 0.01f;
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float LossChance { get; set; } = 0.01f;
 
     /// <summary>
     /// The chance that what a new eye starts with, or an eye gains, is rods rather than a cone.
     /// </summary>
-    public static float NewSensorRodsChance { get; set; } = 1f / 3;
+    [Rule("New eyes", Max = 1)]
+    public float NewSensorRodsChance { get; set; } = 1f / 3;
 
     /// <summary>
     /// How strong newly evolved rods or a newly evolved cone are.
@@ -223,7 +266,8 @@ public static class FixedForNow
     /// <remarks>
     /// As strong as the classic founders', since it's their connection to the brain that starts weak.
     /// </remarks>
-    public static float NewSensorStrength { get; set; } = 1;
+    [Rule("New eyes")]
+    public float NewSensorStrength { get; set; } = 1;
 
     /// <summary>
     /// How closely newly evolved cones keep to being near the plants' green and absolute, or near the
@@ -233,12 +277,14 @@ public static class FixedForNow
     /// How far off each is, out of the furthest it could be, is a number picked evenly from 0 to 1 to the
     /// power of this. So at 1 it could as easily be anything, and the higher the closer.
     /// </remarks>
-    public static float NewConeFocus { get; set; } = 4;
+    [Rule("New eyes")]
+    public float NewConeFocus { get; set; } = 4;
 
     /// <summary>
     /// The <see cref="ConeGenes.HueWidth"/> of a newly evolved cone.
     /// </summary>
-    public static float NewConeHueWidth { get; set; } = 40;
+    [Rule("New eyes")]
+    public float NewConeHueWidth { get; set; } = 40;
 
     /// <summary>
     /// How closely newly evolved eyes keep to looking straight ahead.
@@ -247,26 +293,31 @@ public static class FixedForNow
     /// As <see cref="NewConeFocus"/> is for hues. At 3, half are within 23 degrees of straight ahead and
     /// about a fifth look more backwards than forwards.
     /// </remarks>
-    public static float NewEyeFocus { get; set; } = 3;
+    [Rule("New eyes")]
+    public float NewEyeFocus { get; set; } = 3;
 
     /// <summary>
     /// The <see cref="EyeGenes.FieldOfView"/> of a newly evolved eye.
     /// </summary>
-    public static float NewEyeFieldOfView { get; set; } = 90;
+    [Rule("New eyes")]
+    public float NewEyeFieldOfView { get; set; } = 90;
 
     /// <summary>
     /// The <see cref="EyeGenes.Range"/> of a newly evolved eye.
     /// </summary>
-    public static float NewEyeRange { get; set; } = 40;
+    [Rule("New eyes")]
+    public float NewEyeRange { get; set; } = 40;
 
     /// <summary>
     /// Every dimorphism gene of a newly evolved eye or cone.
     /// </summary>
-    public static float NewDimorphism { get; set; } = 0.5f;
+    [Rule("New eyes", Max = 1)]
+    public float NewDimorphism { get; set; } = 0.5f;
 
     /// <summary>
     /// How much a connection, eye or cone that only one of two sabpoles has counts towards the
     /// genetic distance between them, before what its strength counts for.
     /// </summary>
-    public static float StructuralDifference { get; set; } = 0.1f;
+    [Rule("Mating")]
+    public float StructuralDifference { get; set; } = 0.1f;
 }

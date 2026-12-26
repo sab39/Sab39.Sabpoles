@@ -25,7 +25,7 @@ public static class Mating
         internal static State Decide(Sabpole sabpole)
         {
             var (father, mother) = (sabpole.ReadinessToFather, sabpole.ReadinessToMother);
-            return new(father, mother, Randomness.Chance(father), Randomness.Chance(mother));
+            return new(father, mother, sabpole.World.Randomness.Chance(father), sabpole.World.Randomness.Chance(mother));
         }
 
         /// <summary>
@@ -65,6 +65,8 @@ public static class Mating
 
     private static Outcome Pair(Sabpole first, State firstState, Sabpole second, State secondState)
     {
+        var world = first.World;
+
         var firstCanMother = firstState.TriesToMother && secondState.TriesToFather;
         var secondCanMother = secondState.TriesToMother && firstState.TriesToFather;
 
@@ -76,7 +78,7 @@ public static class Mating
         }
 
         var isFirstMother = firstCanMother && secondCanMother
-            ? Randomness.Chance(firstState.ReadinessToMother / (firstState.ReadinessToMother + secondState.ReadinessToMother))
+            ? world.Randomness.Chance(firstState.ReadinessToMother / (firstState.ReadinessToMother + secondState.ReadinessToMother))
             : firstCanMother;
         var (mother, father) = isFirstMother ? (first, second) : (second, first);
 
@@ -84,18 +86,19 @@ public static class Mating
         mother.SignalFatheredBy(father);
 
         var (motherSeed, fatherSeed) = (mother.Brain.Seed(), father.Brain.Seed());
-        if (Randomness.Chance(Infertility(mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
+        if (world.Randomness.Chance(Infertility(world, mother.Genome, motherSeed, father.Genome, fatherSeed))) return Outcome.Infertile;
 
-        var child = Genome.Cross(mother.Genome, motherSeed, father.Genome, fatherSeed);
-        mother.Conceive(child, Genome.Distance(mother.Genome, motherSeed, child, child.Brain));
+        var child = Genome.Cross(world, mother.Genome, motherSeed, father.Genome, fatherSeed);
+        mother.Conceive(child, Genome.Distance(world, mother.Genome, motherSeed, child, child.Brain));
         return Outcome.Conceived;
     }
+
     /// <summary>
     /// The chance that two would-be parents, passing on these brains, are infertile together: in
     /// proportion to how different they are.
     /// </summary>
-    public static float Infertility(Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
-        => float.Min(1, Genome.Distance(first, firstBrain, second, secondBrain) * WorldRules.InfertilityPerAverageDifference);
+    public static float Infertility(World world, Genome first, BrainBlueprint firstBrain, Genome second, BrainBlueprint secondBrain)
+        => float.Min(1, Genome.Distance(world, first, firstBrain, second, secondBrain) * world.Rules.InfertilityPerAverageDifference);
 
     /// <summary>
     /// Shows a try that found no partner for it: only one role, and if it tried both, the one it was
@@ -104,7 +107,7 @@ public static class Mating
     private static void SignalUnpaired(Sabpole sabpole, Sabpole partner, State state)
     {
         var (mother, father) = (state.ReadinessToMother, state.ReadinessToFather);
-        var asMother = state.TriesToMother && (!state.TriesToFather || mother > father || (mother == father && Randomness.Chance(0.5f)));
+        var asMother = state.TriesToMother && (!state.TriesToFather || mother > father || (mother == father && sabpole.World.Randomness.Chance(0.5f)));
 
         if (asMother) sabpole.SignalMothering(partner); else sabpole.SignalUnpairedFathering(partner);
     }

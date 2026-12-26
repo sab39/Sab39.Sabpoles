@@ -23,7 +23,7 @@
                 var fertility = Space.Grid[column, row].Fertility;
                 if (fertility < VisibleFertility) continue;
 
-                <circle cx="@Centre(column)" cy="@Centre(row)" r="@SpotRadius" fill="url(#sabpoles-fertility-spot)" fill-opacity="@Opacity(fertility)" />
+                <circle cx="@Centre(column, Space.Grid.SquareSize)" cy="@Centre(row, Space.Grid.SquareSize)" r="@SpotRadius(Space.Grid.SquareSize)" fill="url(#sabpoles-fertility-spot)" fill-opacity="@Opacity(fertility)" />
             }
         }
     }
@@ -85,9 +85,9 @@
     /// How far each spot reaches: a square and a half, so it fades out over its neighbours and
     /// they blend.
     /// </summary>
-    private static string SpotRadius => string.Create(CultureInfo.InvariantCulture, $"{WorldRules.GridSquareSize * 1.5f}");
+    private static string SpotRadius(float squareSize) => string.Create(CultureInfo.InvariantCulture, $"{squareSize * 1.5f}");
 
-    private static string Centre(int index) => string.Create(CultureInfo.InvariantCulture, $"{(index + 0.5f) * WorldRules.GridSquareSize}");
+    private static string Centre(int index, float squareSize) => string.Create(CultureInfo.InvariantCulture, $"{(index + 0.5f) * squareSize}");
 
     private static string Opacity(float fertility) => string.Create(CultureInfo.InvariantCulture, $"{MaxOpacity * fertility:F2}");
 }

@@ -12,18 +12,18 @@ birth and starve. Each has a brain fed by its eyes, energy and food, with a few 
 satisfaction-driven learning of its weights. Mutations add and drop connections, and rarely form a
 neuron, split a neuron, an eye or a cone, or gain or lose an eye, rods or a cone. Each eye has genes of its own. Scalar traits and eye genes are
 inherited through evolvable dimorphism genes; the brain's weights are a plain midpoint blend plus
-mutation. The world's tunable
+mutation. A world's tunable
 numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
 
 ## Repeatable runs and the probe
 
 Every run comes from a seed, and two runs with the same seed come out exactly the same. All
-randomness goes through `Randomness`, which the session seeds; the UI starts with a choice of
+randomness goes through its world's `Randomness`, which the session seeds; the UI starts with a choice of
 a new world from a seed, with a random one filled in, and a genesis (see World), or loading a saved
-one, and simulates nothing until then. Starting a new world puts what it started from in the page
-address, as `?seed=` and `genesis=`, and an address with a seed goes straight
-into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
-left shows the seed and current tick, along with ticks per second of real time (250 is keeping up) and
+one. Either way its settings come next (see Settings), and nothing is simulated until it's started from there. Starting a new
+world puts what it started from in the page address, as `?seed=`, `genesis=` and any settings changed from the genesis's, and
+an address with a seed goes straight into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
+left shows the seed and current tick, along with ticks per second of real time (250 is normal speed) and
 how many sabpoles are alive.
 
 That depends on every tick being worth a fixed 4 ms of simulation, which Sabric's `GameClock`
@@ -45,9 +45,42 @@ state exposed. What's in the files is in `WIP/save-format.md`. A saved world can
 seed in place of its own, for a different run from the same start. Exit goes back to the start screen
 without saving.
 
-The rules in `WorldRules` and `FixedForNow` are settable static properties rather than constants,
-so a run can change them without a rebuild; a rule defined from another follows it rather than
-being settable. The probe's `--genesis` picks what the world starts from, or a saved file to carry
+## Settings
+
+**Each world has its own rules and random numbers**, in a `World` that everything in it shares. So any number of runs can go at once
+in the same process, on one thread or several, each with different settings and each repeatable.
+
+The rules are settable properties of `WorldRules` and `FixedForNow`; a rule defined from another follows it rather than being
+settable. `RuleDescriptor` lists them all. Each has a `[Rule]` attribute with its group and its limits, and what it does is
+read from the comments on it, so adding a property with both is all it takes to add a setting.
+
+**The settings screen** comes between choosing a world, new or saved, and it running, with a button to start it. Loading a world
+while another is running holds that one still behind the screen, and Back returns to it. The same settings open over the left of a
+running world with the Settings button. A change takes effect straight away, running or not, except that the size
+of the grid's squares can't be changed once there's a world. Any that differ from what the genesis or saved world had are marked,
+with a button to put them back.
+
+**Saving and loading only the settings**, from either place: every rule, and what a founder is. Saving them makes a saved world
+with nothing in it yet and no seed, so the file does as a genesis too. They can be loaded from any saved world, leaving everything else in it
+behind. That replaces every setting, with the default for any the file doesn't mention, except that a world that's already laid out keeps its grid.
+Loading them into a running world only changes the founders still to come. A new world whose founders aren't
+the genesis's can't be repeated from an address, so it isn't put in one.
+
+What a founder is can only be changed by loading it.
+
+## Speed
+
+Pause, half, normal, double and zoom, by the buttons along the top. P pauses, and resumes at the speed it was at.
+
+**Zoom** runs the world as fast as it can, with none of it drawn, and shows how the population is doing instead: how many
+sabpoles there are and which generations they are, now and over time since the run started or was loaded, and how many were born, died
+and were spawned as founders in the last five simulated minutes. It runs ticks in short bursts on the page's own thread
+rather than when the browser asks for frames. That history is kept at every speed, thinning out as it gets longer, but only zoom shows
+it, and it isn't saved.
+
+## The probe's options
+
+The probe's `--genesis` picks what the world starts from, or a saved file to carry
 on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
 population was established and when founding first started again, how many founders there have been, and every `--snapshot` seconds
@@ -95,6 +128,7 @@ Currently on the list:
 - How long the running average of satisfaction remembers, and the one that neurons going by change compare with.
 - How often a neuron that forms is each kind.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
+- How much it ages in an hour whatever it spends.
 - How often a child gets each kind of change to its brain's structure.
 - How often a child gains or loses its muscles, its tail, an eye, or an eye's rods or cones.
 - What a newly evolved eye, rods or cone is like.
@@ -130,8 +164,8 @@ where it's fertile, and whenever there's a thicket - enough fresh plant area rou
 sabpole within a set distance - a batch of founders is spawned into it as babies, at
 least some seconds apart. Once the population has reached the starting number, drops and founding
 stop and the world is left to itself. If it falls well short again, drops start again, and if it
-falls further, founding does too, each until it's back to the starting number. That's `classic`: in `gentle`, drops and
-founders fade out as the population grows instead, and back in as it shrinks. Founders come at their full rate up to 20
+falls further, founding does too, each until it's back to the starting number. That's `classic`: in `gentle` and `lively`, drops and
+founders fade out as the population grows instead, and back in as it shrinks. In `gentle`, founders come at their full rate up to 20
 sabpoles, slowing evenly to none at 80, and drops at theirs up to 30, slowing to none at 120. What that does to worlds is in
 `WIP/ecosystem-stability.md`.
 
@@ -151,7 +185,10 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 - `classic`: every drop is the same, 12 seconds apart, and founders come five at a time, 15 seconds
   apart, into the best thicket well away from any other sabpole. The probe uses this one unless told
   otherwise.
-- `gentle`, the default: drops are much more frequent, and vary in size, intensity and how far apart they
+- `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
+  hold half as much energy again, growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
+  a smaller population, and they age faster, some of it by time. Its founders are `gentle`'s.
+- `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
   muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
@@ -426,9 +463,9 @@ as little as possible does:
 
 ## Aging
 
-Exponentially, everything a creature does becomes more expensive and less effective the more energy it
-has spent in its life, per unit of its body area at the time. So one that hardly exerts itself hardly
-ages. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
+Exponentially, everything a creature does becomes more expensive and less effective as it wears out. It wears out by spending energy,
+per unit of its body area at the time, and, in worlds that have aging by time, by just being alive (`AgingPerHour`). The two add up. So one that hardly
+exerts itself ages more slowly, and without aging by time hardly at all. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
@@ -452,10 +489,17 @@ could mother, only one does, chosen at random weighted by how ready each is to. 
 apart, four times as hard if nothing came of it, so that a pair that keeps failing doesn't stay together to keep trying.
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
-proportion to the child's area at birth, and a tenth longer for each part it has: each hidden neuron, eye's rods and
-cone, and having muscles and having a tail. So it's two or three seconds for `gentle` founders and about 30 seconds
+proportion to the child's area at birth, plus a set time for each part it has: each hidden neuron, eye's rods and
+cone, and having muscles and having a tail. The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for `gentle` founders and about 30 seconds
 for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
-that time. The mother pays for all of that growth, and for carrying it: what being alive would cost
+that time, as long as its mother has the energy.
+
+**It waits for food.** The child only grows at full speed while its mother has at least a quarter more energy than giving birth to it
+at the size it is now would take. With less it grows slower, and with only just enough or less, not at all, so it doesn't outgrow what she can
+afford. She can't hold it back for ever: once it's been as long as it should have taken, the slowest it can grow speeds up steadily,
+to full speed after a minute, whatever that does to her. She goes on paying to carry it while she waits.
+
+The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
 little with every neuron. All of that is a little dearer the more genetically different the child is from her,
 by the same average that fertility goes by: usually less than a tenth.
@@ -464,8 +508,8 @@ She eats for two: she can hold more energy the bigger the child gets, up to half
 top of her own capacity by the time it's born, filling it with energy included. How full she is goes by that, so she's
 hungrier and paler until she's eaten to match.
 
-Giving birth costs her more on top, in proportion to the child's size and dearer for each part it has in the same
-way. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
+Giving birth costs her more on top, in proportion to the child's size, plus a set amount for each part it has in the same
+way, which builds up as the child grows. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
 nearly as big as its mother, as many `gentle` founders' are, takes more than she could hold if she weren't pregnant, so
 she only survives it if she eats while she's carrying it, and there's pressure to be born smaller.
 
@@ -576,7 +620,9 @@ nothing would last over an hour. The rest is for:
   nothing's connected to;
 - **learning**, in proportion to how much it changes the weights.
 
-Everything is per unit of body area. It's tuned so that classic founders pay about a hundredth of their
+Everything but thinking and learning is per unit of body area. Those two cost a full-grown sabpole the same whatever its size, and one that's
+still growing less, in proportion to how much of its full-grown area it has. So they take the same share of what it can hold, and wear it out as fast, all
+its life, but more for a kind with small adults than for one with big ones. It's tuned so that classic founders pay about a hundredth of their
 capacity a second between them, as they did when most of that was for being alive: now over a third is
 swimming, over a third thinking, and the rest mostly turning and learning. Trying to mate, growing and
 giving birth cost what they do on top.

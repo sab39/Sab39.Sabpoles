@@ -49,10 +49,10 @@ public static class ArenaLayout
     /// <remarks>
     /// The camera never rotates, so the view is just that extent over its zoom, centred on it.
     /// </remarks>
-    public static (int FirstColumn, int LastColumn, int FirstRow, int LastRow) VisibleSquares(Camera camera, Vector2 visibleExtent, int margin)
+    public static (int FirstColumn, int LastColumn, int FirstRow, int LastRow) VisibleSquares(WorldGrid grid, Camera camera, Vector2 visibleExtent, int margin)
     {
         var half = visibleExtent / (2 * camera.Zoom);
-        var size = WorldRules.GridSquareSize;
+        var size = grid.SquareSize;
 
         return (
             (int)float.Floor((camera.Position.X - half.X) / size) - margin,
@@ -65,8 +65,8 @@ public static class ArenaLayout
     /// Where the copy of the world that an unwrapped column and row fall in sits, relative to the
     /// world itself.
     /// </summary>
-    public static Vector2 CopyOffset(int column, int row)
+    public static Vector2 CopyOffset(WorldGrid grid, int column, int row)
         => new(
-            (float)Math.Floor(column / (double)WorldGrid.Columns) * SabpolesSpace.WorldSize.X,
-            (float)Math.Floor(row / (double)WorldGrid.Rows) * SabpolesSpace.WorldSize.Y);
+            (float)Math.Floor(column / (double)grid.Columns) * SabpolesSpace.WorldSize.X,
+            (float)Math.Floor(row / (double)grid.Rows) * SabpolesSpace.WorldSize.Y);
 }

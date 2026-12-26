@@ -32,6 +32,7 @@
    would, every time. *@
 @{
     this.isDrawn = isOnScreen;
+    this.drawnDetail = detail;
 }
 @if (this.isDrawn)
 {
@@ -146,10 +147,10 @@
     /// The camera it's being looked at through, for how big it looks on screen.
     /// </summary>
     /// <remarks>
-    /// Fixed, so a zoom doesn't re-render anything by itself: a sabpole re-renders every tick it
-    /// changes, which is every tick it's alive, and picks the new zoom up then. The one exception is
-    /// a sabpole that isn't drawn because it's off screen, which appears as soon as the camera
-    /// brings it into view, even while the simulation is paused.
+    /// Fixed, so moving it doesn't re-render every sabpole by itself. One re-renders for that only when
+    /// what's drawn of it should be different: when it comes into view, or looks big or small enough for
+    /// another level of detail. Not left for the next tick it changes in, since there isn't one while the
+    /// simulation is paused.
     /// </remarks>
     [CascadingParameter]
     public Camera? Camera { get; set; }
@@ -201,8 +202,18 @@
 
     private void HandleCameraChanged(object? sender, EventArgs args)
     {
-        if (!this.isDrawn && isOnScreen) Invalidate();
+        if (isOnScreen && (!this.isDrawn || detail != this.drawnDetail)) Invalidate();
     }
+
+    /// <summary>
+    /// How much of it there is to draw at the size it looks now.
+    /// </summary>
+    private (bool Coarse, bool Fine) detail => (ShowsCoarseDetail, ShowsFineDetail);
+
+    /// <summary>
+    /// How much of it the last render drew.
+    /// </summary>
+    private (bool Coarse, bool Fine) drawnDetail;
 
     /// <summary>
     /// How big it looks: its radius in screen-view units.

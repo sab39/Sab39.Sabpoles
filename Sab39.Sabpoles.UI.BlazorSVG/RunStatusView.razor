@@ -3,8 +3,9 @@
 
 @* Which run this is and how far it has got - the seed and tick together are what it takes to
    reproduce exactly this moment headlessly - then how fast it's running, as ticks per second of
-   real time (250 is keeping up), and how many sabpoles are alive. Re-renders once a simulated
-   second, not every tick. *@
+   real time (250 is normal speed), and how many sabpoles are alive. Re-renders once a simulated
+   second, not every tick, and no more than a few times a second of real time however fast it's
+   running. *@
 <span>Seed @Session?.Seed · tick @Session?.Ticks (@(Session?.TotalMillis / 1000) s) · @this.ticksPerSecond.ToString("F0") TPS · @Session?.CurrentSpace.Population sabpoles</span>
 
 @code {
@@ -29,12 +30,17 @@
 
     private double ticksPerSecond;
 
+    /// <summary>
+    /// The least time between re-renders, in milliseconds of real time.
+    /// </summary>
+    private const long LeastBetween = 250;
+
     private void HandleTicked(object? sender, EventArgs args)
     {
         if (Session is not { } session) return;
 
         var second = session.TotalMillis / 1000;
-        if (second == this.shownSecond) return;
+        if (second == this.shownSecond || this.sinceLastShown.ElapsedMilliseconds < LeastBetween) return;
 
         var elapsed = this.sinceLastShown.Elapsed.TotalSeconds;
         if (elapsed > 0) this.ticksPerSecond = (session.Ticks - this.ticksAtLastShown) / elapsed;

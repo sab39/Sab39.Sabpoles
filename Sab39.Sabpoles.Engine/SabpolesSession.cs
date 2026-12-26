@@ -24,9 +24,29 @@ public sealed class SabpolesSession : GameSessionBase
     private SabpolesSession(SavedWorld saved, int? seed)
     {
         this.saved = saved;
-        this.startsFromSeed = seed is not null || saved.World.Random is null;
-        Seed = seed ?? saved.World.Seed ?? Random.Shared.Next();
+        this.startsFromSeed = seed is not null || saved.File.Random is null;
+        Seed = seed ?? saved.File.Seed ?? Random.Shared.Next();
+        World = saved.World;
+
+        Ticked += (_, _) => History.Update(CurrentSpace, TotalMillis);
     }
+
+    /// <summary>
+    /// How its population has changed since it started or was loaded.
+    /// </summary>
+    public PopulationHistory History { get; } = new();
+
+    /// <summary>
+    /// What everything in this run has in common: its rules and random numbers. Its own, so changing the
+    /// rules doesn't affect any other run.
+    /// </summary>
+    public World World { get; }
+
+    /// <summary>
+    /// Whether this rule can be changed now. They all can, even while the run is going, as long as it's
+    /// between ticks, but not one the world has already been laid out by.
+    /// </summary>
+    public bool CanChange(RuleDescriptor rule) => !rule.IsFixedOnceBuilt || this.saved is { File.Nourishment: null };
 
     public int Seed { get; }
 
@@ -42,8 +62,7 @@ public sealed class SabpolesSession : GameSessionBase
         => new(Genesis.Read(genesis, rules), seed);
 
     /// <summary>
-    /// A run carrying on from a world saved by <see cref="Save"/>. Nothing outside it changes, rules
-    /// and random numbers included, until <see cref="GameSessionBase.Init"/>.
+    /// A run carrying on from a world saved by <see cref="Save"/>.
     /// </summary>
     /// <param name="stream">The file.</param>
     /// <param name="seed">
@@ -60,15 +79,49 @@ public sealed class SabpolesSession : GameSessionBase
     /// </summary>
     public void Save(Stream stream) => CurrentSpace.ToSaved().Write(stream);
 
+    /// <summary>
+    /// Saves only the settings, as they are now: its rules and what a founder is. That's a saved world with
+    /// nothing in it yet, so it can be loaded as one, which makes it a genesis of its own.
+    /// </summary>
     /// <remarks>
-    /// The rules first, since the size of the space's grid depends on them.
+    /// Without a seed, so that a new world made from it gets one of its own.
+    /// </remarks>
+    public void SaveSettings(Stream stream) => new SavedWorld(new(Files.Format, Rules: World.RuleValues), World, []).Write(stream);
+
+    /// <summary>
+    /// Changes all the settings to what they are in a saved world, whether or not there's anything in it.
+    /// Has to be between ticks. Founders already in the world stay as they are.
+    /// </summary>
+    /// <returns>Any rules that are different there but can't be changed now: see <see cref="CanChange"/>.</returns>
+    /// <exception cref="InvalidDataException">
+    /// It isn't a saved world, or not one this version can load. Nothing has been changed.
+    /// </exception>
+    public IReadOnlyList<RuleDescriptor> LoadSettings(Stream stream)
+    {
+        var from = SavedWorld.ReadSettings(stream);
+        List<RuleDescriptor> unchanged = [];
+
+        foreach (var rule in RuleDescriptor.All)
+        {
+            if (rule[from] == rule[World]) continue;
+
+            if (CanChange(rule)) rule[World] = rule[from]; else unchanged.Add(rule);
+        }
+
+        World.Founder = from.Founder;
+
+        return unchanged;
+    }
+
+    /// <remarks>
+    /// The space isn't made until now, since the size of its grid depends on the rules, which can be changed
+    /// up to here.
     /// </remarks>
     protected override void OnInit()
     {
-        var (world, _, _) = this.saved ?? throw new InvalidOperationException("Already started.");
+        var world = this.saved?.File ?? throw new InvalidOperationException("Already started.");
 
-        Rules.Set(world.Rules!);
-        if (this.startsFromSeed) Randomness.Seed(Seed); else Randomness.Restore(world.Random!.State);
+        if (this.startsFromSeed) World.Randomness.Seed(Seed); else World.Randomness.Restore(world.Random!.State);
 
         CurrentSpace.Restore(this.saved);
         Resume(world.Ticks, world.Millis);

@@ -72,8 +72,8 @@ public sealed class GeneSet
     /// Something that can be absent, and that only one parent has, is all or nothing instead, as
     /// <paramref name="keep"/> says.
     /// </remarks>
-    public ImmutableArray<float> Cross(ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
-        => [.. All.Select(gene => gene.Mutate(Inherit(gene, mother, father, keep)))];
+    public ImmutableArray<float> Cross(World world, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
+        => [.. All.Select(gene => gene.Mutate(world, Inherit(world, gene, mother, father, keep)))];
 
     /// <summary>
     /// How many things that can be absent only the first of two sets of values has, and only the second.
@@ -83,7 +83,7 @@ public sealed class GeneSet
             All.Index().Count(gene => !gene.Item.IsAbsent(first[gene.Index]) && gene.Item.IsAbsent(second[gene.Index])),
             All.Index().Count(gene => gene.Item.IsAbsent(first[gene.Index]) && !gene.Item.IsAbsent(second[gene.Index])));
 
-    private float Inherit(GeneDescriptor gene, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
+    private float Inherit(World world, GeneDescriptor gene, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
     {
         var index = IndexOf(gene);
         if (IsDimorphism(gene)) return gene.Midpoint(mother[index], father[index]);
@@ -97,9 +97,9 @@ public sealed class GeneSet
 
         var dimorphism = DimorphismOf(gene);
         var dimorphismIndex = IndexOf(dimorphism);
-        var lean = dimorphism.Midpoint(mother[dimorphismIndex], father[dimorphismIndex]) + (Randomness.NextGaussian() * WorldRules.DimorphismSpread);
+        var lean = dimorphism.Midpoint(mother[dimorphismIndex], father[dimorphismIndex]) + (world.Randomness.NextGaussian() * world.Rules.DimorphismSpread);
 
-        var (picked, other) = Randomness.Chance(0.5f) ? (mother, father) : (father, mother);
+        var (picked, other) = world.Randomness.Chance(0.5f) ? (mother, father) : (father, mother);
 
         // From the midpoint, at a lean of 0, to the picked parent's value, at a lean of 1.
         return gene.Lerp(other[index], picked[index], 0.5f + (float.Clamp(lean, 0, 1) / 2));
@@ -109,7 +109,7 @@ public sealed class GeneSet
     /// How different each gene is between two sets of values, scaled by its range, one value per
     /// gene. Something only one has at all counts as <see cref="FixedForNow.StructuralDifference"/> more.
     /// </summary>
-    public IEnumerable<float> Differences(ImmutableArray<float> first, ImmutableArray<float> second)
+    public IEnumerable<float> Differences(World world, ImmutableArray<float> first, ImmutableArray<float> second)
         => All.Select((gene, index) => gene.NormalizedDifference(first[index], second[index])
-            + (gene.IsAbsent(first[index]) != gene.IsAbsent(second[index]) ? FixedForNow.StructuralDifference : 0));
+            + (gene.IsAbsent(first[index]) != gene.IsAbsent(second[index]) ? world.FixedForNow.StructuralDifference : 0));
 }

@@ -15,4 +15,9 @@
     <EmbeddedResource Include="Genesis\**\*.json" LogicalName="Genesis/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- For what the comments in them say about each rule: see RuleDescriptor.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldRules.cs;FixedForNow.cs" LogicalName="Rules/%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

@@ -121,7 +121,7 @@ internal sealed record StateFile(
 
 internal sealed record CooldownsFile(float Fathering, float Mothering);
 
-internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child);
+internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child, float? Grown = null);
 
 internal sealed record BrainFile(
     float ThinkingDue,

@@ -25,5 +25,5 @@ public static class Growth
     /// <summary>
     /// The energy it takes to grow from one radius to another.
     /// </summary>
-    public static float Cost(float from, float to) => WorldRules.GrowthCostPerArea * float.Max(0, Area(to) - Area(from));
+    public static float Cost(World world, float from, float to) => world.Rules.GrowthCostPerArea * float.Max(0, Area(to) - Area(from));
 }

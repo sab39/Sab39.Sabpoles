@@ -232,25 +232,25 @@ public sealed partial class BrainBlueprint
     /// child, but losing something is a chance for each thing there is to lose, so the more complex it is
     /// the likelier it is to lose some of that.
     /// </remarks>
-    private BrainBlueprint WithStructuralMutations(float ownHue)
+    private BrainBlueprint WithStructuralMutations(World world, float ownHue)
     {
         var result = this;
 
-        if (Randomness.Chance(FixedForNow.NeuronSplitChance) && result.Hidden.Length > 0) result = result.SplitNeuron(Randomness.Pick(result.Hidden));
-        if (Randomness.Chance(FixedForNow.EyeSplitChance) && result.Eyes.Length > 0) result = result.SplitEye(Randomness.Pick(result.Eyes).Id);
-        if (Randomness.Chance(FixedForNow.ConeSplitChance) && result.coneIds.ToList() is { Count: > 0 } cones) result = result.SplitCone(Randomness.Pick(cones));
+        if (world.Randomness.Chance(world.FixedForNow.NeuronSplitChance) && result.Hidden.Length > 0) result = result.SplitNeuron(world.Randomness.Pick(result.Hidden));
+        if (world.Randomness.Chance(world.FixedForNow.EyeSplitChance) && result.Eyes.Length > 0) result = result.SplitEye(world.Randomness.Pick(result.Eyes).Id);
+        if (world.Randomness.Chance(world.FixedForNow.ConeSplitChance) && result.coneIds.ToList() is { Count: > 0 } cones) result = result.SplitCone(world.Randomness.Pick(cones));
 
-        if (Randomness.Chance(ForAnyOf(result.Hidden.Length, FixedForNow.NeuronLossChance))) result = result.WithoutNeuron(Randomness.Pick(result.Hidden));
-        if (Randomness.Chance(ForAnyOf(result.Eyes.Length, FixedForNow.LossChance))) result = result.WithoutEye(Randomness.Pick(result.Eyes));
-        if (Randomness.Chance(ForAnyOf(result.Sensors.Length, FixedForNow.LossChance))) result = result.WithoutSensor(Randomness.Pick(result.Sensors));
+        if (world.Randomness.Chance(ForAnyOf(result.Hidden.Length, world.FixedForNow.NeuronLossChance))) result = result.WithoutNeuron(world, world.Randomness.Pick(result.Hidden));
+        if (world.Randomness.Chance(ForAnyOf(result.Eyes.Length, world.FixedForNow.LossChance))) result = result.WithoutEye(world.Randomness.Pick(result.Eyes));
+        if (world.Randomness.Chance(ForAnyOf(result.Sensors.Length, world.FixedForNow.LossChance))) result = result.WithoutSensor(world.Randomness.Pick(result.Sensors));
 
         // In an eye it already has first, so that a new eye only starts with one thing.
-        if (Randomness.Chance(FixedForNow.GainChance) && result.Eyes.Length > 0) result = result.WithNewSensor(result.Eyes, ownHue);
-        if (Randomness.Chance(FixedForNow.GainChance)) result = result.WithNewSensor([EyeGene.Create(new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
+        if (world.Randomness.Chance(world.FixedForNow.GainChance) && result.Eyes.Length > 0) result = result.WithNewSensor(world, result.Eyes, ownHue);
+        if (world.Randomness.Chance(world.FixedForNow.GainChance)) result = result.WithNewSensor(world, [EyeGene.Create(world, new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
 
-        if (Randomness.Chance(FixedForNow.NeuronFormChance) && result.Connections.Length > 0) result = result.WithNeuronOn(Randomness.Pick(result.Connections));
-        if (Randomness.Chance(FixedForNow.AddConnectionChance)) result = result.WithNewConnection();
-        if (Randomness.Chance(ForAnyOf(result.weakConnections.Count(), FixedForNow.DropConnectionChance))) result = result.WithoutWeakConnection();
+        if (world.Randomness.Chance(world.FixedForNow.NeuronFormChance) && result.Connections.Length > 0) result = result.WithNeuronOn(world, world.Randomness.Pick(result.Connections));
+        if (world.Randomness.Chance(world.FixedForNow.AddConnectionChance)) result = result.WithNewConnection(world);
+        if (world.Randomness.Chance(ForAnyOf(result.WeakConnections(world).Count(), world.FixedForNow.DropConnectionChance))) result = result.WithoutWeakConnection(world);
 
         return result;
     }
@@ -268,7 +268,7 @@ public sealed partial class BrainBlueprint
     /// change, which leaves the connection it formed on alone, that connection comes back if both ends of it
     /// are still there, passing on much what the neuron did.
     /// </remarks>
-    private BrainBlueprint WithoutNeuron(NeuronId lost)
+    private BrainBlueprint WithoutNeuron(World world, NeuronId lost)
     {
         if (lost != lost.Root && Hidden.Any(neuron => neuron != lost && neuron.IsSplitFrom(lost.Whole))) return MergeNeuron(lost.Whole);
 
@@ -278,7 +278,7 @@ public sealed partial class BrainBlueprint
             && Connections.FirstOrDefault(connection => connection.From == from && connection.To == lost) is { } into
             && Connections.FirstOrDefault(connection => connection.From == lost && connection.To == to) is { } outOf)
         {
-            connections.Add(ConnectionGene.Create(from, to, into.Weight * outOf.Weight));
+            connections.Add(ConnectionGene.Create(world, from, to, into.Weight * outOf.Weight));
         }
 
         return new([.. Hidden.Where(neuron => neuron != lost)], [.. connections], Eyes);
@@ -317,24 +317,24 @@ public sealed partial class BrainBlueprint
     /// starts weak, so that it does something from the start without both it and the eye having to
     /// evolve first.
     /// </remarks>
-    private BrainBlueprint WithNewSensor(IReadOnlyList<EyeGene> eyes, float ownHue)
+    private BrainBlueprint WithNewSensor(World world, IReadOnlyList<EyeGene> eyes, float ownHue)
     {
-        var isRods = Randomness.Chance(FixedForNow.NewSensorRodsChance);
+        var isRods = world.Randomness.Chance(world.FixedForNow.NewSensorRodsChance);
         List<EyeGene> candidates = [.. eyes.Where(eye => !isRods || !eye.HasRods)];
         if (candidates.Count == 0) return this;
 
-        var eye = Randomness.Pick(candidates);
+        var eye = world.Randomness.Pick(candidates);
         var name = isRods ? "R" : $"{NextNumber(number => $"{eye.Id}{number}C")}C";
         var changed = isRods
-            ? eye.WithRods(EyeGenes.Rods.Normalize(FixedForNow.NewSensorStrength))
-            : eye.WithCones([.. eye.Cones, ConeGene.Create(name, ownHue)]);
+            ? eye.WithRods(EyeGenes.Rods.Normalize(world.FixedForNow.NewSensorStrength))
+            : eye.WithCones([.. eye.Cones, ConeGene.Create(world, name, ownHue)]);
 
-        var target = Randomness.Pick(Neurons[InputCount..]);
-        var weight = Randomness.NextGaussian() * FixedForNow.NewConnectionWeightSize;
+        var target = world.Randomness.Pick(Neurons[InputCount..]);
+        var weight = world.Randomness.NextGaussian() * world.FixedForNow.NewConnectionWeightSize;
 
         return new(
             Hidden,
-            [.. Connections, ConnectionGene.Create(new($"{eye.Id}{name}"), target, weight)],
+            [.. Connections, ConnectionGene.Create(world, new($"{eye.Id}{name}"), target, weight)],
             Eyes.Contains(eye) ? [.. Eyes.Select(other => other == eye ? changed : other)] : [.. Eyes, changed]);
     }
 
@@ -357,9 +357,9 @@ public sealed partial class BrainBlueprint
     /// One that goes by change can't pass on the same, so replacing a connection with it would lose
     /// whatever that did. It leaves the connection where it is, and starts with a weak one of its own.
     /// </remarks>
-    private BrainBlueprint WithNeuronOn(ConnectionGene on)
+    private BrainBlueprint WithNeuronOn(World world, ConnectionGene on)
     {
-        var letter = PickOperator(on);
+        var letter = PickOperator(world, on);
         string nameFor(int number) => $"{on.From}{on.To}{number}{letter}";
 
         // The lowest number not in the name of any neuron here, even as only a part of it.
@@ -372,8 +372,8 @@ public sealed partial class BrainBlueprint
             [.. Hidden, formed],
             [
                 .. Connections.Where(connection => isBeside || connection != on),
-                ConnectionGene.Create(on.From, formed, 1),
-                isBeside ? ConnectionGene.Create(formed, on.To, Randomness.NextGaussian() * FixedForNow.NewConnectionWeightSize) : on with { From = formed },
+                ConnectionGene.Create(world, on.From, formed, 1),
+                isBeside ? ConnectionGene.Create(world, formed, on.To, world.Randomness.NextGaussian() * world.FixedForNow.NewConnectionWeightSize) : on with { From = formed },
             ],
             Eyes);
     }
@@ -382,18 +382,18 @@ public sealed partial class BrainBlueprint
     /// The letter for what kind of neuron forms on a connection, by chance. Never one that goes by change
     /// on a connection from <see cref="Inputs.Fix"/>, which never changes.
     /// </summary>
-    private static char PickOperator(ConnectionGene on)
+    private static char PickOperator(World world, ConnectionGene on)
     {
-        var roll = Randomness.NextSingle();
-        if (roll < FixedForNow.NewNeuronMultiplyChance) return 'X';
+        var roll = world.Randomness.NextSingle();
+        if (roll < world.FixedForNow.NewNeuronMultiplyChance) return 'X';
 
-        return roll < FixedForNow.NewNeuronMultiplyChance + FixedForNow.NewNeuronChangeChance && on.From != Inputs.Fix ? 'D' : 'N';
+        return roll < world.FixedForNow.NewNeuronMultiplyChance + world.FixedForNow.NewNeuronChangeChance && on.From != Inputs.Fix ? 'D' : 'N';
     }
 
     /// <summary>
     /// The same blueprint with a weak connection added somewhere there isn't one.
     /// </summary>
-    private BrainBlueprint WithNewConnection()
+    private BrainBlueprint WithNewConnection(World world)
     {
         var existing = Connections.Select(connection => (connection.From, connection.To)).ToHashSet();
         List<(NeuronId From, NeuronId To)> missing =
@@ -406,21 +406,21 @@ public sealed partial class BrainBlueprint
 
         if (missing.Count == 0) return this;
 
-        var (from, to) = Randomness.Pick(missing);
-        return new(Hidden, [.. Connections, ConnectionGene.Create(from, to, Randomness.NextGaussian() * FixedForNow.NewConnectionWeightSize)], Eyes);
+        var (from, to) = world.Randomness.Pick(missing);
+        return new(Hidden, [.. Connections, ConnectionGene.Create(world, from, to, world.Randomness.NextGaussian() * world.FixedForNow.NewConnectionWeightSize)], Eyes);
     }
 
-    private IEnumerable<ConnectionGene> weakConnections => Connections.Where(connection => float.Abs(connection.Weight) < FixedForNow.DroppableWeight);
+    private IEnumerable<ConnectionGene> WeakConnections(World world) => Connections.Where(connection => float.Abs(connection.Weight) < world.FixedForNow.DroppableWeight);
 
     /// <summary>
     /// The same blueprint without one of its connections that hardly do anything, if it has any.
     /// </summary>
-    private BrainBlueprint WithoutWeakConnection()
+    private BrainBlueprint WithoutWeakConnection(World world)
     {
-        List<ConnectionGene> weak = [.. weakConnections];
+        List<ConnectionGene> weak = [.. WeakConnections(world)];
         if (weak.Count == 0) return this;
 
-        var dropped = Randomness.Pick(weak);
+        var dropped = world.Randomness.Pick(weak);
         return new(Hidden, [.. Connections.Where(connection => connection != dropped)], Eyes);
     }
 

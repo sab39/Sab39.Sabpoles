@@ -66,7 +66,7 @@ public static class Vision
 
         foreach (var square in grid.Near(viewer.Position, reach))
         {
-            foreach (var plant in square.Plants) add(plant.Position, WorldRules.PlantHue, plant.Freshness);
+            foreach (var plant in square.Plants) add(plant.Position, viewer.World.Rules.PlantHue, plant.Freshness);
 
             foreach (var other in square.Sabpoles)
             {

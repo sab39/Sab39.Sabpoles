@@ -9,8 +9,11 @@ enjoys or whatever unblocks something he does.
 ## Next
 
 - Stop worlds booming and crashing: `ecosystem-stability.md`.
-  - Pregnancies that wait for food: `willingness-and-costs.md`.
-  - A script that searches random settings for ones that meet a set of goals: `running-worlds.md`.
+  - A script for probing settings, including at a tipping point in a world's evolution, and searching random ones for those
+    that meet a set of goals: `running-worlds.md`.
+- Playing with worlds as they run, in `running-worlds.md`:
+  - Zoom that stops by itself when the population booms or crashes.
+  - Changing what a founder is on the settings screen.
 
 ## Mating, pregnancy and costs
 
@@ -71,9 +74,7 @@ In `founders-and-world.md`:
 In `running-worlds.md`:
 
 - Importing a sabpole into a running world.
-- World parameters in the UI.
-- Speed settings, and "zoom" with nothing drawn.
-- Stats over time.
+- More advanced stats, graphed over time, and at every speed rather than only in zoom.
 - Inspecting a sabpole.
 
 Elsewhere:

@@ -6,14 +6,14 @@
    be if the world went on, so the wrapping world looks like it wraps. Re-renders only when the
    camera moves; each square redraws its own plants when they change. *@
 @{
-    var (firstColumn, lastColumn, firstRow, lastRow) = ArenaLayout.VisibleSquares(Camera, VisibleExtent, Margin);
+    var (firstColumn, lastColumn, firstRow, lastRow) = ArenaLayout.VisibleSquares(Space.Grid, Camera, VisibleExtent, Margin);
 }
 <FertilityView Frames="Frames" Space="Space" FirstColumn="firstColumn" LastColumn="lastColumn" FirstRow="firstRow" LastRow="lastRow" />
 @for (var row = firstRow; row <= lastRow; row++)
 {
     for (var column = firstColumn; column <= lastColumn; column++)
     {
-        <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(column, row)" />
+        <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(Space.Grid, column, row)" />
     }
 }
 

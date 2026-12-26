@@ -111,12 +111,12 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     /// A value after mutation: a little more or less, and for something that can be absent, now and
     /// then gained at its smallest or lost altogether.
     /// </summary>
-    public float Mutate(float value)
+    public float Mutate(World world, float value)
     {
-        if (Smallest is not { } smallest) return Normalize(value + (Randomness.NextGaussian() * MutationSize));
+        if (Smallest is not { } smallest) return Normalize(value + (world.Randomness.NextGaussian() * MutationSize));
 
-        if (IsAbsent(value)) return ComesAndGoes && Randomness.Chance(FixedForNow.GainChance) ? smallest : 0;
+        if (IsAbsent(value)) return ComesAndGoes && world.Randomness.Chance(world.FixedForNow.GainChance) ? smallest : 0;
 
-        return ComesAndGoes && Randomness.Chance(FixedForNow.LossChance) ? 0 : float.Clamp(value + (Randomness.NextGaussian() * MutationSize), smallest, Max);
+        return ComesAndGoes && world.Randomness.Chance(world.FixedForNow.LossChance) ? 0 : float.Clamp(value + (world.Randomness.NextGaussian() * MutationSize), smallest, Max);
     }
 }

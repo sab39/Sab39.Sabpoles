@@ -7,10 +7,13 @@ namespace Sab39.Sabpoles.Engine;
 /// </summary>
 /// <remarks>
 /// How long it takes and what it costs both go by the child alone, more for a bigger child and for a more
-/// complex one, so pregnancies get longer and dearer by themselves as sabpoles evolve.
+/// complex one, so pregnancies get longer and dearer by themselves as sabpoles evolve. It takes longer than
+/// that if its mother hasn't the energy to give birth to it: see <see cref="Pace"/>.
 /// </remarks>
-public sealed class Pregnancy(Genome childGenome, float distance)
+public sealed class Pregnancy(World world, Genome childGenome, float distance)
 {
+    private readonly World world = world;
+
     public Genome ChildGenome { get; } = childGenome;
 
     /// <summary>
@@ -24,55 +27,105 @@ public sealed class Pregnancy(Genome childGenome, float distance)
     private float elapsed;
 
     /// <summary>
-    /// How long it lasts, in seconds.
+    /// How much of its growing the child has done, by area, from 0 to 1.
     /// </summary>
-    public float Duration { get; } = WorldRules.PregnancySecondsPerArea * Growth.Area(childGenome.BirthRadius) * childGenome.ComplexityFactor;
+    private float grown;
 
-    public bool IsComplete => this.elapsed >= Duration;
+    /// <summary>
+    /// How long it lasts, in seconds, if the child grows at full speed all the way: so long for how big it's
+    /// born, and so long again for how complex it is, neither making the other count for more.
+    /// </summary>
+    public float Duration
+        => (this.world.Rules.PregnancySecondsPerArea * Growth.Area(ChildGenome.BirthRadius)) + (this.world.Rules.PregnancySecondsPerPart * ChildGenome.PartCount);
+
+    public bool IsComplete => this.grown >= 1;
 
     /// <summary>
     /// How big the child has grown: from nothing to as big as it's born, gaining area steadily.
     /// </summary>
-    public float FetusRadius => ChildGenome.BirthRadius * float.Sqrt(float.Min(1, this.elapsed / Duration));
+    public float FetusRadius => ChildGenome.BirthRadius * float.Sqrt(float.Min(1, this.grown));
 
     /// <summary>
     /// What giving birth costs the mother apart from filling the child with energy, if it were born at the size
-    /// it is now, before aging.
+    /// it is now, before aging: so much for its size, and so much again for how complex it is, neither making
+    /// the other count for more.
     /// </summary>
-    public float DeliveryCost => WorldRules.BirthCostPerArea * Growth.Area(FetusRadius) * ChildGenome.ComplexityFactor;
+    /// <remarks>
+    /// What its complexity costs builds up as it grows, until it's all of it when it's ready to be born.
+    /// </remarks>
+    public float DeliveryCost
+        => (this.world.Rules.BirthCostPerArea * Growth.Area(FetusRadius)) + (this.world.Rules.BirthCostPerPart * ChildGenome.PartCount * this.grown);
 
     /// <summary>
     /// How much energy it takes to fill the child up at the size it is now.
     /// </summary>
-    public float ChildCapacity => WorldRules.NewbornEnergyFraction * WorldRules.EnergyPerArea * Growth.Area(FetusRadius);
+    public float ChildCapacity => this.world.Rules.NewbornEnergyFraction * this.world.Rules.EnergyPerArea * Growth.Area(FetusRadius);
 
     /// <summary>
     /// How much more energy the mother can hold for carrying the child, so that she can eat for two: some of
     /// what giving birth to it would cost her now, so it grows as the child does.
     /// </summary>
-    public float ExtraCapacity => WorldRules.PregnantCapacityFraction * (DeliveryCost + ChildCapacity);
+    public float ExtraCapacity => this.world.Rules.PregnantCapacityFraction * (DeliveryCost + ChildCapacity);
 
     /// <summary>
-    /// Grows the child for <paramref name="seconds"/>, returning the energy that costs its mother.
+    /// How fast the child grows, from 0 for not at all to 1 for full speed, for a mother with this much
+    /// energy whom aging makes everything this much dearer for.
+    /// </summary>
+    /// <remarks>
+    /// Full speed while she could comfortably survive giving birth to it at the size it is now, and slower
+    /// the nearer that would come to killing her, so that it waits for her to eat rather than outgrowing what
+    /// she can afford. But only for so long. Once it's been as long as it should have taken, however fast it
+    /// has to grow at least speeds up steadily, until it's at full speed whatever that does to her.
+    /// </remarks>
+    private float Pace(float energy, float aging)
+    {
+        var patience = this.world.Rules.PregnancyPatience;
+        if (patience <= 0) return 1;
+
+        var birth = (DeliveryCost * aging) + ChildCapacity;
+        var comfortable = birth * (1 + this.world.Rules.PregnancyComfort);
+        if (energy >= comfortable) return 1;
+
+        var readiness = energy <= birth ? 0 : (energy - birth) / (comfortable - birth);
+        var impatience = float.Clamp((this.elapsed - Duration) / patience, 0, 1);
+
+        return float.Max(readiness, impatience);
+    }
+
+    /// <summary>
+    /// Carries the child for <paramref name="seconds"/>, returning the energy that costs its mother, before
+    /// aging.
     /// </summary>
     /// <remarks>
     /// That's all of its growth, from nothing, and carrying it: what it would cost it just to be alive at the
     /// size it is, and some of what it could spend on exerting itself. All of it is a little dearer the more
-    /// different the child is from its mother.
+    /// different the child is from its mother. So waiting isn't free, since she's still carrying it.
     /// </remarks>
-    public float Advance(float seconds)
+    /// <param name="energy">How much energy its mother has.</param>
+    /// <param name="aging">How much dearer aging makes everything for her: see <see cref="Sabpole.Aging"/>.</param>
+    public float Advance(float seconds, float energy, float aging)
     {
         var from = FetusRadius;
+        this.grown = float.Min(1, this.grown + (Pace(energy, aging) * seconds / Duration));
         this.elapsed += seconds;
         var to = FetusRadius;
 
-        var perArea = Sabpole.UpkeepPerArea(ChildGenome) + (WorldRules.CarriedExertion * Sabpole.FullExertionPerArea(ChildGenome));
+        var perArea = Sabpole.UpkeepPerArea(this.world, ChildGenome) + (this.world.Rules.CarriedExertion * Sabpole.FullExertionPerArea(this.world, ChildGenome));
         var carrying = perArea * Growth.Area(to) * seconds;
 
-        return (Growth.Cost(from, to) + carrying) * (1 + (WorldRules.DistantChildPremium * this.distance));
+        return (Growth.Cost(this.world, from, to) + carrying) * (1 + (this.world.Rules.DistantChildPremium * this.distance));
     }
 
-    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, GenomeFiles.ToFile(ChildGenome));
+    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, GenomeFiles.ToFile(ChildGenome), this.grown);
 
-    internal static Pregnancy FromFile(PregnancyFile file) => new(GenomeFiles.FromFile(file.Child), file.Distance) { elapsed = file.Elapsed };
+    /// <remarks>
+    /// One saved before children could wait has grown for as long as it's been.
+    /// </remarks>
+    internal static Pregnancy FromFile(World world, PregnancyFile file)
+    {
+        Pregnancy pregnancy = new(world, GenomeFiles.FromFile(file.Child), file.Distance) { elapsed = file.Elapsed };
+        pregnancy.grown = file.Grown ?? float.Min(1, file.Elapsed / pregnancy.Duration);
+
+        return pregnancy;
+    }
 }

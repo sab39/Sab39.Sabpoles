@@ -15,10 +15,6 @@ conclusion about them, but they're possibilities:
 
 ## Pregnancy and birth
 
-- **Pregnancies that wait for food.** Something like the mother holding off giving birth until she's ready, since most births
-  kill her (see `ecosystem-stability.md`). Maybe the pregnancy just doesn't progress, or barely does, while she
-  hasn't enough food. She shouldn't be able to hold off indefinitely: it should work less and less well as time goes on, and
-  at some point the birth happens regardless. So it aims for births that both survive, without guaranteeing them.
 - **What counts as complexity:** so far, how many hidden neurons, rods and cones there are, and having muscles and a
   tail. Later, extra features such as armour, jaws, energy storage capacity and the ability to eat meat.
 
@@ -28,7 +24,10 @@ that's worked out is Claude's, to get something working, so it's open:
 
 - every number: seconds per unit of area, how much each part adds, how much of what the child could exert is
   charged, and the premium for genetic distance;
-- complexity adding up evenly, rather than super-linearly as in the principle below;
+- complexity adding up evenly, part by part, rather than super-linearly as in the principle below. That what size and complexity cost
+  shouldn't compound is Stuart's;
+- how pregnancies wait for food: going by how much energy the birth would take now, what counts as enough, and how she runs out of
+  time. That they should wait, less and less well as time goes on, until the birth happens regardless, is Stuart's;
 - size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
 - exactly what the birth cost that a pregnant mother can hold half of extra is made of. That she can, and that it grows
   through the pregnancy, is Stuart's;
@@ -36,6 +35,9 @@ that's worked out is Claude's, to get something working, so it's open:
   there's pressure for a difference between size at birth and adult size.
 
 ## Costs and aging
+
+**Provisional choices.** That sabpoles should age by time as well as by the energy they spend is Stuart's. That the two add up, and how much
+of its aging `lively` gets from time, are Claude's.
 
 - **Principle: each factor's cost grows super-linearly, and factors are independent.** This goes for
   energy costs and any other kind there might be. If a unit of tail length costs X and a unit of size

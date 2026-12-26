@@ -10,7 +10,7 @@
     {
         <button type="button" class="sabpoles-button" @onclick="() => Save(session)">Save</button>
     }
-    <label class="sabpoles-button">Load<InputFile hidden accept=".sabpoles,.zip" OnChange="Load" /></label>
+    <label class="sabpoles-button">Load<InputFile hidden accept="@WorldFiles.Extensions" OnChange="Load" /></label>
     @if (Session is not null)
     {
         <button type="button" class="sabpoles-button" @onclick="OnExit">Exit</button>
@@ -50,35 +50,9 @@
     [Parameter]
     public int? NewSeed { get; set; }
 
-    /// <summary>
-    /// The biggest file it will try to load, in bytes: far bigger than any world comes to.
-    /// </summary>
-    private const long MaxFileSize = 256 * 1024 * 1024;
-
     private string? problem;
 
-    /// <remarks>
-    /// All of the saving is before the first await, so no tick can come in the middle of it.
-    /// </remarks>
-    private async Task Save(SabpolesSession session)
-    {
-        MemoryStream file = new();
-        session.Save(file);
-        file.Position = 0;
-
-        var name = $"sabpoles-{session.Seed}-{session.Ticks}.sabpoles";
-        using DotNetStreamReference reference = new(file);
-
-        try
-        {
-            await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", "./_content/Sab39.Sabpoles.UI.BlazorSVG/sabpolesView.js");
-            await module.InvokeVoidAsync("download", name, reference);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The browser went away, so there's nowhere left to download it to.
-        }
-    }
+    private Task Save(SabpolesSession session) => WorldFiles.Download(this.js, $"sabpoles-{session.Seed}-{session.Ticks}.sabpoles", session.Save);
 
     private async Task Load(InputFileChangeEventArgs args)
     {
@@ -86,11 +60,7 @@
 
         try
         {
-            // Copied first, because a file from the browser can only be read asynchronously.
-            using MemoryStream file = new();
-            await using (var upload = args.File.OpenReadStream(MaxFileSize)) await upload.CopyToAsync(file);
-
-            file.Position = 0;
+            using var file = await WorldFiles.Upload(args.File);
             await OnLoaded.InvokeAsync(SabpolesSession.Load(file, NewSeed));
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException)

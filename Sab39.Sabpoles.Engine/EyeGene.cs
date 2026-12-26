@@ -63,20 +63,20 @@ public sealed class EyeGene
     /// A newly evolved eye, without any rods or cones yet. It can look any way, but the closer to straight
     /// ahead the likelier: see <see cref="FixedForNow.NewEyeFocus"/>.
     /// </summary>
-    public static EyeGene Create(NeuronId id)
+    public static EyeGene Create(World world, NeuronId id)
     {
-        var side = Randomness.Chance(0.5f) ? 1 : -1;
-        var direction = EyeGenes.Direction.Normalize(side * float.Pow(Randomness.NextSingle(), FixedForNow.NewEyeFocus) * EyeGenes.Direction.Range / 2);
+        var side = world.Randomness.Chance(0.5f) ? 1 : -1;
+        var direction = EyeGenes.Direction.Normalize(side * float.Pow(world.Randomness.NextSingle(), world.FixedForNow.NewEyeFocus) * EyeGenes.Direction.Range / 2);
 
         return new(
             id,
             EyeGenes.Set.Create(gene => gene switch
             {
                 _ when gene == EyeGenes.Direction => direction,
-                _ when gene == EyeGenes.FieldOfView => FixedForNow.NewEyeFieldOfView,
-                _ when gene == EyeGenes.Range => FixedForNow.NewEyeRange,
+                _ when gene == EyeGenes.FieldOfView => world.FixedForNow.NewEyeFieldOfView,
+                _ when gene == EyeGenes.Range => world.FixedForNow.NewEyeRange,
                 _ when gene == EyeGenes.Rods => 0,
-                _ => FixedForNow.NewDimorphism,
+                _ => world.FixedForNow.NewDimorphism,
             }),
             []);
     }
@@ -133,13 +133,13 @@ public sealed class EyeGene
     /// A child's eye, from the same eye in each parent: see <see cref="GeneSet.Cross"/>. Rods or a cone only
     /// one parent has are kept, just as that parent has it, or not, as <paramref name="keep"/> says.
     /// </summary>
-    public static EyeGene Cross(EyeGene mother, EyeGene father, Func<bool> keep)
+    public static EyeGene Cross(World world, EyeGene mother, EyeGene father, Func<bool> keep)
         => new(
             mother.Id,
-            EyeGenes.Set.Cross(mother.Values, father.Values, keep),
+            EyeGenes.Set.Cross(world, mother.Values, father.Values, keep),
             [.. Matched(mother, father).SelectMany<(ConeGene? First, ConeGene? Second), ConeGene>(pair => (pair.First, pair.Second) switch
             {
-                ({ } a, { } b) => [ConeGene.Cross(a, b, keep)],
+                ({ } a, { } b) => [ConeGene.Cross(world, a, b, keep)],
                 var (a, b) => keep() ? [(a ?? b)!] : [],
             })]);
 
@@ -156,11 +156,11 @@ public sealed class EyeGene
     /// How different each gene is from the same eye's in another, scaled by its range. A cone only
     /// one has counts as <see cref="FixedForNow.StructuralDifference"/> and how strong it is.
     /// </summary>
-    public IEnumerable<float> Differences(EyeGene other)
-        => EyeGenes.Set.Differences(Values, other.Values).Concat(Matched(this, other).SelectMany(pair => (pair.First, pair.Second) switch
+    public IEnumerable<float> Differences(World world, EyeGene other)
+        => EyeGenes.Set.Differences(world, Values, other.Values).Concat(Matched(this, other).SelectMany(pair => (pair.First, pair.Second) switch
         {
-            ({ } a, { } b) => ConeGenes.Set.Differences(a.Values, b.Values),
-            var (a, b) => [FixedForNow.StructuralDifference + ConeGenes.Strength.NormalizedDifference(0, (a ?? b)!.Strength)],
+            ({ } a, { } b) => ConeGenes.Set.Differences(world, a.Values, b.Values),
+            var (a, b) => [world.FixedForNow.StructuralDifference + ConeGenes.Strength.NormalizedDifference(0, (a ?? b)!.Strength)],
         }));
 
     /// <summary>
@@ -199,22 +199,22 @@ public sealed class ConeGene
     /// It can still be tuned to any hue, and be anywhere from absolute to relative, only much less often
     /// the further it is from that. See <see cref="FixedForNow.NewConeFocus"/>.
     /// </remarks>
-    public static ConeGene Create(string name, float ownHue)
+    public static ConeGene Create(World world, string name, float ownHue)
     {
-        static float nearZero() => float.Pow(Randomness.NextSingle(), FixedForNow.NewConeFocus);
+        float nearZero() => float.Pow(world.Randomness.NextSingle(), world.FixedForNow.NewConeFocus);
 
-        var isRelative = Randomness.Chance(0.5f);
-        var side = Randomness.Chance(0.5f) ? 1 : -1;
-        var hue = (isRelative ? ownHue : WorldRules.PlantHue) + (side * nearZero() * ConeGenes.Hue.Range / 2);
+        var isRelative = world.Randomness.Chance(0.5f);
+        var side = world.Randomness.Chance(0.5f) ? 1 : -1;
+        var hue = (isRelative ? ownHue : world.Rules.PlantHue) + (side * nearZero() * ConeGenes.Hue.Range / 2);
         var off = nearZero();
 
         return new(name, ConeGenes.Set.Create(gene => gene switch
         {
-            _ when gene == ConeGenes.Strength => FixedForNow.NewSensorStrength,
+            _ when gene == ConeGenes.Strength => world.FixedForNow.NewSensorStrength,
             _ when gene == ConeGenes.Hue => hue,
-            _ when gene == ConeGenes.HueWidth => FixedForNow.NewConeHueWidth,
+            _ when gene == ConeGenes.HueWidth => world.FixedForNow.NewConeHueWidth,
             _ when gene == ConeGenes.HueRelativity => isRelative ? 1 - off : off,
-            _ => FixedForNow.NewDimorphism,
+            _ => world.FixedForNow.NewDimorphism,
         }));
     }
 
@@ -257,5 +257,5 @@ public sealed class ConeGene
                 : gene.Midpoint(first.Values[index], second.Values[index])),
         ]);
 
-    public static ConeGene Cross(ConeGene mother, ConeGene father, Func<bool> keep) => new(mother.Name, ConeGenes.Set.Cross(mother.Values, father.Values, keep));
+    public static ConeGene Cross(World world, ConeGene mother, ConeGene father, Func<bool> keep) => new(mother.Name, ConeGenes.Set.Cross(world, mother.Values, father.Values, keep));
 }

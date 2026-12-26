@@ -1,0 +1,41 @@
+@* What comes between choosing a world, new or saved, and it running: all of its settings, to change first
+   if they're to be. Covers whatever was on screen, which Back goes back to. The button that starts it has
+   focus, so pressing Enter goes straight on. *@
+<div class="sabpoles-settings">
+    <header>
+        <h1>@(IsNew ? "New world" : "Saved world"), seed @Session.Seed</h1>
+        <button type="button" @ref="this.start" @onclick="OnStart">@(IsNew ? "Start" : "Carry on")</button>
+        <button type="button" @onclick="OnBack">Back</button>
+    </header>
+    <main>
+        <RulesView Session="Session" />
+    </main>
+</div>
+
+@code {
+    /// <summary>
+    /// The run that's about to start.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public SabpolesSession Session { get; set; } = default!;
+
+    /// <summary>
+    /// Whether it's a new world, rather than a saved one to carry on from.
+    /// </summary>
+    [Parameter]
+    public bool IsNew { get; set; }
+
+    [Parameter]
+    public EventCallback OnStart { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    private ElementReference start;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await this.start.FocusAsync();
+    }
+}

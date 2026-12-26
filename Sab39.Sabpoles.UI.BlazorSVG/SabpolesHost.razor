@@ -1,13 +1,20 @@
-@* What a page puts on screen: the choice of a world, and then one SabpolesUI at a time, replaced by a
-   whole new one whenever a saved world is loaded, since a run lasts exactly as long as the component
-   it's in. *@
+@using System.Globalization
+
+@* What a page puts on screen: the choice of a world, then its settings, and then one SabpolesUI at a time,
+   replaced by a whole new one whenever a saved world is loaded, since a run lasts exactly as long as the
+   component it's in. The settings go over whatever was there before, so that going back from them loses
+   nothing. *@
 @if (this.run is null)
 {
-    <StartView OnChosen="StartNew" OnLoaded="ShowLoaded" />
+    <StartView OnChosen="ChooseNew" OnLoaded="ChooseLoaded" />
 }
 else
 {
-    <SabpolesUI @key="this.run" Run="this.run" OnLoaded="ShowLoaded" OnExit="Exit" />
+    <SabpolesUI @key="this.run" Run="this.run" IsHeld="this.chosen is not null" OnLoaded="ChooseLoaded" OnExit="Exit" />
+}
+@if (this.chosen is var (session, genesis))
+{
+    <SettingsView @key="session" Session="session" IsNew="genesis is not null" OnStart="StartChosen" OnBack="GoBack" />
 }
 
 @code {
@@ -17,32 +24,49 @@ else
     private SabpolesSession? run;
 
     /// <summary>
-    /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, and <c>genesis=</c>, so a
-    /// run can be repeated from its address.
+    /// A world that's been chosen but not started, whose settings are on screen, and what it starts from if
+    /// it's a new one.
+    /// </summary>
+    private (SabpolesSession Session, string? Genesis)? chosen;
+
+    /// <summary>
+    /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, <c>genesis=</c>, and any rules
+    /// by name, so a run can be repeated from its address.
     /// </summary>
     protected override void OnInitialized()
     {
-        var genesis = InAddress("genesis") ?? Genesis.Default;
-        if (int.TryParse(InAddress("seed"), out var seed) && Genesis.Names.Contains(genesis)) this.run = SabpolesSession.Create(seed, genesis);
-    }
+        var address = InAddress();
+        var genesis = address.GetValueOrDefault("genesis", Genesis.Default);
+        if (!int.TryParse(address.GetValueOrDefault("seed"), out var seed) || !Genesis.Names.Contains(genesis)) return;
 
-    /// <summary>
-    /// Starts a new world, and puts what it started from into the page's address.
-    /// </summary>
-    private void StartNew((int Seed, string Genesis) chosen)
-    {
-        this.run = SabpolesSession.Create(chosen.Seed, chosen.Genesis);
-        PutInAddress(chosen.Seed, chosen.Genesis);
-    }
+        var session = SabpolesSession.Create(seed, genesis);
+        foreach (var rule in RuleDescriptor.All)
+        {
+            if (float.TryParse(address.GetValueOrDefault(rule.FileName), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && rule.IsValid(value)) rule[session.World] = value;
+        }
 
-    /// <summary>
-    /// Shows a world that's been loaded, and takes any other run out of the page's address, since the
-    /// loaded world can't be repeated from an address.
-    /// </summary>
-    private void ShowLoaded(SabpolesSession session)
-    {
         this.run = session;
-        PutInAddress(null, null);
+    }
+
+    private void ChooseNew((int Seed, string Genesis) chosen) => this.chosen = (SabpolesSession.Create(chosen.Seed, chosen.Genesis), chosen.Genesis);
+
+    private void ChooseLoaded(SabpolesSession session) => this.chosen = (session, null);
+
+    private void GoBack() => this.chosen = null;
+
+    /// <summary>
+    /// Starts the world that's been chosen. A new one's start goes into the page's address. A loaded one
+    /// can't be repeated from an address, and nor can one whose founders aren't the genesis's, so any other
+    /// run is taken out of it.
+    /// </summary>
+    private void StartChosen()
+    {
+        if (this.chosen is not var (session, genesis)) return;
+
+        (this.run, this.chosen) = (session, null);
+
+        var isRepeatable = genesis is not null && session.World.HasSameFounderAs(SabpolesSession.Create(session.Seed, genesis).World);
+        if (isRepeatable) PutInAddress(session, genesis); else PutInAddress(null, null);
     }
 
     /// <summary>
@@ -55,26 +79,34 @@ else
         PutInAddress(null, null);
     }
 
+    /// <summary>
+    /// Puts what a new run starts from into the page's address: its seed, its genesis, and every rule that
+    /// isn't as the genesis has it. Or takes all of that out, given null.
+    /// </summary>
     /// <remarks>
     /// Replacing the address rather than adding to history, since going back wouldn't change what's
     /// on screen.
     /// </remarks>
-    private void PutInAddress(int? seed, string? genesis)
+    private void PutInAddress(SabpolesSession? session, string? genesis)
     {
-        var address = this.navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["seed"] = seed, ["genesis"] = genesis });
+        Dictionary<string, object?> parameters = new() { ["seed"] = session?.Seed, ["genesis"] = genesis };
+        foreach (var rule in RuleDescriptor.All) parameters[rule.FileName] = null;
+        foreach (var rule in session?.World.ChangedRules ?? []) parameters[rule.FileName] = rule[session!.World].ToString(CultureInfo.InvariantCulture);
+
+        var address = this.navigation.GetUriWithQueryParameters(parameters);
         if (address != this.navigation.Uri) this.navigation.NavigateTo(address, replace: true);
     }
 
-    private string? InAddress(string name)
+    private Dictionary<string, string> InAddress()
     {
-        var query = new Uri(this.navigation.Uri).Query.TrimStart('?');
+        Dictionary<string, string> values = [];
 
-        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var pair in new Uri(this.navigation.Uri).Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var (key, value) = pair.IndexOf('=') is var equals and >= 0 ? (pair[..equals], pair[(equals + 1)..]) : (pair, "");
-            if (key == name) return value;
+            values[key] = Uri.UnescapeDataString(value);
         }
 
-        return null;
+        return values;
     }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 
 using Microsoft.AspNetCore.Components;
@@ -60,6 +61,12 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     [Parameter]
     public EventCallback OnExit { get; set; }
 
+    /// <summary>
+    /// Whether to hold the world still, whatever speed it's at, because something's in front of it.
+    /// </summary>
+    [Parameter]
+    public bool IsHeld { get; set; }
+
     protected override SabpolesSession CreateSession() => Run;
 
     /// <remarks>
@@ -85,12 +92,130 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
 
     protected override void NotifyGameOver() { }
 
+    private bool isRenderDue;
+
+    /// <remarks>
+    /// Only when something here has changed, rather than after every key and pointer event.
+    /// </remarks>
+    protected override bool ShouldRender()
+    {
+        var isDue = this.isRenderDue;
+        this.isRenderDue = false;
+
+        return isDue;
+    }
+
+    private void RenderAgain()
+    {
+        this.isRenderDue = true;
+        StateHasChanged();
+    }
+
+    // Speed.
+
+    private RunSpeed speed = RunSpeed.Normal;
+
     /// <summary>
-    /// P pauses the simulation, and resumes it. Panning and zooming still work while paused.
+    /// The speed it was at before it was paused, to go back to.
+    /// </summary>
+    private RunSpeed speedBeforePause = RunSpeed.Normal;
+
+    /// <summary>
+    /// P pauses the simulation, and resumes it at the speed it was at. Panning and zooming still work while
+    /// paused.
     /// </summary>
     protected override void OnKeyPressed(string code)
     {
-        if (code == "KeyP") Clock.IsPaused = !Clock.IsPaused;
+        if (code == "KeyP") SetSpeed(this.speed is RunSpeed.Paused ? this.speedBeforePause : RunSpeed.Paused);
+    }
+
+    private void SetSpeed(RunSpeed speed)
+    {
+        if (speed == this.speed) return;
+
+        if (speed is RunSpeed.Paused) this.speedBeforePause = this.speed;
+        this.speed = speed;
+
+        ApplySpeed();
+        RenderAgain();
+    }
+
+    protected override void OnParametersSet() => ApplySpeed();
+
+    private void ApplySpeed()
+    {
+        var current = IsHeld ? RunSpeed.Paused : this.speed;
+
+        Clock.IsPaused = current is RunSpeed.Paused;
+        Clock.TimeScale = current switch
+        {
+            RunSpeed.Half => 0.5f,
+            RunSpeed.Double => 2,
+            _ => 1,
+        };
+
+        if (current is RunSpeed.Zoom && !this.isZooming) _ = Zoom();
+    }
+
+    private bool isZooming;
+    private bool isDisposed;
+
+    /// <summary>
+    /// How long to run ticks for at a time while zooming, before seeing to anything else: short enough that
+    /// buttons still answer quickly.
+    /// </summary>
+    private static readonly TimeSpan zoomBurst = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// Runs the world as fast as it can go for as long as it's meant to be zooming, whether or not the browser
+    /// is asking for frames.
+    /// </summary>
+    /// <remarks>
+    /// On the same thread as everything else here, so nothing else ever sees a tick half done. Each tick
+    /// goes through the clock, as if just the time it's worth had passed, so that its time carries on from
+    /// there afterwards.
+    /// </remarks>
+    private async Task Zoom()
+    {
+        this.isZooming = true;
+
+        try
+        {
+            while (true)
+            {
+                // In a browser, yielding alone never gets as far as letting it draw.
+                if (OperatingSystem.IsBrowser()) await Task.Delay(1); else await Task.Yield();
+
+                if (this.isDisposed || IsHeld || this.speed is not RunSpeed.Zoom) return;
+
+                var started = Stopwatch.GetTimestamp();
+                while (Stopwatch.GetElapsedTime(started) < zoomBurst) Clock.Advance(Clock.TickMillis);
+            }
+        }
+        catch (Exception exception)
+        {
+            // Nothing is waiting for this, so it would never be seen otherwise.
+            await DispatchExceptionAsync(exception);
+        }
+        finally
+        {
+            this.isZooming = false;
+        }
+    }
+
+    // Settings.
+
+    private bool showsSettings;
+
+    /// <remarks>
+    /// Closing takes focus away with it, so the container gets it back, to go on hearing keys.
+    /// </remarks>
+    private async Task ToggleSettings()
+    {
+        this.showsSettings = !this.showsSettings;
+        RenderAgain();
+
+        if (!this.showsSettings) await this.ContainerDiv.FocusAsync();
     }
 
     // Dragging: where the pointer was last, in screen pixels, while a drag is under way, and how many
@@ -230,7 +355,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     /// Called from the page whenever the view's element changes size, in CSS pixels.
     /// </summary>
     /// <remarks>
-    /// Re-renders this root, which otherwise renders once, so that what's drawn round the edges
+    /// Re-renders this root, which otherwise seldom does, so that what's drawn round the edges
     /// covers the new shape. Rare enough not to matter.
     /// </remarks>
     [JSInvokable]
@@ -243,7 +368,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
 
         this.visibleExtent = extent;
         this.visibleArea.Extent = extent;
-        StateHasChanged();
+        RenderAgain();
     }
 
     /// <remarks>
@@ -253,6 +378,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     /// </remarks>
     public override async ValueTask DisposeAsync()
     {
+        this.isDisposed = true;
         await base.DisposeAsync();
 
         this.camera.Dispose();
