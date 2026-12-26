@@ -74,12 +74,17 @@ internal static class GenomeFiles
             if (Genes.Traits.All(trait => Files.Name(trait.Name) != name)) throw new InvalidDataException($"This version has no {name} gene.");
         }
 
-        var values = Values(Genes.Set, trait => file.Genes.TryGetValue(Files.Name(trait.Name), out var value)
-            ? value
+        var values = Values(Genes.Set, trait => file.Genes.TryGetValue(Files.Name(trait.Name), out var value) ? value
+            : trait.BeforeItExisted is { } before ? new(before, UnsaidDimorphism)
             : throw new InvalidDataException($"It has no {Files.Name(trait.Name)} gene."), read);
 
         return new(values, BrainFromFile(file, read), file.Generation);
     }
+
+    /// <summary>
+    /// The dimorphism of a gene that a genome is from before: what every founder's are.
+    /// </summary>
+    private const float UnsaidDimorphism = 0.5f;
 
     /// <summary>
     /// A set's values laid out as <see cref="GeneSet.All"/> is.

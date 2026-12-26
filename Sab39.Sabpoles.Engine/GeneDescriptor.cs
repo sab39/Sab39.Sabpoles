@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Engine;
 /// A class rather than a record so that two descriptors are never equal just because they happen to
 /// describe the same numbers: a genome finds its slot for a gene by reference.
 /// </remarks>
-public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false, float? smallest = null, bool comesAndGoes = true)
+public sealed class GeneDescriptor(string name, float min, float max, float mutationSize, bool isCircular = false, float? smallest = null, bool comesAndGoes = true, float? beforeItExisted = null)
 {
     public string Name { get; } = name;
 
@@ -44,6 +44,11 @@ public sealed class GeneDescriptor(string name, float min, float max, float muta
     /// False if something else decides that.
     /// </summary>
     public bool ComesAndGoes { get; } = comesAndGoes;
+
+    /// <summary>
+    /// What a genome saved before there was any such gene counts as having, or null if every genome has to say.
+    /// </summary>
+    public float? BeforeItExisted { get; } = beforeItExisted;
 
     /// <summary>
     /// Whether <paramref name="value"/> means not having what this gene is for at all.

@@ -39,6 +39,8 @@ public sealed class Genome
 
     public float BirthSize => this[Genes.BirthSize];
 
+    public float SatisfactionAbsoluteness => this[Genes.SatisfactionAbsoluteness];
+
     public BrainBlueprint Brain { get; }
 
     /// <summary>

@@ -159,7 +159,8 @@ Currently on the list:
   how mating went is felt for.
 - How near adult size counts as full grown.
 - How much a mutation changes each brain weight and each connection's plasticity.
-- How much random change learning makes to each weight per step.
+- How big the random nudges that learning tries out are, how long they last, how much of each stays regardless, and how strongly
+  sabpoles learn.
 - How long the running average of satisfaction remembers, and the one that neurons going by change compare with.
 - How often a neuron that forms is each kind.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
@@ -211,8 +212,10 @@ How long until the next drop, how much it leaves and how far it reaches are each
 wraps with the world. It isn't only swirls, so there are places where the water comes together and
 what drifts in it gathers. It carries nourishment from square to square, and sabpoles along with it: at
 the water's own speed up to a set mass, and in inverse proportion to mass past that. Plants stay put.
+Plants block it: the water loses as much of its speed as the fraction of the ground they cover there, square by square, times
+`PlantBlocking`. So sabpoles aren't swept off food as easily, and nourishment lingers there too.
 The tail turns a sabpole to face the way it's moving through the water, not over the ground. The
-pattern comes from the seed and the time alone. `classic` has no currents.
+pattern, apart from the plants, comes from the seed and the time alone. `classic` has no currents.
 
 **A genesis** is what a new world starts from: its rules, and what a founder is. It's only a saved
 world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
@@ -223,15 +226,16 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   otherwise.
 - `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
   hold half as much energy again, growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
-  a smaller population, and they age faster, some of it by time. Its founders are `gentle`'s.
+  a smaller population, they age faster, some of it by time, and plants hold a quarter more energy and block the current half as much again. Its founders are `gentle`'s, but
+  eat a quarter faster.
 - `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
   muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
   goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
   so that they're likelier to conceive where there's food to eat for two. Satisfaction comes from how being on
-  a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one and -0.5 for coming off it or eating it away,
-  fading to nothing within a few seconds. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
+  a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one, fading to nothing within a few seconds. Coming off one or
+  eating it away doesn't feel bad, since `pltsat1Dsat1H` takes the higher of that and `off`. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
   `mat`. So just floating
   about costs nothing in learning. They're wired to swim as hard as they can when they're not on a plant and hold
   still when they're more than half on one, and, through `nostrn1X`, to turn towards nourishment when they're less
@@ -282,7 +286,7 @@ A sabpole is three things with different lifetimes:
 - **Body**: derived from the genome and current state, such as mass and energy capacity. Computed,
   not stored.
 - **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
-  weights, the running satisfaction average, and what each neuron last output.
+  weights, what learning is trying out on top of them, the running satisfaction average, and what each neuron last output.
 
 The genome and brain are plain C#, with no dependency on Sabric. Only the `Sabpole` game object and
 the space know about both.
@@ -308,7 +312,7 @@ unique within a brain, repeatable, and describes its provenance. That's what let
 be matched up.
 
 - **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
-  - Inputs: `fix` (always 1), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
+  - Inputs: `fix` (always 1), `off` (always 0), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
     gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
     behind), `mat` (how its last try at mating went: 1 the moment it works and -1 the moment it fails, fading to 0
     within a few seconds).
@@ -337,6 +341,9 @@ included. There are no biases: a connection from `fix` does the same job, and le
 - **`X`** multiplies what comes from the neuron it formed after by one plus everything else. So with nothing else
   coming in it's just like an `N`, and a weak connection from something else changes it only a little. A
   connection of -1 from `fix` cancels the one, to multiply by only what else comes in.
+- **`H`** takes only the highest and **`L`** only the lowest. So with only one thing coming in they're just like an `N`, and a connection
+  from `off` as well stops an `H` going below 0 or an `L` above it. What comes from halves of the same thing is added up first, since each only passes
+  on half as much.
 - **`D`** adds them up and takes away the average of that over the last couple of seconds, so it goes by how
   they're changing, and is 0 while they stay the same.
 
@@ -349,11 +356,20 @@ somewhere between what their parents had *at birth* and what they had *learned* 
 reproduction.
 
 Learning is driven by **satisfaction**, a network output. The rule is
-weight perturbation: every brain step each current weight gets a little noise, and is also nudged
-along its previous noise, scaled by satisfaction after diminishing returns. At a neutral value
-that is just random change. The only sense in which that counts as learning is selection: a
-creature that drifts into something better is more likely to survive and breed, which partially
-preserves the improvement.
+weight perturbation: every brain step each weight gets a little random nudge to try out, which fades away over about a second. As it
+fades, it's kept if things feel good, by however much they do, and if they feel bad the weight goes the other way instead. So what it learns is
+whatever it was trying in the second or so before things got better. A tenth of each nudge stays whatever happens, so weights
+still drift a little at random.
+
+**How things feel** is somewhere between two measures, and a gene says where, `satisfactionAbsoluteness`:
+
+- **how much better or worse than usual** satisfaction is, usual being its average over the last ten seconds or so. That's all that counts at 0, where
+  every founder starts. Nothing that stays the same teaches anything, but a feeling that passes is followed by a weaker one the other way, as
+  things go back to usual;
+- **satisfaction itself**, with diminishing returns (below). That's all that counts at 1.
+
+The gene changes very little at a time, so that it takes a lot of generations to get far, by which time satisfaction might have evolved into something
+worth going by.
 
 **Plasticity.** Each connection has a plasticity: how far its weight can drift from its birth value
 before a change that would take it further away is reduced, exponentially in how far away it already
@@ -371,8 +387,8 @@ If satisfaction drives learning, and lifetime learning can change what produces 
 the cheapest thing for a creature to learn is to make itself satisfied regardless of what's
 happening ("wireheading"). Two measures together counter that:
 
-- **Learning costs energy**, in proportion to how much it changes the weights, leaving out the random
-  changes it learns from. So strong satisfaction costs more, but not once diminishing returns (below)
+- **Learning costs energy**, in proportion to how good or bad things feel and how much there is to learn from, leaving out the random
+  nudges themselves. How strongly it learns (`LearningStrength`) makes no difference to that. So strong satisfaction costs more, but not once diminishing returns (below)
   have cut what it does: being blissed out for good costs next to nothing.
 - **Satisfaction has diminishing returns.** A satisfaction signal in the same direction as its
   recent average is reduced in proportion to that average; a signal in the opposite direction is
@@ -380,8 +396,8 @@ happening ("wireheading"). Two measures together counter that:
   nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
   effect of pleasure without making every change punishing.
 
-The nudge is satisfaction (after diminishing returns)
-times the previous step's noise, and the recent average is an exponential moving average.
+The second only does anything as far as the gene has learning go by satisfaction itself. Going by what's usual does the same job more
+completely, since being blissed out for good is then no better than usual.
 
 **Structural mutation.** After a child's genes are crossed and mutated, each of these can happen, by a
 chance of its own:
@@ -394,10 +410,11 @@ chance of its own:
   eye with nothing left goes altogether;
 - an eye it already has gains rods or a cone (rare), or it gains a new eye with one or the other (rarer still, the more eyes there are);
 - a neuron forms in the middle of a connection, replacing it (rare): `fix-mov` becomes `fix-fixmov1N`,
-  with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had. Half are `N`, a quarter `X` and a quarter
-  `D`, except that `D` doesn't form on a connection from `fix`. A `D` can't pass on what the connection did, so it
+  with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had. A quarter are `X`, a quarter `D`, a tenth `H`, a tenth `L` and
+  the rest `N`, except that `D` doesn't form on a connection from `fix`, and nothing does on one from `off`. A `D` can't pass on what the connection did, so it
   forms beside it instead of replacing it, with a low weight out of it;
-- a connection is added, with a low weight, between two neurons that didn't have one (easy);
+- a connection is added, with a low weight, between two neurons that didn't have one (easy). From `off` that's only to an `H` or `L`, since it
+  does nothing anywhere else;
 - a connection with a weight near zero is dropped (easy).
 
 Gaining something is one chance for the whole child, but losing something is a chance for each thing there is to lose:
@@ -418,8 +435,9 @@ absolute to relative is possible. What an eye gains later goes the same way, exc
 eye without any. New rods and cones are as strong as the classic founders', with one connection, of low
 weight, to somewhere at random.
 
-A hidden neuron that can't be reached from any input, or can't reach any output, is then dropped. That
-goes by following connections, since a loop can be cut off from everything and still have some.
+A hidden neuron that can't be reached from any input but `off`, or can't reach any output, is then dropped. That
+goes by following connections, since a loop can be cut off from everything and still have some. So losing one neuron can take
+others that depended on it as well.
 
 **Combining parents' networks.** Any two parents' brains can be crossed. First each split only one
 parent has is kept or not:
@@ -501,7 +519,7 @@ as little as possible does:
 
 Exponentially, everything a creature does becomes more expensive and less effective as it wears out. It wears out by spending energy,
 per unit of its body area at the time, and, in worlds that have aging by time, by just being alive (`AgingPerHour`). The two add up. So one that hardly
-exerts itself ages more slowly, and without aging by time hardly at all. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, deliberate turning, eating rate and the satisfaction nudge in learning. Since
+exerts itself ages more slowly, and without aging by time hardly at all. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, holding still, deliberate turning, eating rate and how much it learns. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
@@ -606,7 +624,8 @@ have a chance to drift apart.
 have to grow. The inputs are `fix`, energy (-1 empty, 0 half full, 1 full), food (how much plant it
 overlaps: -1 none, 0 half its own area, 1 all of it or more), and the eyes. Founders are all violet. Energy is
 routed to satisfaction through `nrgsat1N` (energy to it at 1, `fix` to it at 1, it to satisfaction at
-0.6), so that even thefounders learn something meaningful: being fed keeps recent changes. Satisfaction is about 0.52
+0.6), so that even the founders learn something meaningful: getting fuller than usual keeps what they were trying out, and getting
+hungrier goes against it. Satisfaction is about 0.52
 when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
 starving just to learn that starving is bad would be cruel. Each side eye has a 90° field of view, turned 30° to its own side so the two
 overlap by 30° and together see 150°, a range of 40, cones tuned to the plants' green 40° wide and
@@ -656,7 +675,7 @@ nothing would last over an hour. The rest is for:
 - **thinking**, in proportion to how much its neurons' outputs change, its eyes and other inputs
   included, so a brain with nothing changing in it is free however big it is, and so is an input that
   nothing's connected to;
-- **learning**, in proportion to how much it changes the weights.
+- **learning**, in proportion to how good or bad things feel and how many weights it has, but not to how strongly it learns.
 
 **Eyes** are the exception, costing just to have: little for one, but each twice what the one before it does. One adds a tenth to what only
 being alive costs, two 30%, four 150%, and so on. They add to how long a child is carried and to giving birth to it in the same way

@@ -26,6 +26,26 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     internal List<Plant> PlantList { get; } = [];
     public IReadOnlyList<Plant> Plants => PlantList;
 
+    private readonly float area = size * size;
+
+    /// <summary>
+    /// The fraction of the square its plants cover, up to 1, a dying one as much as any other.
+    /// </summary>
+    /// <remarks>
+    /// All of each plant that's in it, though some of that might hang over the edge. Worked out when it's wanted, if any of
+    /// them have changed since the last time: see <see cref="ForgetPlantCover"/>.
+    /// </remarks>
+    public float PlantCover
+    {
+        get => float.IsNaN(field) ? field = float.Min(1, PlantList.Sum(plant => plant.Area) / this.area) : field;
+        private set;
+    } = float.NaN;
+
+    /// <summary>
+    /// Has <see cref="PlantCover"/> worked out again, for when any of its plants have changed size, come or gone.
+    /// </summary>
+    internal void ForgetPlantCover() => PlantCover = float.NaN;
+
     internal List<Sabpole> SabpoleList { get; } = [];
 
     /// <summary>
@@ -381,6 +401,7 @@ public sealed class WorldGrid
     /// </summary>
     public void NoteChanged(GridSquare square)
     {
+        square.ForgetPlantCover();
         if (square.IsDirty) return;
 
         square.IsDirty = true;
@@ -395,6 +416,7 @@ public sealed class WorldGrid
     /// </summary>
     public void NoteEaten(Plant plant)
     {
+        At(plant.Position).ForgetPlantCover();
         if (plant.IsDirty) return;
 
         plant.IsDirty = true;

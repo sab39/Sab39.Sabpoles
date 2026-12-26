@@ -19,7 +19,7 @@ The rest is Stuart's ideas, not yet built, in no particular order within each gr
 
 - **Event inputs.** Neurons that fire on collision; on eating; and maybe on another sabpole's unsuccessful attempt to
   mate with this one. They exist in every brain, but connections to them have to evolve.
-- **More operator neurons**, besides the ones that multiply and that go by change.
+- **More operator neurons**, besides the ones that multiply, that go by change, and that take the highest or lowest.
 - **Plasticity from learning.** A child's plasticity is meant to be partly inherited, and partly based
   on how far apart the birth and learned values are in the parent. So far it's only inherited.
 
@@ -104,6 +104,10 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   number, however different they are, so two parents' unrelated eyes can average out to one that's no use.
   Stuart can think of various ways to avoid that, such as the child being likelier to get one parent's or
   the other's, rather than a blend, the more different their values are.
+- How learning works, in numbers: nudges lasting a second, a tenth of each staying regardless, a strength of 5, and the gene for what it goes by
+  mutating in steps of about 0.005. That random drift should be much less and learning stronger for the same cost, that nudges should
+  fade and credit go further back than one step, and that a gene should go very slowly from better or worse than usual towards satisfaction itself,
+  is Stuart's.
 - What a newly evolved eye is like, other than the split between rods and the two kinds of cone, which is
   Stuart's: its field of view, range, strength and connection, and how near is near.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
@@ -122,6 +126,9 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
 
 Still to decide:
 
+- Whether splits can be defined some other way, so that `H` and `L` neurons don't need a special case. A split leaves behaviour as it was by having
+  each half pass on half as much, so the highest or lowest of the halves on their own isn't what it was of the whole. For now `H` and `L` add up
+  what comes from halves of the same thing before choosing. Stuart doesn't love that, and wants to revisit it, though not right now.
 - How changing a neuron's operator avoids giving it a name that's already taken (see Neuron names and
   structural mutation): either numbers are shared across all operators, or the neuron also takes a
   new number, the next free one for its new operator. Stuart is undecided, leaning to the latter.

@@ -48,7 +48,8 @@ Shortened: the real thing has every gene, eye and connection.
   "genes": {
     "hue":         { "value": 270, "dimorphism": 0.5 },
     "adultRadius": { "value": 4.1, "dimorphism": 0.5 },
-    "birthSize":   { "value": 0.58, "dimorphism": 0.5 }
+    "birthSize":   { "value": 0.58, "dimorphism": 0.5 },
+    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 }
   },
   "eyes": {
     "1E": {
@@ -76,6 +77,7 @@ Shortened: the real thing has every gene, eye and connection.
 }
 ```
 
+- A genome from before there was `satisfactionAbsoluteness` counts as having it at 0.
 - `neurons` lists only the ones that aren't built in. A neuron's kind comes from its name.
 - A connection that's listed exists, whatever its weight, and one that isn't doesn't.
 - Every value is an object, even with only one thing in it, so that more can be added beside it.
@@ -104,7 +106,7 @@ Shortened: the real thing has every gene, eye and connection.
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
     "neurons":     { "nrg": { "output": 0.3 }, "fixmov1N": { "output": 0.63 } },
-    "connections": { "nrg-nrgsat1N": { "weight": 1.04, "lastNoise": -0.007, "learned": 0.02 } }
+    "connections": { "nrg-nrgsat1N": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 }
 }
@@ -116,6 +118,7 @@ Shortened: the real thing has every gene, eye and connection.
 - `spentPerArea` is what aging goes by.
 - `grown` is how much of its growing a child has done, from 0 to 1. Without it, as in saves from before pregnancies waited for
   food, it's grown for as long as it's been.
+- `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
 

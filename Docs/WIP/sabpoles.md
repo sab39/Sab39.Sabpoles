@@ -31,7 +31,7 @@ this folder, with the detail:
 - **Energy storage capacity as a gene.** It lets a creature store more energy per unit of its area. In
   return it has more mass, so more inertia, and costs its mother more, since she provides the energy to
   fill it up.
-- **Feet.** Holding still against the current is by negative thrust, using muscle strength, which is provisional.
+- **Feet.** Holding still against the current is by negative thrust, using the tail and fins, which is provisional.
   Later, maybe, creatures could evolve "feet" to dig into the ground and hold still with.
 - **Spots and stripes.** Creatures can evolve spots and stripes of other colours. Being
   able to see them evolves too (see "Detecting patterns" in `brains.md`).

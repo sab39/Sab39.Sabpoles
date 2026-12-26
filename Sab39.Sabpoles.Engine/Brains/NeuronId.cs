@@ -11,8 +11,8 @@ namespace Sab39.Sabpoles.Engine.Brains;
 /// <list type="bullet">
 /// <item><c>mov</c>: three lowercase letters are a built-in input or output.</item>
 /// <item><c>fixmov1N</c>: the first neuron formed on the connection from <c>fix</c> to <c>mov</c>.</item>
-/// <item><c>nostrn1X</c>, <c>pltsat1D</c>: the first multiplying neuron and the first that goes by change
-/// formed on a connection. See <see cref="NeuronOperator"/>.</item>
+/// <item><c>nostrn1X</c>, <c>pltsat1D</c>, <c>pltsat1H</c>, <c>pltsat1L</c>: the first multiplying neuron formed on a
+/// connection, and the first that goes by change, takes the highest and takes the lowest. See <see cref="NeuronOperator"/>.</item>
 /// <item><c>fixmov1NA</c>: one half of that, split in two. An eye splits the same way.</item>
 /// <item><c>2E</c>: the second eye. <c>2ER</c> is its rods, and <c>2E1C</c> its first cone, which splits into <c>2E1CA</c> and <c>2E1CB</c>.</item>
 /// </list>
@@ -51,6 +51,8 @@ public readonly record struct NeuronId(string Name)
         {
             'X' => NeuronOperator.Multiply,
             'D' => NeuronOperator.Change,
+            'H' => NeuronOperator.Highest,
+            'L' => NeuronOperator.Lowest,
             _ => NeuronOperator.Add,
         };
 
@@ -128,7 +130,7 @@ public readonly record struct NeuronId(string Name)
 
             switch (symbol, isNumbered)
             {
-                case ('N' or 'X' or 'D', true):
+                case ('N' or 'X' or 'D' or 'H' or 'L', true):
                     if (last.Kind is NeuronNameKind.Eye || !parts.TryPop(out var from) || from.Kind is NeuronNameKind.Eye) return null;
 
                     parts.Push(new($"{from.Name}{last.Name}{suffix}", NeuronNameKind.Hidden, (new(from.Name), new(last.Name))));
@@ -185,4 +187,18 @@ public enum NeuronOperator
     /// changing: 0 for anything that stays the same. See <see cref="FixedForNow.ChangeMemory"/>.
     /// </summary>
     Change,
+
+    /// <summary>
+    /// Takes only the highest of what comes in, <c>H</c>.
+    /// </summary>
+    /// <remarks>
+    /// With only one thing coming in it's the same as an ordinary one. A connection from <c>off</c> as well stops it
+    /// going below 0. What comes from halves of the same thing is added up first, since each only passes on half as much.
+    /// </remarks>
+    Highest,
+
+    /// <summary>
+    /// Takes only the lowest of what comes in, <c>L</c>, in the same way as <see cref="Highest"/>.
+    /// </summary>
+    Lowest,
 }

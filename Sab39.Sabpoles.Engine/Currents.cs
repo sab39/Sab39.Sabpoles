@@ -13,10 +13,10 @@ namespace Sab39.Sabpoles.Engine;
 /// swirls: there are places where the water comes together and places where it spreads apart, so
 /// what drifts in it gathers.
 ///
-/// It depends only on the seed and the time, so there's nothing about it to save.
+/// It depends only on the seed, the time and where the plants are, so there's nothing more about it to save.
 ///
 /// Worked out for the middle of each square of the grid, once a second, and blended between them,
-/// since it changes slowly over both space and time.
+/// since it changes slowly over both space and time. How much plants slow it goes by where they are now.
 /// </remarks>
 public sealed class Currents
 {
@@ -120,9 +120,11 @@ public sealed class Currents
 
     /// <summary>
     /// How fast the water is moving in the middle of a square, wrapping round the world's edges, in
-    /// world units per second.
+    /// world units per second: slower the more of it plants cover, as <see cref="WorldRules.PlantBlocking"/> says.
     /// </summary>
-    public Vector2 this[int column, int row] => this.flows[(Wrap(row, this.grid.Rows) * this.grid.Columns) + Wrap(column, this.grid.Columns)];
+    public Vector2 this[int column, int row]
+        => this.flows[(Wrap(row, this.grid.Rows) * this.grid.Columns) + Wrap(column, this.grid.Columns)]
+            * float.Max(0, 1 - (this.world.Rules.PlantBlocking * this.grid[column, row].PlantCover));
 
     /// <summary>
     /// How fast the water is moving at <paramref name="position"/>, in world units per second.

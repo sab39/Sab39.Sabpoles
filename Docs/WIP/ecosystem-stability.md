@@ -2,15 +2,16 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-**Apart from "A world that nearly lasted", all of this is from before pregnancies waited for food**, which is meant to stop
-so many births killing the mother, and is about `gentle` worlds, from when that was the default.
+**"What happens" and "Why" are from before pregnancies waited for food**, which is meant to stop
+so many births killing the mother, and are about `gentle` worlds, from when that was the default.
 
 Worlds boom and then crash, and evolution doesn't survive the crash. This is what's known about why, and what might be
 done about it.
 
 ## A world that nearly lasted
 
-Seed 696339334, on the settings that `lively` has since taken on, though eyes and stopping still worked the old way, saved as `sabpoles-696339334-1616383.sabpoles`. For over an hour it did what
+Seed 696339334, saved as `sabpoles-696339334-1616383.sabpoles`. Its settings are the ones `lively` was based on before plants blocked
+currents and held more energy, and eyes, stopping and learning all still worked the old way. For over an hour it did what
 Stuart hopes for: a population neither growing out of control nor dying off, births and deaths in balance, and
 generations in a bell curve round a median that rose steadily. Then it kept falling. Times are simulated, and read off its graphs:
 
@@ -25,6 +26,17 @@ generations in a bell curve round a median that rose steadily. Then it kept fall
 | 1:48 | 71 | Saved, with 9 left of the evolved line, which then died out |
 
 In the hour or two after that it mostly stayed at founding levels, with a few short booms nowhere near as big.
+
+## Lately, in `lively`
+
+- **How soon a world takes off depends mostly on the seed.** Founders stop coming at 80 sabpoles, and most worlds sit there for some minutes,
+  since there are only about 15 conceptions in the first five.
+- **Founders have to meet.** They can't swim, so they only do by drifting. With plants blocking currents at 2.5 there were virtually no
+  births, so it's at 1.5, where worlds still had anything from 5 to 72 births in their first 7 minutes.
+- **Pregnancies waiting for food didn't stop childbirth killing mothers.** It was 131 of 168 deaths in the first 13 minutes of one world, before learning
+  changed.
+- **Since learning changed, Stuart has seen worlds die out sooner, mostly of hunger.** That's why founders eat faster and plants hold more
+  energy. Whether the new learning is behind it isn't known.
 
 ## What happens
 
@@ -69,7 +81,8 @@ How each works is in `Docs/how-it-works.md`:
 - the chance of trying to mate goes by energy, failed tries are cheap, and trying pushes the two apart;
 - hungry sabpoles grow more slowly;
 - pregnancies wait for the mother to have enough energy to survive the birth, though not for ever;
-- genetic distance is an average, so evolving doesn't make a population infertile.
+- genetic distance is an average, so evolving doesn't make a population infertile;
+- plants slow the current where they grow, so sabpoles aren't swept off food as easily.
 
 ## What might come next
 

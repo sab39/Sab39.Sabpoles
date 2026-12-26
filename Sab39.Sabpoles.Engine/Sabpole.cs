@@ -168,7 +168,7 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
             Brain.SetInput(Inputs.Mating, this.matingFeeling);
 
             this.neuronChange += Brain.Step();
-            this.learnedChange += Brain.Learn(Satisfaction, Effectiveness);
+            this.learnedChange += Brain.Learn(Satisfaction, Effectiveness, Genome.SatisfactionAbsoluteness);
             this.thinkingDue -= stepLength;
         }
     }
@@ -278,7 +278,7 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
     public float TailStability => Genome.TailLength * World.Rules.TailStabilityPerLength;
 
     /// <summary>
-    /// How satisfied it is, from -1 to 1, before diminishing returns: what learning runs on, and
+    /// How satisfied it is, from -1 to 1, before it's compared with usual: what learning runs on, and
     /// what learning's energy cost is charged on.
     /// </summary>
     public float Satisfaction => Brain[Outputs.Satisfaction];

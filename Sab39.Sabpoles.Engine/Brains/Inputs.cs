@@ -14,6 +14,12 @@ public static class Inputs
     public static NeuronId Fix { get; } = new("fix");
 
     /// <summary>
+    /// Always 0. Only any use to a neuron that takes the highest or lowest of what comes in, to stop it going below or
+    /// above 0, so nothing else is ever connected to it by mutation.
+    /// </summary>
+    public static NeuronId Off { get; } = new("off");
+
+    /// <summary>
     /// How full of energy it is: -1 empty, 0 half full, 1 full.
     /// </summary>
     public static NeuronId Energy { get; } = new("nrg");
@@ -44,5 +50,5 @@ public static class Inputs
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
-    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Energy, Food, Nourishment, Mating];
+    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Off, Energy, Food, Nourishment, Mating];
 }

@@ -73,10 +73,32 @@ public sealed class FixedForNow
     public float PlasticityMutationSize { get; set; } = 0.01f;
 
     /// <summary>
-    /// The standard deviation of the random change learning makes to each weight every brain step.
+    /// The standard deviation of the random nudge each weight gets every brain step, for learning to try out. Each fades
+    /// away over <see cref="NudgeMemory"/>, except for what learning keeps.
     /// </summary>
     [Rule("Brains and learning")]
     public float LearningNoiseSize { get; set; } = 0.01f;
+
+    /// <summary>
+    /// How long a random nudge to a weight takes to fade, in seconds: the time constant of an exponential decay. Also how
+    /// far back learning gives credit, since what it learns from is whatever hasn't faded yet.
+    /// </summary>
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float NudgeMemory { get; set; } = 1;
+
+    /// <summary>
+    /// How much of each random nudge to a weight stays for good, whether or not it did any good, as a fraction. This is
+    /// what makes weights drift at random.
+    /// </summary>
+    [Rule("Brains and learning", Max = 1)]
+    public float KeptNudgeFraction { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How strongly sabpoles learn: how many times over a random nudge to a weight is kept if it feels as good as can be, or
+    /// reversed if it feels as bad. Learning more strongly doesn't cost any more.
+    /// </summary>
+    [Rule("Brains and learning")]
+    public float LearningStrength { get; set; } = 5;
 
     /// <summary>
     /// How plastic a founder's connection or a newly formed one is, as a fraction of its weight's
@@ -117,9 +139,13 @@ public sealed class FixedForNow
     public float SatisfactionMemory { get; set; } = 10;
 
     /// <summary>
-    /// How much energy learning costs a full-grown sabpole, however big that is, per unit that it changes a
-    /// weight by. One that's still growing pays less, as for <see cref="WorldRules.ThinkingCost"/>. Only what learning does counts, not the random changes it learns from.
+    /// How much energy learning costs a full-grown sabpole, however big that is, per unit that it would change a
+    /// weight by if its strength were 1. One that's still growing pays less, as for <see cref="WorldRules.ThinkingCost"/>.
+    /// Only what learning does counts, not the random nudges it learns from.
     /// </summary>
+    /// <remarks>
+    /// So it goes by how good or bad things feel, but not by <see cref="LearningStrength"/> or <see cref="NudgeMemory"/>.
+    /// </remarks>
     [Rule("Brains and learning")]
     public float LearningCost { get; set; } = 0.25f;
 
@@ -209,6 +235,18 @@ public sealed class FixedForNow
     /// </summary>
     [Rule("Inheritance and mutation", Max = 1)]
     public float NewNeuronChangeChance { get; set; } = 0.25f;
+
+    /// <summary>
+    /// The chance that a neuron that forms takes only the highest of what comes in.
+    /// </summary>
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NewNeuronHighestChance { get; set; } = 0.1f;
+
+    /// <summary>
+    /// The chance that a neuron that forms takes only the lowest of what comes in.
+    /// </summary>
+    [Rule("Inheritance and mutation", Max = 1)]
+    public float NewNeuronLowestChance { get; set; } = 0.1f;
 
     /// <summary>
     /// The chance that a child has a new connection, between two neurons picked at random that didn't

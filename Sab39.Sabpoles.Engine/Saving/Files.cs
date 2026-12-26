@@ -125,16 +125,17 @@ internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile C
 
 internal sealed record BrainFile(
     float ThinkingDue,
-    float SatisfactionAverage,
     OrderedDictionary<string, NeuronStateFile> Neurons,
-    OrderedDictionary<string, ConnectionStateFile> Connections);
+    OrderedDictionary<string, ConnectionStateFile> Connections,
+    float? SatisfactionAverage = null);
 
 internal sealed record NeuronStateFile(float Output, float? Average = null);
 
 /// <param name="Weight">What it is now.</param>
-/// <param name="LastNoise">How much it was last changed by at random.</param>
+/// <param name="Nudge">What's being tried out on top of that.</param>
 /// <param name="Learned">How far learning has moved it since birth.</param>
-internal sealed record ConnectionStateFile(float Weight, float LastNoise, float Learned = 0);
+/// <param name="LastNoise">Only in files from before what's tried out faded, and not used.</param>
+internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Learned = 0, float? LastNoise = null);
 
 internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0);
 

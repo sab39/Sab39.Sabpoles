@@ -660,6 +660,17 @@ public sealed class WorldRules
     [Rule("Currents")]
     public float CurrentMass { get; set; } = 3;
 
+    /// <summary>
+    /// How much plants block the current where they grow: the fraction of its speed it loses is this times the fraction of
+    /// the ground they cover there. At 1, water over ground that's a quarter covered is a quarter slower. At 0, they don't
+    /// block it at all.
+    /// </summary>
+    /// <remarks>
+    /// So sabpoles aren't swept off food as easily.
+    /// </remarks>
+    [Rule("Currents")]
+    public float PlantBlocking { get; set; } = 1;
+
     // Each drop of nourishment is different: how long until the next, how much it leaves and how far it
     // reaches are each picked evenly between a least and a most. The same for both is no variety.
 

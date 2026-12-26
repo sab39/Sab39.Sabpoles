@@ -248,7 +248,12 @@ public sealed partial class BrainBlueprint
         if (world.Randomness.Chance(world.FixedForNow.GainChance) && result.Eyes.Length > 0) result = result.WithNewSensor(world, result.Eyes, ownHue);
         if (world.Randomness.Chance(world.FixedForNow.FirstEyeChance * EyeRarity(world, result.Eyes.Length))) result = result.WithNewSensor(world, [EyeGene.Create(world, new($"{result.NextNumber(number => $"{number}E")}E"))], ownHue);
 
-        if (world.Randomness.Chance(world.FixedForNow.NeuronFormChance) && result.Connections.Length > 0) result = result.WithNeuronOn(world, world.Randomness.Pick(result.Connections));
+        // Not on a connection from off, since passing on nothing through another neuron is still nothing.
+        if (world.Randomness.Chance(world.FixedForNow.NeuronFormChance) && result.Connections.Where(connection => connection.From != Inputs.Off).ToList() is { Count: > 0 } connections)
+        {
+            result = result.WithNeuronOn(world, world.Randomness.Pick(connections));
+        }
+
         if (world.Randomness.Chance(world.FixedForNow.AddConnectionChance)) result = result.WithNewConnection(world);
         if (world.Randomness.Chance(ForAnyOf(result.WeakConnections(world).Count(), world.FixedForNow.DropConnectionChance))) result = result.WithoutWeakConnection(world);
 
@@ -391,13 +396,25 @@ public sealed partial class BrainBlueprint
     private static char PickOperator(World world, ConnectionGene on)
     {
         var roll = world.Randomness.NextSingle();
-        if (roll < world.FixedForNow.NewNeuronMultiplyChance) return 'X';
+        foreach (var (letter, chance) in new[]
+        {
+            ('X', world.FixedForNow.NewNeuronMultiplyChance),
+            ('D', world.FixedForNow.NewNeuronChangeChance),
+            ('H', world.FixedForNow.NewNeuronHighestChance),
+            ('L', world.FixedForNow.NewNeuronLowestChance),
+        })
+        {
+            if (roll < chance) return letter == 'D' && on.From == Inputs.Fix ? 'N' : letter;
 
-        return roll < world.FixedForNow.NewNeuronMultiplyChance + world.FixedForNow.NewNeuronChangeChance && on.From != Inputs.Fix ? 'D' : 'N';
+            roll -= chance;
+        }
+
+        return 'N';
     }
 
     /// <summary>
-    /// The same blueprint with a weak connection added somewhere there isn't one.
+    /// The same blueprint with a weak connection added somewhere there isn't one, and where it could do something: from
+    /// <see cref="Inputs.Off"/> that's only to a neuron that takes the highest or lowest.
     /// </summary>
     private BrainBlueprint WithNewConnection(World world)
     {
@@ -407,6 +424,7 @@ public sealed partial class BrainBlueprint
             .. from source in Neurons
                from target in Neurons[InputCount..]
                where !existing.Contains((source, target))
+                   && (source != Inputs.Off || target.Operator is NeuronOperator.Highest or NeuronOperator.Lowest)
                select (source, target),
         ];
 
@@ -436,11 +454,12 @@ public sealed partial class BrainBlueprint
     /// </summary>
     /// <remarks>
     /// By following connections from the inputs and back from the outputs, since a loop, or a neuron
-    /// connected to itself, can be cut off from everything and still have connections.
+    /// connected to itself, can be cut off from everything and still have connections. One that only
+    /// <see cref="Inputs.Off"/> gets to never has anything to pass on either.
     /// </remarks>
     private BrainBlueprint WithoutDisconnected()
     {
-        var reached = Reach(Neurons[..InputCount], Connections.ToLookup(connection => connection.From, connection => connection.To));
+        var reached = Reach(Neurons[..InputCount].Where(input => input != Inputs.Off), Connections.ToLookup(connection => connection.From, connection => connection.To));
         var useful = Reach(Outputs.All, Connections.ToLookup(connection => connection.To, connection => connection.From));
 
         var gone = Hidden.Where(neuron => !reached.Contains(neuron) || !useful.Contains(neuron)).ToHashSet();

@@ -5,13 +5,14 @@
     "hue": { "value": 270, "dimorphism": 0.5 },
     "adultRadius": { "value": [0.9, 1.1], "dimorphism": 0.5 },
     "growthRate": { "value": [0.4, 0.6], "dimorphism": 0.5 },
-    "eatingEfficiency": { "value": 2, "dimorphism": 0.5 },
+    "eatingEfficiency": { "value": 2.5, "dimorphism": 0.5 },
     "muscleStrength": { "value": 0, "dimorphism": 0.5 },
     "tailLength": { "value": 0, "dimorphism": 0.5 },
-    "birthSize": { "value": [0.7, 0.95], "dimorphism": 0.5 }
+    "birthSize": { "value": [0.7, 0.95], "dimorphism": 0.5 },
+    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 }
   },
   "eyes": {},
-  "neurons": { "nostrn1X": {}, "pltsat1D": {} },
+  "neurons": { "nostrn1X": {}, "pltsat1D": {}, "pltsat1Dsat1H": {} },
   "connections": {
     "fix-dad": { "weight": 3, "plasticity": 0.8 },
     "plt-mom": { "weight": 1.5, "plasticity": 0.425 },
@@ -23,7 +24,9 @@
     "nrg-nostrn1X": { "weight": -1, "plasticity": 0.3 },
     "nostrn1X-trn": { "weight": 1, "plasticity": 0.3 },
     "plt-pltsat1D": { "weight": 1, "plasticity": 0.3 },
-    "pltsat1D-sat": { "weight": 0.57, "plasticity": 0.1925 },
+    "pltsat1D-pltsat1Dsat1H": { "weight": 1, "plasticity": 0.3 },
+    "off-pltsat1Dsat1H": { "weight": 1, "plasticity": 0 },
+    "pltsat1Dsat1H-sat": { "weight": 0.74, "plasticity": 0.235 },
     "mat-sat": { "weight": 1, "plasticity": 0.3 }
   }
 }

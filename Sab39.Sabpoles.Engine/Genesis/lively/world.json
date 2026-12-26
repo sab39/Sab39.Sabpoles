@@ -2,6 +2,7 @@
   "format": 9,
   "rules": {
     "energyPerArea": 1.5,
+    "plantEnergyPerArea": 4,
     "restingCostPerArea": 0.001,
     "thinkingCost": 0.0016,
     "learningCost": 0.016,
@@ -27,6 +28,7 @@
     "currentVariation": 2.5,
     "currentPeriod": 220,
     "currentMass": 2,
+    "plantBlocking": 1.5,
     "nourishmentDropMinInterval": 1,
     "nourishmentDropMaxInterval": 3,
     "nourishmentDropMinPeak": 6,

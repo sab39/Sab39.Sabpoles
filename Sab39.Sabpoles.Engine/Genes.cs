@@ -61,11 +61,21 @@ public static class Genes
     /// </summary>
     public static GeneDescriptor BirthSize { get; } = new(nameof(BirthSize), 0.1f, 0.95f, 0.02f);
 
+    /// <summary>
+    /// How much learning goes by satisfaction itself, with diminishing returns, rather than by how much better or worse
+    /// than usual that is: 0 for only the second, 1 for only the first. See <see cref="Brains.Brain.Learn"/>.
+    /// </summary>
+    /// <remarks>
+    /// It mutates very little at a time, so that it takes a lot of generations to get far from the founders' 0. Satisfaction
+    /// has to evolve into something worth going by before going by it does any good.
+    /// </remarks>
+    public static GeneDescriptor SatisfactionAbsoluteness { get; } = new(nameof(SatisfactionAbsoluteness), 0, 1, 0.005f, beforeItExisted: 0);
+
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's
     /// genes are a set of their own: see <see cref="EyeGenes"/>.
     /// </remarks>
-    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength, BirthSize]);
+    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength, BirthSize, SatisfactionAbsoluteness]);
 
     public static ImmutableArray<GeneDescriptor> Traits => Set.Traits;
 

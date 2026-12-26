@@ -49,6 +49,7 @@ In `brains.md`:
 
 - More inputs: pregnancy, movement and turning speed, bumping, eating, and maybe others' failed tries at mating.
 - More operator neurons.
+- To revisit: how splits are defined, so that neurons that take the highest or lowest don't need a special case for halves.
 - Plasticity that partly comes from what the parent learned.
 - Eyes that sense which way what they see is, and how big it looks.
 - Rods that see further than cones.
