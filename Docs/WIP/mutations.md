@@ -31,7 +31,8 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
 - Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
   Stuart's inclination is for it to be random, normally distributed around zero with a standard deviation of about 10 degrees.
 - Individual sabpoles might be born with a slight randomness to their hue. Other sabpoles see it too, which discourages evolving to recognise
-  exactly one hue, since that would resist mutations.
+  exactly one hue, since that would resist mutations. It probably follows the same distribution as a single mutation's change in hue, so that a
+  difference of only a couple of mutations generally isn't noticeable, which is deliberate.
 
 ## Founders
 
