@@ -29,6 +29,7 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
 
 - **Hue changes with each mutation, and only with mutations.** It isn't a gene that drifts, so each specific genome has a canonical colour.
 - Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
+  Stuart's inclination is for it to be random, normally distributed around zero with a standard deviation of about 10 degrees.
 - Individual sabpoles might be born with a slight randomness to their hue. Other sabpoles see it too, which discourages evolving to recognise
   exactly one hue, since that would resist mutations.
 
