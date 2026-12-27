@@ -741,6 +741,8 @@ constant push settles just outside the range, where the quick one is enough. Wit
 how plentiful energy has to be for that world to be stable. It takes `BalancingBuildUpTime`, 25 minutes, to double costs while it's heading for twice too many.
 It doesn't build up while founders are coming, since a world can wait a long time to take off for want of other things than energy, and would boom when it did.
 
+Since neither pushes any harder in range, a world that needs holding down comes to rest at the top of the range rather than in the middle, and slowly.
+
 The dashboard has a graph of how hard it's pushing, and how much of that has built up. All its numbers are settings, both ends of the range included.
 
 ## Swimming and eating

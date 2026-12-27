@@ -8,7 +8,8 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- Stop worlds booming and crashing: `ecosystem-stability.md`.
+- Building and changing the mechanics of evolution, now that balancing keeps worlds going for long enough to see what comes of it: anything below.
+- Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
 - Playing with worlds as they run, in `running-worlds.md`:
@@ -89,6 +90,7 @@ Elsewhere:
 
 ## Later
 
+- Turning balancing off by default, once worlds last without it: `ecosystem-stability.md`.
 - Carcasses, eating meat, biting, armour, health and cooperation: `carnivores-and-health.md`.
 - Someday, evolving from plants into creatures: `plants-into-creatures.md`.
 

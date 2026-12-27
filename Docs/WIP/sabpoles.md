@@ -14,7 +14,7 @@ uninterrupted simulation.
 **`to-do.md` lists everything still to be done or under consideration**, starting with what's next. Each area has its own doc in
 this folder, with the detail:
 
-- `ecosystem-stability.md`: why worlds boom and crash, and what might be done about it.
+- `ecosystem-stability.md`: what worlds held steady by balancing turn into, why others boom and crash, and what might be done about it.
 - `brains.md`: brain inputs and neurons, neuron names, eyes, mutation and reproduction.
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, mating attempts, pregnancy, what costs energy, and

@@ -5,8 +5,37 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 **"What happens" and "Why" are from before pregnancies waited for food**, which is meant to stop
 so many births killing the mother, and are about `gentle` worlds, from when that was the default.
 
-Worlds boom and then crash, and evolution doesn't survive the crash. This is what's known about why, and what might be
-done about it.
+Left to themselves, worlds boom and then crash, and evolution doesn't survive the crash. In `lively`, balancing now holds the population steady by force instead,
+which lets evolution go on. This is what's known about both.
+
+## Holding it steady by force
+
+`BalancingStrength` tips the scales by making energy scarcer or more plentiful: see "Balancing the population" in `Docs/how-it-works.md`.
+
+**Stuart hopes it can eventually be turned off by default, but not any time soon.** Keeping it makes it much easier to play with the mechanics, and get
+every feature working as he wants, without constantly fighting the numbers to get a world that lasts.
+
+**What a world held steady turns into.** Seed 316428088, with `lively`'s settings unchanged, saved at 1:40. After half an hour at founding levels it took off,
+peaked at about 650, and then came down slowly:
+
+| Time | Sabpoles | Energy, of usual (built up) | Generation | Neurons | Connections | Fins / tail / eyes |
+|---|---|---|---|---|---|---|
+| 0:32 | 223 | 1.38 (1.38) | 5 | 3 | 16 | 7% / 4% / 39% |
+| 0:43 | 603 | 0.31 (1.07) | 23 | 7 | 31 | 67% / 68% / 83% |
+| 0:54 | 652 | 0.31 (0.85) | 43 | 8 | 49 | 94% / 94% / 97% |
+| 1:12 | 536 | 0.41 (0.66) | 69 | 11 | 98 | 95% / 97% / 100% |
+| 1:40 | 456 | 0.46 (0.56) | 104 | 15 | 200 | 97% / 98% / 100% |
+
+- **The median generation rose in a straight line**, at about 80 an hour, as Stuart hopes for.
+- **They evolved bigger bodies as well as fins, tails and eyes:** adult radius went from 1.0 to 1.6, and most have two or three eyes.
+- **It hadn't finished settling.** What had built up was still catching up with what the world needed, more slowly the nearer the population got to 400.
+- **Lives are short.** Most live 3 or 4 minutes on average. Late on, 41% of deaths were from giving birth, 42% from hunger, 13% newborn and 4% old age.
+- **Learning fades.** How far it moves each weight fell from 0.14 to 0.04 as brains grew, which is no further than they drift at random.
+- **Connections grow faster and faster**, with no sign of stopping.
+
+What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and the strength of 2.
+Projecting the trend, leaving founders out of it, the way it scales, and the rest of the numbers are Claude's. So is the slower push that builds up, which Stuart picked over one that
+gets steeper further out of range, and its not building up while founders are coming.
 
 ## A world that nearly lasted
 
@@ -35,6 +64,8 @@ In the hour or two after that it mostly stayed at founding levels, with a few sh
   births, so it's at 1.5, where worlds still had anything from 5 to 72 births in their first 7 minutes.
 - **Pregnancies waiting for food didn't stop childbirth killing mothers.** It was 131 of 168 deaths in the first 13 minutes of one world, before learning
   changed.
+- **Without balancing, there's hardly any middle.** In 640 variations on `lively`, and in `lively` itself, most worlds either never got to 200 sabpoles in 45 minutes or
+  boomed past 1,500. Nothing stops a boom until there are 2,000 or more: of ten left to go on, only one had levelled off when they were stopped, having eaten nearly all its plants.
 - **Since learning changed, Stuart has seen worlds die out sooner, mostly of hunger.** Founders eating a quarter faster
   and plants holding a quarter more energy didn't help, maybe because eating faster has costs of its own. So instead `EnergyMultiplier` makes everything
   cheaper, learning costs half what it did, and plants sprout and grow faster. Whether the new learning is behind the hunger isn't known.
@@ -84,14 +115,6 @@ How each works is in `Docs/how-it-works.md`:
 - pregnancies wait for the mother to have enough energy to survive the birth, though not for ever;
 - genetic distance is an average, so evolving doesn't make a population infertile;
 - plants slow the current where they grow, so sabpoles aren't swept off food as easily.
-
-## Holding it in range by force
-
-Stuart wants to be able to tip the scales, as an interim measure rather than a long-term solution, so that it's possible to watch what kind of stable population
-a world settles into without first finding settings that settle. That's `BalancingStrength`: see "Balancing the population" in `Docs/how-it-works.md`. That it works through how plentiful energy is, and goes
-by a smoothed trend as well as how many there are, is Stuart's. Projecting the trend, leaving founders out of it, the way it scales, and all the numbers but the
-200 to 400 and `lively`'s strength of 2 are Claude's. So is the slower push that builds up, which Stuart picked over one that gets steeper further out of range, and its not building up
-while founders are coming.
 
 ## What might come next
 

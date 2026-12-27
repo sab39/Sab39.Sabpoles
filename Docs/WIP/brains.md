@@ -87,7 +87,8 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
 
 - How a child ends up about as complex as its more complex parent. For now each thing only one parent has is kept or
   not by one chance for the whole child, set to come out at that on average. Without anything dying, that still takes the
-  average from 10 connections to 100 or more in 30 generations, since every child is measured against the bigger parent. A
+  average from 10 connections to 100 or more in 30 generations, since every child is measured against the bigger parent. In a real world it was slower, from 14 to
+  about 200 in 100 generations, but still speeding up. A
   neuron formed on a connection counts as one thing with the connection it replaced, so the child gets
   the one or the other.
 - How differences in structure count towards genetic distance, and whether there's a point at which
