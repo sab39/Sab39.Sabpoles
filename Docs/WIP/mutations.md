@@ -16,7 +16,22 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
 - **A mutation both parents have is always inherited, and one only one of them has is 50/50.** That replaces both mutations being likelier to be
   kept than dropped, and children being about as complex as their more complex parent.
 - **Mutations can undo other mutations.** One that both parents have is never lost, but another can come on top that undoes it: a "new eye"
-  mutation never goes away, but there's also a "lose eye" mutation.
+  mutation never goes away, but there's also a "lose eye" mutation. So mutations themselves are only ever gained.
+- **Adding is likelier than taking away, but only by weighting.** How likely a mutation is depends on what kind it is, and kinds that take something
+  away will be weighted to be less likely than ones that add something. Nothing hardcoded makes it that way.
+- **Genes varying in value count only slightly towards genetic distance.**
+
+## A general abstraction
+
+Stuart is thinking this might be the point to make a general abstraction for body features, inputs, outputs, mutations and genes:
+
+- **A body feature** is anything that affects how the body works. It needn't be a part: being able to digest meat would be one.
+- **Mutations** can add body features and genes.
+- **Body features** can carry genes, inputs, outputs, and potentially other body features nested in them, so that eyes can contain rods and cones.
+- **In code**, there are abstract base classes for a mutation, a body feature, a brain input and a brain output, and a type for a gene, which probably
+  isn't abstract and might even be a struct.
+
+A major advantage is being able to add new kinds of mutations and new body features.
 
 ## To decide
 

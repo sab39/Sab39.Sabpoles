@@ -16,7 +16,8 @@ this folder, with the detail:
 
 - `ecosystem-stability.md`: what worlds held steady by balancing turn into, why others boom and crash, and what might be done about it.
 - `brains.md`: brain inputs and neurons, neuron names, eyes, mutation and reproduction.
-- `mutations.md`: a big refactoring of evolution, where mutations have an identity of their own.
+- `mutations.md`: a big refactoring of evolution, where mutations have an identity of their own, and a general abstraction for body features, inputs, outputs,
+  mutations and genes.
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, mating attempts, pregnancy, what costs energy, and
   aging.

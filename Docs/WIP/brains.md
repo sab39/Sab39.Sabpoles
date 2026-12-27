@@ -49,9 +49,6 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 
 Stuart is thinking of a big refactoring of all this, in `mutations.md`, which would change much of what's here and several of the open decisions below.
 
-- **Principle: gaining is more common than losing.** Any mutation that adds something should be likelier
-  than the one that takes it away. A characteristic can always be lost just by those with it dying off;
-  it's gaining one that's hard and relies on randomness.
 - **Principle: the more there is, the likelier some of it is lost**, so that creatures with bigger brains and more eyes
   are likelier to lose some of them.
 - **Principle: complexity stays if it pays off, not for its own sake.** So the rule that makes a child about as complex as its more complex parent is going.
