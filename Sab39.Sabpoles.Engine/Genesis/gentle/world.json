@@ -1,8 +1,8 @@
 {
   "format": 9,
   "rules": {
-    "thinkingCost": 0.0028,
-    "learningCost": 0.016,
+    "neuronCost": 0.000175,
+    "connectionCost": 0.000053,
     "pregnancySecondsPerPart": 0.19,
     "birthCostPerPart": 0.043,
     "currentSpeed": 1.2,

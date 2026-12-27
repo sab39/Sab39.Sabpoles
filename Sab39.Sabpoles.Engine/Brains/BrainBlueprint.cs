@@ -37,13 +37,19 @@ public sealed record ConnectionGene(NeuronId From, NeuronId To, float Weight, fl
 public sealed partial class BrainBlueprint
 {
     public BrainBlueprint(ImmutableArray<NeuronId> hidden, ImmutableArray<ConnectionGene> connections, ImmutableArray<EyeGene> eyes)
+        : this(hidden, connections, eyes, Outputs.All)
+    {
+    }
+
+    private BrainBlueprint(ImmutableArray<NeuronId> hidden, ImmutableArray<ConnectionGene> connections, ImmutableArray<EyeGene> eyes, ImmutableArray<NeuronId> outputs)
     {
         Hidden = hidden;
         Connections = connections;
         Eyes = eyes;
+        OutputNeurons = outputs;
 
         Sensors = [.. eyes.SelectMany(eye => eye.Sensors)];
-        Neurons = [.. Inputs.BuiltIn, .. Sensors, .. hidden, .. Outputs.All];
+        Neurons = [.. Inputs.BuiltIn, .. Sensors, .. hidden, .. outputs];
     }
 
     /// <summary>
@@ -54,6 +60,31 @@ public sealed partial class BrainBlueprint
     public ImmutableArray<ConnectionGene> Connections { get; }
 
     public ImmutableArray<EyeGene> Eyes { get; }
+
+    /// <summary>
+    /// Every output there is, or all but satisfaction for one that's <see cref="WithoutSatisfaction"/>.
+    /// </summary>
+    public ImmutableArray<NeuronId> OutputNeurons { get; }
+
+    /// <summary>
+    /// As much of it as there is in a world with these rules: all of it, or while
+    /// <see cref="WorldRules.HardcodedSatisfaction"/> is on, only what's <see cref="WithoutSatisfaction"/>.
+    /// </summary>
+    /// <remarks>
+    /// Everything but inheritance and saving goes by this, so that what's left out might as well not be there. A child still
+    /// inherits that as it would anything else, so that it isn't all lost if satisfaction is only hardcoded for a while.
+    /// </remarks>
+    public BrainBlueprint Live(World world) => world.Rules.HardcodedSatisfaction ? WithoutSatisfaction : this;
+
+    /// <summary>
+    /// The same blueprint without satisfaction, anything connected to it, or any hidden neuron that did nothing except by way of it.
+    /// </summary>
+    internal BrainBlueprint WithoutSatisfaction
+        => field ??= new BrainBlueprint(
+            Hidden,
+            [.. Connections.Where(connection => connection.From != Outputs.Satisfaction && connection.To != Outputs.Satisfaction)],
+            Eyes,
+            Outputs.All.Remove(Outputs.Satisfaction)).WithoutDisconnected();
 
     /// <summary>
     /// The inputs its eyes feed, eye by eye.

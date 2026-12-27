@@ -99,13 +99,14 @@ public sealed partial class BrainBlueprint
     /// Weights are fully blended, for the same reason scalar genes are: see
     /// <see cref="GeneSet.Cross"/>. Eye genes inherit as scalar genes do, each with its own dimorphism
     /// gene. The parents' cones should already be shifted for the child's own hue, by
-    /// <see cref="WithConesShifted"/>; <paramref name="ownHue"/> is for any new ones.
+    /// <see cref="WithConesShifted"/>; <paramref name="ownHue"/> is for any new ones. Everything mutates
+    /// less, and less often, the lower <paramref name="mutability"/> is.
     /// </remarks>
-    public static BrainBlueprint Cross(World world, BrainBlueprint mother, BrainBlueprint father, float ownHue, Func<bool> keep)
+    public static BrainBlueprint Cross(World world, BrainBlueprint mother, BrainBlueprint father, float ownHue, Func<bool> keep, float mutability)
     {
         (mother, father) = LinedUp(mother, father, _ => keep());
 
-        var eyes = CrossEyes(world, mother, father, keep);
+        var eyes = CrossEyes(world, mother, father, keep, mutability);
 
         // Which parent says whether each connection that a neuron replaced is there.
         Dictionary<(NeuronId From, NeuronId To), BrainBlueprint> deciding = [];
@@ -150,7 +151,7 @@ public sealed partial class BrainBlueprint
 
         BrainBlueprint combined = new([.. mother.Hidden.Union(father.Hidden).Where(hidden.Contains)], [.. connections], eyes);
 
-        return combined.Mutated(world).WithStructuralMutations(world, ownHue).WithoutDisconnected();
+        return combined.Mutated(world, mutability).WithStructuralMutations(world, ownHue, mutability).WithoutDisconnected();
     }
 
     /// <summary>
@@ -204,7 +205,7 @@ public sealed partial class BrainBlueprint
     /// An eye both have is never lost in crossing. If they've nothing in common in it and the child would
     /// get neither's rods or cones, it gets the eye whole from one of them, picked at random.
     /// </remarks>
-    private static ImmutableArray<EyeGene> CrossEyes(World world, BrainBlueprint mother, BrainBlueprint father, Func<bool> keep)
+    private static ImmutableArray<EyeGene> CrossEyes(World world, BrainBlueprint mother, BrainBlueprint father, Func<bool> keep, float mutability)
     {
         List<EyeGene> eyes = [];
         foreach (var id in mother.eyeIds.Union(father.eyeIds))
@@ -214,7 +215,7 @@ public sealed partial class BrainBlueprint
 
             if (fromMother is not null && fromFather is not null)
             {
-                var crossed = EyeGene.Cross(world, fromMother, fromFather, keep);
+                var crossed = EyeGene.Cross(world, fromMother, fromFather, keep, mutability);
                 eyes.Add(crossed.Sensors.IsEmpty ? world.Randomness.Pick([fromMother, fromFather]) : crossed);
             }
             else if (keep())
@@ -249,22 +250,26 @@ public sealed partial class BrainBlueprint
     }
 
     /// <summary>
-    /// The same blueprint with a little noise on every weight and plasticity.
+    /// The same blueprint with a little noise on every weight and plasticity that's <see cref="Live"/>.
     /// </summary>
     /// <remarks>
     /// Eye genes are mutated as they're crossed, so they aren't touched here.
     /// </remarks>
-    private BrainBlueprint Mutated(World world)
-        => new(
+    private BrainBlueprint Mutated(World world, float mutability)
+    {
+        var live = Live(world).Connections.Select(connection => (connection.From, connection.To)).ToHashSet();
+
+        return new(
             Hidden,
             [
-                .. Connections.Select(connection => connection with
+                .. Connections.Select(connection => !live.Contains((connection.From, connection.To)) ? connection : connection with
                 {
-                    Weight = connection.Weight + (world.Randomness.NextGaussian() * world.FixedForNow.BrainMutationSize),
-                    Plasticity = float.Max(0, connection.Plasticity + (world.Randomness.NextGaussian() * world.FixedForNow.PlasticityMutationSize)),
+                    Weight = connection.Weight + (world.Randomness.NextGaussian() * world.FixedForNow.BrainMutationSize * mutability),
+                    Plasticity = float.Max(0, connection.Plasticity + (world.Randomness.NextGaussian() * world.FixedForNow.PlasticityMutationSize * mutability)),
                 }),
             ],
             Eyes);
+    }
 
     /// <summary>
     /// How different each inherited number is from another blueprint's: each weight from 0 for the
@@ -275,13 +280,13 @@ public sealed partial class BrainBlueprint
     /// 2 apart being the width of the range that matters most to a tanh. Lined up keeping every
     /// split, so a split only one has counts as the other having made it too, which is no difference
     /// at all until the halves drift apart. A neuron only one has counts by its connections, and by
-    /// the one it replaced. Plasticity doesn't count.
+    /// the one it replaced. Plasticity doesn't count, and nor does anything that isn't <see cref="Live"/>.
     /// </remarks>
     public IEnumerable<float> Differences(World world, BrainBlueprint other)
     {
         static float apart(float difference) => float.Min(1, float.Abs(difference) / 2);
 
-        var (first, second) = LinedUp(this, other, _ => true);
+        var (first, second) = LinedUp(Live(world), other.Live(world), _ => true);
         var otherEyes = second.Eyes.ToDictionary(eye => eye.Id);
 
         var weights = Matched(first, second).Select(pair => (pair.First, pair.Second) switch

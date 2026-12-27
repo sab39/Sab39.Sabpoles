@@ -72,8 +72,8 @@ public sealed class GeneSet
     /// Something that can be absent, and that only one parent has, is all or nothing instead, as
     /// <paramref name="keep"/> says.
     /// </remarks>
-    public ImmutableArray<float> Cross(World world, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep)
-        => [.. All.Select(gene => gene.Mutate(world, Inherit(world, gene, mother, father, keep)))];
+    public ImmutableArray<float> Cross(World world, ImmutableArray<float> mother, ImmutableArray<float> father, Func<bool> keep, float mutability)
+        => [.. All.Select(gene => gene.Mutate(world, Inherit(world, gene, mother, father, keep), gene == Genes.Mutability ? 1 : mutability))];
 
     /// <summary>
     /// How many things that can be absent only the first of two sets of values has, and only the second.

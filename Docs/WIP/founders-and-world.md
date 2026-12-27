@@ -16,9 +16,12 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - willingness to father and to eat at maximum all the time, wired straight to the `fix` input (`brains.md`), and
     willingness to mother high on plants and lower off them, all of which is free for as long as they aren't actively
     doing anything (`willingness-and-costs.md`);
+  - only weakly wired to swim, hold still and turn: enough for fins or a tail to pay off a little as soon as they evolve, but weak enough that evolution or learning has
+    to reinforce it, or can easily replace it. Strong wiring is hard to get rid of, and affects survival in unpredictable ways: stopping dead on reaching a
+    plant isn't great for finding mates. How weak is Claude's guess;
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
-  Still missing for them: there's no mutability gene. Satisfaction only goes up to 0.5 for getting onto a plant, and not
+  Satisfaction is hardcoded for now, so they don't get their own wiring for it. In that, it only goes up to 0.5 for getting onto a plant, and not
   below 0 for coming off one, which Stuart chose: the first to leave room for a big boost from mating.
 
 - **Gentler founding.** In `gentle`, founders come one at a time, easily, and fade in and out with the population.

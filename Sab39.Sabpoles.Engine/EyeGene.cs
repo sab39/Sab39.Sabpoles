@@ -133,13 +133,13 @@ public sealed class EyeGene
     /// A child's eye, from the same eye in each parent: see <see cref="GeneSet.Cross"/>. Rods or a cone only
     /// one parent has are kept, just as that parent has it, or not, as <paramref name="keep"/> says.
     /// </summary>
-    public static EyeGene Cross(World world, EyeGene mother, EyeGene father, Func<bool> keep)
+    public static EyeGene Cross(World world, EyeGene mother, EyeGene father, Func<bool> keep, float mutability)
         => new(
             mother.Id,
-            EyeGenes.Set.Cross(world, mother.Values, father.Values, keep),
+            EyeGenes.Set.Cross(world, mother.Values, father.Values, keep, mutability),
             [.. Matched(mother, father).SelectMany<(ConeGene? First, ConeGene? Second), ConeGene>(pair => (pair.First, pair.Second) switch
             {
-                ({ } a, { } b) => [ConeGene.Cross(world, a, b, keep)],
+                ({ } a, { } b) => [ConeGene.Cross(world, a, b, keep, mutability)],
                 var (a, b) => keep() ? [(a ?? b)!] : [],
             })]);
 
@@ -257,5 +257,6 @@ public sealed class ConeGene
                 : gene.Midpoint(first.Values[index], second.Values[index])),
         ]);
 
-    public static ConeGene Cross(World world, ConeGene mother, ConeGene father, Func<bool> keep) => new(mother.Name, ConeGenes.Set.Cross(world, mother.Values, father.Values, keep));
+    public static ConeGene Cross(World world, ConeGene mother, ConeGene father, Func<bool> keep, float mutability)
+        => new(mother.Name, ConeGenes.Set.Cross(world, mother.Values, father.Values, keep, mutability));
 }

@@ -85,10 +85,10 @@ public abstract record Graph(string Id, string Title)
             "energySpent",
             "What energy is spent on",
             [
-                new("being alive", Blue, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Upkeep, Sabpole.EnergyUse.IdleAppetite)),
+                new("being alive", Blue, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Upkeep)),
                 new("swimming and stopping", Orange, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Swimming)),
                 new("turning", Aqua, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Turning)),
-                new("thinking and learning", Yellow, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Thinking, Sabpole.EnergyUse.Learning)),
+                new("having a brain", Yellow, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Brain)),
                 new("growing", Magenta, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Growth)),
                 new("mating", Green, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Mating)),
                 new("pregnancy and birth", Violet, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Pregnancy, Sabpole.EnergyUse.Birth)),

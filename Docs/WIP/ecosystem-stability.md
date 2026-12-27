@@ -15,7 +15,13 @@ which lets evolution go on. This is what's known about both.
 **Stuart hopes it can eventually be turned off by default, but not any time soon.** Keeping it makes it much easier to play with the mechanics, and get
 every feature working as he wants, without constantly fighting the numbers to get a world that lasts.
 
-**What a world held steady turns into.** Seed 316428088, with `lively`'s settings unchanged, saved at 1:40. After half an hour at founding levels it took off,
+**Sparse worlds stop meeting.** In five worlds, sabpoles bumped into each other 39 times each every ten minutes on average with 200 to 300 of them, 6 times with 150 to 200, and less than once with under 110.
+A bump is likelier to lead to a child in a sparse world, but there are too few of them. One that fell to about 95 stayed there, with energy ten times as plentiful as usual. How closely they cluster seems to matter
+as well as how many there are.
+
+**Holding a population down makes it eat more**, since scarcer energy makes everything cost more. One world with about 670 sabpoles and energy at a quarter of usual ate nearly every plant within half an hour, and crashed.
+
+**What a world held steady turns into.** With the range from 200, and the slower push only ever easing off as slowly as it builds up: seed 316428088, with `lively`'s settings unchanged, saved at 1:40. After half an hour at founding levels it took off,
 peaked at about 650, and then came down slowly:
 
 | Time | Sabpoles | Energy, of usual (built up) | Generation | Neurons | Connections | Fins / tail / eyes |
@@ -30,12 +36,15 @@ peaked at about 650, and then came down slowly:
 - **They evolved bigger bodies as well as fins, tails and eyes:** adult radius went from 1.0 to 1.6, and most have two or three eyes.
 - **It hadn't finished settling.** What had built up was still catching up with what the world needed, more slowly the nearer the population got to 400.
 - **Lives are short.** Most live 3 or 4 minutes on average. Late on, 41% of deaths were from giving birth, 42% from hunger, 13% newborn and 4% old age.
-- **Learning fades.** How far it moves each weight fell from 0.14 to 0.04 as brains grew, which is no further than they drift at random.
-- **Connections grow faster and faster**, with no sign of stopping.
+- **Learning fades.** How far it moves each weight fell from 0.14 to 0.04 as brains grew, which is no further than they drift at random. Why is in
+  "Learning and inheritance" in `brains.md`.
+- **Connections grow faster and faster**, with no sign of stopping. They cost next to nothing in themselves then.
 
 What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and the strength of 2.
 Projecting the trend, leaving founders out of it, the way it scales, and the rest of the numbers are Claude's. So is the slower push that builds up, which Stuart picked over one that
-gets steeper further out of range, and its not building up while founders are coming.
+gets steeper further out of range, and its not building up while founders are coming. That it should build up slowly while it
+agrees with the quick push, and ease off over five minutes when it doesn't, is Stuart's, as is the range starting at 250.
+So is leaving a new world alone, and looking further ahead. That it's until the first boom, and that it's ten minutes, are Claude's.
 
 ## A world that nearly lasted
 
@@ -58,7 +67,7 @@ In the hour or two after that it mostly stayed at founding levels, with a few sh
 
 ## Lately, in `lively`
 
-- **How soon a world takes off depends mostly on the seed.** Founders stopped coming at 80 sabpoles (now 100), and most worlds sat there for some minutes,
+- **How soon a world takes off depends mostly on the seed.** Founders stopped coming at 80 sabpoles (now 175, so that there are enough of them to meet), and most worlds sat there for some minutes,
   since there were only about 15 conceptions in the first five.
 - **Founders have to meet.** They can't swim, so they only do by drifting. With plants blocking currents at 2.5 there were virtually no
   births, so it's at 1.5, where worlds still had anything from 5 to 72 births in their first 7 minutes.

@@ -6,31 +6,21 @@ What's planned for brains, eyes and how both mutate. How they work now is in `Do
 
 ## Inputs and outputs
 
-Built so far: eyes, energy, food and the direction of nourishment as inputs, and every output planned here. Still to come, all
-Stuart's plan:
+Still to come:
 
-- **Inputs:** pregnancy level, movement speed, turn speed, and maybe each of those compared to its
-  recent average.
-- **Complexity** gets a visual representation. It already costs something, by making pregnancies longer and births dearer.
+- **Complexity** gets a visual representation. It already costs something.
 
 The rest is Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Inputs and neurons
 
-- **Event inputs.** Neurons that fire on collision; on eating; and maybe on another sabpole's unsuccessful attempt to
-  mate with this one. They exist in every brain, but connections to them have to evolve.
 - **More operator neurons**, besides the ones that multiply, that go by change, and that take the highest or lowest.
 - **Plasticity from learning.** A child's plasticity is meant to be partly inherited, and partly based
   on how far apart the birth and learned values are in the parent. So far it's only inherited.
 
 ## Neuron names and structural mutation
 
-What's built is in `Docs/how-it-works.md`. Still to come:
-
-- **More built-in inputs:** `prg` (pregnancy), `bmp` (bump), and others not
-  named yet.
-
-The possible mutations to the structure that aren't built:
+What's built is in `Docs/how-it-works.md`. The possible mutations to the structure that aren't built:
 
 - change a neuron's operator, which changes the last operator letter in its name, since that one is always
   its own.
@@ -62,20 +52,33 @@ The possible mutations to the structure that aren't built:
   it's gaining one that's hard and relies on randomness.
 - **Principle: the more there is, the likelier some of it is lost**, so that creatures with bigger brains and more eyes
   are likelier to lose some of them.
-- **Principle: a child is about as complex as its more complex parent, or slightly more.** Complexity should be strongly
-  biased towards going up, but slowly and carefully, without the explosion that comes from keeping everything from both.
-- **Mutability as a gene** itself.
-- **Fertile distance as a gene.** How genetically distant a partner can be for mating to be fertile,
-  as a probability rather than a hard cutoff. Whether an attempt leads to pregnancy goes by the
-  genetic distance and the mother's value of this gene; the father's doesn't count. Today it's a rule,
-  the same for all.
-- **Distant children are born with less.** The greater the genetic distance between child and mother, the less full of
-  energy it might be born, with the mother still paying in full and the surplus becoming nourishment in the area. Far
-  enough apart, the child might not be viable at all. Carrying one costs her a little more already, which Stuart wants kept
-  small.
+- **Principle: complexity stays if it pays off, not for its own sake.** So the rule that makes a child about as complex as its more complex parent is going.
+  It was meant to make it less likely for something valuable to be lost, but it was too blunt, and with balancing to keep populations going it isn't
+  needed. It's still how it works for now.
+- **No limit on losing weak connections.** How many a child loses should be down to chance. For now it's never more than one, however many it has.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances in `FixedForNow` are guesses.
+
+## Learning and inheritance
+
+A bigger question than the rest, for a thread of its own: how learning works, and how that and the structure of brains are inherited.
+
+**What was wrong**, in the world in `ecosystem-stability.md` at 1:40, while satisfaction still evolved:
+
+- **They were blissed out.** 88% had a satisfaction over 0.9, and it was typically only 0.01 to 0.02 from usual, which is all there was to learn from.
+  About 16 connections went to `sat`, adding up to about 2.6, so mating would have moved it by about 0.01, where in a founder it's about 0.76.
+- **Trying things out did little**, with `mov`, `dad` and `eat` mostly near their limits, where a nudge to a weight hardly changes them.
+- **Hardly any was passed on.** Learning moved each weight about 0.04, and half of that is inherited, where mutation moves them by 0.05.
+- **Brains grew by crossing more than by mutation**, since a child is made about as complex as its more complex parent.
+
+Satisfaction is hardcoded for now, so that there are fewer things changing at once. Stuart does want it to evolve in the end.
+
+**Claude's suggestions**, which Stuart thinks might be promising but might have downsides too, so none of them is decided:
+
+- comparing satisfaction with usual before it's squashed by the `tanh`, so that anything constant cancels out;
+- trying out nudges to neurons rather than to weights;
+- changing how much of what's learned is passed on, compared with mutation.
 
 ## Open decisions
 
@@ -85,11 +88,7 @@ An arbitrary choice is fine for any of these to get something working: see "Open
 **Provisional choices.** These are built the way described, but only to get something working. Claude
 proposed them, and Stuart agreed to them on that basis, so each is still open.
 
-- How a child ends up about as complex as its more complex parent. For now each thing only one parent has is kept or
-  not by one chance for the whole child, set to come out at that on average. Without anything dying, that still takes the
-  average from 10 connections to 100 or more in 30 generations, since every child is measured against the bigger parent. In a real world it was slower, from 14 to
-  about 200 in 100 generations, but still speeding up. A
-  neuron formed on a connection counts as one thing with the connection it replaced, so the child gets
+- A neuron formed on a connection counting as one thing with the connection it replaced, so that a child whose parents differ gets
   the one or the other.
 - How differences in structure count towards genetic distance, and whether there's a point at which
   parents' structures are too different to breed. For now something only one has counts as a small
@@ -114,8 +113,15 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
   weight out.
 - How fertility should go by distance. Stuart wants it possible at greater distances than it was, and
-  `InfertilityPerAverageDifference` is a guess at that. Being an average, distance no longer grows just with complexity, but
+  the founders' `fertileDistance` of 0.77 is a guess at that. Being an average, distance no longer grows just with complexity, but
   that also makes it harder for two populations to become too different to breed at all.
+- How the mutability gene works: 1, which is as high as it goes and where every founder starts, being what the rules say, 0.1 being the lowest, using the midpoint of the
+  parents', and not applying to itself. That there should be one, and that minimal founders should have it at maximum, is Stuart's.
+- How much less energy distant children get, and that all of what's lost goes into the ground under the mother.
+- What the newer inputs read, their names, and how long they take to fade.
+- What counts as only being there for satisfaction, and that it isn't mutated while satisfaction is hardcoded. That it should be as if it weren't there, except that it's
+  still inherited, is Stuart's.
+- How strong each hardcoded feeling is, what counts as starving, and that they add up. What feels good and bad, and roughly how much, is Stuart's.
 - How muscles and tails come and go. Stuart's point is that going from none to some should be a larger
   leap, so that not everyone ends up with them. The chances of gaining and losing one, the smallest sizes
   and inheriting them all or nothing are provisional.
@@ -127,6 +133,7 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
 
 Still to decide:
 
+- What decides whether a child gets something only one of its parents has, once it no longer goes by how complex the more complex one is.
 - Whether splits can be defined some other way, so that `H` and `L` neurons don't need a special case. A split leaves behaviour as it was by having
   each half pass on half as much, so the highest or lowest of the halves on their own isn't what it was of the whole. For now `H` and `L` add up
   what comes from halves of the same thing before choosing. Stuart doesn't love that, and wants to revisit it, though not right now.

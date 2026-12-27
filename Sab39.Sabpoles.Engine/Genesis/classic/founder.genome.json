@@ -9,7 +9,10 @@
     "muscleStrength": { "value": 0.3, "dimorphism": 0.5 },
     "tailLength": { "value": 2, "dimorphism": 0.5 },
     "birthSize": { "value": 0.58, "dimorphism": 0.5 },
-    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 }
+    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 },
+    "mutability": { "value": 1, "dimorphism": 0.5 },
+    "fertileDistance": { "value": 0.77, "dimorphism": 0.5 },
+    "energyStorage": { "value": 1, "dimorphism": 0.5 }
   },
   "eyes": {
     "1E": {

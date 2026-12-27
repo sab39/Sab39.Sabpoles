@@ -47,8 +47,41 @@ public static class Inputs
     /// </summary>
     public static NeuronId Mating { get; } = new("mat");
 
+    /// <summary>
+    /// How far along its pregnancy is: 0 if it isn't pregnant, up to 1 when it's about to give birth.
+    /// </summary>
+    public static NeuronId Pregnancy { get; } = new("prg");
+
+    /// <summary>
+    /// How fast it's moving over the ground, whichever way it's facing: 0 when it's still, and nearer 1 the faster it goes. See
+    /// <see cref="FixedForNow.NoticeableSpeed"/>.
+    /// </summary>
+    public static NeuronId Speed { get; } = new("spd");
+
+    /// <summary>
+    /// How fast it's turning: 1 for as fast as it can ask to clockwise, -1 for that anticlockwise.
+    /// </summary>
+    public static NeuronId TurningSpeed { get; } = new("spn");
+
+    /// <summary>
+    /// Whether it's bumped into another sabpole lately: 1 the moment they touch, fading to 0 within a few seconds.
+    /// </summary>
+    public static NeuronId Bump { get; } = new("bmp");
+
+    /// <summary>
+    /// How fast it's eating: 0 for not at all, 1 for as fast as it can when it's young.
+    /// </summary>
+    public static NeuronId Eating { get; } = new("ate");
+
+    /// <summary>
+    /// Whether another sabpole has lately tried to mate with it and nothing came of it: 1 the moment that happens, fading to 0 within
+    /// a few seconds.
+    /// </summary>
+    public static NeuronId Advance { get; } = new("adv");
+
     /// <remarks>
     /// Last, so the properties above are initialized by the time it reads them.
     /// </remarks>
-    public static ImmutableArray<NeuronId> BuiltIn { get; } = [Fix, Off, Energy, Food, Nourishment, Mating];
+    public static ImmutableArray<NeuronId> BuiltIn { get; }
+        = [Fix, Off, Energy, Food, Nourishment, Mating, Pregnancy, Speed, TurningSpeed, Bump, Eating, Advance];
 }

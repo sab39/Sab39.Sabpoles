@@ -30,7 +30,8 @@ public static class Outputs
 
     /// <summary>
     /// How satisfied it is with how things are going, from -1 to 1: what drives lifetime learning.
-    /// See <see cref="Brain.Learn"/>.
+    /// See <see cref="Brain.Learn"/>. While
+    /// <see cref="WorldRules.HardcodedSatisfaction"/> is on, it might as well not be there: see <see cref="BrainBlueprint.Live"/>.
     /// </summary>
     public static NeuronId Satisfaction { get; } = new("sat");
 

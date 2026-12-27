@@ -48,10 +48,14 @@ internal static class GenomeFiles
         => FromFile(file, number => number.IsRange ? throw new InvalidDataException("Only what a founder is can have ranges.") : number.Min);
 
     /// <summary>
-    /// A founder, given what one is: a genome with some ranges to pick from.
+    /// A founder, given what one is: a genome with some ranges to pick from. While satisfaction is hardcoded, it doesn't get any of
+    /// what's there for that.
     /// </summary>
     public static Genome Founder(World world, GenomeFile file)
-        => FromFile(file with { Generation = 0 }, number => number.IsRange ? world.Randomness.NextBetween(number.Min, number.Max) : number.Min);
+    {
+        var genome = FromFile(file with { Generation = 0 }, number => number.IsRange ? world.Randomness.NextBetween(number.Min, number.Max) : number.Min);
+        return world.Rules.HardcodedSatisfaction ? genome.WithoutSatisfaction() : genome;
+    }
 
     /// <summary>
     /// Makes sure founders can be made from what one is, whatever is picked from its ranges.

@@ -71,11 +71,32 @@ public static class Genes
     /// </remarks>
     public static GeneDescriptor SatisfactionAbsoluteness { get; } = new(nameof(SatisfactionAbsoluteness), 0, 1, 0.005f, beforeItExisted: 0);
 
+    /// <summary>
+    /// How much its children mutate, with their other parent's: every chance and size of a mutation is multiplied by the midpoint of
+    /// the two. At 1 they're what the rules say.
+    /// </summary>
+    /// <remarks>
+    /// Never above 1 or so low that nothing changes. This gene itself always mutates as much, or a low value could hardly ever go back up.
+    /// </remarks>
+    public static GeneDescriptor Mutability { get; } = new(nameof(Mutability), 0.1f, 1, 0.03f, beforeItExisted: 1);
+
+    /// <summary>
+    /// How genetically different from it a father has to be for them never to be fertile. Less different ones are less likely to be
+    /// infertile in proportion. Only the mother's counts. See <see cref="Mating.Infertility"/>.
+    /// </summary>
+    public static GeneDescriptor FertileDistance { get; } = new(nameof(FertileDistance), 0.05f, 2, 0.02f, beforeItExisted: 0.77f);
+
+    /// <summary>
+    /// How much energy it can hold for its size, as a multiple of <see cref="WorldRules.EnergyPerArea"/>. More makes it heavier
+    /// (<see cref="WorldRules.StorageMass"/>), and costs its mother more to fill it up when it's born.
+    /// </summary>
+    public static GeneDescriptor EnergyStorage { get; } = new(nameof(EnergyStorage), 0.5f, 4, 0.05f, beforeItExisted: 1);
+
     /// <remarks>
     /// After the properties above, so they are initialized by the time it reads them. Each eye's
     /// genes are a set of their own: see <see cref="EyeGenes"/>.
     /// </remarks>
-    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength, BirthSize, SatisfactionAbsoluteness]);
+    public static GeneSet Set { get; } = new([Hue, AdultRadius, GrowthRate, EatingEfficiency, MuscleStrength, TailLength, BirthSize, SatisfactionAbsoluteness, Mutability, FertileDistance, EnergyStorage]);
 
     public static ImmutableArray<GeneDescriptor> Traits => Set.Traits;
 

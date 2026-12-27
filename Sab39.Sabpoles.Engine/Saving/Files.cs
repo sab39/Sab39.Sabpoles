@@ -35,7 +35,11 @@ internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float Sinc
 
 internal sealed record DueFile(float PlantStep, float Seedlings);
 
-internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1);
+/// <param name="Growth">See <see cref="Balancing.Growth"/>.</param>
+/// <param name="Plenty">See <see cref="Balancing.Plenty"/>.</param>
+/// <param name="Standing">See <see cref="Balancing.Standing"/>.</param>
+/// <param name="HasBoomed">See <see cref="Balancing.HasBoomed"/>. True for a world from before balancing waited for that, so that it carries on.</param>
+internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1, bool HasBoomed = true);
 
 internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing);
 
@@ -120,9 +124,17 @@ internal sealed record StateFile(
     float MatingFeeling,
     BrainFile Brain,
     HistoryFile History,
-    PregnancyFile? Pregnancy = null);
+    PregnancyFile? Pregnancy = null,
+    SensesFile? Senses = null);
 
 internal sealed record CooldownsFile(float Fathering, float Mothering);
+
+/// <param name="Bump">What <see cref="Brains.Inputs.Bump"/> reads.</param>
+/// <param name="Advance">What <see cref="Brains.Inputs.Advance"/> reads.</param>
+/// <param name="Eating">What <see cref="Brains.Inputs.Eating"/> reads.</param>
+/// <param name="ReachingFood">How much it still feels getting to where it could eat.</param>
+/// <param name="Birth">How much it still feels giving birth.</param>
+internal sealed record SensesFile(float Bump = 0, float Advance = 0, float Eating = 0, float ReachingFood = 0, float Birth = 0);
 
 internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child, float? Grown = null);
 

@@ -282,6 +282,9 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </remarks>
     private void Meet(Sabpole first, Sabpole second)
     {
+        first.NoteBump();
+        second.NoteBump();
+
         var (outcome, firstState, secondState) = Mating.Attempt(first, second);
 
         var push = outcome switch
@@ -341,8 +344,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         if (sabpole.IsDueToGiveBirth)
         {
-            AddSabpole(Born(sabpole, sabpole.GiveBirth()));
+            var (child, lost) = sabpole.GiveBirth();
+            AddSabpole(Born(sabpole, child));
             Births++;
+
+            // As much as a plant holding that much energy would leave by dying.
+            Grid.Enrich(sabpole.Position, World.Rules.DyingNourishmentPerArea * lost / World.Rules.PlantEnergyPerArea);
         }
 
         if (!sabpole.IsDead) return;
@@ -728,7 +735,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         // The same size as one of its own children would be born.
         var radius = genome.BirthRadius;
-        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * Growth.Area(radius);
+        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * genome.EnergyStorage * Growth.Area(radius);
         var scatter = new Vector2(World.Randomness.NextGaussian(), World.Randomness.NextGaussian()) * (World.Rules.ThicketReach / 3);
 
         return Swimming(new(World, genome, radius, energy) { Position = Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
@@ -776,7 +783,10 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             {
                 var (first, firstSeed) = sabpoles[i];
                 var (second, secondSeed) = sabpoles[j];
-                if (Mating.Infertility(World, first.Genome, firstSeed, second.Genome, secondSeed) < 0.5f) continue;
+
+                // Whichever would do better as the mother.
+                var distance = Genome.Distance(World, first.Genome, firstSeed, second.Genome, secondSeed);
+                if (float.Min(Mating.Infertility(first.Genome, distance), Mating.Infertility(second.Genome, distance)) < 0.5f) continue;
 
                 counts[i]++;
                 counts[j]++;

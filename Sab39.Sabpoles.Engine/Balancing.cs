@@ -15,6 +15,11 @@ namespace Sab39.Sabpoles.Engine;
 /// that leaves a world that needs a constant push sitting just outside. The other, <see cref="Standing"/>, builds up slowly for
 /// as long as it's heading out of range, and stays as it is while it isn't. So it ends up at whatever the world needs.
 ///
+/// The two can pull opposite ways, which most likely means that things have changed: a boom or a crash has started. So the slower part
+/// eases off then, whichever way it was pulling, much faster than it builds up.
+///
+/// It does nothing at all until the population is first heading for too many, if <see cref="WorldRules.BalancingAwaitsBoom"/>.
+///
 /// Founders don't count towards how fast it's growing, or a new world would seem to be booming while it was being founded.
 /// </remarks>
 public sealed class Balancing
@@ -33,6 +38,11 @@ public sealed class Balancing
     /// How many times as plentiful as usual energy is, both parts together. 1 if <see cref="WorldRules.BalancingStrength"/> is 0.
     /// </summary>
     public float Plenty { get; private set; } = 1;
+
+    /// <summary>
+    /// Whether the population has ever been heading for too many since founders stopped coming. From then on it always counts as having been.
+    /// </summary>
+    public bool HasBoomed { get; private set; }
 
     /// <summary>
     /// Works out how plentiful energy should be now.
@@ -60,13 +70,25 @@ public sealed class Balancing
 
         var shortfall = Shortfall(rules, sabpoles * float.Exp(Growth * rules.BalancingLookAhead));
 
+        // Not while founders are coming, since with that few a handful of births can look like a boom.
+        if (shortfall < 1 && !isFounding) HasBoomed = true;
+
+        if (rules.BalancingAwaitsBoom && !HasBoomed)
+        {
+            (Standing, Plenty) = (1, 1);
+            return;
+        }
+
         if (rules.BalancingBuildUpTime <= 0)
         {
             Standing = 1;
         }
-        else if (!isFounding)
+        else
         {
-            Standing = Limited(rules, Standing * float.Pow(shortfall, seconds / rules.BalancingBuildUpTime));
+            var isOpposed = (shortfall < 1 && Standing > 1) || (shortfall > 1 && Standing < 1);
+            var time = isOpposed ? rules.BalancingEasingOffTime : rules.BalancingBuildUpTime;
+
+            if (isOpposed || !isFounding) Standing = Limited(rules, Standing * float.Pow(shortfall, seconds / time));
         }
 
         Plenty = Limited(rules, Standing * float.Pow(shortfall, rules.BalancingStrength));
@@ -87,7 +109,7 @@ public sealed class Balancing
 
     private static float Limited(WorldRules rules, float plenty) => float.Clamp(plenty, 1 / rules.BalancingLimit, rules.BalancingLimit);
 
-    internal BalancingFile ToFile() => new(Growth, Plenty, Standing);
+    internal BalancingFile ToFile() => new(Growth, Plenty, Standing, HasBoomed);
 
-    internal void Restore(BalancingFile file) => (Growth, Plenty, Standing) = (file.Growth, file.Plenty, file.Standing);
+    internal void Restore(BalancingFile file) => (Growth, Plenty, Standing, HasBoomed) = (file.Growth, file.Plenty, file.Standing, file.HasBoomed);
 }

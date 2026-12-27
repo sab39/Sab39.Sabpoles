@@ -95,7 +95,7 @@ public sealed class FixedForNow
 
     /// <summary>
     /// How strongly sabpoles learn: how many times over a random nudge to a weight is kept if it feels as good as can be, or
-    /// reversed if it feels as bad. Learning more strongly doesn't cost any more.
+    /// reversed if it feels as bad. Learning doesn't cost anything.
     /// </summary>
     [Rule("Brains and learning")]
     public float LearningStrength { get; set; } = 5;
@@ -139,15 +139,19 @@ public sealed class FixedForNow
     public float SatisfactionMemory { get; set; } = 10;
 
     /// <summary>
-    /// How much energy learning costs a full-grown sabpole, however big that is, per unit that it would change a
-    /// weight by if its strength were 1. One that's still growing pays less, as for <see cref="WorldRules.ThinkingCost"/>.
-    /// Only what learning does counts, not the random nudges it learns from.
+    /// How long it takes for a brain to stop noticing that something happened, in seconds: the time constant of an exponential decay.
+    /// For being bumped into, somebody else's failed try at mating with it, getting to where it could eat and giving birth. How mating went
+    /// has <see cref="MatingFeelingMemory"/>.
     /// </summary>
-    /// <remarks>
-    /// So it goes by how good or bad things feel, but not by <see cref="LearningStrength"/> or <see cref="NudgeMemory"/>.
-    /// </remarks>
-    [Rule("Brains and learning")]
-    public float LearningCost { get; set; } = 0.25f;
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float EventMemory { get; set; } = 1;
+
+    /// <summary>
+    /// How fast a sabpole has to be moving over the ground to sense it as 63% of as fast as can be, in world units a second.
+    /// See <see cref="Brains.Inputs.Speed"/>.
+    /// </summary>
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float NoticeableSpeed { get; set; } = 10;
 
     /// <summary>
     /// Where between a parent's birth weights (0) and the weights it has learned (1) the weights it

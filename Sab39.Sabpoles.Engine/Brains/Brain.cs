@@ -38,8 +38,13 @@ public sealed class Brain
     private readonly int[] choiceTargets;
     private readonly float[] choiceValues;
 
-    // The inputs something is connected to: the only ones that cost anything when they change.
-    private readonly int[] usedInputs;
+    // What's only there for satisfaction, one entry per connection, neuron and choice. While that's hardcoded, it might as
+    // well not be there: see BrainBlueprint.Live. Known whether or not it is, since that can change at any time.
+    private readonly bool[] isConnectionForSatisfaction;
+    private readonly bool[] isNeuronForSatisfaction;
+    private readonly bool[] isChoiceForSatisfaction;
+
+    private bool ignoresSatisfaction => this.world.Rules.HardcodedSatisfaction;
 
     private readonly float[] weights;
 
@@ -68,7 +73,6 @@ public sealed class Brain
 
         this.sources = [.. blueprint.Connections.Select(connection => this.indices[connection.From])];
         this.targets = [.. blueprint.Connections.Select(connection => this.indices[connection.To])];
-        this.usedInputs = [.. this.sources.Where(source => source < blueprint.InputCount).Distinct().Order()];
         this.weights = [.. blueprint.Connections.Select(connection => connection.Weight)];
         this.nudges = new float[this.weights.Length];
         this.learned = new float[this.weights.Length];
@@ -77,6 +81,18 @@ public sealed class Brain
         (this.choices, this.choiceTargets) = Choices(blueprint);
         this.choiceValues = new float[this.choiceTargets.Length];
         this.isGain = [.. blueprint.Connections.Select(connection => IsGain(connection.From, connection.To))];
+
+        var others = blueprint.WithoutSatisfaction;
+        var otherConnections = others.Connections.Select(connection => (connection.From, connection.To)).ToHashSet();
+        this.isConnectionForSatisfaction = [.. blueprint.Connections.Select(connection => !otherConnections.Contains((connection.From, connection.To)))];
+        this.isNeuronForSatisfaction = [.. blueprint.Neurons.Select(neuron => !others.Neurons.Contains(neuron))];
+
+        this.isChoiceForSatisfaction = new bool[this.choiceTargets.Length];
+        Array.Fill(this.isChoiceForSatisfaction, true);
+        for (var i = 0; i < this.choices.Length; i++)
+        {
+            if (this.choices[i] >= 0 && !this.isConnectionForSatisfaction[i]) this.isChoiceForSatisfaction[this.choices[i]] = false;
+        }
 
         this.activations = new float[blueprint.Neurons.Length];
         this.next = new float[blueprint.Neurons.Length];
@@ -133,31 +149,28 @@ public sealed class Brain
     public void SetInput(NeuronId id, float value) => this.activations[this.indices[id]] = value;
 
     /// <summary>
-    /// Every connection, with the weight it has now, leaving out what it's only trying out.
+    /// Every connection that's <see cref="BrainBlueprint.Live"/>, with the weight it has now, leaving out what it's only trying out.
     /// </summary>
     public IEnumerable<(NeuronId From, NeuronId To, float Weight)> Connections
-        => this.blueprint.Connections.Select((connection, i) => (connection.From, connection.To, this.weights[i]));
+        => this.blueprint.Connections
+            .Select((connection, i) => (connection.From, connection.To, this.weights[i]))
+            .Where((_, i) => !ignoresSatisfaction || !this.isConnectionForSatisfaction[i]);
 
     /// <summary>
     /// One step for every neuron at once.
     /// </summary>
-    /// <returns>
-    /// How much its neurons changed, added up: how far what each outputs moved, with an input counted
-    /// as if it were squashed as the rest are, and not at all if nothing's connected to it.
-    /// </returns>
-    public float Step()
+    public void Step()
     {
         var inputCount = this.blueprint.InputCount;
-        var change = 0f;
-
-        // What's in next is from the step before, so its inputs are what they were for that.
-        foreach (var i in this.usedInputs) change += float.Abs(float.Tanh(this.activations[i]) - float.Tanh(this.next[i]));
+        var ignores = ignoresSatisfaction;
 
         Array.Clear(this.next);
         Array.Clear(this.gains);
         Array.Clear(this.choiceValues);
         for (var i = 0; i < this.weights.Length; i++)
         {
+            if (ignores && this.isConnectionForSatisfaction[i]) continue;
+
             var value = (this.weights[i] + this.nudges[i]) * this.activations[this.sources[i]];
             if (this.choices[i] >= 0)
             {
@@ -175,18 +188,22 @@ public sealed class Brain
         Array.Copy(this.activations, this.next, inputCount);
         for (var i = inputCount; i < this.next.Length; i++)
         {
+            // Left as it was, to carry on from if satisfaction stops being hardcoded.
+            if (ignores && this.isNeuronForSatisfaction[i])
+            {
+                this.next[i] = this.activations[i];
+                continue;
+            }
+
             this.next[i] = float.Tanh(this.operators[i] switch
             {
                 NeuronOperator.Multiply => this.next[i] * (1 + this.gains[i]),
                 NeuronOperator.Change => FromAverage(i, this.next[i]),
                 _ => this.next[i],
             });
-            change += float.Abs(this.next[i] - this.activations[i]);
         }
 
         (this.activations, this.next) = (this.next, this.activations);
-
-        return change;
     }
 
     /// <summary>
@@ -200,6 +217,8 @@ public sealed class Brain
 
         for (var i = 0; i < this.choiceTargets.Length; i++)
         {
+            if (ignoresSatisfaction && this.isChoiceForSatisfaction[i]) continue;
+
             var target = this.choiceTargets[i];
             var value = this.choiceValues[i];
             this.next[target] = this.operators[target] is NeuronOperator.Highest ? float.Max(this.next[target], value) : float.Min(this.next[target], value);
@@ -254,12 +273,7 @@ public sealed class Brain
     /// <param name="absoluteness">
     /// How much it goes by satisfaction itself rather than by how that compares with usual, from 0 to 1.
     /// </param>
-    /// <returns>
-    /// How much learning did, for charging for: what it changed the weights by, added up, but as if what it was learning
-    /// from were one step's random change and its strength were 1. So neither how long it remembers for nor how strongly
-    /// it learns makes any difference to what it costs.
-    /// </returns>
-    public float Learn(float satisfaction, float effectiveness, float absoluteness)
+    public void Learn(float satisfaction, float effectiveness, float absoluteness)
     {
         var rules = this.world.FixedForNow;
 
@@ -278,18 +292,14 @@ public sealed class Brain
         var lasting = float.Exp(-1 / (rules.NudgeMemory * rules.BrainStepsPerSecond));
         var fading = 1 - lasting;
 
-        // Everything it's trying at once is this many times the size of one step's worth, on average.
-        var nudgeScale = 1 / float.Sqrt(1 - (lasting * lasting));
-
-        var total = 0f;
         var connections = this.blueprint.Connections;
+        var ignores = ignoresSatisfaction;
         for (var i = 0; i < this.weights.Length; i++)
         {
             var (_, _, birthWeight, plasticity) = connections[i];
-            if (plasticity <= 0) continue;
+            if (plasticity <= 0 || (ignores && this.isConnectionForSatisfaction[i])) continue;
 
             var faded = this.nudges[i] * fading;
-            var felt = feeling * this.nudges[i];
             var kept = rules.LearningStrength * feeling * faded;
             var change = kept + (rules.KeptNudgeFraction * faded);
             this.nudges[i] = (this.nudges[i] * lasting) + (this.world.Randomness.NextGaussian() * rules.LearningNoiseSize);
@@ -301,15 +311,11 @@ public sealed class Brain
                 var damping = float.Exp(-rules.DriftDampingSteepness * excess / plasticity);
                 change *= damping;
                 kept *= damping;
-                felt *= damping;
             }
 
             this.weights[i] += change;
             this.learned[i] += kept;
-            total += float.Abs(felt);
         }
-
-        return total / nudgeScale;
     }
 
     /// <summary>
@@ -321,15 +327,17 @@ public sealed class Brain
         get
         {
             var connections = this.blueprint.Connections;
-            var (byLearning, atRandom) = (0f, 0f);
+            var (byLearning, atRandom, count) = (0f, 0f, 0);
             for (var i = 0; i < this.weights.Length; i++)
             {
+                if (ignoresSatisfaction && this.isConnectionForSatisfaction[i]) continue;
+
+                count++;
                 byLearning += float.Abs(this.learned[i]);
                 atRandom += float.Abs(this.weights[i] - connections[i].Weight - this.learned[i]);
             }
 
-            var count = int.Max(1, this.weights.Length);
-            return (byLearning / count, atRandom / count);
+            return (byLearning / int.Max(1, count), atRandom / int.Max(1, count));
         }
     }
 
@@ -393,9 +401,6 @@ public sealed class Brain
 
             (this.weights[i], this.nudges[i], this.learned[i]) = (state.Weight, state.Nudge, state.Learned);
         }
-
-        // As after a step, so that the next one can tell how much its inputs have changed.
-        Array.Copy(this.activations, this.next, this.next.Length);
 
         this.satisfactionAverage = file.SatisfactionAverage ?? float.NaN;
     }

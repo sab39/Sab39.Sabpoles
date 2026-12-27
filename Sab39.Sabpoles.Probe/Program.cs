@@ -25,6 +25,8 @@ using Sab39.Sabpoles.Probe.Searching;
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
 // first established, the population having fallen below WorldRules.RefoundingPopulation. Where founding fades
 // instead of stopping, as in gentle, being established is only having had enough sabpoles for no founders.
+// --established-at N: that it only counts as established once there have been this many sabpoles, however long ago, even before a
+// world that's carried on from was saved.
 //
 // If the first argument is search, report or judge, it does something else altogether: see SearchCommand.
 
@@ -59,6 +61,7 @@ var savePath = textOption("--save");
 var saveEvery = option("--save-every", 0);
 var keep = option("--keep", 5);
 var stopOnRefounding = args.Contains("--stop-on-refounding");
+var establishedPopulation = option("--established-at", 0);
 
 const long tickMillis = 4;
 
@@ -164,7 +167,7 @@ while (session.Ticks == 0 || session.TotalMillis < (long)seconds * 1000)
     var now = session.TotalMillis / 1000f;
     peakPopulation = int.Max(peakPopulation, space.Population);
 
-    if (establishedAt is null && !space.IsFounding)
+    if (establishedAt is null && !space.IsFounding && session.History.MostSabpoles >= establishedPopulation)
     {
         establishedAt = now;
         Console.WriteLine($"*** established at t {now:F1} s");
@@ -373,8 +376,8 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
     }
 
     var eyeCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Eyes.Length).ToList();
-    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Hidden.Length).ToList();
-    var connectionCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Connections.Length).ToList();
+    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Live(space.World).Hidden.Length).ToList();
+    var connectionCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Live(space.World).Connections.Length).ToList();
     Console.WriteLine(
         $"eyes min {eyeCounts.Min()} mean {eyeCounts.Average():F2} max {eyeCounts.Max()}; "
         + $"hidden neurons min {hiddenCounts.Min()} mean {hiddenCounts.Average():F2} max {hiddenCounts.Max()}; "
@@ -415,6 +418,7 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
 {
     var seeds = sabpoles.Select(sabpole => sabpole.Brain.Seed()).ToList();
     List<float> total = [];
+    List<float> infertility = [];
     List<float> scalar = [];
     List<float> brain = [];
     var pairs = 0;
@@ -431,15 +435,20 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
 
             scalar.Add(scalars.Sum());
             brain.Add(brains.Sum());
-            total.Add(Genome.Distance(space.World, a, seeds[i], b, seeds[j]));
+
+            var distance = Genome.Distance(space.World, a, seeds[i], b, seeds[j]);
+            total.Add(distance);
+
+            // Whichever would do better as the mother.
+            infertility.Add(float.Min(Mating.Infertility(a, distance), Mating.Infertility(b, distance)));
         }
     }
 
     if (pairs == 0) return;
 
-    var incompatible = total.Count(distance => distance * space.World.Rules.InfertilityPerAverageDifference >= 0.5f);
+    var incompatible = infertility.Count(chance => chance >= 0.5f);
     Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}   scalar mean {scalar.Average():F4} max {scalar.Max():F4}   brain mean {brain.Average():F4} max {brain.Max():F4}");
-    Console.WriteLine($"  infertility chance mean {total.Average(distance => float.Min(1, distance * space.World.Rules.InfertilityPerAverageDifference)):P1}; incompatible pairs {incompatible} of {pairs}");
+    Console.WriteLine($"  infertility chance mean {infertility.Average():P1}; incompatible pairs {incompatible} of {pairs}");
 }
 
 static float standardDeviation(List<float> values)

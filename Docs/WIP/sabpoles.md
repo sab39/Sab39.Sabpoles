@@ -19,8 +19,7 @@ this folder, with the detail:
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, mating attempts, pregnancy, what costs energy, and
   aging.
-- `carnivores-and-health.md`: carcasses, eating meat, biting, armour, health and cooperation. Not on the
-  short-term radar.
+- `carnivores-and-health.md`: carcasses, eating meat, biting, armour, health, pain and cooperation. All but the last are next.
 - `running-worlds.md`: importing sabpoles, changing what a founder is, warp, the dashboard, and searching for good settings.
 - `save-format.md`: the JSON format for saved worlds and sabpoles, partly built.
 - `performance.md`: why big populations run slowly on screen.
@@ -28,9 +27,6 @@ this folder, with the detail:
 
 ## Also not built yet
 
-- **Energy storage capacity as a gene.** It lets a creature store more energy per unit of its area. In
-  return it has more mass, so more inertia, and costs its mother more, since she provides the energy to
-  fill it up.
 - **Feet.** Holding still against the current is by negative thrust, using the tail and fins, which is provisional.
   Later, maybe, creatures could evolve "feet" to dig into the ground and hold still with.
 - **Spots and stripes.** Creatures can evolve spots and stripes of other colours. Being

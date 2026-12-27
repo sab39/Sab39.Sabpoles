@@ -41,7 +41,26 @@ public sealed class Genome
 
     public float SatisfactionAbsoluteness => this[Genes.SatisfactionAbsoluteness];
 
+    public float Mutability => this[Genes.Mutability];
+    public float FertileDistance => this[Genes.FertileDistance];
+    public float EnergyStorage => this[Genes.EnergyStorage];
+
+    /// <summary>
+    /// How heavy it is for its size: 1, and more the more energy it can hold.
+    /// </summary>
+    public float Density(World world) => 1 + (world.Rules.StorageMass * (EnergyStorage - 1));
+
     public BrainBlueprint Brain { get; }
+
+    /// <summary>
+    /// The same genome with nothing in its brain that's only there for satisfaction, for good: see <see cref="BrainBlueprint.WithoutSatisfaction"/>.
+    /// </summary>
+    internal Genome WithoutSatisfaction()
+    {
+        // Built again as an ordinary one, so that satisfaction can still evolve if it stops being hardcoded.
+        var brain = Brain.WithoutSatisfaction;
+        return new(this.values, new(brain.Hidden, brain.Connections, brain.Eyes), Generation);
+    }
 
     /// <summary>
     /// How big it's born, by radius.
@@ -58,7 +77,7 @@ public sealed class Genome
         // Shared out evenly, so that it doesn't matter which eye came first.
         var perSensor = Brain.Eyes.IsEmpty ? 0 : EyeBurden(world) / Brain.Eyes.Length;
 
-        return Brain.Hidden.Length + (Brain.Sensors.Length * perSensor) + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
+        return Brain.Live(world).Hidden.Length + (Brain.Sensors.Length * perSensor) + (MuscleStrength > 0 ? 1 : 0) + (TailLength > 0 ? 1 : 0);
     }
 
     /// <summary>
@@ -101,12 +120,14 @@ public sealed class Genome
         var keepChance = (1 + world.FixedForNow.ComplexityGrowth) * int.Max(onlyMother, onlyFather) / float.Max(1, onlyMother + onlyFather);
         var keep = () => world.Randomness.Chance(keepChance);
 
-        var values = Genes.Set.Cross(world, mother.values, father.values, keep);
+        var mutability = Genes.Mutability.Midpoint(mother.Mutability, father.Mutability);
+
+        var values = Genes.Set.Cross(world, mother.values, father.values, keep, mutability);
         var hue = values[Genes.Set.IndexOf(Genes.Hue)];
 
         return new(
             values,
-            BrainBlueprint.Cross(world, motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue, keep),
+            BrainBlueprint.Cross(world, motherBrain.WithConesShifted(mother.Hue, hue), fatherBrain.WithConesShifted(father.Hue, hue), hue, keep, mutability),
             int.Max(mother.Generation, father.Generation) + 1);
     }
 

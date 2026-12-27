@@ -9,7 +9,7 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
 birth and starve. Each has a brain fed by its eyes, energy and food, with a few hidden neurons and
-satisfaction-driven learning of its weights. Mutations add and drop connections, and rarely form a
+satisfaction-driven learning of its weights, though what satisfies them is the same for all of them for now. Mutations add and drop connections, and rarely form a
 neuron, split a neuron, an eye or a cone, or gain or lose an eye, rods or a cone. Each eye has genes of its own. Scalar traits and eye genes are
 inherited through evolvable dimorphism genes; the brain's weights are a plain midpoint blend plus
 mutation. A world's tunable
@@ -182,7 +182,6 @@ only job is to hold those values.
 Currently on the list:
 
 - How far between birth weights and learned weights an offspring's seed falls.
-- How much energy learning costs per unit that it changes a weight by.
 - How often the brain steps.
 - How plastic a founder's or newly formed connection is, and how steeply drift past that is damped.
 - How long the cooldowns after fathering, after giving birth and after deciding whether to mate last, and how long
@@ -192,6 +191,7 @@ Currently on the list:
 - How big the random nudges that learning tries out are, how long they last, how much of each stays regardless, and how strongly
   sabpoles learn.
 - How long the running average of satisfaction remembers, and the one that neurons going by change compare with.
+- How long bumping, others' failed tries at mating, getting to where it could eat and giving birth are noticed for, and how fast counts as fast.
 - How often a neuron that forms is each kind.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How much it ages in an hour whatever it spends.
@@ -255,22 +255,24 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
   apart, into the best thicket well away from any other sabpole. The probe uses this one unless told
   otherwise.
 - `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
-  hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
-  a smaller population, founders stop at a bigger one (100), they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
+  hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and brains are much cheaper and resting much dearer, drops come a little more often but stop at
+  a smaller population, founders come up to every second and don't stop until there are 175 sabpoles, they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
   as much again. It holds the population in range (see "Balancing the population"). Its founders are `gentle`'s.
 - `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
   muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
   goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
-  so that they're likelier to conceive where there's food to eat for two. Satisfaction comes from how being on
+  so that they're likelier to conceive where there's food to eat for two. If satisfaction isn't hardcoded, theirs comes from how being on
   a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one, fading to nothing within a few seconds. Coming off one or
   eating it away doesn't feel bad, since `pltsat1Dsat1H` takes the higher of that and `off`. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
   `mat`. So just floating
-  about costs nothing in learning. They're wired to swim as hard as they can when they're not on a plant and hold
+  about teaches them nothing. They're wired to swim when they're not on a plant and hold
   still when they're more than half on one, and, through `nostrn1X`, to turn towards nourishment when they're less
-  than half full and away from it when they're more, harder the further from half. None of that
-  does anything until they evolve muscles and a tail, but then it puts them to use straight away. Currents carry them about, which is how they meet, and with nothing to exert
+  than half full and away from it when they're more, harder the further from half. All of it is half-hearted, at most about 30% as hard as they
+  can for swimming and holding still and 23% for turning. None of that
+  does anything until they evolve muscles and a tail, but then it puts them to some use straight away, while being weak enough for learning and evolution to strengthen
+  or replace. Currents carry them about, which is how they meet, and with nothing to exert
   they live long unless they mate a lot. The numbers are guesses.
 
 **What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
@@ -345,7 +347,10 @@ be matched up.
   - Inputs: `fix` (always 1), `off` (always 0), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
     gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
     behind), `mat` (how its last try at mating went: 1 the moment it works and -1 the moment it fails, fading to 0
-    within a few seconds).
+    within a few seconds), `prg` (how far along a pregnancy is, from 0 to 1), `spd` (how fast it's moving over the ground, from 0 towards 1), `spn` (how fast
+    it's turning, 1 for as fast as it can ask to clockwise), `bmp` (1 the moment it touches another sabpole, fading like `mat`), `ate` (how fast it's eating, from 0
+    to 1), `adv` (1 the moment another sabpole tries to mate with it and nothing comes of it, fading too). No founder has connections from the last six, so
+    those have to evolve.
   - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `eat`, `sat` (satisfaction).
 - **Formed on a connection** is a number and `N`, after the two neurons it formed between: `fixmov1N`
   is the first neuron formed on `fix-mov`. The number is the lowest, from 1, for which no neuron in the
@@ -385,7 +390,24 @@ Each sabpole looks just before its brain steps, and swims by its outputs every t
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
 
-Learning is driven by **satisfaction**, a network output. The rule is
+Learning is driven by **satisfaction**. **For now that's hardcoded**, by `HardcodedSatisfaction`, so that there are fewer things evolving at once. These add up, to no more than 1 either way,
+and each has a setting for how strong it is:
+
+| Feels good | | Feels bad | |
+|---|---|---|---|
+| Mating that works | 1, fading | Starving: nothing at a quarter full, all of it at empty | 0.6 |
+| Giving birth | 1, fading | A child that can't grow for want of energy | 0.3 |
+| Eating as fast as it can | 0.3 | Mating that fails | 0.1, fading |
+| Getting to where it could eat, from where it couldn't, even if it's too full or isn't willing to | 0.2, fading | | |
+| A child growing at full speed inside | 0.2 | | |
+
+With it off, satisfaction is a network output, `sat`, so what feels good can evolve. **While it's on, everything in a brain that's only there for satisfaction might as well
+not exist**: `sat`, every connection to or from it, and any hidden neuron that only did anything by way of it. New founders don't have any of that, and it can't evolve. In a sabpole that has some
+already, it does nothing, costs nothing, doesn't learn or mutate, isn't drawn or counted, and makes no difference to who it can breed with. Only inheritance, and saving, know it's there: children get it
+from their parents as they would anything else, so that turning this on for a few generations doesn't wipe out what had evolved. A world that has always had it on would have to
+evolve satisfaction from nothing if it were turned off.
+
+The rule is
 weight perturbation: every brain step each weight gets a little random nudge to try out, which fades away over about a second. As it
 fades, it's kept if things feel good, by however much they do, and if they feel bad the weight goes the other way instead. So what it learns is
 whatever it was trying in the second or so before things got better. A tenth of each nudge stays whatever happens, so weights
@@ -409,25 +431,23 @@ plus 0.05, so one that starts near zero is likely to stay near zero while one th
 more room to learn. After that it's inherited: a child's is the midpoint of its parents' plus a
 little mutation.
 
-What a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
+In the end, what a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
 getting bitten feels bad, being well fed feels good, starving feels bad" should all be things that
 can emerge.
 
 If satisfaction drives learning, and lifetime learning can change what produces satisfaction, then
 the cheapest thing for a creature to learn is to make itself satisfied regardless of what's
-happening ("wireheading"). Two measures together counter that:
+happening ("wireheading"). To counter that, **satisfaction has diminishing returns.** A satisfaction signal in the same direction as its
+recent average is reduced in proportion to that average; a signal in the opposite direction is
+unaffected. So a blissed-out creature's positive satisfaction keeps its sign but shrinks to almost
+nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
+effect of pleasure without making every change punishing.
 
-- **Learning costs energy**, in proportion to how good or bad things feel and how much there is to learn from, leaving out the random
-  nudges themselves. How strongly it learns (`LearningStrength`) makes no difference to that. So strong satisfaction costs more, but not once diminishing returns (below)
-  have cut what it does: being blissed out for good costs next to nothing.
-- **Satisfaction has diminishing returns.** A satisfaction signal in the same direction as its
-  recent average is reduced in proportion to that average; a signal in the opposite direction is
-  unaffected. So a blissed-out creature's positive satisfaction keeps its sign but shrinks to almost
-  nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
-  effect of pleasure without making every change punishing.
-
-The second only does anything as far as the gene has learning go by satisfaction itself. Going by what's usual does the same job more
+That only does anything as far as the gene has learning go by satisfaction itself. Going by what's usual does the same job more
 completely, since being blissed out for good is then no better than usual.
+
+**Mutability** is a gene: every chance and size of a mutation is multiplied by the midpoint of the parents'. It goes from 0.1 to 1, where they're what the rules say, and
+founders have it at 1. It isn't applied to itself, or a low one could hardly ever go back up.
 
 **Structural mutation.** After a child's genes are crossed and mutated, each of these can happen, by a
 chance of its own:
@@ -562,7 +582,8 @@ find out.
 
 **Mating.** "Willingness to father" and "willingness to mother" are network outputs, present at all
 times. When two creatures collide, each one might try to mate, in either role or both, which costs energy. The
-chance for each role is its willingness times how full of energy it is, so a hungry one is less likely to try but still can. If both try, and between them they make a complementary mother-father pair, the
+chance for each role is its willingness times how full of energy it is, so a hungry one is less likely to try but still can. It's put off mothering as often as the two
+would be infertile (`DistantMotheringReluctance`), so it tries less with those very different from it. If both try, and between them they make a complementary mother-father pair, the
 mother becomes pregnant. Nothing mates until it's full grown (within 5% of its adult size), and an
 adult bumping into a juvenile doesn't try either. Neither role can be tried while pregnant. After trying to father, a
 creature can't father again for 5 s; after giving birth, it can't mate in either role for 15 s;
@@ -584,8 +605,7 @@ afford. She can't hold it back for ever: once it's been as long as it should hav
 to full speed after a minute, whatever that does to her. She goes on paying to carry it while she waits.
 
 The mother pays for all of that growth, and for carrying it: what being alive would cost
-it, plus a quarter of what it would spend swimming and turning as hard as it can and thinking a
-little with every neuron. All of that is a little dearer the more genetically different the child is from her,
+it, brain included, plus a quarter of what it would spend swimming and turning as hard as it can. All of that is a little dearer the more genetically different the child is from her,
 by the same average that fertility goes by: usually less than a tenth.
 
 She eats for two: she can hold more energy the bigger the child gets, up to half of what giving birth will cost her on
@@ -596,6 +616,10 @@ Giving birth costs her more on top, in proportion to the child's size, plus a se
 way, which builds up as the child grows. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
 nearly as big as its mother, as many `gentle` founders' are, takes more than she could hold if she weren't pregnant, so
 she only survives it if she eats while she's carrying it, and there's pressure to be born smaller.
+
+**Children very different from their mother are born weaker.** She gives as much as ever, but the child gets less of it the more different they are, by twice the average
+difference (`DistantChildWeakness`). So at a tenth different it gets 80%, and from half different on it gets nothing and doesn't live. What it doesn't get becomes nourishment
+in the ground.
 
 **Dimorphism.** How much a characteristic is inherited from one parent or the other (chosen at
 random) versus blended runs on a spectrum:
@@ -619,7 +643,8 @@ worth having shows in whether it spreads. A child without one gains it at its sm
 chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
 at all, rather than half of it. Rods and cones come by the same chance, eyes by a smaller one, and all of them go by the same chance each.
 
-**Fertility.** The more different two parents' genes are, the more likely the pairing is infertile.
+**Fertility.** The more different two parents' genes are, the more likely the pairing is infertile, in proportion, up to certain at the mother's `fertileDistance` gene. The
+father's doesn't count. Founders' is 0.77.
 They still might try to mate, and still pay for trying, so there's an advantage to being
 selective about whom to try with. Distance is the average over every inherited number alike: each scalar gene
 and eye gene scaled by its range, and each brain weight (a difference of 2 or more counting as fully
@@ -702,21 +727,26 @@ nothing would last over an hour. The rest is for:
 - **holding still**, in proportion to how hard its fins and tail push: from the fins, what the same push costs in swimming, and from
   the tail, half that. Trying to always costs at least a tenth of doing it that hard, so it's some effort even in calm water;
 - **turning**, in proportion to how hard it pushes;
-- **thinking**, in proportion to how much its neurons' outputs change, its eyes and other inputs
-  included, so a brain with nothing changing in it is free however big it is, and so is an input that
-  nothing's connected to;
-- **learning**, in proportion to how good or bad things feel and how many weights it has, but not to how strongly it learns.
+- **being willing to mate**, which adds up to a tenth to all of those, at full willingness for both roles. So one that isn't doing any of them pays nothing for it.
 
-**Eyes** are the exception, costing just to have: little for one, but each twice what the one before it does. One adds a tenth to what only
+**Brains** cost just to have, by how many hidden neurons and connections there are. How much it thinks, learns or feels makes no difference.
+
+**More of anything costs more for each bit of it.** Each thing goes by its own amount alone, so a lot of one doesn't make another dearer. The curve is exponential, but
+nearly straight to begin with. There's a setting for about where each gets steep: 20 neurons (`SteepNeurons`), 100 connections, muscles of 2, a tail of 2 and eating efficiency of 20. That many cost 1.7 times
+what they would if each cost the same, twice as many 3.2 times, and three times as many 6.4 times. For muscles and tails it's using them that gets dearer, and for a tail having it too.
+
+**Eyes** cost just to have as well, with a curve of their own: little for one, but each twice what the one before it does. One adds a tenth to what only
 being alive costs, two 30%, four 150%, and so on. They add to how long a child is carried and to giving birth to it in the same way
 (`EyeUpkeep` and `EyeCostGrowth`).
 
-Everything but thinking and learning is per unit of body area. Those two cost a full-grown sabpole the same whatever its size, and one that's
-still growing less, in proportion to how much of its full-grown area it has. So they take the same share of what it can hold, and wear it out as fast, all
+Everything but its brain is per unit of body area. That costs a full-grown sabpole the same whatever its size, and one that's
+still growing less, in proportion to how much of its full-grown area it has. So it takes the same share of what it can hold, and wears it out as fast, all
 its life, but more for a kind with small adults than for one with big ones. It's tuned so that classic founders pay about a hundredth of their
-capacity a second between them, as they did when most of that was for being alive: now over a third is
-swimming, over a third thinking, and the rest mostly turning and learning. Trying to mate, growing and
+capacity a second between them. Trying to mate, growing and
 giving birth cost what they do on top.
+
+**Holding more energy** is a gene, `energyStorage`: how many times as much as usual it can hold for its size, from half to 4, with founders at 1. It costs nothing to have, but makes it heavier: half as heavy again
+for twice the storage (`StorageMass`). That makes it slower to get moving, stop and turn, and harder to push around. And its mother has more to fill when it's born.
 
 **`EnergyMultiplier`** is one setting for how plentiful energy is. Every cost is divided by it, which comes to the same as plants and what a
 sabpole can hold both being worth that many times more. What costs more than what stays the same, and so does how fast anything ages, since that
@@ -730,16 +760,23 @@ An experiment, on in `lively` at a `BalancingStrength` of 2 and off elsewhere, w
 themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
 multiplying `EnergyMultiplier`, so every sabpole feels it alike.
 
-**It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in five minutes, if births and deaths
-went on as they have over the last two or so. As long as that's from 200 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
+**It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in ten minutes, if births and deaths
+went on as they have over the last two or so. As long as that's from 250 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
 900 is left alone if it's already falling fast enough. Outside that, costs are straight away multiplied by how many times too many or too few it's heading for, to the
 power of the strength, and never by more than ten either way. So heading for 800, they're doubled at a strength of 1 and quadrupled at 2. Founders don't count as growth,
 since a new world would seem to be booming.
+
+**It leaves a new world alone until its first boom** (`BalancingAwaitsBoom`): nothing happens until the population is first heading for more than 400, not counting while founders are coming. From then on it works both
+ways. What holds a new world back is mostly sabpoles not meeting, which more energy doesn't do much for, except to make it boom faster once they do.
 
 **A slower push builds up** on top of that for as long as the population is heading out of range, and stays as it is while it isn't. Without it, a world that needs a
 constant push settles just outside the range, where the quick one is enough. With it, the quick one lets go once the world has settled, and what's left is
 how plentiful energy has to be for that world to be stable. It takes `BalancingBuildUpTime`, 25 minutes, to double costs while it's heading for twice too many.
 It doesn't build up while founders are coming, since a world can wait a long time to take off for want of other things than energy, and would boom when it did.
+
+**The two can pull opposite ways**, which most likely means that things have changed, and a boom or a crash has started. So as long as they do, the slower push eases off five times as fast as it
+builds up: `BalancingEasingOffTime`, 5 minutes. A world that's sparse for a while builds up extra energy, which it doesn't need once it's booming. And one that's been held down needs all the help it can get once it's falling fast, since
+below about 200 sabpoles they hardly ever bump into each other, and so hardly ever mate.
 
 Since neither pushes any harder in range, a world that needs holding down comes to rest at the top of the range rather than in the middle, and slowly.
 
@@ -772,9 +809,8 @@ eating-efficiency gene sets times its willingness to eat, so at full speed when 
 from the plants it touches in turn, never more than it has room for, shrinking them; a plant eaten
 down to almost nothing goes. A dying plant gives energy in proportion to how fresh it still is.
 
-Eating efficiency has costs too: it adds marginally to the cost of staying alive, and touching no
-plant at all costs a tiny amount in proportion to willingness to eat and eating efficiency, so being
-ready to eat with nothing to eat is a (small) waste.
+Being able to eat costs a little too, all the time, whether or not there's anything to eat (`EatingUpkeep`). It goes by eating efficiency, and by willingness to eat, though not being
+willing at all still costs a quarter as much.
 
 **Seeing.** Each eye has its own genes: direction, field of view, range, rods, cones, cone hue
 and cone hue width, each with a dimorphism gene. Rods are colour-blind: they respond to how much of

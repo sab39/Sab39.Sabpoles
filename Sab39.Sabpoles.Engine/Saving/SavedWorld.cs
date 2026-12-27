@@ -120,24 +120,19 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     }
 
     /// <summary>
-    /// What used to go by body area and doesn't any more: what each was called, and what it is now.
+    /// Rules there used to be, with nothing in their place that goes by the same thing.
     /// </summary>
-    private static readonly (string PerArea, string Name)[] noLongerPerArea =
-    [
-        ("thinkingCostPerArea", Files.Name(nameof(WorldRules.ThinkingCost))),
-        ("learningCostPerArea", Files.Name(nameof(FixedForNow.LearningCost))),
-    ];
+    private static readonly string[] gone = ["learningCost", "learningCostPerArea", "infertilityPerAverageDifference", "balancingLongestWait"];
 
     /// <summary>
     /// The rules in a file as they are now, whenever it was saved.
     /// </summary>
     /// <remarks>
-    /// What thinking and learning cost used to go by body area, so each becomes what it came to for one of the
-    /// world's own founders, full grown. And each part a child has used to add a fraction of what its size came to
-    /// in how long it's carried and what giving birth to it costs, so each becomes what that was for one of the
-    /// founders as it's born.
+    /// What a brain costs used to go by how much its neurons changed, and before that by body area too, so what
+    /// neurons and connections cost becomes as much of that as it is in the built-in worlds. And each part a child has used to add a
+    /// fraction of what its size came to in how long it's carried and what giving birth to it costs, so each becomes what that was for
+    /// one of the founders as it's born.
     /// </remarks>
-    /// </summary>
     private static OrderedDictionary<string, float> CurrentRules(WorldFile file, GenomeFile founder)
     {
         var rules = file.Rules ?? [];
@@ -147,9 +142,13 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         var radius = typical(Genes.AdultRadius);
         var area = Growth.Area(radius);
 
-        foreach (var (perArea, name) in noLongerPerArea)
+        foreach (var name in gone) current.Remove(name);
+
+        if (current.Remove("thinkingCostPerArea", out var perArea)) current["thinkingCost"] = perArea * area;
+        if (current.Remove("thinkingCost", out var thinking))
         {
-            if (current.Remove(perArea, out var cost)) current[name] = cost * area;
+            current[Files.Name(nameof(WorldRules.NeuronCost))] = thinking / 16;
+            current[Files.Name(nameof(WorldRules.ConnectionCost))] = thinking / 53;
         }
 
         if (current.Remove("complexityPerPart", out var perPart))

@@ -80,7 +80,7 @@
                 <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
                          transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
             }
-            var points = BrainPoints(GameObject.Genome.Brain);
+            var points = BrainPoints(GameObject.Genome.Brain.Live(GameObject.World));
             foreach (var (from, to, weight) in BrainLines())
             {
                 <line @key="(from, to)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
@@ -605,7 +605,7 @@
 
         var hidden = blueprint.Hidden;
         var firstHalf = hidden.Length / 2;
-        List<NeuronId> ordered = [.. inputs, .. hidden[..firstHalf], .. Outputs.All, .. hidden[firstHalf..]];
+        List<NeuronId> ordered = [.. inputs, .. hidden[..firstHalf], .. blueprint.OutputNeurons, .. hidden[firstHalf..]];
 
         var step = float.Tau / ordered.Count;
         var start = -step * (inputs.Count - 1) / 2;

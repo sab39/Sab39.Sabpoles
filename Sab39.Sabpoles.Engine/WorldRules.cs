@@ -125,9 +125,9 @@ public sealed class WorldRules
     [Rule("Energy and aging", Min = 0.001f)]
     public float EnergyMultiplier { get; set; } = 1;
 
-    // What existing costs goes by exertion: almost nothing for only being alive, and most of it for
-    // swimming, turning and thinking. Calibrated so that between them they cost the classic founders
-    // about a hundredth of their capacity a second.
+    // What existing costs goes mostly by exertion and by how much of a brain there is: almost nothing for only being alive,
+    // and most of it for swimming, turning and the brain. Calibrated so that between them they cost the classic founders
+    // about a hundredth of their capacity a second. What more of anything costs is super-linear: see SuperLinear.
 
     /// <summary>
     /// How much energy only being alive costs, doing nothing, per unit of body area per second.
@@ -139,16 +139,62 @@ public sealed class WorldRules
     public float RestingCostPerArea { get; set; } = 1f / 4800;
 
     /// <summary>
-    /// How much energy a brain's neurons changing costs a full-grown sabpole, however big that is, per unit of
-    /// change in what one of them outputs. An input counts as if it were squashed as the rest are. One that's
+    /// How much energy each hidden neuron costs a full-grown sabpole a second, however big that is and whatever the
+    /// neuron is doing, while there are few of them. The more there are, the more each costs: see <see cref="SteepNeurons"/>. One that's
     /// still growing pays less, in proportion to how much of its full-grown area it has.
     /// </summary>
     /// <remarks>
-    /// So the same thoughts take the same share of what it can hold all its life, but a bigger share for a
+    /// So the same brain takes the same share of what it can hold all its life, but a bigger share for a
     /// kind that's small when it's full grown than for one that's big.
     /// </remarks>
     [Rule("Energy and aging")]
-    public float ThinkingCost { get; set; } = 0.045f;
+    public float NeuronCost { get; set; } = 0.045f;
+
+    /// <summary>
+    /// How much energy each connection in its brain costs a sabpole a second, in the same way as <see cref="NeuronCost"/>.
+    /// The more there are, the more each costs: see <see cref="SteepConnections"/>.
+    /// </summary>
+    [Rule("Energy and aging")]
+    public float ConnectionCost { get; set; } = 0.003f;
+
+    /// <summary>
+    /// About how many hidden neurons it takes for more of them to get a lot dearer. With this many they cost 1.7 times what they
+    /// would if each cost the same, with twice as many 3.2 times and with three times as many 6.4 times.
+    /// </summary>
+    [Rule("Energy and aging", Min = 0.1f)]
+    public float SteepNeurons { get; set; } = 20;
+
+    /// <summary>
+    /// About how many connections it takes for more of them to get a lot dearer, in the same way as <see cref="SteepNeurons"/>.
+    /// </summary>
+    [Rule("Energy and aging", Min = 0.1f)]
+    public float SteepConnections { get; set; } = 100;
+
+    /// <summary>
+    /// About how strong muscles have to be for using them to get a lot dearer for how hard they push, in the same way as
+    /// <see cref="SteepNeurons"/>.
+    /// </summary>
+    [Rule("Energy and aging", Min = 0.1f)]
+    public float SteepMuscles { get; set; } = 2;
+
+    /// <summary>
+    /// About how long a tail has to be for having it, and using it, to get a lot dearer, in the same way as <see cref="SteepNeurons"/>.
+    /// </summary>
+    [Rule("Energy and aging", Min = 0.1f)]
+    public float SteepTail { get; set; } = 2;
+
+    /// <summary>
+    /// About how efficient eating has to be for it to get a lot dearer, in the same way as <see cref="SteepNeurons"/>.
+    /// </summary>
+    [Rule("Energy and aging", Min = 0.1f)]
+    public float SteepEating { get; set; } = 20;
+
+    /// <summary>
+    /// How much more mass a sabpole that can hold twice as much energy for its size has, as a fraction. Mass makes it harder to get
+    /// moving, stop and turn, and to push around.
+    /// </summary>
+    [Rule("Energy and aging", Max = 1)]
+    public float StorageMass { get; set; } = 0.5f;
 
     /// <summary>
     /// How much energy swimming at full thrust costs, per unit of body area per second. Less thrust
@@ -205,24 +251,27 @@ public sealed class WorldRules
     public float EyeCostGrowth { get; set; } = 2;
 
     /// <summary>
-    /// How much being able to eat adds to the cost of staying alive, per unit of body area per
-    /// second, per unit of <see cref="Genes.EatingEfficiency"/>.
+    /// How much being able to eat adds to the cost of staying alive, for one that's as willing to eat as can be, as a fraction of what
+    /// only being alive costs, per unit of <see cref="Genes.EatingEfficiency"/>. The same whether or not there's anything to eat.
     /// </summary>
     /// <remarks>
-    /// Marginal: a classic founder pays an extra twentieth of what resting costs for it.
+    /// Marginal: a classic founder pays an extra tenth of what resting costs for it.
     /// </remarks>
-    public float EatingUpkeepPerArea => RestingCostPerArea * 0.00625f;
+    [Rule("Energy and aging")]
+    public float EatingUpkeep { get; set; } = 0.01f;
 
     /// <summary>
-    /// What being ready to eat with nothing to eat costs, per unit of body area per second, per
-    /// unit of <see cref="Genes.EatingEfficiency"/>, at full willingness to eat. Less willingness
-    /// costs proportionally less, and touching any plant costs nothing.
+    /// How much of <see cref="EatingUpkeep"/> one that isn't willing to eat at all still pays, as a fraction.
     /// </summary>
-    /// <remarks>
-    /// Tiny: a classic founder at average willingness pays an extra fiftieth of what resting costs, away
-    /// from food.
-    /// </remarks>
-    public float IdleAppetiteCostPerArea => RestingCostPerArea * 0.005f;
+    [Rule("Energy and aging", Max = 1)]
+    public float LeastEatingUpkeep { get; set; } = 0.25f;
+
+    /// <summary>
+    /// How much more swimming, stopping and turning cost a sabpole that's as willing as can be to both father and mother, as a
+    /// fraction. Less willingness costs proportionally less, and one that isn't doing any of those pays nothing for it.
+    /// </summary>
+    [Rule("Mating")]
+    public float MatingWillingnessCost { get; set; } = 0.1f;
 
     /// <summary>
     /// How much of what a child could spend on exerting itself carrying it costs its mother, on top of what
@@ -240,6 +289,14 @@ public sealed class WorldRules
     /// </remarks>
     [Rule("Pregnancy and birth")]
     public float DistantChildPremium { get; set; } = 1;
+
+    /// <summary>
+    /// How much less energy a child gets from its mother, as a fraction, per unit of how different they are on average: see
+    /// <see cref="Genome.Distance"/>. She gives as much as ever, and what doesn't get to the child goes into the ground. One
+    /// that's different enough gets nothing, and doesn't live.
+    /// </summary>
+    [Rule("Pregnancy and birth")]
+    public float DistantChildWeakness { get; set; } = 2;
 
     /// <summary>
     /// How long a pregnancy lasts, in seconds, per unit of body area the child is born with. On top of that
@@ -296,15 +353,11 @@ public sealed class WorldRules
     public float FailedMatingCostFraction { get; set; } = 0.01f;
 
     /// <summary>
-    /// The chance of a pairing being infertile, per unit of how different the two are on average: see
-    /// <see cref="Genome.Distance"/>.
+    /// How much less likely a sabpole is to try to mother with one it's less likely to be fertile with. At 1, it's put off as often
+    /// as they'd be infertile, and at 0, never.
     /// </summary>
-    /// <remarks>
-    /// Purely probabilistic: nothing is a hard cutoff by itself, though being different enough makes
-    /// infertility certain.
-    /// </remarks>
-    [Rule("Mating")]
-    public float InfertilityPerAverageDifference { get; set; } = 1.3f;
+    [Rule("Mating", Max = 1)]
+    public float DistantMotheringReluctance { get; set; } = 1;
 
     /// <summary>
     /// How much each trait's dimorphism varies from child to child: the standard deviation of the
@@ -636,6 +689,79 @@ public sealed class WorldRules
     [Rule("Founders and drops")]
     public float FounderClearance { get; set; } = 50;
 
+    // Satisfaction: see Sabpole.Satisfaction. What's felt adds up, to no more than 1 either way.
+
+    /// <summary>
+    /// Whether what satisfies a sabpole is the same for all of them, as the rest of these settings say, rather than whatever its brain
+    /// has evolved to be satisfied by.
+    /// </summary>
+    /// <remarks>
+    /// While it's on, whatever is in a brain only for satisfaction does nothing, costs nothing and can't evolve, and new founders don't
+    /// have any. But those that already have some still pass it on, in case this is turned off again.
+    /// </remarks>
+    [Rule("Satisfaction")]
+    public bool HardcodedSatisfaction { get; set; } = true;
+
+    /// <summary>
+    /// How good eating as fast as it can feels, if satisfaction is hardcoded. Eating more slowly feels proportionally less good.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float EatingSatisfaction { get; set; } = 0.3f;
+
+    /// <summary>
+    /// How good it feels to get to where there's something it could eat, from where there wasn't, if satisfaction is hardcoded, fading
+    /// afterwards. It doesn't matter whether it eats: it might be too full, or not willing to.
+    /// </summary>
+    /// <remarks>
+    /// Only getting there, because if being there felt good, leaving would feel bad next to that.
+    /// </remarks>
+    [Rule("Satisfaction", Max = 1)]
+    public float ReachingFoodSatisfaction { get; set; } = 0.2f;
+
+    /// <summary>
+    /// How bad starving feels, if satisfaction is hardcoded: this much with no energy left, and nothing at <see cref="StarvingBelow"/>.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float StarvingDissatisfaction { get; set; } = 0.6f;
+
+    /// <summary>
+    /// How full of energy a sabpole has to be not to feel as if it's starving, as a fraction, if satisfaction is hardcoded.
+    /// </summary>
+    [Rule("Satisfaction", Min = 0.01f, Max = 1)]
+    public float StarvingBelow { get; set; } = 0.25f;
+
+    /// <summary>
+    /// How good mating that works feels, if satisfaction is hardcoded, fading afterwards.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float MatingSatisfaction { get; set; } = 1;
+
+    /// <summary>
+    /// How bad trying to mate feels when nothing comes of it, if satisfaction is hardcoded, fading afterwards.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float FailedMatingDissatisfaction { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How good giving birth feels, if satisfaction is hardcoded, fading afterwards.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float BirthSatisfaction { get; set; } = 1;
+
+    /// <summary>
+    /// How good it feels to have a child growing at full speed inside, if satisfaction is hardcoded. One growing more slowly
+    /// feels proportionally less good.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float PregnancySatisfaction { get; set; } = 0.2f;
+
+    /// <summary>
+    /// How bad it feels when a child isn't growing at all because there isn't the energy for it, if satisfaction is hardcoded. One
+    /// that's only slowed down feels proportionally less bad.
+    /// </summary>
+    [Rule("Satisfaction", Max = 1)]
+    public float StalledPregnancyDissatisfaction { get; set; } = 0.3f;
+
     // Balancing: see Balancing. There's none unless a world's rules say so.
 
     /// <summary>
@@ -647,10 +773,21 @@ public sealed class WorldRules
     public float BalancingStrength { get; set; }
 
     /// <summary>
+    /// Whether to leave a world alone until its population is first heading for more than <see cref="BalancingMostPopulation"/>. From then
+    /// on, it's balanced both ways.
+    /// </summary>
+    /// <remarks>
+    /// What holds a new world back is mostly sabpoles not meeting, which more energy doesn't do much for, except to make it boom faster once they do.
+    /// </remarks>
+    [Rule("Balancing the population")]
+    public bool BalancingAwaitsBoom { get; set; } = true;
+
+
+    /// <summary>
     /// The fewest sabpoles that count as in range, for <see cref="BalancingStrength"/>.
     /// </summary>
     [Rule("Balancing the population", Min = 1)]
-    public int BalancingLeastPopulation { get; set; } = 200;
+    public int BalancingLeastPopulation { get; set; } = 250;
 
     /// <summary>
     /// The most sabpoles that count as in range, for <see cref="BalancingStrength"/>.
@@ -663,7 +800,7 @@ public sealed class WorldRules
     /// it lately has. At 0, only how many there are now counts.
     /// </summary>
     [Rule("Balancing the population", Max = 3600)]
-    public float BalancingLookAhead { get; set; } = 300;
+    public float BalancingLookAhead { get; set; } = 600;
 
     /// <summary>
     /// How long how fast the population is growing is averaged over, in seconds: the time constant of an exponential moving
@@ -676,13 +813,25 @@ public sealed class WorldRules
     /// How long a slower push takes to build up while the population goes on heading out of range, in seconds: the time it
     /// takes to double what everything costs while it's heading for twice too many sabpoles, or halve it for half as many as
     /// there should be. It stays as it is while the population is heading for somewhere in range, and while founders are coming.
-    /// At 0, there isn't one.
+    /// If it was making energy scarcer and the population is heading for too few, or more plentiful and it's heading for too many, it eases off
+    /// instead: see <see cref="BalancingEasingOffTime"/>. At 0, there isn't one.
     /// </summary>
     /// <remarks>
     /// On top of what <see cref="BalancingStrength"/> does straight away, but only if that isn't 0.
     /// </remarks>
     [Rule("Balancing the population")]
     public float BalancingBuildUpTime { get; set; } = 1500;
+
+    /// <summary>
+    /// How long that slower push takes to ease off, in seconds, when it's pulling the opposite way from the push that's made straight away. It's
+    /// measured as <see cref="BalancingBuildUpTime"/> is: the time it takes to double or halve what everything costs while the population is heading
+    /// for twice too many or half as many as there should be.
+    /// </summary>
+    /// <remarks>
+    /// Shorter than that, since pulling opposite ways most likely means that a boom or a crash has started.
+    /// </remarks>
+    [Rule("Balancing the population", Min = 1)]
+    public float BalancingEasingOffTime { get; set; } = 300;
 
     /// <summary>
     /// The most that balancing can do: how many times scarcer or more plentiful it can make energy.

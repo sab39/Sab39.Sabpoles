@@ -49,7 +49,8 @@ Shortened: the real thing has every gene, eye and connection.
     "hue":         { "value": 270, "dimorphism": 0.5 },
     "adultRadius": { "value": 4.1, "dimorphism": 0.5 },
     "birthSize":   { "value": 0.58, "dimorphism": 0.5 },
-    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 }
+    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 },
+    "mutability":  { "value": 1, "dimorphism": 0.5 }
   },
   "eyes": {
     "1E": {
@@ -77,7 +78,7 @@ Shortened: the real thing has every gene, eye and connection.
 }
 ```
 
-- A genome from before there was `satisfactionAbsoluteness` counts as having it at 0.
+- A genome from before there was one of these genes counts as having `satisfactionAbsoluteness` at 0, `mutability` and `energyStorage` at 1 and `fertileDistance` at 0.77.
 - `neurons` lists only the ones that aren't built in. A neuron's kind comes from its name.
 - A connection that's listed exists, whatever its weight, and one that isn't doesn't.
 - Every value is an object, even with only one thing in it, so that more can be added beside it.
@@ -101,6 +102,7 @@ Shortened: the real thing has every gene, eye and connection.
   "foodOverlap": 0.2,
   "cooldowns": { "fathering": 0, "mothering": 0.4 },
   "matingFeeling": -0.3,
+  "senses": { "bump": 0.2, "advance": 0, "eating": 0.9, "reachingFood": 0.1, "birth": 0 },
   "pregnancy": { "elapsed": 4.2, "distance": 0.06, "child": { "...": "a whole genome" }, "grown": 0.7 },
   "brain": {
     "thinkingDue": 0.012,
@@ -118,6 +120,7 @@ Shortened: the real thing has every gene, eye and connection.
 - `spentPerArea` is what aging goes by.
 - `grown` is how much of its growing a child has done, from 0 to 1. Without it, as in saves from before pregnancies waited for
   food, it's grown for as long as it's been.
+- `senses` is what it's noticed or felt lately, each from 0 to 1. Anything missing from it is 0.
 - `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
@@ -136,7 +139,7 @@ Shortened: the real thing has every gene, eye and connection.
   "born": 214,
   "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
-  "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9 },
+  "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9, "hasBoomed": true },
   "nourishment": [0, 0.3, "..."],
   "plants": [
     { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 }
@@ -151,13 +154,13 @@ Shortened: the real thing has every gene, eye and connection.
   from one picked at random.
 - `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. Any left out has its
   default. If one becomes a gene later, an older save's sabpoles can get their value for it from here.
-- `thinkingCostPerArea` and `learningCostPerArea`, from before those stopped going by body area, are read as `thinkingCost` and
-  `learningCost`: what each came to for one of the world's own founders, full grown.
+- `thinkingCost`, from before a brain cost by how much there is of it, is read as `neuronCost` and `connectionCost`: a sixteenth and a fifty-third of it, as in `lively`.
+  `learningCost` and `infertilityPerAverageDifference` are ignored.
 - `complexityPerPart`, from before size and complexity stopped compounding, is read as `pregnancySecondsPerPart` and `birthCostPerPart`:
   what each came to for one of the world's own founders as it's born.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `balancing` is how fast the population has been growing, as a fraction a second, how many times as plentiful as usual balancing is making energy,
-  and how much of that has built up.
+  how much of that has built up, and whether it's had its first boom. Without the last, it counts as having had it.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
