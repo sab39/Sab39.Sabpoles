@@ -27,9 +27,12 @@ Stuart's ideas, not yet built, in no particular order within each group.
 - **Gentler founding.** In `gentle`, founders come one at a time, easily, and fade in and out with the population.
   The populations they fade between are guesses, and for now worlds end up held where founders stop (see
   `ecosystem-stability.md`). Founders are meant to be plentiful and ongoing until sabpoles have had
-  time to evolve, and to come back early enough in a decline to soften it. Still to come is founders
+  time to evolve. Still to come is founders
   not spawning near a sabpole that isn't breeding-compatible with a founder. For now `gentle` spawns
   them in any thicket at random, whoever is near.
+- **Refounders come in clusters.** Founders that come back when a population sinks can't rescue it: there's next to no chance of one being
+  compatible with a fiftieth-generation descendant. What they might do is start a second, competing species in the same world. So they should
+  probably spawn in clusters, to have each other to breed with, even if the original founders don't.
 
 ## World
 

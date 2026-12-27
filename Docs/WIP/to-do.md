@@ -73,6 +73,7 @@ In `sabpoles.md`:
 In `founders-and-world.md`:
 
 - Founders not spawning near sabpoles they couldn't breed with.
+- Founders that come back later probably spawning in clusters, so that they might start a second species.
 - Populations in different places staying apart for long enough to become different.
 
 ## Running and watching worlds
