@@ -32,7 +32,8 @@ Stuart's ideas, not yet built, in no particular order within each group.
   them in any thicket at random, whoever is near.
 - **Refounders come in clusters.** Founders that come back when a population sinks can't rescue it: there's next to no chance of one being
   compatible with a fiftieth-generation descendant. What they might do is start a second, competing species in the same world. So they should
-  probably spawn in clusters, to have each other to breed with, even if the original founders don't.
+  probably spawn in clusters, to have each other to breed with, even if the original founders don't. Or, if predators have evolved
+  (`carnivores-and-health.md`), they might be a convenient source of food.
 
 ## World
 
