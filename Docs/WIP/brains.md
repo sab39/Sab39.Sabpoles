@@ -47,6 +47,8 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 
 ## Mutation and reproduction
 
+Stuart is thinking of a big refactoring of all this, in `mutations.md`, which would change much of what's here and several of the open decisions below.
+
 - **Principle: gaining is more common than losing.** Any mutation that adds something should be likelier
   than the one that takes it away. A characteristic can always be lost just by those with it dying off;
   it's gaining one that's hard and relies on randomness.
@@ -133,7 +135,6 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
 
 Still to decide:
 
-- What decides whether a child gets something only one of its parents has, once it no longer goes by how complex the more complex one is.
 - Whether splits can be defined some other way, so that `H` and `L` neurons don't need a special case. A split leaves behaviour as it was by having
   each half pass on half as much, so the highest or lowest of the halves on their own isn't what it was of the whole. For now `H` and `L` add up
   what comes from halves of the same thing before choosing. Stuart doesn't love that, and wants to revisit it, though not right now.

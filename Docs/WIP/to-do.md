@@ -8,6 +8,7 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
+- Probably first: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format: `mutations.md`.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.

@@ -9,7 +9,8 @@ state file for each sabpole, is Stuart's design (`running-worlds.md`), as are th
 `fix`, plasticity (`brains.md`), each sabpole's place being in its state file, and random IDs. The
 rest is open to change.
 
-It's meant to hold everything the engine has now while leaving room for what's planned.
+It's meant to hold everything the engine has now while leaving room for what's planned. Mutations with identity (`mutations.md`) might mean
+sabpoles' files no longer being self-contained, which is still to be decided.
 
 ## Files
 
