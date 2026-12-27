@@ -19,7 +19,24 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
   mutation never goes away, but there's also a "lose eye" mutation. So mutations themselves are only ever gained.
 - **Adding is likelier than taking away, but only by weighting.** How likely a mutation is depends on what kind it is, and kinds that take something
   away will be weighted to be less likely than ones that add something. Nothing hardcoded makes it that way.
-- **Genes varying in value count only slightly towards genetic distance.**
+- **Gene values still blend and drift**, and differences between them count only slightly towards genetic distance.
+- **A mutation is a thing of its own, not just an aspect of the feature it adds**, so it can do several things at once, in whatever way it describes:
+  - adding an eye with its sensors, or flippers with a first connection for how they're used;
+  - forming a neuron in the middle of a connection, which removes the connection and adds a neuron and two new ones;
+  - splitting a neuron, with a specific process for halves that go into an `H` or `L`, which might settle the special case for them in `brains.md`.
+
+## Hue
+
+- **Hue changes with each mutation, and only with mutations.** It isn't a gene that drifts, so each specific genome has a canonical colour.
+- Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
+- Individual sabpoles might be born with a slight randomness to their hue, just for looks.
+
+## Founders
+
+- **What a founder starts with has fixed identities.** It might even be a single pseudo-mutation that sets up a founder's initial state.
+- **There's a mutation that does nothing** except count towards genetic distance and change hue. Over time, at random, a world's founder template gets
+  that mutation. So founders that come in later, because the population has sunk, are genetically distinct from the first ones, which if nothing else will help with
+  showing species emerging.
 
 ## A general abstraction
 
@@ -28,6 +45,8 @@ Stuart is thinking this might be the point to make a general abstraction for bod
 - **A body feature** is anything that affects how the body works. It needn't be a part: being able to digest meat would be one.
 - **Mutations** can add body features and genes.
 - **Body features** can carry genes, inputs, outputs, and potentially other body features nested in them, so that eyes can contain rods and cones.
+- **Some body features are unique**: a sabpole only gets one set of flippers and one tail. When two mutations both add one, it's still only added once.
+- **A connection's weight is almost just a gene** of a connection as a body feature, but it needs a special rule for how learning comes into inheriting it.
 - **In code**, there are abstract base classes for a mutation, a body feature, a brain input and a brain output, and a type for a gene, which probably
   isn't abstract and might even be a struct.
 
@@ -39,5 +58,11 @@ A major advantage is being able to add new kinds of mutations and new body featu
 - Whether there's some special case in genetic compatibility for:
   - having had a mutation and then lost what it did, compared with never having had it;
   - two different mutations with the same structural effect but different identities.
+- What happens when a child inherits a mutation but not the one it depends on, such as a connection from an eye it doesn't have. Claude suggested it
+  could be carried but dormant, and wake up in a descendant that has both. Stuart finds that interesting but has no strong feelings either way.
+- Whether there's an inheritance rule for a unique body feature that comes from each parent by a different mutation.
+- How genetic distance adds up, and what it does, as sabpoles get more complex and so mutate more. It might be more about costs than fertility, so that
+  more complex sabpoles need to evolve ways to store more energy, to be able to carry a pregnancy at a greater distance.
+- How often the mutation that does nothing happens in ordinary evolution.
 - What it means for the save format. Either there are a lot of copies of every mutation, one in every sabpole that has it, within a zip, or each
   sabpole's JSON files stop being self-contained. For now they are, so that dropping a pair of files in adds a sabpole (`save-format.md`).

@@ -134,7 +134,7 @@ Still to decide:
 
 - Whether splits can be defined some other way, so that `H` and `L` neurons don't need a special case. A split leaves behaviour as it was by having
   each half pass on half as much, so the highest or lowest of the halves on their own isn't what it was of the whole. For now `H` and `L` add up
-  what comes from halves of the same thing before choosing. Stuart doesn't love that, and wants to revisit it, though not right now.
+  what comes from halves of the same thing before choosing. Stuart doesn't love that, and `mutations.md` might settle it.
 - How changing a neuron's operator avoids giving it a name that's already taken (see Neuron names and
   structural mutation): either numbers are shared across all operators, or the neuron also takes a
   new number, the next free one for its new operator. Stuart is undecided, leaning to the latter.
