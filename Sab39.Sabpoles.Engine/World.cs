@@ -30,6 +30,14 @@ public sealed class World
 
     public Randomness Randomness { get; } = new();
 
+    public Balancing Balancing { get; } = new();
+
+    /// <summary>
+    /// How many times less everything costs just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
+    /// <see cref="Balancing"/> makes of it.
+    /// </summary>
+    public float EnergyMultiplier => Rules.EnergyMultiplier * Balancing.Plenty;
+
     /// <summary>
     /// What a founder is, with ranges to pick from for whatever varies between them.
     /// </summary>

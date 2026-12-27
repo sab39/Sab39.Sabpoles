@@ -31,18 +31,18 @@ public sealed class ShadedImage(int width, int height)
     private const int ShadeCount = 255;
 
     /// <summary>
-    /// The shades to blend between, from hardly anything to the most, evenly spaced: blues that stand out more from
-    /// a dark background the lighter they are.
+    /// The shades to blend between, from hardly anything to the most, evenly spaced: blues from a little lighter than the dark
+    /// background, to one that's pale but still dark enough for a white line to show up on.
     /// </summary>
     private static readonly (byte Red, byte Green, byte Blue)[] stops =
     [
-        (0x0e, 0x3d, 0x7e),
-        (0x17, 0x57, 0xac),
-        (0x23, 0x70, 0xcd),
-        (0x33, 0x8c, 0xed),
-        (0x6a, 0xab, 0xf1),
-        (0x9d, 0xc8, 0xf7),
-        (0xcc, 0xe3, 0xfd),
+        (0x12, 0x30, 0x60),
+        (0x13, 0x3f, 0x7c),
+        (0x15, 0x51, 0x9e),
+        (0x1f, 0x68, 0xc0),
+        (0x33, 0x85, 0xe0),
+        (0x55, 0x9d, 0xf0),
+        (0x7a, 0xb3, 0xf2),
     ];
 
     /// <summary>

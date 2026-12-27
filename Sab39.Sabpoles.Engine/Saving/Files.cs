@@ -26,13 +26,16 @@ internal sealed record WorldFile(
     float[]? Nourishment = null,
     PlantFile[]? Plants = null,
     string[]? Sabpoles = null,
-    string[][]? Touching = null);
+    string[][]? Touching = null,
+    BalancingFile? Balancing = null);
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
 internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceBatch, float UntilDrop);
 
 internal sealed record DueFile(float PlantStep, float Seedlings);
+
+internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1);
 
 internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing);
 

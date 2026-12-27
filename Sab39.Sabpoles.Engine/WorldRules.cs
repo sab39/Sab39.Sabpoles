@@ -636,6 +636,60 @@ public sealed class WorldRules
     [Rule("Founders and drops")]
     public float FounderClearance { get; set; } = 50;
 
+    // Balancing: see Balancing. There's none unless a world's rules say so.
+
+    /// <summary>
+    /// How hard to push a population back towards being in range, by making energy scarcer when it's heading for too many
+    /// sabpoles and more plentiful when it's heading for too few. At 0, not at all. At 1, energy is half as plentiful when
+    /// it's heading for twice too many, and at 2, a quarter.
+    /// </summary>
+    [Rule("Balancing the population", Max = 10)]
+    public float BalancingStrength { get; set; }
+
+    /// <summary>
+    /// The fewest sabpoles that count as in range, for <see cref="BalancingStrength"/>.
+    /// </summary>
+    [Rule("Balancing the population", Min = 1)]
+    public int BalancingLeastPopulation { get; set; } = 200;
+
+    /// <summary>
+    /// The most sabpoles that count as in range, for <see cref="BalancingStrength"/>.
+    /// </summary>
+    [Rule("Balancing the population", Min = 1)]
+    public int BalancingMostPopulation { get; set; } = 400;
+
+    /// <summary>
+    /// How far ahead to look for where the population is heading, in seconds, if it goes on growing or shrinking as fast as
+    /// it lately has. At 0, only how many there are now counts.
+    /// </summary>
+    [Rule("Balancing the population", Max = 3600)]
+    public float BalancingLookAhead { get; set; } = 300;
+
+    /// <summary>
+    /// How long how fast the population is growing is averaged over, in seconds: the time constant of an exponential moving
+    /// average.
+    /// </summary>
+    [Rule("Balancing the population", Min = 0.1f)]
+    public float BalancingSmoothing { get; set; } = 120;
+
+    /// <summary>
+    /// How long a slower push takes to build up while the population goes on heading out of range, in seconds: the time it
+    /// takes to double what everything costs while it's heading for twice too many sabpoles, or halve it for half as many as
+    /// there should be. It stays as it is while the population is heading for somewhere in range, and while founders are coming.
+    /// At 0, there isn't one.
+    /// </summary>
+    /// <remarks>
+    /// On top of what <see cref="BalancingStrength"/> does straight away, but only if that isn't 0.
+    /// </remarks>
+    [Rule("Balancing the population")]
+    public float BalancingBuildUpTime { get; set; } = 1500;
+
+    /// <summary>
+    /// The most that balancing can do: how many times scarcer or more plentiful it can make energy.
+    /// </summary>
+    [Rule("Balancing the population", Min = 1)]
+    public float BalancingLimit { get; set; } = 10;
+
     // Currents: see Currents. There are none unless a world's rules say so.
 
     /// <summary>

@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using Sab39.Sabpoles.Engine;
 using Sab39.Sabpoles.Engine.Brains;
+using Sab39.Sabpoles.Probe.Searching;
 
 // Runs the simulation headlessly from a seed, ticked exactly as the browser's clock ticks it, and
 // reports on it as it goes. Same seed, same tick, same rules: same world as a visual run.
@@ -24,8 +25,13 @@ using Sab39.Sabpoles.Engine.Brains;
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
 // first established, the population having fallen below WorldRules.RefoundingPopulation. Where founding fades
 // instead of stopping, as in gentle, being established is only having had enough sabpoles for no founders.
+//
+// If the first argument is search, report or judge, it does something else altogether: see SearchCommand.
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+
+if (SearchCommand.Run(args)) return;
 
 var rules = RuleDescriptor.All.ToDictionary(rule => rule.Name);
 
@@ -138,7 +144,7 @@ while (session.Ticks == 0 || session.TotalMillis < (long)seconds * 1000)
         Console.WriteLine(
             $"timing t {session.TotalMillis / 1000} s: {stretch.Elapsed.TotalSeconds:F2} s real, {slowdown:F2}x real time; "
             + $"sabpoles {space.Population}{(space.IsFounding ? " (founding)" : space.IsDropping ? " (dropping)" : "")}, plants {plants.Count} ({plants.Count(plant => plant.IsGrowing)} growing, "
-            + $"fresh area {plants.Sum(plant => plant.FreshArea):F0}), fertile area {space.Grid.FertileArea:F0}");
+            + $"fresh area {plants.Sum(plant => plant.FreshArea):F0}), fertile area {space.Grid.FertileArea:F0}, energy {session.World.Balancing.Plenty:F2}x as plentiful, {session.World.Balancing.Standing:F2}x built up, growing {session.World.Balancing.Growth * 60:P1} a minute");
 
         if (slowdown > slowest)
         {

@@ -53,12 +53,12 @@ public abstract record Graph(string Id, string Title)
             [
                 new("in childbirth", Blue, (from, to) => PerMinute(from, to, Total.DiedInChildbirth)),
                 new("newborn", Orange, (from, to) => PerMinute(from, to, Total.DiedNewborn)),
-                new("worn out", Aqua, (from, to) => PerMinute(from, to, Total.DiedWornOut)),
+                new("old age", Aqua, (from, to) => PerMinute(from, to, Total.DiedWornOut)),
                 new("hungry", Yellow, (from, to) => PerMinute(from, to, Total.DiedHungry)),
             ])
         {
             IsStacked = true,
-            Note = "Newborn is within a second of being born. Worn out is old enough that even a well-fed one starts to die of it. Hungry is any other.",
+            Note = "Newborn is within a second of being born. Old age is being worn out enough that even a well-fed one starts to die of it. Hungry is any other.",
         },
         new SeriesGraph(
             "mating",
@@ -98,6 +98,12 @@ public abstract record Graph(string Id, string Title)
             Most = 100,
             Format = value => $"{Number(value)}%",
             Note = "Not counting what a mother gives her child to start with.",
+        },
+        new SeriesGraph("balancing", "How hard energy is balancing the population", [new("the whole push", Blue, (_, to) => KnownOnly(to[Level.Plenty])), new("the part that builds up", Orange, (_, to) => KnownOnly(to[Level.StandingPlenty]))])
+        {
+            IsRatio = true,
+            Format = Ratio,
+            Note = "How many times as plentiful as usual it's making energy. Above the middle, it's helping the population up, and below, holding it down. In the middle, it isn't doing anything, which is always so unless it's turned on in the settings. If both stay level and together, that's how plentiful energy has to be for this world to be stable.",
         },
         new SeriesGraph("plants", "Plants", [new("plants", Green, (_, to) => to[Level.Plants])]),
         new SeriesGraph("plantArea", "Plant area", [new("area", Green, (_, to) => to[Level.PlantArea])]) { Note = "A dying plant counts for less the less fresh it is." },
@@ -173,6 +179,25 @@ public abstract record Graph(string Id, string Title)
     public static string Number(float value)
         => value.ToString(float.Abs(value) switch { >= 100 or 0 => "0", >= 1 => "0.#", >= 0.1f => "0.##", _ => "0.####" }, CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// How many times more or less than usual something is.
+    /// </summary>
+    private static string Ratio(float value)
+    {
+        var times = value.ToString("0.##", CultureInfo.InvariantCulture);
+        if (times == "1") return "none";
+
+        return value > 1 ? $"×{times}" : string.Create(CultureInfo.InvariantCulture, $"÷{1 / value:0.##}");
+    }
+
+    /// <summary>
+    /// A time always down to the second, however long it is.
+    /// </summary>
+    public static string TimeToSecond(long seconds)
+        => seconds >= 3600 ? $"{seconds / 3600}h {seconds / 60 % 60}m {seconds % 60}s"
+            : seconds >= 60 ? $"{seconds / 60}m {seconds % 60}s"
+            : $"{seconds}s";
+
     public static string Time(float seconds)
     {
         var time = TimeSpan.FromSeconds(seconds);
@@ -203,6 +228,12 @@ public sealed record SpreadNowGraph(string Id, string Title, SpreadScale Scale) 
 public sealed record SeriesGraph(string Id, string Title, IReadOnlyList<Series> Series) : Graph(Id, Title)
 {
     public bool IsStacked { get; init; }
+
+    /// <summary>
+    /// Whether it's of how many times more or less than usual things are, all more than 0. Then 1 is in the middle, and twice as much is
+    /// as far above it as half as much is below. Not for one that's stacked.
+    /// </summary>
+    public bool IsRatio { get; init; }
 
     /// <summary>
     /// What the top is always at, or null for whatever fits.

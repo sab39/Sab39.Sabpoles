@@ -4,7 +4,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
-    padding: 0.5rem 0;
+    padding: 0.5rem var(--room-to-close, 0) 0.5rem 0;
     background-color: rgb(16 16 16);
 }
 

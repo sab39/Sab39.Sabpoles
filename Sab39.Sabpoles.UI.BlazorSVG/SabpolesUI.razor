@@ -7,14 +7,17 @@
     @* Which runtime is actually running the engine: interpreted WebAssembly in the browser, or real
        .NET on the server with the frames arriving over a connection. Then the seed, tick, speed and
        population, which keep themselves up to date, and buttons for how fast to run, what to show,
-       the settings, and to save, load and exit. *@
-    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" Drawing="@(this.display is RunDisplay.World ? this.drawing : null)" /> <ChoiceView T="RunSpeed" Label="Speed" Options="speeds" Current="this.speed" OnChosen="SetSpeed" /> <ChoiceView T="RunDisplay" Label="Show" Options="displays" Current="this.display" OnChosen="SetDisplay" /> <button type="button" class="sabpoles-settings-button" aria-expanded="@(this.showsSettings ? "true" : "false")" @onclick="ToggleSettings">Settings</button> <SaveLoadView Session="Session" OnLoaded="OnLoaded" OnExit="OnExit" /></div>
+       the settings, and to save and exit. *@
+    <div class="sabpoles-engine">Engine: @RendererInfo.Name · <RunStatusView Session="Session" Drawing="@(this.display is RunDisplay.World ? this.drawing : null)" /> <ChoiceView T="RunSpeed" Label="Speed" Options="speeds" Current="this.speed" OnChosen="SetSpeed" /> <ChoiceView T="RunDisplay" Label="Show" Options="displays" Current="this.display" OnChosen="SetDisplay" /> <button type="button" class="sabpoles-settings-button @(this.showsSettings ? "is-current" : null)" title="@(this.showsSettings ? "Hide the settings" : "Show the settings")" aria-expanded="@(this.showsSettings ? "true" : "false")" @onclick="ToggleSettings">Settings</button> <SaveLoadView Session="Session" OnExit="OnExit" /></div>
 
     @* Over the left of the world, which carries on behind it. Keys typed here are only for here. *@
     @if (this.showsSettings)
     {
         <div class="sabpoles-settings-panel" @onkeydown:stopPropagation="true">
-            <RulesView Session="Session" />
+            <button type="button" class="sabpoles-settings-button sabpoles-settings-close" title="Hide the settings" aria-label="Hide the settings" @onclick="ToggleSettings">×</button>
+            <div class="sabpoles-settings-scroller">
+                <RulesView Session="Session" />
+            </div>
         </div>
     }
 

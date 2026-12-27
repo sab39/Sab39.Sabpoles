@@ -1,16 +1,15 @@
 @using System.Globalization
 
 @* What a page puts on screen: the choice of a world, then its settings, and then one SabpolesUI at a time,
-   replaced by a whole new one whenever a saved world is loaded, since a run lasts exactly as long as the
-   component it's in. The settings go over whatever was there before, so that going back from them loses
-   nothing. *@
+   a whole new one for each, since a run lasts exactly as long as the component it's in. The settings go over the choice,
+   so that going back from them loses nothing. *@
 @if (this.run is null)
 {
     <StartView OnChosen="ChooseNew" OnLoaded="ChooseLoaded" />
 }
 else
 {
-    <SabpolesUI @key="this.run" Run="this.run" IsHeld="this.chosen is not null" OnLoaded="ChooseLoaded" OnExit="Exit" />
+    <SabpolesUI @key="this.run" Run="this.run" OnExit="Exit" />
 }
 @if (this.chosen is var (session, genesis))
 {

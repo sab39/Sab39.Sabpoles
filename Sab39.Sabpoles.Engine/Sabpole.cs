@@ -99,9 +99,9 @@ public sealed partial class Sabpole(World world, Genome genome, float radius, fl
 
     /// <summary>
     /// How many times what something costs it really pays: more as it ages, and less the more plentiful energy is
-    /// (<see cref="WorldRules.EnergyMultiplier"/>).
+    /// (<see cref="World.EnergyMultiplier"/>).
     /// </summary>
-    private float costFactor => Aging / World.Rules.EnergyMultiplier;
+    private float costFactor => Aging / World.EnergyMultiplier;
 
     /// <summary>
     /// How effective what it does is, after aging: 1 at birth, falling towards 0.

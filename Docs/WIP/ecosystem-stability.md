@@ -85,10 +85,18 @@ How each works is in `Docs/how-it-works.md`:
 - genetic distance is an average, so evolving doesn't make a population infertile;
 - plants slow the current where they grow, so sabpoles aren't swept off food as easily.
 
+## Holding it in range by force
+
+Stuart wants to be able to tip the scales, as an interim measure rather than a long-term solution, so that it's possible to watch what kind of stable population
+a world settles into without first finding settings that settle. That's `BalancingStrength`: see "Balancing the population" in `Docs/how-it-works.md`. That it works through how plentiful energy is, and goes
+by a smoothed trend as well as how many there are, is Stuart's. Projecting the trend, leaving founders out of it, the way it scales, and all the numbers but the
+200 to 400 and `lively`'s strength of 2 are Claude's. So is the slower push that builds up, which Stuart picked over one that gets steeper further out of range, and its not building up
+while founders are coming.
+
 ## What might come next
 
-- **Searching for settings that work**, over many worlds and unattended: see "Searching for good settings" in
-  `running-worlds.md`.
+- **Searching for settings that work**, over many worlds and unattended, with `Utils/Search-GoodSettings.ps1`: see "Searching for good settings" in
+  `Docs/how-it-works.md`.
 - **Litters**, so that a birth that kills the mother can still leave more behind than it took. Claude suggested it, and
   Stuart hasn't said what he thinks.
 
@@ -98,6 +106,8 @@ generations, and founders bring it back up.
 
 ## Also open
 
+- **Whether aging is too weak.** Stuart finds it surprising how few sabpoles die of old age, and wonders whether that helps cause the booms. In three
+  unchanged `lively` worlds stopped while they were booming, old age was at most 14% of deaths, and giving birth over 60%.
 - **Big populations wear out the ground.** Eating gives back only part of a plant's nourishment, so in a long boom there's
   less and less fertile ground until the population falls far enough for drops to start again.
 - **What should put pressure on sabpoles** in a world that's stable and has plenty of food.

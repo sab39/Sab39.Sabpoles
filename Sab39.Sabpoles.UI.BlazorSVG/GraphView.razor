@@ -74,7 +74,18 @@
     case SeriesGraph graph:
         var values = graph.Series.Select(series => (Series: series, Points: Data.Points.Select(sample => (sample.Seconds, Value: ValueAt(series, sample))).ToList())).ToList();
         var bands = graph.IsStacked ? Stacked([.. values.Select(value => value.Points)]) : [.. values.Select(value => Known(value.Points))];
-        var mostValue = graph.Most ?? RoundedUpTo(bands.SelectMany(band => band).Select(point => point.Value).DefaultIfEmpty(0).Max());
+        var all = bands.SelectMany(band => band).Select(point => point.Value);
+        var mostValue = graph.Most ?? RoundedUpTo(all.Select(value => graph.IsRatio ? float.Max(value, 1 / value) : value).DefaultIfEmpty(0).Max());
+        var sideFormat = graph.Format;
+
+        if (graph.IsRatio)
+        {
+            // From 0 at the bottom, through 1 for no more or less than usual, to 2 at the top.
+            var furthest = float.Max(2, mostValue);
+            bands = [.. bands.Select(band => band.Select(point => (point.Seconds, 1 + float.Log(point.Value, furthest))).ToList())];
+            sideFormat = height => graph.Format(float.Pow(furthest, height - 1));
+            mostValue = 2;
+        }
 
         if (graph.Series.Count > 1)
         {
@@ -86,7 +97,7 @@
             </p>
         }
         <svg viewBox="0 0 @Width @Height">
-            @TimeAxes(mostValue, graph.Format)
+            @TimeAxes(mostValue, sideFormat, graph.IsRatio)
             @if (graph.IsStacked)
             {
                 @* From the top down, each over the one before. *@
@@ -289,19 +300,68 @@
     private string Area(IEnumerable<(float Seconds, float Value)> points, float most)
         => string.Create(CultureInfo.InvariantCulture, $"{Left},{Bottom} {Line(points, most)}{X(Data.Last):0.#},{Bottom}");
 
-    private RenderFragment TimeAxes(float most, Func<float, string> format) => Axes(most, format, Graph.Time(Data.First), Graph.Time(Data.Last));
+    private RenderFragment TimeAxes(float most, Func<float, string> format, bool isFromMiddle = false)
+        => @<g>
+            @foreach (var (seconds, label) in Ticks())
+            {
+                var x = Coordinate(X(seconds));
+                <g>
+                    <line class="grid" x1="@x" x2="@x" y1="@Top" y2="@(Bottom + 5)" />
+                    <text class="middle" x="@x" y="@(Bottom + 18)">@label</text>
+                </g>
+            }
+            @Axes(most, format, Graph.Time(Data.First), Graph.Time(Data.Last), isFromMiddle)
+        </g>;
+
+    /// <summary>
+    /// How far apart times along the bottom can be, in seconds.
+    /// </summary>
+    private static readonly int[] tickSteps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+
+    /// <summary>
+    /// The least room there has to be between one time and the next, and between the ends and any other.
+    /// </summary>
+    private const float TickSpacing = 80;
+
+    /// <summary>
+    /// Round times to mark along the bottom, besides both ends: as many as there's room for.
+    /// </summary>
+    private IEnumerable<(float Seconds, string Label)> Ticks()
+    {
+        var least = float.Max(1, Data.Last - Data.First) * TickSpacing / PlotWidth;
+        var step = tickSteps.FirstOrDefault(step => step >= least);
+        if (step == 0) step = 86400 * (int)float.Ceiling(least / 86400);
+
+        for (var seconds = ((int)(Data.First / step) + 1) * step; X(seconds) <= Left + PlotWidth - TickSpacing; seconds += step)
+        {
+            if (X(seconds) >= Left + TickSpacing) yield return (seconds, TickLabel(seconds, step));
+        }
+    }
+
+    /// <summary>
+    /// A time with only as much of it as can be different from one tick to the next.
+    /// </summary>
+    private static string TickLabel(int seconds, int step)
+    {
+        var (hours, minutes) = (seconds / 3600, seconds / 60 % 60);
+        if (step < 60) return Graph.TimeToSecond(seconds);
+        if (hours == 0) return $"{minutes}m";
+
+        return step % 3600 == 0 ? $"{hours}h" : $"{hours}h {minutes:00}m";
+    }
 
     /// <summary>
     /// The scale up the side, from 0, and what's at each end along the bottom.
     /// </summary>
     /// <remarks>
-    /// Halfway up as well, since not every scale is even, so that isn't always half of what's at the top.
+    /// Halfway up as well, since not every scale is even, so that isn't always half of what's at the top. That's the line that stands
+    /// out, rather than the bottom, if things go up and down from there.
     /// </remarks>
-    private static RenderFragment Axes(float most, Func<float, string> format, string start, string end)
+    private static RenderFragment Axes(float most, Func<float, string> format, string start, string end, bool isFromMiddle = false)
         => @<g>
             <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@Top" y2="@Top" />
-            <line class="grid" x1="@Left" x2="@(Left + PlotWidth)" y1="@((Top + Bottom) / 2)" y2="@((Top + Bottom) / 2)" />
-            <line class="base" x1="@Left" x2="@(Left + PlotWidth)" y1="@Bottom" y2="@Bottom" />
+            <line class="@(isFromMiddle ? "base" : "grid")" x1="@Left" x2="@(Left + PlotWidth)" y1="@((Top + Bottom) / 2)" y2="@((Top + Bottom) / 2)" />
+            <line class="@(isFromMiddle ? "grid" : "base")" x1="@Left" x2="@(Left + PlotWidth)" y1="@Bottom" y2="@Bottom" />
             <text class="side" x="@(Left - 6)" y="@(Top + 4)">@format(most)</text>
             <text class="side" x="@(Left - 6)" y="@(((Top + Bottom) / 2) + 4)">@format(most / 2)</text>
             <text class="side" x="@(Left - 6)" y="@(Bottom + 4)">@format(0)</text>

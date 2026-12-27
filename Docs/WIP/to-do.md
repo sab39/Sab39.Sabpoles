@@ -9,8 +9,8 @@ enjoys or whatever unblocks something he does.
 ## Next
 
 - Stop worlds booming and crashing: `ecosystem-stability.md`.
-  - A script for probing settings, including at a tipping point in a world's evolution, and searching random ones for those
-    that meet a set of goals: `running-worlds.md`.
+  - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
+  - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
 - Playing with worlds as they run, in `running-worlds.md`:
   - Warp that stops by itself when the population booms or crashes.
   - Changing what a founder is on the settings screen.
@@ -28,6 +28,7 @@ In `willingness-and-costs.md`:
 In `ecosystem-stability.md`:
 
 - Considering: litters.
+- To find out: whether aging is too weak, and whether that helps cause booms.
 
 ## Genes and mutation
 
@@ -82,6 +83,7 @@ Elsewhere:
 
 - Showing how complex a sabpole is: `brains.md`.
 - Maybe live values in the brain drawing: `sabpoles.md`.
+- Maybe making the simulation itself faster, for bigger populations: `performance.md`.
 - Finding out what makes big populations stall on screen, drawing apart from the simulation, and maybe running parts of it
   at the same time: `performance.md`.
 

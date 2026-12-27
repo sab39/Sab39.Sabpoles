@@ -1,0 +1,54 @@
+// What Search-GoodSettings.ps1 looks for, and what it's allowed to change. Each batch keeps a copy of it as it was, so changing
+// this only affects batches started after that. Settings are named as they are in a saved world. What each goal means is in
+// Sab39.Sabpoles.Probe/Searching/Goals.cs.
+{
+  "genesis": "lively",
+
+  "goals": {
+    "leastSabpoles": 200,
+    "mostSabpoles": 400,
+    "foundingSabpoles": 100,
+    "minutesToReach": 45,
+    "minutesOutside": 60,
+    "tooManySabpoles": 1500,
+    "generationStraightness": 0.98,
+    "straightAfterHours": 2,
+    "finShare": 0.75,
+    "tailShare": 0.75,
+    "eyeShare": 0.75,
+    "brainGrowth": 0.95,
+    "traitsAfterHours": 8,
+    "stages": [
+      { "hours": 1, "worlds": 1 },
+      { "hours": 2, "worlds": 2 },
+      { "hours": 4, "worlds": 3 },
+      { "hours": 8, "worlds": 4 }
+    ]
+  },
+
+  // What it can't change at all.
+  "locked": [
+    // These only make a difference to how long worlds take to run, or to how they look.
+    "gridSquareSize",
+    "brainStepsPerSecond",
+    "plantHue",
+
+    // This holds the population in range by force, so turning it on would be cheating.
+    "balancingStrength",
+    "balancingLeastPopulation",
+    "balancingMostPopulation",
+    "balancingLookAhead",
+    "balancingSmoothing",
+    "balancingBuildUpTime",
+    "balancingLimit"
+  ],
+
+  // The least and most something can be, with null for no limit.
+  "limits": {
+    // Founding has to have stopped by 100 sabpoles, whichever way it goes.
+    "noFoundingPopulation": [null, 100],
+    "fullFoundingPopulation": [null, 100],
+    "startingPopulation": [null, 100],
+    "refoundingPopulation": [null, 100]
+  }
+}

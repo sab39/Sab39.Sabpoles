@@ -39,7 +39,7 @@ chaotic simulation is enough to diverge eventually.
 
 **Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
 population, and a pair of JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
-transplant. Load replaces the run on screen with a saved one, which carries on exactly as the
+transplant. Load, on the start screen, opens a saved one, which carries on exactly as the
 original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
 state exposed. What's in the files is in `WIP/save-format.md`. A saved world can be loaded with another
 seed in place of its own, for a different run from the same start. Exit goes back to the start screen
@@ -54,9 +54,8 @@ The rules are settable properties of `WorldRules` and `FixedForNow`; a rule defi
 settable. `RuleDescriptor` lists them all. Each has a `[Rule]` attribute with its group and its limits, and what it does is
 read from the comments on it, so adding a property with both is all it takes to add a setting.
 
-**The settings screen** comes between choosing a world, new or saved, and it running, with a button to start it. Loading a world
-while another is running holds that one still behind the screen, and Back returns to it. The same settings open over the left of a
-running world with the Settings button. A change takes effect straight away, running or not, except that the size
+**The settings screen** comes between choosing a world, new or saved, and it running, with a button to start it. The same settings open over the left of a
+running world with the Settings button, and close with it or with the × in their corner. A change takes effect straight away, running or not, except that the size
 of the grid's squares can't be changed once there's a world. Any that differ from what the genesis or saved world had are marked,
 with a button to put them back.
 
@@ -85,8 +84,9 @@ world is drawn while the dashboard shows.
 sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
 born, * how many founders were spawned and - how many died. Neurons are only hidden ones, and eyes are counted only among those with any.
 
-**The graphs** are two to a row if there's room. "Arrange graphs" is for adding, moving and taking them away, and for saving which ones are
-there to a file and loading it again. The browser remembers them for next time. `Graph.All` lists every one there is, so adding one there is
+**The graphs** are two to a row if there's room. Drag one by the handle beside its name to move it, or use the arrow
+keys on that, and take it away with its ×. The space after the last of them is for adding another, and for saving which ones are there to a file, loading
+it again or going back to the ones there are to start with. The browser remembers them for next time. `Graph.All` lists every one there is, so adding one there is
 all it takes for it to be offered. These are there to start with:
 
 - **Sabpoles over time**, in five bands of age. Where the bands divide goes by every age there's been over the whole history, a fifth of
@@ -107,8 +107,8 @@ These can be added:
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   genomes is slow, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
 
-Every death is from running out of energy, so its cause is the first of these that fits: giving birth, being within a second of being born, being
-worn out enough that even a well-fed sabpole starts to die of it, and otherwise hunger.
+Every death is from running out of energy, so its cause is the first of these that fits: giving birth, being within a second of being born,
+old age, which is being worn out enough that even a well-fed sabpole starts to die of it, and otherwise hunger.
 
 What they show is `PopulationHistory`, which takes stock once a simulated second at every speed. It keeps fewer samples the longer it gets, but
 peaks and ages count every one. It's saved with the world and carries on from there when it's loaded.
@@ -130,6 +130,36 @@ random seeds and randomly tweaked rules, rebuilding it and rereading the startin
 each run, for 30 minutes of simulation each or until a population
 falls back to re-founding, appending each result to `Utils/stability-sweep.local.jsonl`; Stuart
 runs it.
+
+## Searching for good settings
+
+`Utils/Search-GoodSettings.ps1` looks for settings that make good worlds, unattended for as long as it's given, running many worlds at once. Each
+has a process of its own, since worlds in the same one hold each other up so much, mostly over memory, that 24 at once get through three times less. The code is in `Sab39.Sabpoles.Probe/Searching`. What counts as good and what it's allowed to change are in `Utils/search.json`:
+
+- **The population** gets into 200 to 400 and stays there, as an average over a minute. It's allowed one peak above and one dip below on the
+  way, but once it's been in range for an hour it can't leave again. Falling below 100, where founding starts, ends it at any time.
+- **The median generation** has risen in a straight line ever since the world first got past 100 sabpoles, by how well a line fits it. That
+  only has to be so from two hours in range, since before that a slow start is too much of the line.
+- **Fins, tails and eyes** are each on over 75% of them, and **brains** have at least as many neurons and connections as when it
+  settled, give or take 5%. That only has to be so by eight hours. Until then it only counts towards which settings look promising.
+
+Settings have to get through four stages: 1 hour in range in one world, 2 in two, 4 in three and 8 in four, each world with a seed of its own
+and carrying on from the stage before. It starts with random changes to `lively`, then mostly tries variations on the best so far and mixtures of them.
+Worlds with nothing changed run alongside, to compare with. When settings get through everything, it tries them again with each change put back,
+to see which were needed.
+
+**It can meet the goals by cheating**, such as by making everything free so that nothing ever dies. Rather than trying to rule that out beforehand, a
+batch reports what it found and Stuart decides what to lock or limit in `search.json` for the next one, which can start from the best of an earlier one
+that's still allowed. So the report has what might give it away: what changed, births and deaths, life expectancy, what they die of and spend energy on,
+and whether those with fins, a tail or eyes live longer or have more children than those without. For now the only limit is that founding stops by 100
+sabpoles, besides locking balancing, and what only affects speed or looks. Since `lively` has balancing on, whether a new search should is still to be decided:
+see `WIP/running-worlds.md`.
+
+Each batch is a folder in `Worlds/Searches` with the report, a save of every world that got anywhere, and its own copy of the probe, so
+that building doesn't affect it. It can be stopped and carried on with. `judge`, as the probe's first argument, measures saved worlds by the same goals, from
+their history.
+
+## Who runs what
 
 Only probe when Stuart asks: otherwise he does the runs himself, since his own run usually tells
 him the same and probing costs usage. A probe run goes in the background, so he can start a run of
@@ -227,7 +257,7 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 - `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
   hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and thinking are much cheaper and resting much dearer, drops come a little more often but stop at
   a smaller population, founders stop at a bigger one (100), they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
-  as much again. Its founders are `gentle`'s.
+  as much again. It holds the population in range (see "Balancing the population"). Its founders are `gentle`'s.
 - `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
   neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
@@ -690,8 +720,28 @@ giving birth cost what they do on top.
 
 **`EnergyMultiplier`** is one setting for how plentiful energy is. Every cost is divided by it, which comes to the same as plants and what a
 sabpole can hold both being worth that many times more. What costs more than what stays the same, and so does how fast anything ages, since that
-goes by what things cost before dividing. Filling a newborn isn't a cost but energy handed over, so it isn't divided. Mating is divided too, so what's said
+goes by what things cost before dividing. `BalancingStrength` can make it more or less for a while: see
+"Balancing the population". Filling a newborn isn't a cost but energy handed over, so it isn't divided. Mating is divided too, so what's said
 of it as a share of what a sabpole can hold is at an `EnergyMultiplier` of 1.
+
+## Balancing the population
+
+An experiment, on in `lively` at a `BalancingStrength` of 2 and off elsewhere, where that's 0. It's for watching what a stable population turns into without having found settings that are stable by
+themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
+multiplying `EnergyMultiplier`, so every sabpole feels it alike.
+
+**It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in five minutes, if births and deaths
+went on as they have over the last two or so. As long as that's from 200 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
+900 is left alone if it's already falling fast enough. Outside that, costs are straight away multiplied by how many times too many or too few it's heading for, to the
+power of the strength, and never by more than ten either way. So heading for 800, they're doubled at a strength of 1 and quadrupled at 2. Founders don't count as growth,
+since a new world would seem to be booming.
+
+**A slower push builds up** on top of that for as long as the population is heading out of range, and stays as it is while it isn't. Without it, a world that needs a
+constant push settles just outside the range, where the quick one is enough. With it, the quick one lets go once the world has settled, and what's left is
+how plentiful energy has to be for that world to be stable. It takes `BalancingBuildUpTime`, 25 minutes, to double costs while it's heading for twice too many.
+It doesn't build up while founders are coming, since a world can wait a long time to take off for want of other things than energy, and would boom when it did.
+
+The dashboard has a graph of how hard it's pushing, and how much of that has built up. All its numbers are settings, both ends of the range included.
 
 ## Swimming and eating
 

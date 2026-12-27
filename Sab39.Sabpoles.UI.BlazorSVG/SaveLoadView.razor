@@ -1,19 +1,19 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.JSInterop
 
-@* Buttons that download the world as a file, load one back, and leave the world for the start screen,
-   and what went wrong if one couldn't be loaded. Only loading if there's no world yet. The file input
+@* Buttons that download the world as a file and leave it for the start screen, or if there's no world yet, one that loads
+   one, and what went wrong if it couldn't be loaded. The file input
    is hidden, with its label standing in for it as a button. Files are zips, but with an extension of
    their own; plain .zip is taken too, for ones that have been unpacked, edited and zipped up again. *@
 <span>
     @if (Session is { } session)
     {
         <button type="button" class="sabpoles-button" @onclick="() => Save(session)">Save</button>
-    }
-    <label class="sabpoles-button">Load<InputFile hidden accept="@WorldFiles.Extensions" OnChange="Load" /></label>
-    @if (Session is not null)
-    {
         <button type="button" class="sabpoles-button" @onclick="OnExit">Exit</button>
+    }
+    else
+    {
+        <label class="sabpoles-button">Load<InputFile hidden accept="@WorldFiles.Extensions" OnChange="Load" /></label>
     }
     @if (this.problem is not null)
     {
@@ -26,7 +26,7 @@
     private IJSRuntime js { get; set; } = default!;
 
     /// <summary>
-    /// The run to save, or null if there isn't one, which leaves only loading.
+    /// The run to save or leave, or null to load one instead.
     /// </summary>
     [Parameter]
     public SabpolesSession? Session { get; set; }

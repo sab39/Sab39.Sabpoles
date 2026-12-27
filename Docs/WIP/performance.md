@@ -21,6 +21,14 @@ Why big populations run slowly on screen, and ideas for running them faster. Wha
 - **In server mode, what costs is what changes.** Every attribute that comes out different from last
   time is sent to the browser, so a number that changes invisibly costs as much as one that shows.
 
+- **Worlds in the same process hold each other up.** One with about 400 sabpoles ran at 4.3 times real time alone. With 24 at once, each ran at
+  0.7 times in one process, and 2.3 times in a process each. Each allocates about half a gigabyte a second.
+
+## Bigger populations
+
+Stuart might want the simulation itself made faster, so that it can handle bigger populations. That's apart from drawing, and matters
+to searching for good settings too.
+
 ## Open questions
 
 - **What makes it stall.**

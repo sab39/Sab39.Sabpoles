@@ -87,7 +87,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             [.. Grid.Squares.Select(square => square.Nourishment)],
             [.. Grid.Squares.SelectMany(square => square.Plants).Select(plant => plant.ToFile())],
             [.. sabpoles.Select(sabpole => sabpole.Id)],
-            [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })]);
+            [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })],
+            World.Balancing.ToFile());
 
         return new(world, World, sabpoles);
     }
@@ -130,12 +131,13 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             (this.sinceBatch, this.untilDrop) = (founding.SinceBatch, founding.UntilDrop);
         }
 
+        if (world.Balancing is { } balancing) World.Balancing.Restore(balancing);
         if (world.Due is { } due) (this.plantStepDue, this.spawnAttemptsDue) = (due.PlantStep, due.Seedlings);
     }
 
     /// <remarks>
     /// In order: think and swim, bump into each other, live, eat, give birth and die; then, ten times
-    /// a second, grow, wither and sprout plants, fade and spread nourishment, and found.
+    /// a second, grow, wither and sprout plants, fade and spread nourishment, found, and balance the population.
     /// </remarks>
     protected override void OnAdvance(long delta)
     {
@@ -456,6 +458,17 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         Grid.StepNourishment(step);
         SpawnSeedlings(step);
         Found(step);
+        Balance(step);
+    }
+
+    // How many had been born and died when the population was last balanced.
+    private int birthsBalanced;
+    private int deathsBalanced;
+
+    private void Balance(float seconds)
+    {
+        World.Balancing.Update(World.Rules, Population, Births - this.birthsBalanced - (Deaths - this.deathsBalanced), IsFounding, seconds);
+        (this.birthsBalanced, this.deathsBalanced) = (Births, Deaths);
     }
 
     /// <summary>

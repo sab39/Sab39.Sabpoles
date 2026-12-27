@@ -20,6 +20,7 @@
     "noFoundingPopulation": 100,
     "fullDroppingPopulation": 10,
     "noDroppingPopulation": 80,
+    "balancingStrength": 2,
     "founderBatch": 1,
     "founderBatchInterval": 1.5,
     "thicketArea": 10,

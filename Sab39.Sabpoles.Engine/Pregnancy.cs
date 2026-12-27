@@ -70,7 +70,7 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// How much more energy the mother can hold for carrying the child, so that she can eat for two: some of
     /// what giving birth to it would cost her now, so it grows as the child does.
     /// </summary>
-    public float ExtraCapacity => this.world.Rules.PregnantCapacityFraction * ((DeliveryCost / this.world.Rules.EnergyMultiplier) + ChildCapacity);
+    public float ExtraCapacity => this.world.Rules.PregnantCapacityFraction * ((DeliveryCost / this.world.EnergyMultiplier) + ChildCapacity);
 
     /// <summary>
     /// How fast the child grows, from 0 for not at all to 1 for full speed, for a mother with this much

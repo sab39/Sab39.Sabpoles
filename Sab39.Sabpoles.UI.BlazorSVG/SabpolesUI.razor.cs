@@ -52,22 +52,10 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     public SabpolesSession Run { get; set; } = default!;
 
     /// <summary>
-    /// Raised when a saved world has been loaded and wants showing in place of this run.
-    /// </summary>
-    [Parameter]
-    public EventCallback<SabpolesSession> OnLoaded { get; set; }
-
-    /// <summary>
     /// Raised to leave this run for the start screen.
     /// </summary>
     [Parameter]
     public EventCallback OnExit { get; set; }
-
-    /// <summary>
-    /// Whether to hold the world still, whatever speed it's at, because something's in front of it.
-    /// </summary>
-    [Parameter]
-    public bool IsHeld { get; set; }
 
     protected override SabpolesSession CreateSession() => Run;
 
@@ -177,18 +165,16 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
 
     private void ApplySpeed()
     {
-        var current = IsHeld ? RunSpeed.Paused : this.speed;
-
-        Clock.IsPaused = current is RunSpeed.Paused;
-        Clock.TimeScale = current switch
+        Clock.IsPaused = this.speed is RunSpeed.Paused;
+        Clock.TimeScale = this.speed switch
         {
             RunSpeed.Half => 0.5f,
             RunSpeed.Double => 2,
             _ => 1,
         };
 
-        this.drawing.IsSlow = current is RunSpeed.Warp;
-        if (current is RunSpeed.Warp && !this.isWarping) _ = Warp();
+        this.drawing.IsSlow = this.speed is RunSpeed.Warp;
+        if (this.speed is RunSpeed.Warp && !this.isWarping) _ = Warp();
     }
 
     private bool isWarping;
@@ -220,7 +206,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
                 // In a browser, yielding alone never gets as far as letting it draw.
                 if (OperatingSystem.IsBrowser()) await Task.Delay(1); else await Task.Yield();
 
-                if (this.isDisposed || IsHeld || this.speed is not RunSpeed.Warp) return;
+                if (this.isDisposed || this.speed is not RunSpeed.Warp) return;
 
                 var started = Stopwatch.GetTimestamp();
                 while (Stopwatch.GetElapsedTime(started) < warpBurst) Clock.Advance(Clock.TickMillis);

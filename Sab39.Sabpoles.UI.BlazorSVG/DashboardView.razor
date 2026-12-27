@@ -19,10 +19,10 @@
         <header>
             <dl>
                 <div><dt>World's age</dt><dd>@Graph.Time(now.Seconds)</dd></div>
-                <div><dt>Sabpoles / most</dt><dd>@now.Population / @history.MostSabpoles</dd></div>
+                <div><dt>Sabpoles</dt><dd>@now.Population (@history.MostSabpoles)</dd><dd class="detail unit">current (peak)</dd></div>
             </dl>
             <dl class="scrolling">
-                <div><dt>Generation min / med / max (peak)</dt><dd>@Range(now, history, Spread.Generation)</dd></div>
+                <div><dt>Generation</dt><dd>@Range(now, history, Spread.Generation)</dd><dd class="detail unit">min / med / max (peak)</dd></div>
                 <div>
                     <dt>Last 5 minutes</dt>
                     <dd>@Change(before, now)</dd>
@@ -41,22 +41,38 @@
                         }
                     </dd>
                 </div>
-                <div><dt>Neurons min / med / max (peak)</dt><dd>@Range(now, history, Spread.Neurons)</dd></div>
-                <div><dt>Fins</dt><dd>@Percent(now[Spread.FinSize].Total, now)</dd></div>
-                <div><dt>Tail</dt><dd>@Percent(now[Spread.TailLength].Total, now)</dd></div>
-                <div><dt>Eyes</dt><dd>@Percent(now[Spread.Eyes].Total, now)</dd></div>
-                <div title="Of those with any eyes"><dt>Eye count med / max (peak)</dt><dd>@now[Spread.Eyes].Median / @now[Spread.Eyes].Highest (@history.Peak(Spread.Eyes))</dd></div>
-                <div title="Under 20% full of energy, 20 to 50%, 50 to 80%, and over 80%"><dt>Starving / hungry / comfortable / full</dt><dd>@Percent(FullTo(energy, 0.2f), now) / @Percent(FullTo(energy, 0.5f) - FullTo(energy, 0.2f), now) / @Percent(FullTo(energy, 0.8f) - FullTo(energy, 0.5f), now) / @Percent(energy.Total - FullTo(energy, 0.8f), now)</dd></div>
-                <div><dt>Pregnant</dt><dd>@now[Spread.PregnancyLength].Total</dd></div>
-                <div title="How many there are, and how much area they have, a dying one counting for less"><dt>Plants (area)</dt><dd>@now[Level.Plants] (@now[Level.PlantArea].ToString("F0", CultureInfo.InvariantCulture))</dd></div>
+                <div><dt>Neurons</dt><dd>@Range(now, history, Spread.Neurons)</dd><dd class="detail unit">min / med / max (peak)</dd></div>
+                <div><dt>Fins</dt><dd>@Percent(now[Spread.FinSize].Total, now)</dd><dd class="detail unit">percent</dd></div>
+                <div><dt>Tail</dt><dd>@Percent(now[Spread.TailLength].Total, now)</dd><dd class="detail unit">percent</dd></div>
+                <div title="How many have any, and how many eyes those have"><dt>Eyes</dt><dd>@Percent(now[Spread.Eyes].Total, now) / @now[Spread.Eyes].Median / @now[Spread.Eyes].Highest (@history.Peak(Spread.Eyes))</dd><dd class="detail unit">percent / med / max (peak)</dd></div>
+                <div title="Over 80% full of energy, 50 to 80%, 20 to 50%, and under 20%"><dt>Sustenance</dt><dd>@Percent(energy.Total - FullTo(energy, 0.8f), now) / @Percent(FullTo(energy, 0.8f) - FullTo(energy, 0.5f), now) / @Percent(FullTo(energy, 0.5f) - FullTo(energy, 0.2f), now) / @Percent(FullTo(energy, 0.2f), now)</dd><dd class="detail unit">full / ok / hungry / starve</dd></div>
+                <div title="How many are pregnant"><dt>Prg</dt><dd>@now[Spread.PregnancyLength].Total</dd></div>
+                <div title="How many there are, and how much area they have, a dying one counting for less"><dt>Plants</dt><dd>@now[Level.Plants] (@now[Level.PlantArea].ToString("F0", CultureInfo.InvariantCulture))</dd><dd class="detail unit">count (area)</dd></div>
             </dl>
         </header>
 
         <div class="scroller">
-            <div class="arranging">
-                <button type="button" aria-expanded="@(this.isArranging ? "true" : "false")" @onclick="ToggleArranging">@(this.isArranging ? "Done" : "Arrange graphs")</button>
-                @if (this.isArranging)
+            <div class="graphs" @ref="this.list">
+                @foreach (var graph in this.graphs)
                 {
+                    <section @key="graph.Id" data-item="@graph.Id">
+                        <h2 title="@graph.Note">
+                            <button type="button" class="handle" data-handle title="Drag this to move the graph, or use the arrow keys" aria-label="Move @graph.Title">⠿</button>
+                            <span>@graph.Title</span>
+                            <button type="button" class="removing" title="Take it away" aria-label="Take away @graph.Title" @onclick="() => Rearrange([.. this.graphs.Where(other => other != graph)])">×</button>
+                        </h2>
+                        <GraphView Graph="graph" Data="data" />
+                    </section>
+                }
+
+                @* Where the next graph would go. Dropping one here puts it last. *@
+                <section class="adding" data-item="">
+                    <div>
+                        Dashboard layout:
+                        <button type="button" title="Save which graphs are here to a file" @onclick="Save">Save</button>
+                        <label class="button" title="Load which graphs are here from a file">Load<InputFile hidden accept=".json" OnChange="Load" /></label>
+                        <button type="button" title="Go back to the graphs there are to start with" @onclick="() => Rearrange([.. Graph.Default])">Reset</button>
+                    </div>
                     <select aria-label="Add a graph" disabled="@(this.graphs.Count == Graph.All.Count)" @key="this.graphs.Count" @onchange="Add">
                         <option value="">Add a graph…</option>
                         @foreach (var graph in Graph.All.Except(this.graphs))
@@ -64,34 +80,11 @@
                             <option value="@graph.Id">@graph.Title</option>
                         }
                     </select>
-                    <button type="button" title="Go back to the graphs there are to start with" @onclick="() => Rearrange([.. Graph.Default])">Put back</button>
-                    <button type="button" title="Save which graphs are here to a file" @onclick="Save">Save layout</button>
-                    <label class="button">Load layout<InputFile hidden accept=".json" OnChange="Load" /></label>
-                }
-                @if (this.loaded is not null)
-                {
-                    <span class="@(this.isProblem ? "problem" : null)" role="status">@this.loaded</span>
-                }
-            </div>
-
-            <div class="graphs">
-                @foreach (var (i, graph) in this.graphs.Index())
-                {
-                    <section @key="graph.Id">
-                        <h2 title="@graph.Note">
-                            @graph.Title
-                            @if (this.isArranging)
-                            {
-                                <span class="moving">
-                                    <button type="button" disabled="@(i == 0)" title="Move it earlier" aria-label="Move @graph.Title earlier" @onclick="() => Move(graph, -1)">←</button>
-                                    <button type="button" disabled="@(i == this.graphs.Count - 1)" title="Move it later" aria-label="Move @graph.Title later" @onclick="() => Move(graph, 1)">→</button>
-                                    <button type="button" title="Take it away" aria-label="Take away @graph.Title" @onclick="() => Rearrange([.. this.graphs.Where(other => other != graph)])">×</button>
-                                </span>
-                            }
-                        </h2>
-                        <GraphView Graph="graph" Data="data" />
-                    </section>
-                }
+                    @if (this.loaded is not null)
+                    {
+                        <span class="@(this.isProblem ? "problem" : null)" role="status">@this.loaded</span>
+                    }
+                </section>
             </div>
         </div>
     </div>
@@ -155,8 +148,6 @@
 
     private List<Graph> graphs = [.. Graph.Default];
 
-    private bool isArranging;
-
     /// <summary>
     /// What came of the last try at loading a layout, if there's anything to say about it.
     /// </summary>
@@ -171,10 +162,45 @@
 
     private const string PageModule = "./_content/Sab39.Sabpoles.UI.BlazorSVG/sabpolesView.js";
 
+    /// <summary>
+    /// What the graphs are in, once there's anything to show.
+    /// </summary>
+    private ElementReference list;
+
+    private bool canDrag;
+
+    private DotNetObjectReference<DashboardView>? selfReference;
+
+    protected override void OnDisposing() => this.selfReference?.Dispose();
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        // Not until there's been something to put on it, which might not be the first time.
+        if (!this.canDrag && Session.History.Latest is not null)
+        {
+            this.canDrag = true;
+            await LetDrag();
+        }
 
+        if (firstRender) await Recall();
+    }
+
+    private async Task LetDrag()
+    {
+        try
+        {
+            this.selfReference = DotNetObjectReference.Create(this);
+            await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", PageModule);
+            await module.InvokeVoidAsync("dragToReorder", this.list, this.selfReference);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser went away, so there's nothing left to drag.
+        }
+    }
+
+    private async Task Recall()
+    {
         try
         {
             await using var module = await this.js.InvokeAsync<IJSObjectReference>("import", PageModule);
@@ -193,27 +219,25 @@
         }
     }
 
-    private void ToggleArranging()
-    {
-        this.isArranging = !this.isArranging;
-        this.loaded = null;
-        Invalidate();
-    }
-
     private Task Add(ChangeEventArgs args)
         => Graph.All.FirstOrDefault(graph => graph.Id == args.Value as string) is { } added && !this.graphs.Contains(added)
             ? Rearrange([.. this.graphs, added])
             : Task.CompletedTask;
 
-    private Task Move(Graph graph, int by)
+    /// <summary>
+    /// Called from the page when a graph has been dragged onto another, to put it there and move the rest along, or onto the
+    /// space after them all, to put it last.
+    /// </summary>
+    [JSInvokable]
+    public Task OnItemMoved(string dragged, string onto)
     {
-        // By where it is now rather than where it was drawn, in case it's been moved since.
-        var from = this.graphs.IndexOf(graph);
-        var to = from + by;
-        if (from < 0 || to < 0 || to >= this.graphs.Count) return Task.CompletedTask;
+        var from = this.graphs.FindIndex(graph => graph.Id == dragged);
+        var to = onto == "" ? this.graphs.Count - 1 : this.graphs.FindIndex(graph => graph.Id == onto);
+        if (from < 0 || to < 0 || from == to) return Task.CompletedTask;
 
         List<Graph> moved = [.. this.graphs];
-        (moved[from], moved[to]) = (moved[to], moved[from]);
+        moved.RemoveAt(from);
+        moved.Insert(to, this.graphs[from]);
 
         return Rearrange(moved);
     }

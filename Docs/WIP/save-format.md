@@ -136,6 +136,7 @@ Shortened: the real thing has every gene, eye and connection.
   "born": 214,
   "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
+  "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9 },
   "nourishment": [0, 0.3, "..."],
   "plants": [
     { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 }
@@ -155,6 +156,8 @@ Shortened: the real thing has every gene, eye and connection.
 - `complexityPerPart`, from before size and complexity stopped compounding, is read as `pregnancySecondsPerPart` and `birthCostPerPart`:
   what each came to for one of the world's own founders as it's born.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
+- `balancing` is how fast the population has been growing, as a fraction a second, how many times as plentiful as usual balancing is making energy,
+  and how much of that has built up.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.

@@ -17,15 +17,24 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Searching for good settings
 
-Stuart wants a script that can run for a long time unattended, such as overnight:
+`Utils/Search-GoodSettings.ps1` is built: see `Docs/how-it-works.md`.
 
-- it's given a set of goals for a world that can be measured;
-- it picks settings at random, and tries each lot over several seeds, in random worlds;
-- it finds how well each lot of settings meets the goals.
+**To decide before running another search: what to do about balancing.** `lively` has it on now (see "Balancing the population" in `Docs/how-it-works.md`), and the search
+starts from `lively` and can't change it. So as it is, a new batch would have its populations held in range by force, and could pass settings that aren't stable
+by themselves. One possibility, which is Stuart's: always search with balancing on, but measure success partly by how much balancing is needed, and whether
+that ends up constant.
 
-It should also be able to do what's wanted of warp: run a world until its population starts to boom or crash, and then try
+There's no hurry. If balancing works well, Stuart would rather go on building what sabpoles can do and changing the rules of evolution than keep tuning settings for a
+population that lasts.
+
+Still to do: it should also be able to do what's wanted of warp: run a world until its population starts to boom or crash, and then try
 different settings from there, so that Claude can experiment at tipping points too.
 
-`Utils/Search-StableRules.ps1` does a little of this, but not enough. It tries each lot of settings on only one seed, and all it
-judges by is whether founding starts again. That can't judge `gentle`, where founding fades rather than stopping, and the script
-only runs `classic`. What the goals should be isn't decided.
+**Provisional choices.** The goals for population, generations, fins, tails, eyes and brains, the four lengths of stage, and working in batches that Stuart
+looks at for cheating, are Stuart's. These are Claude's:
+
+- how many worlds each stage takes;
+- averaging over a minute, 5% leeway at either end of the range, and how long a world gets to reach it or get back to it;
+- how well a line has to fit the generations, and starting it from when the world first gets past 100 sabpoles, and not judging it before two hours;
+- fins, tails, eyes and brains only having to be right by eight hours;
+- how settings are picked and scored, and what goes in the report.

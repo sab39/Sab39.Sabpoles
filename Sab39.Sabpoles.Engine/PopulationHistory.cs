@@ -122,6 +122,16 @@ public enum Level
     /// How many genetically separate groups there were, or 0 if it hadn't been worked out yet.
     /// </summary>
     GeneticGroups,
+
+    /// <summary>
+    /// How many times as plentiful as usual <see cref="Balancing"/> was making energy, or 0 if that wasn't recorded.
+    /// </summary>
+    Plenty,
+
+    /// <summary>
+    /// The part of that which builds up slowly.
+    /// </summary>
+    StandingPlenty,
 }
 
 /// <summary>
@@ -403,6 +413,8 @@ public sealed class PopulationHistory : IChangeNotifier
             average(drift => drift.Random),
             this.genetics.Distance,
             this.genetics.Groups,
+            space.World.Balancing.Plenty,
+            space.World.Balancing.Standing,
         ];
 
         // Rounded, since there's no use in more and it all gets saved.

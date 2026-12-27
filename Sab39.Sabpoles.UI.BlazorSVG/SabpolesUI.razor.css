@@ -39,6 +39,11 @@
     background-color: rgb(80 80 80);
 }
 
+.sabpoles-settings-button.is-current {
+    border-color: white;
+    background-color: rgb(100 100 100);
+}
+
 .sabpoles-settings-panel {
     position: absolute;
     top: 2.5rem;
@@ -47,10 +52,25 @@
     z-index: 2;
     box-sizing: border-box;
     width: min(36rem, 100vw);
-    overflow-y: auto;
-    padding: 0 0.75rem 0.75rem;
     background-color: rgb(16 16 16);
     font: 0.75rem/1.4 monospace;
+}
+
+/* It stays put while the settings scroll, clear of the scroll bar. */
+.sabpoles-settings-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 1.5rem;
+    z-index: 1;
+}
+
+/* What's along the top of the settings leaves room for that. */
+.sabpoles-settings-scroller {
+    --room-to-close: 2.5rem;
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+    padding: 0 0.75rem 0.75rem;
 }
 
 /* The whole window is the view, and dragging it pans rather than selecting or scrolling. */
