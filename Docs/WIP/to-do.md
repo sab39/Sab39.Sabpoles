@@ -9,7 +9,7 @@ enjoys or whatever unblocks something he does.
 ## Next
 
 - Probably first: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, and
-  maybe a general abstraction for body features, inputs, outputs, mutations and genes: `mutations.md`.
+  maybe a general abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`.
   - Hue that only changes with mutations.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before

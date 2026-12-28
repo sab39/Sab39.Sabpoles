@@ -43,17 +43,24 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
 
 ## A general abstraction
 
-Stuart is thinking this might be the point to make a general abstraction for body features, inputs, outputs, mutations and genes:
+Stuart is thinking this might be the point to make a general abstraction for organs, inputs, outputs, mutations and genes:
 
-- **A body feature** is anything that affects how the body works. It needn't be a part: being able to digest meat would be one.
-- **Mutations** can add body features and genes.
-- **Body features** can carry genes, inputs, outputs, and potentially other body features nested in them, so that eyes can contain rods and cones.
-- **Some body features are unique**: a sabpole only gets one set of flippers and one tail. When two mutations both add one, it's still only added once.
-- **A connection's weight is almost just a gene** of a connection as a body feature, but it needs a special rule for how learning comes into inheriting it.
-- **In code**, there are abstract base classes for a mutation, a body feature, a brain input and a brain output, and a type for a gene, which probably
-  isn't abstract and might even be a struct.
+- **An organ** is anything that affects how the body works. It needn't be a visible part: being able to digest meat would be one, as if there were an
+  organ that does it.
+- **Mutations** can add organs and genes.
+- **Organs** can carry genes, inputs, outputs, and potentially other organs nested in them, so that eyes can contain rods and cones.
+- **Some organs are unique**: a sabpole only gets one set of flippers and one tail. When two mutations both add one, it's still only added once.
+- **A connection's weight is almost just a gene** of a connection as an organ, but it needs a special rule for how learning comes into inheriting it.
 
-A major advantage is being able to add new kinds of mutations and new body features.
+A major advantage is being able to add new kinds of mutations and new organs, and to experiment with new capabilities and behaviours.
+
+**In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
+its API and code.
+
+- It has the base types: `ISabpoleOrgan`/`OrganBase`, `ISabpoleMutation`/`MutationBase`, `ISabpoleSensor`/`SensorBase` and
+  `ISabpoleReceptor`/`ReceptorBase`. A gene's type probably isn't abstract, and might even be a struct.
+- Folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
+  change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
 ## To decide
 
@@ -63,7 +70,9 @@ A major advantage is being able to add new kinds of mutations and new body featu
   - two different mutations with the same structural effect but different identities.
 - What happens when a child inherits a mutation but not the one it depends on, such as a connection from an eye it doesn't have. Claude suggested it
   could be carried but dormant, and wake up in a descendant that has both. Stuart finds that interesting but has no strong feelings either way.
-- Whether there's an inheritance rule for a unique body feature that comes from each parent by a different mutation.
+- Whether what's true of a whole kind of organ, mutation, sensor or receptor is in static members of its interface, or in a singleton of its own, such as a
+  `MutationType`.
+- Whether there's an inheritance rule for a unique organ that comes from each parent by a different mutation.
 - How genetic distance adds up, and what it does, as sabpoles get more complex and so mutate more. It might be more about costs than fertility, so that
   more complex sabpoles need to evolve ways to store more energy, to be able to carry a pregnancy at a greater distance.
 - How often the mutation that does nothing happens in ordinary evolution.
