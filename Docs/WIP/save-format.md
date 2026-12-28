@@ -12,6 +12,10 @@ rest is open to change.
 It's meant to hold everything the engine has now while leaving room for what's planned. Mutations with identity (`mutations.md`) might mean
 sabpoles' files no longer being self-contained, which is still to be decided.
 
+A saved world will list the types it knows about, such as its types of mutation, by each one's `Identifier`. That's its fully qualified type name
+unless a custom type says otherwise. Then it's at least hypothetically possible to replay a seed with
+a different set of types compiled into the code, which going by the order of their names wouldn't allow once new ones are added.
+
 ## Files
 
 A saved world is a zip with the extension `.sabpoles`. Loading takes `.zip` too.

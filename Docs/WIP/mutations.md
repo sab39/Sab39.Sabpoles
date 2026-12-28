@@ -57,8 +57,11 @@ A major advantage is being able to add new kinds of mutations and new organs, an
 **In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
 its API and code.
 
-- It has the base types: `ISabpoleOrgan`/`OrganBase`, `ISabpoleMutation`/`MutationBase`, `ISabpoleReceptor`/`ReceptorBase` for
-  inputs and `ISabpoleEffector`/`EffectorBase` for outputs. A gene's type probably isn't abstract, and might even be a struct.
+- Its `Entities` folder has the base types for mutations, organs, receptors (inputs) and effectors (outputs), all built on `Sab39.Core.Entities`. What's
+  true of a whole type is in static members, such as `IMutation<TSelf>`'s, and everything else reads it from the one `IMutationType` object for that
+  type. A type can have a class of its own for that, with `[Mutation<TMutationType>]`, or be made by hand without any static members.
+- Each type has an `Identifier`, which defaults to its fully qualified type name. A custom type can use something else.
+- A gene's type probably isn't abstract, and might even be a struct.
 - Folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
@@ -70,8 +73,6 @@ its API and code.
   - two different mutations with the same structural effect but different identities.
 - What happens when a child inherits a mutation but not the one it depends on, such as a connection from an eye it doesn't have. Claude suggested it
   could be carried but dormant, and wake up in a descendant that has both. Stuart finds that interesting but has no strong feelings either way.
-- Whether what's true of a whole kind of organ, mutation, receptor or effector is in static members of its interface, or in a singleton of its own, such as a
-  `MutationType`.
 - Whether there's an inheritance rule for a unique organ that comes from each parent by a different mutation.
 - How genetic distance adds up, and what it does, as sabpoles get more complex and so mutate more. It might be more about costs than fertility, so that
   more complex sabpoles need to evolve ways to store more energy, to be able to carry a pregnancy at a greater distance.
