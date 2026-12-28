@@ -21,7 +21,7 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
   away will be weighted to be less likely than ones that add something. Nothing hardcoded makes it that way.
 - **Gene values still blend and drift**, and differences between them count only slightly towards genetic distance.
 - **A mutation is a thing of its own, not just an aspect of the feature it adds**, so it can do several things at once, in whatever way it describes:
-  - adding an eye with its sensors, or flippers with a first connection for how they're used;
+  - adding an eye with its receptors, or flippers with a first connection for how they're used;
   - forming a neuron in the middle of a connection, which removes the connection and adds a neuron and two new ones;
   - splitting a neuron, with a specific process for halves that go into an `H` or `L`, which might settle the special case for them in `brains.md`.
 
@@ -57,8 +57,8 @@ A major advantage is being able to add new kinds of mutations and new organs, an
 **In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
 its API and code.
 
-- It has the base types: `ISabpoleOrgan`/`OrganBase`, `ISabpoleMutation`/`MutationBase`, `ISabpoleSensor`/`SensorBase` and
-  `ISabpoleReceptor`/`ReceptorBase`. A gene's type probably isn't abstract, and might even be a struct.
+- It has the base types: `ISabpoleOrgan`/`OrganBase`, `ISabpoleMutation`/`MutationBase`, `ISabpoleReceptor`/`ReceptorBase` for
+  inputs and `ISabpoleEffector`/`EffectorBase` for outputs. A gene's type probably isn't abstract, and might even be a struct.
 - Folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
@@ -70,7 +70,7 @@ its API and code.
   - two different mutations with the same structural effect but different identities.
 - What happens when a child inherits a mutation but not the one it depends on, such as a connection from an eye it doesn't have. Claude suggested it
   could be carried but dormant, and wake up in a descendant that has both. Stuart finds that interesting but has no strong feelings either way.
-- Whether what's true of a whole kind of organ, mutation, sensor or receptor is in static members of its interface, or in a singleton of its own, such as a
+- Whether what's true of a whole kind of organ, mutation, receptor or effector is in static members of its interface, or in a singleton of its own, such as a
   `MutationType`.
 - Whether there's an inheritance rule for a unique organ that comes from each parent by a different mutation.
 - How genetic distance adds up, and what it does, as sabpoles get more complex and so mutate more. It might be more about costs than fertility, so that
