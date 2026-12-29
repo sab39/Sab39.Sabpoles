@@ -2,8 +2,8 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-A big refactoring of how evolution and mutation work that Stuart is thinking of, prompted by the results of the last runs. None of it is built. These are his
-ideas, noted down quickly, so they're a direction rather than a finished design.
+A big refactoring of how evolution and mutation work that Stuart is thinking of, prompted by the results of the last runs. It's being prototyped in
+`Sab39.Sabpoles.Evolution`, which nothing uses yet. These are his ideas, so they're a direction rather than a finished design.
 
 ## The ideas
 
@@ -17,6 +17,9 @@ ideas, noted down quickly, so they're a direction rather than a finished design.
   kept than dropped, and children being about as complex as their more complex parent.
 - **Mutations can undo other mutations.** One that both parents have is never lost, but another can come on top that undoes it: a "new eye"
   mutation never goes away, but there's also a "lose eye" mutation. So mutations themselves are only ever gained.
+- **A mutation that removes something names the mutations that added it.** If one it doesn't name adds the same thing, it's still there. So what order
+  mutations happened in, and which parent each came from, makes no difference. It needn't undo everything those mutations did: one can remove just one
+  of the two neurons that a split made.
 - **Adding is likelier than taking away, but only by weighting.** How likely a mutation is depends on what kind it is, and kinds that take something
   away will be weighted to be less likely than ones that add something. Nothing hardcoded makes it that way.
 - **Gene values still blend and drift**, and differences between them count only slightly towards genetic distance.
@@ -48,8 +51,16 @@ Stuart is thinking this might be the point to make a general abstraction for org
 - **An organ** is anything that affects how the body works. It needn't be a visible part: being able to digest meat would be one, as if there were an
   organ that does it.
 - **Mutations** can add organs and genes.
-- **Organs** can carry genes, inputs, outputs, and potentially other organs nested in them, so that eyes can contain rods and cones.
-- **Some organs are unique**: a sabpole only gets one set of flippers and one tail. When two mutations both add one, it's still only added once.
+- **Organs** can carry genes, and other organs nested in them, so that eyes can contain rods and cones. Each has a parent and children, and the body
+  is the organ that all the rest are in.
+- **Receptors (inputs) and effectors (outputs) are kinds of organ.** A neuron is an organ that's both.
+- **Organs belong to the living sabpole**, which has them made for it from its mutations.
+- **Each organ has an ID, which the mutation that adds it picks.** That can be the mutation's own ID with a number or a meaningful name, a fixed name, or
+  one that says what the organ is made from, so that several mutations could add the same thing.
+- **Genes are identified by the organ's ID and the name of the property**, so they match between sabpoles that share the mutation. They're properties of
+  the organ of type `Gene`, marked with `[Gene]`.
+- **A unique organ is one that always has the same ID.** A sabpole only gets one set of flippers and one tail, so when two mutations both add one,
+  they're adding the same one.
 - **A connection's weight is almost just a gene** of a connection as an organ, but it needs a special rule for how learning comes into inheriting it.
 
 A major advantage is being able to add new kinds of mutations and new organs, and to experiment with new capabilities and behaviours.
@@ -57,12 +68,13 @@ A major advantage is being able to add new kinds of mutations and new organs, an
 **In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
 its API and code.
 
-- Its `Entities` folder has the base types for mutations, organs, receptors (inputs) and effectors (outputs), all built on `Sab39.Core.Entities`. What's
+- Its `Mutations` and `Organs` folders have the base types for each, both built on `Sab39.Core.Entities`. What's
   true of a whole type is in static members, such as `IMutation<TSelf>`'s, and everything else reads it from the one `IMutationType` object for that
   type. A type can have a class of its own for that, with `[Mutation<TMutationType>]`, or be made by hand without any static members.
 - Each type has an `Identifier`, which defaults to its fully qualified type name. A custom type can use something else.
 - A gene's type probably isn't abstract, and might even be a struct.
-- Folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
+- Every sabpole has the receptors for how fast it's moving and turning from the start, without having to gain them. Nothing adds them yet.
+- Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
 ## To decide
@@ -73,9 +85,11 @@ its API and code.
   - two different mutations with the same structural effect but different identities.
 - What happens when a child inherits a mutation but not the one it depends on, such as a connection from an eye it doesn't have. Claude suggested it
   could be carried but dormant, and wake up in a descendant that has both. Stuart finds that interesting but has no strong feelings either way.
-- Whether there's an inheritance rule for a unique organ that comes from each parent by a different mutation.
+  For now that's what happens to an organ whose parent isn't there: the mutation's still there, but the organ isn't made.
 - How genetic distance adds up, and what it does, as sabpoles get more complex and so mutate more. It might be more about costs than fertility, so that
   more complex sabpoles need to evolve ways to store more energy, to be able to carry a pregnancy at a greater distance.
+- Whether swimming and holding still should have an effector each. For now it's one, negative for holding still, to be compatible with how it already
+  works. That means one with a tail but no fins has an effector that does nothing when it's positive.
 - How often the mutation that does nothing happens in ordinary evolution.
 - What it means for the save format. Either there are a lot of copies of every mutation, one in every sabpole that has it, within a zip, or each
   sabpole's JSON files stop being self-contained. For now they are, so that dropping a pair of files in adds a sabpole (`save-format.md`).

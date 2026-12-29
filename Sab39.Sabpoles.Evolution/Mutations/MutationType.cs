@@ -1,6 +1,6 @@
 using Sab39.Core.Entities;
 
-namespace Sab39.Sabpoles.Evolution.Entities;
+namespace Sab39.Sabpoles.Evolution.Mutations;
 
 /// <summary>
 /// The type of mutation that <typeparamref name="TMutation"/> is, which goes by its static members.
@@ -19,6 +19,6 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
 
     public virtual float DefaultLikelihood => TMutation.DefaultLikelihood;
 
-    public virtual TMutation CreateMutation() => TMutation.Create();
-    IMutation IMutationType.CreateMutation() => CreateMutation();
+    public virtual TMutation? CreateMutation(MutationContext context) => TMutation.Create(context);
+    IMutation? IMutationType.CreateMutation(MutationContext context) => CreateMutation(context);
 }

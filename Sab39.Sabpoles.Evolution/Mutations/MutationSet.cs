@@ -1,0 +1,71 @@
+using System.Collections.Immutable;
+
+using Sab39.Sabpoles.Evolution.Organs;
+
+namespace Sab39.Sabpoles.Evolution.Mutations;
+
+/// <summary>
+/// All the mutations a sabpole has, and so which organs it has.
+/// </summary>
+/// <remarks>
+/// A set, so what order they're given in makes no difference.
+/// </remarks>
+public sealed class MutationSet(IEnumerable<IMutation> mutations)
+{
+    public ImmutableArray<IMutation> Mutations { get; }
+        = [.. mutations.DistinctBy(mutation => mutation.Id).OrderBy(mutation => mutation.Id.Value, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Every organ there still is, once for each mutation that adds it without another having undone that.
+    /// </summary>
+    private IEnumerable<(MutationId Mutation, OrganAddition Addition)> Remaining()
+    {
+        var removed = (from mutation in Mutations
+                       from removal in mutation.Removals
+                       from adder in removal.AddedBy
+                       select (removal.Organ, adder)).ToHashSet();
+
+        return from mutation in Mutations
+               from addition in mutation.Additions
+               where !removed.Contains((addition.Organ, mutation.Id))
+               select (mutation.Id, addition);
+    }
+
+    /// <summary>
+    /// Whether any mutation here still adds an organ, even if what it would be part of isn't there.
+    /// </summary>
+    public bool HasOrgan(OrganId organ) => Remaining().Any(remaining => remaining.Addition.Organ == organ);
+
+    /// <summary>
+    /// What it takes to remove an organ, or null if <see cref="HasOrgan"/> says there isn't one.
+    /// </summary>
+    public OrganRemoval? Remove(OrganId organ)
+    {
+        ImmutableArray<MutationId> adders = [.. Remaining().Where(remaining => remaining.Addition.Organ == organ).Select(remaining => remaining.Mutation)];
+
+        return adders.IsEmpty ? null : new(organ, adders);
+    }
+
+    /// <summary>
+    /// Makes the body of a new sabpole with these mutations, and every organ in it. One that several mutations add is only made once,
+    /// and one whose parent isn't there isn't made at all.
+    /// </summary>
+    public SabpoleBody CreateBody()
+    {
+        var additions = Remaining().Select(remaining => remaining.Addition).DistinctBy(addition => addition.Organ).ToLookup(addition => addition.Parent);
+        SabpoleBody body = new();
+        addChildren(body);
+
+        return body;
+
+        void addChildren(IOrgan parent)
+        {
+            foreach (var addition in additions[parent.Id])
+            {
+                var child = addition.Type.CreateOrgan(addition.Organ, parent);
+                parent.AddChild(child);
+                addChildren(child);
+            }
+        }
+    }
+}

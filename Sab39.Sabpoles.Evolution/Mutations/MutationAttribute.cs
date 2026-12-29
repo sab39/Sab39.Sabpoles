@@ -1,6 +1,6 @@
 using Sab39.Core.Entities;
 
-namespace Sab39.Sabpoles.Evolution.Entities;
+namespace Sab39.Sabpoles.Evolution.Mutations;
 
 /// <summary>
 /// Opts a class in to being one of the types of mutation there are, described by a plain <see cref="MutationType{TMutation}"/> of that class.

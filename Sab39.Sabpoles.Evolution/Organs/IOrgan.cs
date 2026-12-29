@@ -1,0 +1,51 @@
+using Sab39.Core.Entities;
+using Sab39.Sabpoles.Evolution.Mutations;
+
+namespace Sab39.Sabpoles.Evolution.Organs;
+
+/// <summary>
+/// One particular organ, of any type.
+/// </summary>
+/// <remarks>
+/// It belongs to a living sabpole, which has organs of its own made for it by <see cref="MutationSet.CreateBody"/>.
+///
+/// Organs usually derive from <see cref="OrganBase{TParent}"/> and implement <see cref="IOrgan{TSelf}"/>. One that implements only this has to supply its own
+/// <see cref="IOrganType"/>.
+/// </remarks>
+public interface IOrgan : IEntity<IOrgan, IOrganType>
+{
+    OrganId Id { get; }
+
+    /// <summary>
+    /// The organ it's part of, or null for the <see cref="SabpoleBody"/>.
+    /// </summary>
+    IOrgan? Parent { get; }
+
+    /// <summary>
+    /// The organs that are part of this one, not counting any that are part of those.
+    /// </summary>
+    IReadOnlyList<IOrgan> Children { get; }
+
+    /// <summary>
+    /// Adds an organ that's been made to be part of this one. Only for <see cref="MutationSet.CreateBody"/>.
+    /// </summary>
+    void AddChild(IOrgan child);
+}
+
+/// <summary>
+/// One particular organ, and in its static members, what's true of every organ of its type.
+/// </summary>
+/// <remarks>
+/// A type that needs more than the static members allow can have an <see cref="OrganType{TOrgan}"/> of its own: see
+/// <see cref="OrganAttribute{TOrganType}"/>.
+/// </remarks>
+public interface IOrgan<TSelf> : IOrgan, IEntity<TSelf, IOrgan, IOrganType>
+    where TSelf : class, IOrgan<TSelf>
+{
+    /// <summary>
+    /// Makes a new organ of this type.
+    /// </summary>
+    static abstract TSelf Create(OrganContext context);
+
+    static IOrganType IEntity<TSelf, IOrgan, IOrganType>.CreateDefaultType() => new OrganType<TSelf>();
+}

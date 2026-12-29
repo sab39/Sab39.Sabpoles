@@ -1,6 +1,6 @@
 using Sab39.Core.Entities;
 
-namespace Sab39.Sabpoles.Evolution.Entities;
+namespace Sab39.Sabpoles.Evolution.Organs;
 
 /// <summary>
 /// Opts a class in to being one of the types of organ there are, described by a plain <see cref="OrganType{TOrgan}"/> of that class.

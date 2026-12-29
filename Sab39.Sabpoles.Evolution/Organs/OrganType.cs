@@ -1,6 +1,6 @@
 using Sab39.Core.Entities;
 
-namespace Sab39.Sabpoles.Evolution.Entities;
+namespace Sab39.Sabpoles.Evolution.Organs;
 
 /// <summary>
 /// The type of organ that <typeparamref name="TOrgan"/> is, which goes by its static members.
@@ -17,6 +17,6 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
     /// </summary>
     protected internal OrganType() { }
 
-    public virtual TOrgan CreateOrgan() => TOrgan.Create();
-    IOrgan IOrganType.CreateOrgan() => CreateOrgan();
+    public virtual TOrgan CreateOrgan(OrganId id, IOrgan? parent) => TOrgan.Create(new(this, id, parent));
+    IOrgan IOrganType.CreateOrgan(OrganId id, IOrgan? parent) => CreateOrgan(id, parent);
 }
