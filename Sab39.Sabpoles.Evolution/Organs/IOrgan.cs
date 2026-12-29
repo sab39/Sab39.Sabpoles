@@ -43,6 +43,19 @@ public interface IOrgan : IEntity<IOrgan, IOrganType>
     /// <param name="type">Which gene.</param>
     /// <param name="gene">What it inherited itself.</param>
     Gene GetGeneToPassOn(GeneType type, Gene gene) => gene;
+
+    /// <summary>
+    /// What one of this organ's genes becomes in a sabpole whose hue is different from this one's. Usually that makes no difference.
+    /// </summary>
+    /// <param name="type">Which gene.</param>
+    /// <param name="gene">What it is to begin with.</param>
+    /// <param name="shift">How different the hue is, in degrees either way.</param>
+    Gene AdaptGeneToHue(GeneType type, Gene gene, float shift) => gene;
+
+    /// <summary>
+    /// Other organs that this can't be there without, apart from its <see cref="Parent"/>. If one of them is removed, so is this.
+    /// </summary>
+    IReadOnlyList<OrganId> Needs => [];
 }
 
 /// <summary>

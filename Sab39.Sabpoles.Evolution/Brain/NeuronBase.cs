@@ -1,0 +1,71 @@
+using Sab39.Sabpoles.Evolution.Organs;
+
+namespace Sab39.Sabpoles.Evolution.Brain;
+
+/// <summary>
+/// What neurons have in common. Each kind does something different with what comes into it.
+/// </summary>
+/// <remarks>
+/// Whichever kind it is, splitting anything that feeds it makes no difference to what it does.
+/// </remarks>
+public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(context), IEffector
+{
+    /// <summary>
+    /// Puts together everything that comes in, before it's squashed to between -1 and 1. Once for each step of the brain.
+    /// </summary>
+    public abstract float Combine(IReadOnlyList<NeuronInput> inputs);
+
+    /// <summary>
+    /// What it formed on, or null if it didn't form on anything.
+    /// </summary>
+    public FormedOn? FormedOn { get; internal set; }
+
+    private Lineage? lineage;
+
+    public Lineage Lineage
+    {
+        get => this.lineage ?? new(Id, "");
+        internal set => this.lineage = value;
+    }
+
+    public OrganId Unsplit => Lineage.Unsplit;
+
+    /// <summary>
+    /// Every neuron in a body that can't do anything: one that nothing gets to from a receptor, or that doesn't get to an effector.
+    /// </summary>
+    /// <remarks>
+    /// By following connections, since neurons connected in a loop can be cut off from everything else and still have some.
+    /// </remarks>
+    internal static IReadOnlyList<NeuronBase> FindUseless(SabpoleBody body)
+    {
+        List<NeuronBase> neurons = [.. body.GetOrgans<NeuronBase>()];
+        if (neurons.Count == 0) return [];
+
+        List<ConnectionOrgan> connections = [.. body.GetOrgans<ConnectionOrgan>()];
+
+        var reached = GetReach(
+            body.GetOrgans<IReceptor>().Where(receptor => receptor is not (IEffector or AlwaysOffReceptor)),
+            connections.ToLookup(connection => connection.Source, connection => connection.Target));
+        var useful = GetReach(
+            body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase),
+            connections.ToLookup(connection => connection.Target, connection => connection.Source));
+
+        return [.. neurons.Where(neuron => !reached.Contains(neuron.Id) || !useful.Contains(neuron.Id))];
+    }
+
+    private static HashSet<OrganId> GetReach(IEnumerable<IOrgan> start, ILookup<OrganId, OrganId> steps)
+    {
+        var reached = start.Select(organ => organ.Id).ToHashSet();
+        Queue<OrganId> waiting = new(reached);
+
+        while (waiting.TryDequeue(out var organ))
+        {
+            foreach (var next in steps[organ])
+            {
+                if (reached.Add(next)) waiting.Enqueue(next);
+            }
+        }
+
+        return reached;
+    }
+}

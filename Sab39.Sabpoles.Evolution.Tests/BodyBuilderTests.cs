@@ -8,6 +8,11 @@ public sealed class BodyBuilderTests
 {
     private static SabpoleBody CreateBody(params TestMutation[] mutations) => new Genome(new(mutations)).CreateBody();
 
+    /// <summary>
+    /// What's in a body besides what's built in.
+    /// </summary>
+    private static IEnumerable<IOrgan> GetOwnOrgans(SabpoleBody body) => body.Children.Where(organ => organ is TestOrgan);
+
     [TestMethod]
     public void MutationsAreAppliedInOrder()
     {
@@ -26,7 +31,7 @@ public sealed class BodyBuilderTests
     {
         var body = CreateBody(TestMutation.Adding("a", "inner", "outer", 1), TestMutation.Adding("b", "outer", 2));
 
-        var outer = Assert.ContainsSingle(body.Children);
+        var outer = Assert.ContainsSingle(GetOwnOrgans(body));
         var inner = Assert.ContainsSingle(outer.Children);
 
         Assert.AreEqual<OrganId>("outer", outer.Id);
@@ -38,7 +43,7 @@ public sealed class BodyBuilderTests
 
     [TestMethod]
     public void MutationIsDormantWithoutTheOrganItAppliesTo()
-        => Assert.IsEmpty(CreateBody(TestMutation.Adding("a", "inner", "outer")).Children);
+        => Assert.IsEmpty(GetOwnOrgans(CreateBody(TestMutation.Adding("a", "inner", "outer"))));
 
     [TestMethod]
     public void OneMutationCanDoSeveralThings()
@@ -66,7 +71,7 @@ public sealed class BodyBuilderTests
     {
         var body = CreateBody(TestMutation.Adding("a", "organ"), TestMutation.Adding("b", "organ"));
 
-        Assert.ContainsSingle(body.Children);
+        Assert.ContainsSingle(GetOwnOrgans(body));
         CollectionAssert.AreEqual(new MutationId[] { "a", "b" }, body.GetAddedBy("organ"));
     }
 
@@ -98,7 +103,7 @@ public sealed class BodyBuilderTests
     {
         var body = CreateBody(TestMutation.Adding("a", "outer", 1), TestMutation.Adding("b", "inner", "outer", 2), TestMutation.Removing("c", "outer", ["a"], 3));
 
-        Assert.IsEmpty(body.Children);
+        Assert.IsEmpty(GetOwnOrgans(body));
         Assert.IsEmpty(body.GetAddedBy("outer"));
         Assert.IsEmpty(body.GetAddedBy("inner"));
     }
@@ -114,7 +119,7 @@ public sealed class BodyBuilderTests
             }),
             TestMutation.Removing("b", "first", ["a"], 1));
 
-        Assert.AreEqual<OrganId>("second", Assert.ContainsSingle(body.Children).Id);
+        Assert.AreEqual<OrganId>("second", Assert.ContainsSingle(GetOwnOrgans(body)).Id);
     }
 
     [TestMethod]
@@ -124,7 +129,29 @@ public sealed class BodyBuilderTests
     {
         var body = CreateBody(TestMutation.Adding("a", "organ", 1), TestMutation.Removing("b", "organ", ["a"], 2), TestMutation.Adding("c", "organ", sequence));
 
-        Assert.ContainsSingle(body.Children);
+        Assert.ContainsSingle(GetOwnOrgans(body));
         CollectionAssert.AreEqual(new MutationId[] { "c" }, body.GetAddedBy("organ"));
+    }
+
+    [TestMethod]
+    public void BuiltInOrgansCannotBeRemoved()
+        => Assert.ThrowsExactly<ArgumentException>(() => CreateBody(TestMutation.Removing("a", "speed", [])));
+
+    [TestMethod]
+    [DataRow(1, 2)]
+    [DataRow(2, 1)]
+    public void PartOfAMutationCanWaitForSeveralOrgans(int first, int second)
+    {
+        TestMutation waiting = new("waiting", (body, builder) =>
+        {
+            builder.AddOrgan<TestOrgan>("now", body);
+            builder.When(["first", "second"], () => builder.AddOrgan<TestOrgan>("later", body));
+        });
+
+        Assert.IsNull(CreateBody(waiting, TestMutation.Adding("a", "first", first)).GetOrgan("later"));
+
+        var body = CreateBody(waiting, TestMutation.Adding("a", "first", first), TestMutation.Adding("b", "second", second));
+        Assert.IsNotNull(body.GetOrgan("now"));
+        CollectionAssert.AreEqual(new MutationId[] { "waiting" }, body.GetAddedBy("later"));
     }
 }

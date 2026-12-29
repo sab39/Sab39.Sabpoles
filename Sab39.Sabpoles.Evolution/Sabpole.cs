@@ -50,7 +50,7 @@ public sealed class Sabpole(Genome genome, float hueShift = 0)
                 // Found again each time, since it's a different body after each mutation, and one of them might have removed it.
                 if (child.Body.Find(id) is not { } organ) break;
 
-                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = new(child.Genome.With(mutation), child.HueShift);
+                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = child.With(mutation);
             }
         }
 
@@ -58,14 +58,29 @@ public sealed class Sabpole(Genome genome, float hueShift = 0)
     }
 
     /// <summary>
-    /// What a child gets from this parent for each of its genes, dormant ones included. Always in the same order.
+    /// The same sabpole with one more mutation, and so another hue.
     /// </summary>
-    internal IEnumerable<InheritedGene> GetGenesToPassOn()
+    public Sabpole With(IMutation mutation)
     {
         var genes = from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
                     from type in organ.Type.Genes
                     let id = new GeneId(organ.Id, type.Name)
-                    select new InheritedGene(id, type, organ.GetGeneToPassOn(type, Genome.Genes[id]), Body.GetAddedBy(organ.Id));
+                    select KeyValuePair.Create(id, organ.AdaptGeneToHue(type, Genome.Genes[id], mutation.HueShift));
+
+        return new(new(Mutations.With(mutation), genes.ToDictionary(), Genome.DormantGenes), HueShift);
+    }
+
+    /// <summary>
+    /// What a child with these mutations gets from this parent for each of its genes, dormant ones included. Always in the same order.
+    /// </summary>
+    internal IEnumerable<InheritedGene> GetGenesToPassOn(MutationSet child)
+    {
+        var shift = Hues.GetOffset(Mutations.Hue, child.Hue);
+
+        var genes = from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
+                    from type in organ.Type.Genes
+                    let id = new GeneId(organ.Id, type.Name)
+                    select new InheritedGene(id, type, organ.AdaptGeneToHue(type, organ.GetGeneToPassOn(type, Genome.Genes[id]), shift), Body.GetAddedBy(organ.Id));
 
         return genes.Concat(Genome.DormantGenes);
     }

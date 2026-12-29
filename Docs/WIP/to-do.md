@@ -10,7 +10,6 @@ enjoys or whatever unblocks something he does.
 
 - First: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, with a general
   abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`. The next things to do are:
-  - Building more of what sabpoles can already do as organs and mutations.
   - Hooking it up to the real engine and UI.
   - Optimizing it, which it's expected to need.
 - Also part of that:

@@ -57,6 +57,11 @@ public interface IMutation<TSelf> : IMutation, IEntity<TSelf, IMutation, IMutati
     static abstract float Likelihood { get; }
 
     /// <summary>
+    /// What to multiply <see cref="Likelihood"/> by for one organ in particular.
+    /// </summary>
+    static virtual float GetLikelihoodFactor(MutationContext context) => 1;
+
+    /// <summary>
     /// Whether this type of mutation is for organs like <paramref name="organ"/>.
     /// </summary>
     /// <remarks>

@@ -24,6 +24,11 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
     public virtual float Likelihood => TMutation.Likelihood;
 
     /// <summary>
+    /// The chance of this type of mutation happening to one organ in particular, which is less the lower <see cref="SabpoleBody.Mutability"/> is.
+    /// </summary>
+    public virtual float GetLikelihood(MutationContext context) => Likelihood * TMutation.GetLikelihoodFactor(context) * context.Sabpole.Body.Mutability.Value;
+
+    /// <summary>
     /// Whether this type of mutation is for organs like <paramref name="organ"/>.
     /// </summary>
     public virtual bool AppliesTo(IOrgan organ) => TMutation.AppliesTo(organ);
@@ -35,7 +40,7 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
 
     /// <inheritdoc cref="IMutationType.GetMutationFor"/>
     public virtual TMutation? GetMutationFor(MutationContext context)
-        => AppliesTo(context.Organ) && context.Random.NextSingle() < Likelihood ? Create(context) : null;
+        => AppliesTo(context.Organ) && context.Random.NextSingle() < GetLikelihood(context) ? Create(context) : null;
 
     IMutation? IMutationType.GetMutationFor(MutationContext context) => GetMutationFor(context);
 }

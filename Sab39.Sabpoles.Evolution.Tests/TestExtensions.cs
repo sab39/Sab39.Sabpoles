@@ -1,0 +1,70 @@
+using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Vision;
+
+namespace Sab39.Sabpoles.Evolution.Tests;
+
+public static class TestExtensions
+{
+    extension(Sabpole sabpole)
+    {
+        /// <summary>
+        /// The same sabpole after a particular type of mutation has happened to one of its organs, however unlikely that is.
+        /// </summary>
+        public Sabpole Mutate<TMutation>(OrganId organ, Random random)
+            where TMutation : class, IMutation<TMutation>
+        {
+            var type = (MutationType<TMutation>)MutationType<TMutation>.Instance;
+            var mutation = type.Create(new(type, sabpole, sabpole.Body.Find(organ)!, random));
+            Assert.IsNotNull(mutation);
+
+            return sabpole.With(mutation);
+        }
+
+        /// <summary>
+        /// The same sabpole with a mutation that adds some connections.
+        /// </summary>
+        public Sabpole Connect(MutationId id, params (OrganId Source, OrganId Target, float Weight)[] connections)
+            => sabpole.With(new TestMutation(id, (_, builder) =>
+            {
+                foreach (var (source, target, weight) in connections) builder.Connect(source, target, weight);
+            })
+            {
+                Sequence = sabpole.Mutations.NextSequence,
+            });
+
+        public ConnectionOrgan? GetConnection(OrganId source, OrganId target) => (ConnectionOrgan?)sabpole.Body.Find(ConnectionOrgan.GetId(source, target));
+
+        /// <summary>
+        /// What an effector's signal settles down to, given what some receptors read, by what they were before they were ever split.
+        /// </summary>
+        public float GetOutput(OrganId effector, params (OrganId Receptor, float Signal)[] inputs)
+        {
+            var body = sabpole.Body;
+            var receptors = body.GetOrgans<IReceptor>().ToDictionary(receptor => receptor.Id);
+            var signals = receptors.Values.ToDictionary(receptor => receptor.Id, read);
+
+            for (var step = 0; step < 50; step++)
+            {
+                signals = receptors.Values.ToDictionary(
+                    receptor => receptor.Id,
+                    receptor => receptor is not IEffector ? signals[receptor.Id] : float.Tanh(combine(receptor)));
+            }
+
+            return signals[effector];
+
+            float read(IReceptor receptor)
+                => receptor is AlwaysOnReceptor ? 1
+                    : inputs.Where(input => input.Receptor == receptor.Unsplit).Sum(input => input.Signal) * ((receptor as SensorBase)?.Strength.Value ?? 1);
+
+            float combine(IReceptor organ)
+            {
+                NeuronInput[] into = [.. organ.Children.OfType<ConnectionOrgan>()
+                    .Select(connection => new NeuronInput(receptors[connection.Source], signals[connection.Source] * connection.CurrentWeight))];
+
+                return organ is NeuronBase neuron ? neuron.Combine(into) : into.Sum(input => input.Signal);
+            }
+        }
+    }
+}

@@ -4,7 +4,7 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Movement;
 
 /// <summary>
-/// Gains <see cref="FinsOrgan"/>, as weak as fins can be.
+/// Gains <see cref="FinsOrgan"/>, as weak as fins can be, and a <see cref="ThrustEffector"/> to use them with.
 /// </summary>
 [Mutation]
 public sealed class GainFinsMutation(MutationContext<SabpoleBody> context) : MutationBase<SabpoleBody>(context), IMutation<GainFinsMutation>
@@ -17,5 +17,8 @@ public sealed class GainFinsMutation(MutationContext<SabpoleBody> context) : Mut
         => context.Sabpole.Body.GetOrgan(FinsOrgan.UniqueId) is not null ? null : new(context.For<SabpoleBody>());
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
-        => builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(FinsOrgan.Weakest)));
+    {
+        builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(FinsOrgan.Weakest)));
+        builder.AddThrust();
+    }
 }

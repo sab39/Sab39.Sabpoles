@@ -27,7 +27,7 @@ public sealed class Genome
 
         Mutations = mutations;
         Genes = builder.Genes.ToImmutableDictionary();
-        DormantGenes = [.. (dormantGenes ?? []).Where(gene => !Genes.ContainsKey(gene.Id) && gene.AddedBy.Any(builder.Dormant.Contains))];
+        DormantGenes = [.. (dormantGenes ?? []).Where(gene => !Genes.ContainsKey(gene.Id) && !builder.IsRemoved(gene.Id.Organ) && gene.AddedBy.Any(builder.Dormant.Contains))];
     }
 
     public MutationSet Mutations { get; }
@@ -45,6 +45,9 @@ public sealed class Genome
     /// <summary>
     /// The same with one more mutation. Every gene stays as it was, and those of any new organ start as the mutation says.
     /// </summary>
+    /// <remarks>
+    /// See also <see cref="Sabpole.With"/>, which allows for the change in hue.
+    /// </remarks>
     public Genome With(IMutation mutation) => new(Mutations.With(mutation), Genes, DormantGenes);
 
     /// <summary>
@@ -65,8 +68,8 @@ public sealed class Genome
         var mutations = MutationSet.Inherit(mother.Mutations, father.Mutations, random);
 
         OrderedDictionary<GeneId, InheritedGene> inherited = [];
-        foreach (var gene in mother.GetGenesToPassOn()) inherited.Add(gene.Id, gene);
-        foreach (var gene in father.GetGenesToPassOn())
+        foreach (var gene in mother.GetGenesToPassOn(mutations)) inherited.Add(gene.Id, gene);
+        foreach (var gene in father.GetGenesToPassOn(mutations))
         {
             inherited[gene.Id] = inherited.TryGetValue(gene.Id, out var fromMother) ? InheritedGene.Blend(fromMother, gene, random) : gene;
         }

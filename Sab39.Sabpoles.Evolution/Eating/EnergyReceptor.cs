@@ -1,0 +1,19 @@
+using Sab39.Sabpoles.Evolution.Organs;
+
+namespace Sab39.Sabpoles.Evolution.Eating;
+
+/// <summary>
+/// How full of energy a sabpole is: -1 empty, 0 half full, 1 full.
+/// </summary>
+[Organ]
+public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EnergyReceptor>, IReceptor
+{
+    public static string Name => "energy";
+
+    /// <summary>
+    /// The ID it always has, since a sabpole only ever has one.
+    /// </summary>
+    public static OrganId UniqueId { get; } = "energy";
+
+    public static EnergyReceptor Create(OrganContext context) => new(context);
+}

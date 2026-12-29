@@ -31,4 +31,10 @@ public abstract class OrganBase<TParent>(OrganContext context) : IOrgan
 
     /// <inheritdoc cref="IOrgan.GetGeneToPassOn"/>
     public virtual Gene GetGeneToPassOn(GeneType type, Gene gene) => gene;
+
+    /// <inheritdoc cref="IOrgan.AdaptGeneToHue"/>
+    public virtual Gene AdaptGeneToHue(GeneType type, Gene gene, float shift) => gene;
+
+    /// <inheritdoc cref="IOrgan.Needs"/>
+    public virtual IReadOnlyList<OrganId> Needs => [];
 }

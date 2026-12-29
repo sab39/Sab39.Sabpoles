@@ -1,7 +1,11 @@
 using System.Collections.Immutable;
 
+using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
+using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Reproduction;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -45,6 +49,31 @@ public sealed class SabpoleBody : IOrgan
         => this.addedBy = addedBy.ToImmutableDictionary(organ => organ.Key, organ => organ.Value.ToImmutableArray());
 
     /// <summary>
+    /// The organs that every body has from the start, without any mutation adding them. They can't be removed.
+    /// </summary>
+    /// <remarks>
+    /// Eating and reproduction are part of the body itself for now, so what goes with them is here.
+    /// </remarks>
+    internal static ImmutableArray<(IOrganType Type, OrganId Id)> BuiltIn { get; } =
+    [
+        (OrganType<AlwaysOnReceptor>.Instance, AlwaysOnReceptor.UniqueId),
+        (OrganType<AlwaysOffReceptor>.Instance, AlwaysOffReceptor.UniqueId),
+        (OrganType<SpeedReceptor>.Instance, SpeedReceptor.UniqueId),
+        (OrganType<TurningSpeedReceptor>.Instance, TurningSpeedReceptor.UniqueId),
+        (OrganType<EnergyReceptor>.Instance, EnergyReceptor.UniqueId),
+        (OrganType<PlantsReceptor>.Instance, PlantsReceptor.UniqueId),
+        (OrganType<NourishmentReceptor>.Instance, NourishmentReceptor.UniqueId),
+        (OrganType<EatingReceptor>.Instance, EatingReceptor.UniqueId),
+        (OrganType<EatEffector>.Instance, EatEffector.UniqueId),
+        (OrganType<MatingReceptor>.Instance, MatingReceptor.UniqueId),
+        (OrganType<PregnancyReceptor>.Instance, PregnancyReceptor.UniqueId),
+        (OrganType<BumpReceptor>.Instance, BumpReceptor.UniqueId),
+        (OrganType<AdvanceReceptor>.Instance, AdvanceReceptor.UniqueId),
+        (OrganType<MotherEffector>.Instance, MotherEffector.UniqueId),
+        (OrganType<FatherEffector>.Instance, FatherEffector.UniqueId),
+    ];
+
+    /// <summary>
     /// The size growth heads towards, in world units of radius.
     /// </summary>
     [Gene(Min = 0.5f, Max = 8, DriftSize = 0.1f)]
@@ -81,7 +110,8 @@ public sealed class SabpoleBody : IOrgan
     public Gene FertileDistance { get; private init; }
 
     /// <summary>
-    /// How much its children's genes drift, with their other parent's: the midpoint of the two is what to multiply every change by.
+    /// How much its children's genes drift, with their other parent's: the midpoint of the two is what to multiply every change by. A child's own
+    /// is what to multiply the chance of each new mutation by.
     /// </summary>
     /// <remarks>
     /// This gene itself always drifts as much, or a low value could hardly ever go back up.
@@ -93,7 +123,7 @@ public sealed class SabpoleBody : IOrgan
     /// What a body's genes start as, by name, since no mutation adds it to say.
     /// </summary>
     /// <remarks>
-    /// Only a placeholder until there are founders to say: about what the engine's <c>gentle</c> ones have.
+    /// About what the engine's <c>gentle</c> founders have. See also <see cref="Founders"/>.
     /// </remarks>
     public static ImmutableDictionary<string, Gene> StartingGenes { get; } = ImmutableDictionary<string, Gene>.Empty
         .Add(nameof(AdultRadius), new(1))
@@ -107,5 +137,29 @@ public sealed class SabpoleBody : IOrgan
     /// <summary>
     /// The organ with this ID, whether that's the body itself or part of it, or null if there isn't one.
     /// </summary>
-    public IOrgan? Find(OrganId id) => id == Id ? this : this.GetOrgan(id);
+    public IOrgan? Find(OrganId id) => id == Id ? this : this.index.GetValueOrDefault(id);
+
+    /// <summary>
+    /// Every organ that's part of the body, however deeply, by ID.
+    /// </summary>
+    private readonly Dictionary<OrganId, IOrgan> index = [];
+
+    /// <summary>
+    /// Adds an organ to another that's in this body, or to the body itself. Only for <see cref="BodyBuilder"/>.
+    /// </summary>
+    internal void Add(IOrgan organ, IOrgan parent)
+    {
+        parent.AddChild(organ);
+        this.index.Add(organ.Id, organ);
+    }
+
+    /// <summary>
+    /// Removes an organ, and everything that's part of it. Only for <see cref="BodyBuilder"/>.
+    /// </summary>
+    internal void Remove(IOrgan organ)
+    {
+        foreach (var gone in organ.GetOrgans<IOrgan>().Prepend(organ)) this.index.Remove(gone.Id);
+
+        organ.Parent!.RemoveChild(organ);
+    }
 }

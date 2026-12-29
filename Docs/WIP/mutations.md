@@ -9,10 +9,7 @@ A big refactoring of how evolution and mutation work that Stuart is thinking of,
 
 Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
 
-- more of what sabpoles can already do, as organs and mutations. For the first pass, and likely to change later:
-  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them, as the existing founders have them;
-  - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working;
-- hooking it up to the real engine and UI.
+- hooking it up to the real engine and UI. The organs and mutations are there, but nothing senses, acts, steps the brain, learns or costs anything yet.
 
 Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
 
@@ -105,9 +102,21 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
   - A mutation says what the genes of an organ it adds start as. The body's are in `SabpoleBody.StartingGenes`, a placeholder until there are founders.
   - An organ that isn't in the body because its parent isn't there keeps its values, without drifting. One that's removed loses them.
   - An organ can pass on something other than what it inherited, by `GetGeneToPassOn`, which is meant for learned weights.
-  - The mutability gene only affects how much genes drift so far, not how likely mutations are.
-- Every sabpole has the receptors for how fast it's moving and turning from the start, without having to gain them. Nothing adds them yet.
-- Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
+- **For the first pass**, and likely to change later:
+  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them, as `gentle`'s founders have them.
+    Losing the part loses its effector, and everything connected to that;
+  - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working. So every body has their
+    receptors and effectors from the start, as it does the receptors for how fast it's moving and turning: `SabpoleBody.BuiltIn`.
+- **The brain and eyes** have organs for connections, the five kinds of neuron, eyes, rods and cones, and mutations that gain, lose, form and split them. Unless it
+  says otherwise, how was Claude's choice:
+  - A connection is part of what it goes to, and goes away with either end. A mutation can put off part of what it does until several organs are there, by
+    `BodyBuilder.When`, so a new eye is there even if what it would connect to isn't.
+  - Splitting, merging and forming a neuron replace organs with new ones, which start with whatever values the old ones had at the time.
+  - Each half knows what it was before it split, so that neurons that take the highest or lowest can still add halves up first.
+  - Neurons that can't do anything are left out of the body, but the mutations that add them are still there.
+  - Chances are for each organ, set to come to about what the engine's do for a simple sabpole. They're constants, rather than a world's settings.
+- Not the same as the engine: satisfaction isn't there at all, eyes and neurons that evolved separately are never blended, and genetic distance isn't defined.
+- Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
 ## Whether species emerge
@@ -140,6 +149,9 @@ tested or decided:
 
 ## To decide
 
+- What to do about sabpoles having more and more mutations. With no selection, they have about 160 each after 200 generations, many of which do nothing any more, such as
+  gaining a connection that's since been lost. Every one of them is applied each time a body is made.
+- What happens when one parent has split a neuron and the other has a newer connection to it. For now that connection is dormant in a child that gets both.
 - Whether mutations can be unique, as organs can, so that there's never more than one that gains fins, say. That goes against each mutation having a random hue
   shift of its own.
 - Whether an individual mutation can come about as likelier to be passed on by the mother or by the father.

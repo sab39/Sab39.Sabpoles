@@ -1,5 +1,8 @@
+using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Vision;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
 
@@ -10,6 +13,11 @@ public sealed class SabpoleTests
     /// Has one organ, <c>outer</c>, with <c>inner</c> inside it.
     /// </summary>
     private readonly Sabpole parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])));
+
+    /// <summary>
+    /// Whether an organ is the body itself or one of the test's, rather than one that's built in.
+    /// </summary>
+    private static bool IsOwn(IOrgan organ) => organ is SabpoleBody or TestOrgan;
 
     [TestMethod]
     public void HueIsFromItsMutationsAndItsOwnShift()
@@ -39,7 +47,7 @@ public sealed class SabpoleTests
 
         IMutation? record(string type, MutationContext context)
         {
-            chances.Add($"{type} {context.Organ.Id}");
+            if (IsOwn(context.Organ)) chances.Add($"{type} {context.Organ.Id}");
             return null;
         }
     }
@@ -51,7 +59,7 @@ public sealed class SabpoleTests
         List<MutationContext> contexts = [];
         TestMutationType type = new(context =>
         {
-            contexts.Add(context);
+            if (IsOwn(context.Organ)) contexts.Add(context);
             return null;
         });
 
@@ -90,7 +98,7 @@ public sealed class SabpoleTests
         TestMutationType watching = new(context =>
         {
             Assert.IsNotNull(context.Sabpole.Body.GetOrgan("new"));
-            chances.Add(context.Organ.Id);
+            if (IsOwn(context.Organ)) chances.Add(context.Organ.Id);
             return null;
         });
 
@@ -106,14 +114,14 @@ public sealed class SabpoleTests
         TestMutationType removing = new(context => context.Organ.Id == "outer" ? TestMutation.Removing("new", "outer", ["mutation"], 1) : null);
         TestMutationType watching = new(context =>
         {
-            chances.Add(context.Organ.Id);
+            if (IsOwn(context.Organ)) chances.Add(context.Organ.Id);
             return null;
         });
 
         var child = Sabpole.ChildOf(this.parent, this.parent, [removing, watching], new Random(1));
 
         CollectionAssert.AreEqual(new OrganId[] { "body" }, chances);
-        Assert.IsEmpty(child.Body.Children);
+        Assert.IsEmpty(child.Body.GetOrgans<TestOrgan>());
     }
 
     [TestMethod]
@@ -132,12 +140,12 @@ public sealed class SabpoleTests
     }
 
     /// <summary>
-    /// The first of a small population after many generations, starting from nothing.
+    /// The first of a small population after many generations, starting from founders.
     /// </summary>
     private static Sabpole Breed(int seed)
     {
         Random random = new(seed);
-        Sabpole[] population = [.. Enumerable.Range(0, 10).Select(_ => new Sabpole(new(new([]))))];
+        Sabpole[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(random))];
 
         for (var generation = 0; generation < 100; generation++)
         {
@@ -145,5 +153,32 @@ public sealed class SabpoleTests
         }
 
         return population[0];
+    }
+
+    [TestMethod]
+    public void EvolvedBodiesHoldTogether()
+    {
+        Random random = new(1);
+        Sabpole[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(random))];
+
+        for (var generation = 0; generation < 150; generation++)
+        {
+            population = [.. population.Select(mother => Sabpole.ChildOf(mother, population[random.Next(population.Length)], TypeTests.AllMutationTypes, random))];
+        }
+
+        foreach (var body in population.Select(sabpole => sabpole.Body))
+        {
+            var ids = body.GetOrgans<IOrgan>().Select(organ => organ.Id).ToList();
+
+            Assert.HasCount(ids.Count, ids.Distinct());
+            Assert.IsTrue(body.GetOrgans<IOrgan>().SelectMany(organ => organ.Needs).All(ids.Contains));
+            Assert.IsTrue(body.GetOrgans<EyeOrgan>().All(eye => eye.Children.Count > 0));
+            Assert.IsEmpty(NeuronBase.FindUseless(body));
+        }
+
+        // Every kind of organ turned up somewhere.
+        var kinds = population.SelectMany(sabpole => sabpole.Body.GetOrgans<IOrgan>()).Select(organ => organ.GetType()).Distinct().ToList();
+        Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(AddingNeuron), typeof(MultiplyingNeuron)];
+        Assert.IsEmpty(expected.Except(kinds));
     }
 }

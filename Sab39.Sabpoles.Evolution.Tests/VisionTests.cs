@@ -1,0 +1,121 @@
+using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Vision;
+
+namespace Sab39.Sabpoles.Evolution.Tests;
+
+[TestClass]
+public sealed class VisionTests
+{
+    private const float Tolerance = 0.0001f;
+
+    private readonly Random random = new(1);
+
+    /// <summary>
+    /// Has an eye with rods and a cone, both connected to <c>eat</c>.
+    /// </summary>
+    private readonly Sabpole seeing = new Sabpole(new(new([]))).With(new TestMutation("eye", (body, builder) =>
+    {
+        var eye = builder.AddOrgan<EyeOrgan>("eye", body, (nameof(EyeOrgan.Direction), new(30)), (nameof(EyeOrgan.FieldOfView), new(90)), (nameof(EyeOrgan.Range), new(40)));
+        builder.Connect(RodsOrgan.AddTo(eye, builder).Id, "eat", 0.4f);
+        builder.Connect(ConeOrgan.AddTo(eye, "cone", new(100, 0.25f), builder).Id, "eat", -0.9f);
+    }));
+
+    private static readonly (OrganId, float)[] inputs = [("eye/rods", 0.7f), ("cone", 0.3f)];
+
+    [TestMethod]
+    public void NewEyeHasOneThingToSeeByConnectedToSomewhere()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var body = Founders.Create(this.random).Mutate<GainEyeMutation>(SabpoleBody.UniqueId, this.random).Body;
+
+            var eye = Assert.ContainsSingle(body.GetOrgans<EyeOrgan>());
+            var sensor = Assert.ContainsSingle(eye.GetOrgans<SensorBase>());
+            Assert.ContainsSingle(body.GetOrgans<ConnectionOrgan>().Where(connection => connection.Source == sensor.Id));
+            Assert.IsInRange(-180f, 180f, eye.Direction.Value);
+        }
+    }
+
+    [TestMethod]
+    public void EachEyeMakesAnotherHalfAsLikely()
+    {
+        var type = (MutationType<GainEyeMutation>)MutationType<GainEyeMutation>.Instance;
+
+        Assert.AreEqual(0.01f, type.GetLikelihood(new(type, this.seeing, this.seeing.Body, this.random)), Tolerance);
+    }
+
+    [TestMethod]
+    public void EyeOnlyGainsRodsOnce()
+    {
+        var type = MutationType<GainRodsMutation>.Instance;
+        Assert.IsNull(type.GetMutationFor(new(type, this.seeing, this.seeing.Body.Find("eye")!, new FixedRandom(0))));
+
+        var without = this.seeing.Mutate<LoseRodsMutation>("eye/rods", this.random);
+        Assert.IsNull(without.Body.Find("eye/rods"));
+        Assert.IsNotNull(without.Mutate<GainRodsMutation>("eye", this.random).Body.Find("eye/rods"));
+    }
+
+    [TestMethod]
+    public void EyeCanGainAnotherCone()
+        => Assert.AreEqual(2, this.seeing.Mutate<GainConeMutation>("eye", this.random).Body.GetOrgans<ConeOrgan>().Count());
+
+    [TestMethod]
+    public void EyeGoesWithTheLastThingInIt()
+    {
+        var one = this.seeing.Mutate<LoseRodsMutation>("eye/rods", this.random);
+        Assert.IsNotNull(one.Body.GetOrgan<EyeOrgan>());
+
+        var none = one.Mutate<LoseConeMutation>("cone", this.random);
+        Assert.IsNull(none.Body.GetOrgan<EyeOrgan>());
+        Assert.IsEmpty(none.Body.GetOrgans<ConnectionOrgan>());
+    }
+
+    [TestMethod]
+    public void LosingAnEyeTakesItsConnections()
+    {
+        var body = this.seeing.Mutate<LoseEyeMutation>("eye", this.random).Body;
+
+        Assert.IsEmpty(body.GetOrgans<SensorBase>());
+        Assert.IsEmpty(body.GetOrgans<ConnectionOrgan>());
+    }
+
+    [TestMethod]
+    public void SplittingMakesNoDifferenceToWhatIsSeen()
+    {
+        var expected = this.seeing.GetOutput("eat", inputs);
+
+        var eyes = this.seeing.Mutate<SplitEyeMutation>("eye", this.random);
+        Assert.AreEqual(2, eyes.Body.GetOrgans<EyeOrgan>().Count());
+        Assert.AreEqual(4, eyes.Body.GetOrgans<SensorBase>().Count());
+        Assert.IsTrue(eyes.Body.GetOrgans<EyeOrgan>().All(eye => eye.Direction.Value == 30));
+        Assert.AreEqual(expected, eyes.GetOutput("eat", inputs), Tolerance);
+
+        var cones = this.seeing.Mutate<SplitConeMutation>("cone", this.random);
+        Assert.AreEqual(2, cones.Body.GetOrgans<ConeOrgan>().Count());
+        Assert.AreEqual(expected, cones.GetOutput("eat", inputs), Tolerance);
+    }
+
+    [TestMethod]
+    public void ConesFollowTheirSabpolesHueAsFarAsTheyAreRelativeToIt()
+    {
+        TestMutation shifting = new("shift") { HueShift = 20 };
+
+        Assert.AreEqual(105, this.seeing.With(shifting).Body.GetOrgan<ConeOrgan>()!.Hue.Value, Tolerance);
+
+        // The child has the same mutations as the mother except for the one with the shift, or not, by chance.
+        var shifted = this.seeing.With(shifting);
+        var child = Enumerable.Range(0, 100).Select(seed => Genome.Inherit(shifted, this.seeing, new SteadyRandom(seed))).First(child => child.Mutations.Mutations.Length == 1);
+
+        Assert.AreEqual(100, child.CreateBody().GetOrgan<ConeOrgan>()!.Hue.Value, Tolerance);
+    }
+
+    /// <summary>
+    /// Rolls 0.25 or 0.75 at random, which makes anything normally distributed 0, give or take rounding.
+    /// </summary>
+    private sealed class SteadyRandom(int seed) : Random(seed)
+    {
+        public override float NextSingle() => Next(2) == 0 ? 0.25f : 0.75f;
+    }
+}

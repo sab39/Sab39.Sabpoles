@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sab39.Sabpoles.Evolution.Tests" />
+  </ItemGroup>
+
 </Project>

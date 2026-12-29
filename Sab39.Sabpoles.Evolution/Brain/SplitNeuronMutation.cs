@@ -1,0 +1,39 @@
+using System.Collections.Immutable;
+
+using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
+
+namespace Sab39.Sabpoles.Evolution.Brain;
+
+/// <summary>
+/// Splits a neuron in two, which between them do exactly what it did.
+/// </summary>
+/// <remarks>
+/// Everything that went into it goes into each half, and each passes on half of what it did to the same places, itself and its other half included.
+/// </remarks>
+[Mutation]
+public sealed class SplitNeuronMutation(MutationContext<NeuronBase> context) : MutationBase<NeuronBase>(context), IMutation<SplitNeuronMutation>
+{
+    public static string Name => "split a neuron";
+
+    public static float Likelihood => 0.01f;
+
+    public static SplitNeuronMutation? Create(MutationContext context) => new(context.For<NeuronBase>());
+
+    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+
+    public override void ApplyTo(NeuronBase neuron, BodyBuilder builder)
+    {
+        OrganId[] halves = [Id.GetOrganId("a"), Id.GetOrganId("b")];
+        foreach (var (id, lineage) in halves.Zip([neuron.Lineage.First, neuron.Lineage.Second]))
+        {
+            var half = builder.AddCopy(neuron, id, neuron.Parent);
+            half.Lineage = lineage;
+            half.FormedOn = neuron.FormedOn;
+        }
+
+        Dictionary<OrganId, OrganId[]> replacements = new() { [neuron.Id] = halves };
+        builder.CopyConnections(replacements, connection => connection.Source == neuron.Id ? 0.5f : 1);
+        builder.RemoveOrgan(neuron, this.undone);
+    }
+}
