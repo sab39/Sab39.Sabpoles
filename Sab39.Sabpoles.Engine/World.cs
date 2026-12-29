@@ -1,3 +1,7 @@
+using System.Collections.Immutable;
+
+using Sab39.Sabpoles.Evolution.Mutations;
+
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -26,6 +30,12 @@ public sealed class World
     public Randomness Randomness { get; } = new();
 
     public Balancing Balancing { get; } = new();
+
+    /// <summary>
+    /// The types of mutation that can happen here, in the order they get their chances. A saved world keeps the ones it had, so that adding another
+    /// to the code doesn't change how it carries on.
+    /// </summary>
+    public ImmutableArray<IMutationType> MutationTypes { get; internal set; } = Evolution.Mutations.MutationTypes.All;
 
     /// <summary>
     /// How many times less everything costs just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever

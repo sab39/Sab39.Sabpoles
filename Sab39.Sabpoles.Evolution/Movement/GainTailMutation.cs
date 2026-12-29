@@ -12,14 +12,14 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// It comes with a neuron that turns it towards nourishment when it's less than half full, and away when it's more, harder the further from half.
 /// </remarks>
 [Mutation]
-public sealed class GainTailMutation(MutationContext<SabpoleBody> context) : MutationBase<SabpoleBody>(context), IMutation<GainTailMutation>
+public sealed class GainTailMutation(MutationOrigin origin) : MutationBase<SabpoleBody>(origin), IMutation<GainTailMutation>
 {
     public static string Name => "gain a tail";
 
     public static float Likelihood => 0.04f;
 
     public static GainTailMutation? Create(MutationContext context)
-        => context.Sabpole.Body.GetOrgan(TailOrgan.UniqueId) is not null ? null : new(context.For<SabpoleBody>());
+        => context.Sabpole.Body.GetOrgan(TailOrgan.UniqueId) is not null ? null : new(context.CreateOrigin());
 
     /// <summary>
     /// The ID of the neuron that decides how to turn. It's always the same, so gaining a tail twice only gives it one.

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Sab39.Sabpoles.Evolution.Mutations;
 
 namespace Sab39.Sabpoles.Evolution.Vision;
@@ -6,11 +8,11 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Loses an eye's rods.
 /// </summary>
 [Mutation]
-public sealed class LoseRodsMutation(MutationContext<RodsOrgan> context) : LoseSensorMutationBase<RodsOrgan>(context), IMutation<LoseRodsMutation>
+public sealed class LoseRodsMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : LoseSensorMutationBase<RodsOrgan>(origin, undone), IMutation<LoseRodsMutation>
 {
     public static string Name => "lose rods";
 
     public static float Likelihood => 0.01f;
 
-    public static LoseRodsMutation? Create(MutationContext context) => new(context.For<RodsOrgan>());
+    public static LoseRodsMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 }

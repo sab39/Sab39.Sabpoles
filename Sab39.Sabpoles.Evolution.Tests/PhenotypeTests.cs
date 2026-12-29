@@ -197,9 +197,9 @@ public sealed class PhenotypeTests
         {
             Phenotype again = new(sabpole.Genome, sabpole.HueShift);
 
-            CollectionAssert.AreEquivalent(getOrgans(sabpole), getOrgans(again));
+            CollectionAssert.AreEqual(getOrgans(sabpole), getOrgans(again));
             CollectionAssert.AreEquivalent(sabpole.Genome.Genes, again.Genome.Genes);
-            CollectionAssert.AreEquivalent(getDormant(sabpole), getDormant(again));
+            CollectionAssert.AreEqual(getDormant(sabpole), getDormant(again));
             Assert.AreEqual(sabpole.Hue, again.Hue);
         }
 

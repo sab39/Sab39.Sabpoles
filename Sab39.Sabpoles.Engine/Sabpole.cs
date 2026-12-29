@@ -5,6 +5,7 @@ using Sab39.Sabpoles.Engine.Brains;
 using Sab39.Sabpoles.Engine.Saving;
 using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
 
@@ -740,7 +741,7 @@ public sealed partial class Sabpole(World world, Anatomy anatomy, float radius, 
     // Saving.
 
     /// <summary>
-    /// Everything about it now but its genome, or that of any child it's carrying. Not what's only for drawing: where its fins are in
+    /// Everything about it now but its genome. Not what's only for drawing: where its fins are in
     /// their beat, and signs of trying to mate.
     /// </summary>
     internal StateFile ToFile()
@@ -767,7 +768,7 @@ public sealed partial class Sabpole(World world, Anatomy anatomy, float radius, 
             new(this.bump, this.advance, this.eating, this.reachingFood, this.birthFeeling));
     }
 
-    internal static Sabpole FromFile(World world, string id, Anatomy anatomy, Anatomy? child, StateFile file)
+    internal static Sabpole FromFile(World world, string id, Anatomy anatomy, StateFile file, IReadOnlyDictionary<MutationId, IMutation> mutations)
     {
         Files.CheckFormat(file.Format);
 
@@ -784,7 +785,7 @@ public sealed partial class Sabpole(World world, Anatomy anatomy, float radius, 
             FoodOverlap = file.FoodOverlap,
             FatheringCooldown = file.Cooldowns.Fathering,
             MotheringCooldown = file.Cooldowns.Mothering,
-            Pregnancy = file.Pregnancy is { } pregnancy && child is not null ? Pregnancy.FromFile(world, child, pregnancy) : null,
+            Pregnancy = file.Pregnancy is { } pregnancy ? Pregnancy.FromFile(world, pregnancy, mutations) : null,
             StartingEnergy = file.History.StartingEnergy,
             Eaten = file.History.Eaten,
             Mothered = file.History.Mothered,

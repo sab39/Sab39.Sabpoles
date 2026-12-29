@@ -18,6 +18,8 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
     /// </summary>
     protected internal MutationType() { }
 
+    public Type MutationClass => typeof(TMutation);
+
     /// <summary>
     /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child.
     /// </summary>

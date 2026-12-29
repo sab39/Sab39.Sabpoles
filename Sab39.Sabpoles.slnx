@@ -17,6 +17,7 @@
     <Project Path="../Sab39.Sabric/Sab39.Sabric.UI.BlazorSVG/Sab39.Sabric.UI.BlazorSVG.csproj" />
     <Project Path="../Sab39.Sabric/Sab39.Sabric.UI/Sab39.Sabric.UI.csproj" />
   </Folder>
+  <Project Path="Sab39.Sabpoles.Engine.Tests/Sab39.Sabpoles.Engine.Tests.csproj" />
   <Project Path="Sab39.Sabpoles.Engine/Sab39.Sabpoles.Engine.csproj" />
   <Project Path="Sab39.Sabpoles.Evolution.Tests/Sab39.Sabpoles.Evolution.Tests.csproj" />
   <Project Path="Sab39.Sabpoles.Evolution/Sab39.Sabpoles.Evolution.csproj" />

@@ -13,15 +13,18 @@ namespace Sab39.Sabpoles.Evolution.Brain;
 /// back, if both ends of it are still there, doing much what the neuron did.
 /// </remarks>
 [Mutation]
-public sealed class LoseNeuronMutation(MutationContext<NeuronBase> context) : MutationBase<NeuronBase>(context), IMutation<LoseNeuronMutation>
+public sealed class LoseNeuronMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<NeuronBase>(origin), IMutation<LoseNeuronMutation>
 {
     public static string Name => "lose a neuron";
 
     public static float Likelihood => 0.005f;
 
-    public static LoseNeuronMutation? Create(MutationContext context) => new(context.For<NeuronBase>());
+    public static LoseNeuronMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(NeuronBase neuron, BodyBuilder builder)
     {
@@ -36,7 +39,7 @@ public sealed class LoseNeuronMutation(MutationContext<NeuronBase> context) : Mu
         }
 
         Restore(neuron, builder);
-        builder.RemoveOrgan(neuron, this.undone);
+        builder.RemoveOrgan(neuron, Undone);
     }
 
     /// <summary>

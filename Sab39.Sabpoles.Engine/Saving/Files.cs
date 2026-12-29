@@ -2,6 +2,8 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using Sab39.Sabpoles.Evolution.Mutations;
+
 namespace Sab39.Sabpoles.Engine.Saving;
 
 // What's in each JSON file of a saved world: see Docs/WIP/save-format.md. Dictionaries are ordered
@@ -43,6 +45,40 @@ internal sealed record BalancingFile(float Growth, float Plenty, float Standing 
 
 internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing);
 
+/// <summary>
+/// What a sabpole was born as.
+/// </summary>
+/// <param name="Format">See <see cref="Files.Format"/>.</param>
+/// <param name="Generation">See <see cref="Evolution.Genome.Generation"/>.</param>
+/// <param name="HueShift">See <see cref="Evolution.Phenotype.HueShift"/>.</param>
+/// <param name="Mutations">The IDs of its mutations, which are in a <see cref="MutationsFile"/>.</param>
+/// <param name="Genes">Its genes, by organ and then by name.</param>
+/// <param name="DormantGenes">See <see cref="Evolution.Genome.DormantGenes"/>.</param>
+internal sealed record GenomeFile(
+    int Format,
+    int Generation,
+    float HueShift,
+    string[] Mutations,
+    OrderedDictionary<string, OrderedDictionary<string, GeneFile>> Genes,
+    DormantGeneFile[]? DormantGenes = null);
+
+/// <param name="Value">Its value.</param>
+/// <param name="Dimorphism">Its dimorphism, or null if that's <see cref="UsualDimorphism"/>.</param>
+internal sealed record GeneFile(float Value, float? Dimorphism = null)
+{
+    public const float UsualDimorphism = 0.5f;
+}
+
+internal sealed record DormantGeneFile(string Organ, string OrganType, string Name, GeneFile Gene, string[] AddedBy);
+
+/// <summary>
+/// Mutations, for the sabpoles that have them to refer to by ID. Not one of <see cref="FilesContext"/>'s: see <see cref="MutationTypes.SerializerOptions"/>.
+/// </summary>
+/// <param name="Format">See <see cref="Files.Format"/>.</param>
+/// <param name="Mutations">The mutations.</param>
+/// <param name="Types">The identifiers of the types of mutation that can happen in the world, in the order they get their chances.</param>
+internal sealed record MutationsFile(int Format, IMutation[] Mutations, string[]? Types = null);
+
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -70,7 +106,7 @@ internal sealed record CooldownsFile(float Fathering, float Mothering);
 /// <param name="Birth">How much it still feels giving birth.</param>
 internal sealed record SensesFile(float Bump = 0, float Advance = 0, float Eating = 0, float ReachingFood = 0, float Birth = 0);
 
-internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown);
+internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown, GenomeFile Child);
 
 internal sealed record BrainFile(
     float ThinkingDue,
@@ -130,6 +166,7 @@ internal sealed record SampleFile(
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(WorldFile))]
+[JsonSerializable(typeof(GenomeFile))]
 [JsonSerializable(typeof(StateFile))]
 internal sealed partial class FilesContext : JsonSerializerContext;
 
@@ -148,9 +185,14 @@ internal sealed partial class HistoryContext : JsonSerializerContext;
 internal static class Files
 {
     /// <summary>
-    /// The version every kind of file is at, and the only one that can be read.
+    /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 9;
+    public const int Format = 10;
+
+    /// <summary>
+    /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.
+    /// </summary>
+    public const int OldestSettingsFormat = 9;
 
     /// <summary>
     /// A name from the code as it is in a file.
@@ -162,8 +204,10 @@ internal static class Files
     public static Vector2 ToVector(float[] numbers)
         => numbers is [var x, var y] ? new(x, y) : throw new InvalidDataException("A place or velocity has to be two numbers.");
 
-    public static void CheckFormat(int format)
+    /// <param name="format">The version it's at.</param>
+    /// <param name="oldest">The oldest that will do.</param>
+    public static void CheckFormat(int format, int oldest = Format)
     {
-        if (format != Format) throw new InvalidDataException($"It's in format {format}, and this version can only read format {Format}.");
+        if (format < oldest || format > Format) throw new InvalidDataException($"It's in format {format}, and this version can only read format {Format}.");
     }
 }

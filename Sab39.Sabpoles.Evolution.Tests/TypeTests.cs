@@ -51,13 +51,13 @@ public sealed class TypeTests
     /// A mutation with a class of its own for its type, which makes it likelier than it says.
     /// </summary>
     [Mutation<CustomMutationType>]
-    private sealed class CustomMutation(MutationContext<TestOrgan> context) : MutationBase<TestOrgan>(context), IMutation<CustomMutation>
+    private sealed class CustomMutation(MutationOrigin origin) : MutationBase<TestOrgan>(origin), IMutation<CustomMutation>
     {
         public static string Name => "custom";
 
         public static float Likelihood => 0;
 
-        public static CustomMutation? Create(MutationContext context) => new(context.For<TestOrgan>());
+        public static CustomMutation? Create(MutationContext context) => new(context.CreateOrigin());
 
         public override void ApplyTo(TestOrgan organ, BodyBuilder builder) { }
     }
@@ -110,7 +110,7 @@ public sealed class TypeTests
         var mutation = GetCustomMutation(sabpole.Body.GetOrgan("organ")!, new FixedRandom(0)) as CustomMutation;
 
         Assert.IsNotNull(mutation);
-        Assert.AreSame(MutationType<CustomMutation>.Instance, mutation.Type);
+        Assert.AreSame(MutationType<CustomMutation>.Instance, ((IMutation)mutation).Type);
         Assert.AreEqual<OrganId>("organ", mutation.OrganId);
         Assert.AreEqual(1, mutation.Sequence);
     }
@@ -118,13 +118,13 @@ public sealed class TypeTests
     [TestMethod]
     public void NewMutationsHaveTheirOwnIdsAndHueShiftsButCanBeRepeated()
     {
-        var organ = (TestOrgan)sabpole.Body.GetOrgan("organ")!;
+        var organ = sabpole.Body.GetOrgan("organ")!;
         var type = MutationType<CustomMutation>.Instance;
         Random random = new(1);
 
-        CustomMutation first = new(new(type, sabpole, organ, random));
-        CustomMutation second = new(new(type, sabpole, organ, random));
-        CustomMutation repeated = new(new(type, sabpole, organ, new Random(1)));
+        var first = new MutationContext(type, sabpole, organ, random).CreateOrigin();
+        var second = new MutationContext(type, sabpole, organ, random).CreateOrigin();
+        var repeated = new MutationContext(type, sabpole, organ, new Random(1)).CreateOrigin();
 
         Assert.AreNotEqual(first.Id, second.Id);
         Assert.AreNotEqual(first.HueShift, second.HueShift);

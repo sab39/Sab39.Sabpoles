@@ -12,15 +12,18 @@ namespace Sab39.Sabpoles.Evolution.Brain;
 /// Everything that went into it goes into each half, and each passes on half of what it did to the same places, itself and its other half included.
 /// </remarks>
 [Mutation]
-public sealed class SplitNeuronMutation(MutationContext<NeuronBase> context) : MutationBase<NeuronBase>(context), IMutation<SplitNeuronMutation>
+public sealed class SplitNeuronMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<NeuronBase>(origin), IMutation<SplitNeuronMutation>
 {
     public static string Name => "split a neuron";
 
     public static float Likelihood => 0.01f;
 
-    public static SplitNeuronMutation? Create(MutationContext context) => new(context.For<NeuronBase>());
+    public static SplitNeuronMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(NeuronBase neuron, BodyBuilder builder)
     {
@@ -34,6 +37,6 @@ public sealed class SplitNeuronMutation(MutationContext<NeuronBase> context) : M
 
         Dictionary<OrganId, OrganId[]> replacements = new() { [neuron.Id] = halves };
         builder.CopyConnections(replacements, connection => connection.Source == neuron.Id ? 0.5f : 1);
-        builder.RemoveOrgan(neuron, this.undone);
+        builder.RemoveOrgan(neuron, Undone);
     }
 }

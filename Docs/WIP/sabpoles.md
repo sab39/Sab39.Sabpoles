@@ -23,7 +23,7 @@ this folder, with the detail:
   aging.
 - `carnivores-and-health.md`: carcasses, eating meat, biting, armour, health, pain and cooperation. All but the last are next.
 - `running-worlds.md`: importing sabpoles, changing what a founder is, warp, the dashboard, and searching for good settings.
-- `save-format.md`: the JSON format for saved worlds and sabpoles, partly built.
+- `save-format.md`: the JSON format for saved worlds and sabpoles.
 - `performance.md`: why big populations run slowly on screen.
 - `plants-into-creatures.md`: a someday idea, not planned for any time soon.
 

@@ -10,15 +10,18 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Splits a cone in two, each half as strong, so that between them they do what it did.
 /// </summary>
 [Mutation]
-public sealed class SplitConeMutation(MutationContext<ConeOrgan> context) : MutationBase<ConeOrgan>(context), IMutation<SplitConeMutation>
+public sealed class SplitConeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<ConeOrgan>(origin), IMutation<SplitConeMutation>
 {
     public static string Name => "split a cone";
 
     public static float Likelihood => 0.01f;
 
-    public static SplitConeMutation? Create(MutationContext context) => new(context.For<ConeOrgan>());
+    public static SplitConeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(ConeOrgan cone, BodyBuilder builder)
     {
@@ -31,6 +34,6 @@ public sealed class SplitConeMutation(MutationContext<ConeOrgan> context) : Muta
 
         Dictionary<OrganId, OrganId[]> replacements = new() { [cone.Id] = halves };
         builder.CopyConnections(replacements, _ => 1);
-        builder.RemoveOrgan(cone, this.undone);
+        builder.RemoveOrgan(cone, Undone);
     }
 }

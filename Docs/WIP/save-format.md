@@ -2,20 +2,13 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-**Worlds can't be saved or loaded for now**, only settings, since evolution now works by mutations with identities (`mutations.md`) and there's no format for those yet. The
-"Genome" section is what it was before that. The rest still goes, except that neurons and connections in "State" would be by organ ID.
+Saving a world is built, and so is loading one, by the code in `Sab39.Sabpoles.Engine/Saving`.
 
 The format is a proposal sketched by Claude for Stuart. The zip of JSON files, with a genome and a
-state file for each sabpole, is Stuart's design (`running-worlds.md`), as are the neuron names,
-`fix`, plasticity (`brains.md`), each sabpole's place being in its state file, and random IDs. The
+state file for each sabpole, is Stuart's design (`running-worlds.md`), as are plasticity (`brains.md`), each sabpole's place being in its state file, and random IDs. The
 rest is open to change.
 
-It's meant to hold everything the engine has now while leaving room for what's planned. Mutations with identity (`mutations.md`) might mean
-sabpoles' files no longer being self-contained, which is still to be decided.
-
-A saved world will list the types it knows about, such as its types of mutation, by each one's `Identifier`. That's its class name without
-its namespace or any suffix for its family, unless a custom type says otherwise. Then it's at least hypothetically possible to replay a seed with
-a different set of types compiled into the code, which going by the order of their names wouldn't allow once new ones are added.
+It's meant to hold everything the engine has now while leaving room for what's planned.
 
 ## Files
 
@@ -23,8 +16,8 @@ A saved world is a zip with the extension `.sabpoles`. Loading takes `.zip` too.
 
 ```
 world.json
-founder.genome.json
 history.json
+mutations.json
 sabpoles/qhvtkzra.genome.json
 sabpoles/qhvtkzra.state.json
 ```
@@ -34,69 +27,70 @@ sabpoles/qhvtkzra.state.json
   does clash, so the copy needs a new ID.
 - IDs are scrambled from the world's seed and how many sabpoles came into it before, so that
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
-- Dropping a pair of files in adds a sabpole, with nothing else to edit.
+- Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 9, can be read. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 10, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
-- `founder.genome.json` is what a founder is. It's an ordinary genome, except that any number in it can
-  be a range to pick from, such as `"value": [3.5, 4.5]`. Without one, founders are the classic ones. It
-  could also fill in any gene that a sabpole from an older save lacks, which isn't built.
+- `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet.
 
-## Genome
+## Mutations
 
-Shortened: the real thing has every gene, eye and connection.
+Shortened. Every mutation that any sabpole or unborn child in the world has is here once, and sabpoles refer to them by ID. That's Stuart's decision, since most are shared.
 
 ```json
 {
-  "format": 9,
-  "generation": 0,
-  "genes": {
-    "hue":         { "value": 270, "dimorphism": 0.5 },
-    "adultRadius": { "value": 4.1, "dimorphism": 0.5 },
-    "birthSize":   { "value": 0.58, "dimorphism": 0.5 },
-    "satisfactionAbsoluteness": { "value": 0, "dimorphism": 0.5 },
-    "mutability":  { "value": 1, "dimorphism": 0.5 }
-  },
-  "eyes": {
-    "1E": {
-      "direction":   { "value": -30, "dimorphism": 0.5 },
-      "fieldOfView": { "value": 90,  "dimorphism": 0.5 },
-      "range":       { "value": 40,  "dimorphism": 0.5 },
-      "rods": { "strength": { "value": 0, "dimorphism": 0.5 } },
-      "cones": {
-        "1C": {
-          "strength": { "value": 1,   "dimorphism": 0.5 },
-          "hue":      { "value": 101, "dimorphism": 0.5 },
-          "hueWidth": { "value": 40,  "dimorphism": 0.5 },
-          "hueRelativity": { "value": 0, "dimorphism": 0.5 }
-        }
-      }
+  "format": 10,
+  "mutations": [
+    { "type": "Founder" },
+    {
+      "type": "GainConnection",
+      "connection": { "target": "eat", "weight": 0.08 },
+      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "organ": "plants" }
     }
-  },
-  "neurons": { "nrgsat1N": {}, "fixmov1N": {}, "fixtrn1N": {} },
-  "connections": {
-    "nrg-nrgsat1N":  { "weight": 1,      "plasticity": 0.3 },
-    "fix-fixmov1N":  { "weight": 0.7355, "plasticity": 0.23 },
-    "fixmov1N-mov":  { "weight": 1,      "plasticity": 0.3 },
-    "1E1C-fixtrn1N": { "weight": -1,     "plasticity": 0.3 }
-  }
+  ],
+  "types": ["FormAddingNeuron", "GainConnection", "..."]
 }
 ```
 
-- A genome from before there was one of these genes counts as having `satisfactionAbsoluteness` at 0, `mutability` and `energyStorage` at 1 and `fertileDistance` at 0.77.
-- `neurons` lists only the ones that aren't built in. A neuron's kind comes from its name.
-- A connection that's listed exists, whatever its weight, and one that isn't doesn't.
-- Every value is an object, even with only one thing in it, so that more can be added beside it.
-- Rods with a strength of 0 aren't there, and nothing can be connected from them.
-- To add a connection by hand, add it here. It doesn't need anything in the state file: anything
-  missing there starts as it would at birth.
+- `types` are the types of mutation that can happen in the world, by `Identifier`, in the order they get their chances. A loaded world keeps the ones it was saved with, so
+  adding another to the code doesn't change how it carries on. One that no longer exists is an error.
+- `origin` is what every mutation has. The rest is whatever that type's constructor takes, so **renaming a mutation's property changes the format**.
+- **A mutation class is serialized as it is** by `System.Text.Json`, with its type registered from `MutationTypes.All`. That goes by reflection, so a trimmed build would have to keep
+  the whole Evolution project. Stuart would ideally like to find a way to source-generate it later. The difficulty is that every class has to be listed somewhere, which marking them
+  with `[Mutation]` is meant to avoid.
+- **To move a sabpole to another world**, give it a file of its own, `<id>.mutations.json`, with any mutations that world doesn't have. It's the same as this one, but `types` isn't needed.
+  Without that, loading says which are missing. Nothing makes one of those yet.
+
+## Genome
+
+What a sabpole was born as. Shortened too.
+
+```json
+{
+  "format": 10,
+  "generation": 9,
+  "hueShift": 3.2,
+  "mutations": ["founder", "sqmjxycp"],
+  "genes": {
+    "body": { "adultRadius": { "value": 1.02 }, "birthSize": { "value": 0.81, "dimorphism": 0.52 } },
+    "plants->eat": { "plasticity": { "value": 0.07 }, "weight": { "value": 0.11 } }
+  },
+  "dormantGenes": [
+    { "organ": "qhvtkzra/rods", "organType": "Rods", "name": "strength", "gene": { "value": 0.9 }, "addedBy": ["qhvtkzra"] }
+  ]
+}
+```
+
+- `hueShift` is the sabpole's own, apart from its mutations'.
+- `genes` are by organ, then by name. It has to have every gene of every organ its mutations make, and no others. `dimorphism` is 0.5 if it isn't there.
+- `dormantGenes` are for organs that it would have if only what a mutation applies to were there.
 
 ## State
 
 ```json
 {
-  "format": 9,
+  "format": 10,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -113,19 +107,18 @@ Shortened: the real thing has every gene, eye and connection.
   "brain": {
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
-    "neurons":     { "nrg": { "output": 0.3 }, "fixmov1N": { "output": 0.63 } },
-    "connections": { "nrg-nrgsat1N": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
+    "neurons":     { "energy": { "output": 0.3 }, "eat": { "output": 0.63 } },
+    "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 }
 }
 ```
 
 - Place and motion can be changed when importing into a different world.
-- `neurons` includes the built-in ones here, since they all have a last output. One that goes by change has its
+- `neurons` is every receptor and effector, since they all have a last output. A change neuron has its
   `average` too.
 - `spentPerArea` is what aging goes by.
-- `grown` is how much of its growing a child has done, from 0 to 1. Without it, as in saves from before pregnancies waited for
-  food, it's grown for as long as it's been.
+- `grown` is how much of its growing a child has done, from 0 to 1.
 - `senses` is what it's noticed or felt lately, each from 0 to 1. Anything missing from it is 0.
 - `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
@@ -135,7 +128,7 @@ Shortened: the real thing has every gene, eye and connection.
 
 ```json
 {
-  "format": 9,
+  "format": 10,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -179,7 +172,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 9,
+  "format": 10,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },
@@ -208,5 +201,6 @@ Shortened, and really all on one line:
 - A loaded world carries on just as the saved one would have, on the same .NET runtime and the same
   version of the code. That's all that's promised, to help with debugging: loading a world saved by an
   older version and letting it evolve on by the new rules is fine.
-- The order of neurons, connections, eyes, plants and sabpoles matters, since it decides which random
-  number each gets, so it's kept from the order they're in in the files.
+- The order of organs, plants and sabpoles matters, since it decides which random
+  number each gets. Plants and sabpoles are kept in the order they're in in the files. Organs come out in the same order whenever a body is made from the same mutations.
+- The one thing that starts again is the comparison of how genetically different sabpoles are, which is only for the dashboard.

@@ -7,15 +7,18 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// <summary>
 /// What losing rods and losing a cone have in common. An eye with nothing left in it goes altogether.
 /// </summary>
-public abstract class LoseSensorMutationBase<TSensor>(MutationContext<TSensor> context) : MutationBase<TSensor>(context)
+public abstract class LoseSensorMutationBase<TSensor>(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<TSensor>(origin)
     where TSensor : SensorBase
 {
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(TSensor sensor, BodyBuilder builder)
     {
         var eye = sensor.Parent;
-        builder.RemoveOrgan(sensor, this.undone);
+        builder.RemoveOrgan(sensor, Undone);
         if (eye.Children.Count == 0) builder.RemoveOrgan(eye, builder.GetAddedBy(eye.Id));
     }
 }

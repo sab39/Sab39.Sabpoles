@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Sab39.Sabpoles.Evolution.Organs;
 
 /// <summary>
@@ -8,8 +10,11 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 /// is for an organ that only it can add. A fixed one is for an organ there's only ever one of, and one that
 /// says what the organ is made from lets different mutations add the same thing.
 /// </remarks>
+[JsonConverter(typeof(Converter))]
 public readonly record struct OrganId(string Value)
 {
+    private sealed class Converter() : IdConverter<OrganId>(value => new(value), id => id.Value);
+
     public static implicit operator OrganId(string value) => new(value);
 
     public override string ToString() => Value;

@@ -1,0 +1,210 @@
+using System.IO.Compression;
+using System.Text.RegularExpressions;
+
+namespace Sab39.Sabpoles.Engine.Tests;
+
+[TestClass]
+public sealed class SavingTests
+{
+    private const long TickMillis = 4;
+
+    /// <summary>
+    /// Settings that get a population going and evolving fast.
+    /// </summary>
+    private static readonly Dictionary<string, float> rules = new()
+    {
+        ["founderBatch"] = 12,
+        ["founderBatchInterval"] = 5,
+        ["thicketArea"] = 1,
+        ["energyMultiplier"] = 20,
+        ["nourishmentDropMaxInterval"] = 1.5f,
+    };
+
+    private static SabpolesSession Start()
+    {
+        var session = SabpolesSession.Create(1, "lively", rules);
+        session.Init();
+        return session;
+    }
+
+    /// <summary>
+    /// Runs a world for some more simulated seconds.
+    /// </summary>
+    /// <param name="session">The run.</param>
+    /// <param name="elapsed">How much real time the run has had so far, which starts again when it's loaded.</param>
+    /// <param name="seconds">How much longer to run it for.</param>
+    private static long Run(SabpolesSession session, long elapsed, int seconds)
+    {
+        for (var i = 0; i < seconds * 1000 / TickMillis; i++) session.Tick(elapsed += TickMillis);
+        return elapsed;
+    }
+
+    private static byte[] Save(SabpolesSession session)
+    {
+        MemoryStream stream = new();
+        session.Save(stream);
+        return stream.ToArray();
+    }
+
+    private static Dictionary<string, string> GetFiles(byte[] saved)
+    {
+        using ZipArchive zip = new(new MemoryStream(saved));
+        return zip.Entries.ToDictionary(entry => entry.FullName, entry =>
+        {
+            using StreamReader reader = new(entry.Open());
+            return reader.ReadToEnd();
+        });
+    }
+
+    private static void AssertSame(Dictionary<string, string> expected, Dictionary<string, string> actual)
+    {
+        CollectionAssert.AreEquivalent(expected.Keys, actual.Keys);
+        foreach (var (name, text) in expected) Assert.AreEqual(text, actual[name], $"{name} is different.");
+    }
+
+    /// <summary>
+    /// A history without how genetically different sabpoles are, since a loaded world starts comparing them again from the beginning. It's only
+    /// for watching.
+    /// </summary>
+    private static string WithoutGenetics(string history) => Regex.Replace(history, @"""genetic\w+"":[^,}]*", "");
+
+    [TestMethod]
+    public void LoadedWorldCarriesOnExactly()
+    {
+        var original = Start();
+        var elapsed = Run(original, 0, 60);
+        var saved = Save(original);
+
+        var loaded = SabpolesSession.Load(new MemoryStream(saved));
+        loaded.Init();
+        AssertSame(GetFiles(saved), GetFiles(Save(loaded)));
+
+        Run(original, elapsed, 15);
+        Run(loaded, 0, 15);
+
+        var (expected, actual) = (GetFiles(Save(original)), GetFiles(Save(loaded)));
+        foreach (var files in new[] { expected, actual }) files["history.json"] = WithoutGenetics(files["history.json"]);
+        AssertSame(expected, actual);
+
+        // Or this wouldn't be testing much.
+        var sabpoles = original.CurrentSpace.GameObjects.OfType<Sabpole>().ToList();
+        Assert.IsGreaterThan(1, sabpoles.Max(sabpole => sabpole.Anatomy.Generation));
+        Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
+        Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Pregnancy is not null));
+    }
+
+    /// <summary>
+    /// A saved world with some of its files changed, or left out if they're null.
+    /// </summary>
+    private static MemoryStream WithFiles(byte[] saved, params (string Name, string? Text)[] changes)
+    {
+        var files = GetFiles(saved);
+        foreach (var (name, text) in changes)
+        {
+            if (text is null) files.Remove(name); else files[name] = text;
+        }
+
+        MemoryStream stream = new();
+        using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, text) in files)
+            {
+                using StreamWriter writer = new(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        }
+
+        return new(stream.ToArray());
+    }
+
+    [TestMethod]
+    public void SabpoleCanBringItsOwnMutations()
+    {
+        var session = Start();
+        Run(session, 0, 15);
+        var saved = Save(session);
+        var files = GetFiles(saved);
+        var genome = files.First(file => file.Key.EndsWith(".genome.json", StringComparison.Ordinal));
+        var state = files[genome.Key.Replace(".genome.", ".state.")];
+
+        const string moved = "sabpoles/zzzzzzzz";
+        const string mutation = """
+            { "type": "GainConnection", "connection": { "target": "eat", "weight": 0.5 }, "origin": { "id": "abcdefgh", "sequence": 99, "hueShift": 1, "organ": "bump" } }
+            """;
+        var newGenome = genome.Value.Replace("\"founder\"", "\"founder\", \"abcdefgh\"")
+            .Replace("\"genes\": {", "\"genes\": { \"bump->eat\": { \"weight\": { \"value\": 0.5 }, \"plasticity\": { \"value\": 0.1 } },");
+
+        var problem = Assert.ThrowsExactly<InvalidDataException>(() => SabpolesSession.Load(WithFiles(saved, ($"{moved}.genome.json", newGenome), ($"{moved}.state.json", state))));
+        StringAssert.Contains(problem.Message, "abcdefgh");
+
+        var loaded = SabpolesSession.Load(WithFiles(
+            saved,
+            ($"{moved}.genome.json", newGenome),
+            ($"{moved}.state.json", state),
+            ($"{moved}.mutations.json", $$"""{ "format": 10, "mutations": [{{mutation}}] }""")));
+        loaded.Init();
+
+        var sabpole = loaded.CurrentSpace.GameObjects.OfType<Sabpole>().Single(each => each.Id == "zzzzzzzz");
+        Assert.IsTrue(sabpole.Anatomy.Phenotype.Mutations.Mutations.Any(each => each.Id == "abcdefgh"));
+
+        // From then on it's one of the world's own.
+        StringAssert.Contains(GetFiles(Save(loaded))["mutations.json"], "abcdefgh");
+    }
+
+    [TestMethod]
+    public void UnknownTypesOfMutationAreRefused()
+    {
+        var session = Start();
+        Run(session, 0, 1);
+        var saved = Save(session);
+        var mutations = GetFiles(saved)["mutations.json"];
+
+        var problem = Assert.ThrowsExactly<InvalidDataException>(()
+            => SabpolesSession.Load(WithFiles(saved, ("mutations.json", mutations.Replace("\"GainFins\"", "\"GainWings\"")))));
+        StringAssert.Contains(problem.Message, "GainWings");
+    }
+
+    [TestMethod]
+    public void LoadedWorldKeepsTheTypesOfMutationItHad()
+    {
+        var session = Start();
+        Run(session, 0, 1);
+        var saved = Save(session);
+        var mutations = GetFiles(saved)["mutations.json"];
+
+        var loaded = SabpolesSession.Load(WithFiles(saved, ("mutations.json", Regex.Replace(mutations, @"""GainFins"",\s*", ""))));
+
+        Assert.HasCount(session.World.MutationTypes.Length - 1, loaded.World.MutationTypes);
+        Assert.IsFalse(loaded.World.MutationTypes.Any(type => type.Identifier == "GainFins"));
+    }
+
+    [TestMethod]
+    public void SettingsLoadFromOlderFiles()
+    {
+        MemoryStream stream = new();
+        using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
+            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3 } }""");
+        }
+
+        var session = SabpolesSession.Create(1);
+        session.LoadSettings(new MemoryStream(stream.ToArray()));
+        Assert.AreEqual(3, session.World.Rules.WaterDrag);
+
+        Assert.AreEqual(3, SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Rules.WaterDrag);
+    }
+
+    [TestMethod]
+    public void SettingsRoundTrip()
+    {
+        var session = SabpolesSession.Create(1, "gentle", rules);
+        MemoryStream stream = new();
+        session.SaveSettings(stream);
+
+        var other = SabpolesSession.Create(1, "lively");
+        other.LoadSettings(new MemoryStream(stream.ToArray()));
+
+        foreach (var rule in RuleDescriptor.All) Assert.AreEqual(rule[session.World], rule[other.World], rule.Name);
+    }
+}

@@ -12,7 +12,7 @@ namespace Sab39.Sabpoles.Evolution.Brain;
 /// The neuron replaces the connection, with one into it with a weight of 1, and one out of it with the weight the old one had. So to begin with it
 /// passes on much the same.
 /// </remarks>
-public abstract class FormNeuronMutationBase<TNeuron>(MutationContext<ConnectionOrgan> context) : MutationBase<ConnectionOrgan>(context)
+public abstract class FormNeuronMutationBase<TNeuron>(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<ConnectionOrgan>(origin)
     where TNeuron : NeuronBase, IOrgan<TNeuron>
 {
     /// <summary>
@@ -23,9 +23,12 @@ public abstract class FormNeuronMutationBase<TNeuron>(MutationContext<Connection
     /// <summary>
     /// Whether anything ever comes from a connection. Passing on nothing through a neuron as well is still nothing.
     /// </summary>
-    protected static bool IsUsed(MutationContext context) => context.For<ConnectionOrgan>().Organ.Source != AlwaysOffReceptor.UniqueId;
+    protected static bool IsUsed(MutationContext context) => ((ConnectionOrgan)context.Organ).Source != AlwaysOffReceptor.UniqueId;
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(ConnectionOrgan connection, BodyBuilder builder)
     {
@@ -42,6 +45,6 @@ public abstract class FormNeuronMutationBase<TNeuron>(MutationContext<Connection
     protected virtual void ConnectOutput(TNeuron neuron, ConnectionOrgan connection, BodyBuilder builder)
     {
         builder.Connect(neuron.Id, connection.Target, connection.Weight.Value, connection.Plasticity.Value);
-        builder.RemoveOrgan(connection, this.undone);
+        builder.RemoveOrgan(connection, Undone);
     }
 }

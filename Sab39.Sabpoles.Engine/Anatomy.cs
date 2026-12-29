@@ -45,7 +45,7 @@ public sealed class Anatomy
         mother.Brain.NoteWhatToPassOn();
         father.Brain.NoteWhatToPassOn();
 
-        return new(Phenotype.ChildOf(mother.Anatomy.Phenotype, father.Anatomy.Phenotype, MutationTypes.All, world.Randomness.AsRandom));
+        return new(Phenotype.ChildOf(mother.Anatomy.Phenotype, father.Anatomy.Phenotype, world.MutationTypes, world.Randomness.AsRandom));
     }
 
     public Phenotype Phenotype { get; }

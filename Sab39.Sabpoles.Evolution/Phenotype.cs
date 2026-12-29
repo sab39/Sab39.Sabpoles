@@ -136,7 +136,7 @@ public sealed class Phenotype
                     from type in organ.Type.Genes
                     let id = new GeneId(organ.Id, type.Name)
                     let gene = organ.GetGeneToPassOn(type, this.builder.Genes[id])
-                    select new InheritedGene(id, type, organ.AdaptGeneToHue(type, gene, shift), Body.GetAddedBy(organ.Id));
+                    select new InheritedGene(id, organ.Type, type, organ.AdaptGeneToHue(type, gene, shift), Body.GetAddedBy(organ.Id));
 
         return genes.Concat(dormantGenes);
     }

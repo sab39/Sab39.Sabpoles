@@ -8,10 +8,7 @@
 <span>
     @if (Session is { } session)
     {
-        @if (SabpolesSession.CanSave)
-        {
-            <button type="button" class="sabpoles-button" @onclick="() => Save(session)">Save</button>
-        }
+        <button type="button" class="sabpoles-button" @onclick="() => Save(session)">Save</button>
         <button type="button" class="sabpoles-button" @onclick="OnExit">Exit</button>
     }
     else

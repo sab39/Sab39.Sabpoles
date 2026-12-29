@@ -13,5 +13,7 @@ public sealed class TestMutationType(Func<MutationContext, IMutation?> getMutati
 
     public string Name => "test";
 
+    public Type MutationClass => typeof(TestMutation);
+
     public IMutation? GetMutationFor(MutationContext context) => this.getMutation(context);
 }

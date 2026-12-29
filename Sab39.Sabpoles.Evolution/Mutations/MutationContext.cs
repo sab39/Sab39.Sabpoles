@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -12,7 +14,7 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// the organ itself.
 /// </param>
 /// <param name="random">Where every bit of chance has to come from, so that a run can be repeated.</param>
-public class MutationContext(IMutationType type, Phenotype sabpole, IOrgan organ, Random random)
+public sealed class MutationContext(IMutationType type, Phenotype sabpole, IOrgan organ, Random random)
 {
     public IMutationType Type { get; } = type;
 
@@ -23,20 +25,12 @@ public class MutationContext(IMutationType type, Phenotype sabpole, IOrgan organ
     public Random Random { get; } = random;
 
     /// <summary>
-    /// The same, for a mutation that knows what kind of organ it's for.
+    /// The mutations that added the organ, for one that undoes that.
     /// </summary>
-    public MutationContext<TOrgan> For<TOrgan>()
-        where TOrgan : class, IOrgan
-        => new(Type, Sabpole, (TOrgan)Organ, Random);
-}
+    public ImmutableArray<MutationId> AddedBy => Sabpole.Body.GetAddedBy(Organ.Id);
 
-/// <summary>
-/// What there is to go on when a mutation might happen to a <typeparamref name="TOrgan"/>.
-/// </summary>
-public sealed class MutationContext<TOrgan>(IMutationType type, Phenotype sabpole, TOrgan organ, Random random)
-    : MutationContext(type, sabpole, organ, random)
-    where TOrgan : class, IOrgan
-{
-    /// <inheritdoc cref="MutationContext.Organ"/>
-    public new TOrgan Organ { get; } = organ;
+    /// <summary>
+    /// What a new mutation has from happening here and now, with an ID and hue shift of its own.
+    /// </summary>
+    public MutationOrigin CreateOrigin() => new(MutationId.Create(Random), Sabpole.Mutations.NextSequence, Hues.RandomShift(Random), Organ.Id);
 }

@@ -8,7 +8,7 @@ namespace Sab39.Sabpoles.Evolution.Brain;
 /// Loses a connection that's so weak that it hardly does anything.
 /// </summary>
 [Mutation]
-public sealed class LoseConnectionMutation(MutationContext<ConnectionOrgan> context) : MutationBase<ConnectionOrgan>(context), IMutation<LoseConnectionMutation>
+public sealed class LoseConnectionMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<ConnectionOrgan>(origin), IMutation<LoseConnectionMutation>
 {
     /// <summary>
     /// How close to zero its weight has to be.
@@ -20,9 +20,12 @@ public sealed class LoseConnectionMutation(MutationContext<ConnectionOrgan> cont
     public static float Likelihood => 0.05f;
 
     public static LoseConnectionMutation? Create(MutationContext context)
-        => context.For<ConnectionOrgan>() is var connection && float.Abs(connection.Organ.Weight.Value) < Weak ? new(connection) : null;
+        => float.Abs(((ConnectionOrgan)context.Organ).Weight.Value) < Weak ? new(context.CreateOrigin(), context.AddedBy) : null;
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
-    public override void ApplyTo(ConnectionOrgan connection, BodyBuilder builder) => builder.RemoveOrgan(connection, this.undone);
+    public override void ApplyTo(ConnectionOrgan connection, BodyBuilder builder) => builder.RemoveOrgan(connection, Undone);
 }

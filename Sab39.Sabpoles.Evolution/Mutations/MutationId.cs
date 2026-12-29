@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -5,8 +7,11 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// <summary>
 /// Which mutation one is. Every sabpole that's inherited the same mutation has it under the same ID, and no other mutation has that ID.
 /// </summary>
+[JsonConverter(typeof(Converter))]
 public readonly record struct MutationId(string Value)
 {
+    private sealed class Converter() : IdConverter<MutationId>(value => new(value), id => id.Value);
+
     public static implicit operator MutationId(string value) => new(value);
 
     /// <summary>

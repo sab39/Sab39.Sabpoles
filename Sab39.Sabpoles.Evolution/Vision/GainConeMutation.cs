@@ -7,19 +7,19 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Gains a <see cref="ConeOrgan"/> in an eye, and a weak connection from it to somewhere.
 /// </summary>
 [Mutation]
-public sealed class GainConeMutation(MutationContext<EyeOrgan> context, NewConnection connection) : MutationBase<EyeOrgan>(context), IMutation<GainConeMutation>
+public sealed class GainConeMutation(MutationOrigin origin, NewConnection connection, NewCone cone) : MutationBase<EyeOrgan>(origin), IMutation<GainConeMutation>
 {
     public static string Name => "gain a cone";
 
     public static float Likelihood => 0.04f * 2 / 3;
 
     public static GainConeMutation? Create(MutationContext context)
-        => NewConnection.Pick(context.Sabpole.Body, context.Random) is { } connection ? new(context.For<EyeOrgan>(), connection) : null;
+        => NewConnection.Pick(context.Sabpole.Body, context.Random) is { } connection ? new(context.CreateOrigin(), connection, NewCone.Pick(context.Sabpole.Mutations.Hue, context.Random)) : null;
 
-    private readonly NewConnection connection = connection;
+    public NewConnection Connection { get; } = connection;
 
-    private readonly NewCone cone = NewCone.Pick(context.Sabpole.Mutations.Hue, context.Random);
+    public NewCone Cone { get; } = cone;
 
     public override void ApplyTo(EyeOrgan eye, BodyBuilder builder)
-        => builder.Connect(ConeOrgan.AddTo(eye, Id.GetOrganId(), this.cone, builder).Id, this.connection.Target, this.connection.Weight);
+        => builder.Connect(ConeOrgan.AddTo(eye, Id.GetOrganId(), Cone, builder).Id, Connection.Target, Connection.Weight);
 }

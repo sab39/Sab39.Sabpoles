@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -9,24 +11,32 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// That's the organ it does something to: the <see cref="SabpoleBody"/> for one that adds an organ to that, or the organ itself for one that
 /// removes it.
 ///
-/// A derived class implements <see cref="IMutation{TSelf}"/> as well, which this can't do for it, since it has no way to leave the static members
-/// for a derived class to supply.
+/// A derived class implements <see cref="IMutation{TSelf}"/>, which this can't do for it, since it has no way to leave the static members
+/// for a derived class to supply. This has everything else that takes.
+///
+/// Mutations are saved by serializing them as they are. So a derived class has one constructor, which takes the origin and whatever else there is to
+/// it, and a public property with the same name as each parameter. Anything random is picked before that, in
+/// <see cref="IMutation{TSelf}.Create"/>. Any other public property needs <see cref="JsonIgnoreAttribute"/>.
 /// </remarks>
-public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context) : IMutation
+public abstract class MutationBase<TOrgan>(MutationOrigin origin)
     where TOrgan : class, IOrgan
 {
-    public IMutationType Type { get; } = context.Type;
+    public MutationOrigin Origin { get; } = origin;
 
-    public MutationId Id { get; } = MutationId.Create(context.Random);
+    [JsonIgnore]
+    public MutationId Id => Origin.Id;
 
     /// <inheritdoc cref="IMutation.HueShift"/>
-    public float HueShift { get; } = Hues.RandomShift(context.Random);
+    [JsonIgnore]
+    public float HueShift => Origin.HueShift;
 
     /// <inheritdoc cref="IMutation.Sequence"/>
-    public int Sequence { get; } = context.Sabpole.Mutations.NextSequence;
+    [JsonIgnore]
+    public int Sequence => Origin.Sequence;
 
     /// <inheritdoc cref="IMutation.OrganId"/>
-    public OrganId OrganId { get; } = context.Organ.Id;
+    [JsonIgnore]
+    public OrganId OrganId => Origin.Organ;
 
     /// <summary>
     /// Whether this type of mutation is for organs like <paramref name="organ"/>.
@@ -36,5 +46,6 @@ public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context) : IM
     /// <inheritdoc cref="IMutation.ApplyTo"/>
     public abstract void ApplyTo(TOrgan organ, BodyBuilder builder);
 
-    void IMutation.ApplyTo(IOrgan organ, BodyBuilder builder) => ApplyTo((TOrgan)organ, builder);
+    /// <inheritdoc cref="IMutation.ApplyTo"/>
+    public void ApplyTo(IOrgan organ, BodyBuilder builder) => ApplyTo((TOrgan)organ, builder);
 }

@@ -11,8 +11,8 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// It can look any way, but the nearer to straight ahead the likelier.
 /// </remarks>
 [Mutation]
-public sealed class GainEyeMutation(MutationContext<SabpoleBody> context, NewConnection connection)
-    : MutationBase<SabpoleBody>(context), IMutation<GainEyeMutation>
+public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewCone? cone, NewConnection connection)
+    : MutationBase<SabpoleBody>(origin), IMutation<GainEyeMutation>
 {
     private const float StartingFieldOfView = 90;
     private const float StartingRange = 40;
@@ -31,27 +31,39 @@ public sealed class GainEyeMutation(MutationContext<SabpoleBody> context, NewCon
     public static float GetLikelihoodFactor(MutationContext context) => EyeRarity.GetFactor(context);
 
     public static GainEyeMutation? Create(MutationContext context)
-        => NewConnection.Pick(context.Sabpole.Body, context.Random) is { } connection ? new(context.For<SabpoleBody>(), connection) : null;
+    {
+        var random = context.Random;
+        if (NewConnection.Pick(context.Sabpole.Body, random) is not { } connection) return null;
 
-    private readonly NewConnection connection = connection;
+        var side = random.NextSingle() < 0.5f ? 1 : -1;
+        var direction = side * float.Pow(random.NextSingle(), DirectionFocus) * 180;
+        var cone = random.NextSingle() < RodsChance ? null : NewCone.Pick(context.Sabpole.Mutations.Hue, random);
 
-    private readonly float direction = (context.Random.NextSingle() < 0.5f ? 1 : -1) * float.Pow(context.Random.NextSingle(), DirectionFocus) * 180;
+        return new(context.CreateOrigin(), direction, cone, connection);
+    }
+
+    /// <summary>
+    /// Which way the eye starts out looking, in degrees off straight ahead.
+    /// </summary>
+    public float Direction { get; } = direction;
 
     /// <summary>
     /// What cone it has, or null for one with rods.
     /// </summary>
-    private readonly NewCone? cone = context.Random.NextSingle() < RodsChance ? null : NewCone.Pick(context.Sabpole.Mutations.Hue, context.Random);
+    public NewCone? Cone { get; } = cone;
+
+    public NewConnection Connection { get; } = connection;
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
     {
         var eye = builder.AddOrgan<EyeOrgan>(
             Id.GetOrganId(),
             body,
-            (nameof(EyeOrgan.Direction), new(this.direction)),
+            (nameof(EyeOrgan.Direction), new(Direction)),
             (nameof(EyeOrgan.FieldOfView), new(StartingFieldOfView)),
             (nameof(EyeOrgan.Range), new(StartingRange)));
 
-        SensorBase sensor = this.cone is null ? RodsOrgan.AddTo(eye, builder) : ConeOrgan.AddTo(eye, Id.GetOrganId("cone"), this.cone, builder);
-        builder.Connect(sensor.Id, this.connection.Target, this.connection.Weight);
+        SensorBase sensor = Cone is null ? RodsOrgan.AddTo(eye, builder) : ConeOrgan.AddTo(eye, Id.GetOrganId("cone"), Cone, builder);
+        builder.Connect(sensor.Id, Connection.Target, Connection.Weight);
     }
 }

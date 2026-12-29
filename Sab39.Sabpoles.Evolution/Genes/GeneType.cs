@@ -41,6 +41,11 @@ public sealed class GeneType(string name, GeneAttribute attribute)
     private float range => Max - Min;
 
     /// <summary>
+    /// Whether this gene can have a value.
+    /// </summary>
+    public bool IsValid(Gene gene) => gene.Value >= Min && gene.Value <= Max && gene.Dimorphism is >= 0 and <= 1;
+
+    /// <summary>
     /// Brings a value back into range: round the circle for a circular gene, clamped otherwise.
     /// </summary>
     public float Normalize(float value)

@@ -21,4 +21,8 @@
     <EmbeddedResource Include="WorldRules.cs;FixedForNow.cs" LogicalName="Rules/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sab39.Sabpoles.Engine.Tests" />
+  </ItemGroup>
+
 </Project>

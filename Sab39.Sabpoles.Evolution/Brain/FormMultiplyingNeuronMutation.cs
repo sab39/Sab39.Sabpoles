@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Sab39.Sabpoles.Evolution.Mutations;
 
 namespace Sab39.Sabpoles.Evolution.Brain;
@@ -6,11 +8,11 @@ namespace Sab39.Sabpoles.Evolution.Brain;
 /// Forms a <see cref="MultiplyingNeuron"/> in the middle of a connection.
 /// </summary>
 [Mutation]
-public sealed class FormMultiplyingNeuronMutation(MutationContext<ConnectionOrgan> context) : FormNeuronMutationBase<MultiplyingNeuron>(context), IMutation<FormMultiplyingNeuronMutation>
+public sealed class FormMultiplyingNeuronMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : FormNeuronMutationBase<MultiplyingNeuron>(origin, undone), IMutation<FormMultiplyingNeuronMutation>
 {
     public static string Name => "form a multiplying neuron";
 
     public static float Likelihood => AnyLikelihood * 0.25f;
 
-    public static FormMultiplyingNeuronMutation? Create(MutationContext context) => IsUsed(context) ? new(context.For<ConnectionOrgan>()) : null;
+    public static FormMultiplyingNeuronMutation? Create(MutationContext context) => IsUsed(context) ? new(context.CreateOrigin(), context.AddedBy) : null;
 }

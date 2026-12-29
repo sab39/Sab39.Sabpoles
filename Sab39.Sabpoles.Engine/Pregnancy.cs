@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Engine.Saving;
+using Sab39.Sabpoles.Evolution.Mutations;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -129,7 +130,8 @@ public sealed class Pregnancy(World world, Anatomy child, float distance)
         return (Growth.Cost(this.world, from, to) + carrying) * (1 + (this.world.Rules.DistantChildPremium * this.distance));
     }
 
-    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, Grown);
+    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, Grown, GenomeFiles.ToFile(Child.Phenotype));
 
-    internal static Pregnancy FromFile(World world, Anatomy child, PregnancyFile file) => new(world, child, file.Distance) { elapsed = file.Elapsed, Grown = file.Grown };
+    internal static Pregnancy FromFile(World world, PregnancyFile file, IReadOnlyDictionary<MutationId, IMutation> mutations)
+        => new(world, new(GenomeFiles.FromFile(file.Child, mutations)), file.Distance) { elapsed = file.Elapsed, Grown = file.Grown };
 }

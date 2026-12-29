@@ -8,15 +8,18 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Loses an eye, with everything in it.
 /// </summary>
 [Mutation]
-public sealed class LoseEyeMutation(MutationContext<EyeOrgan> context) : MutationBase<EyeOrgan>(context), IMutation<LoseEyeMutation>
+public sealed class LoseEyeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<EyeOrgan>(origin), IMutation<LoseEyeMutation>
 {
     public static string Name => "lose an eye";
 
     public static float Likelihood => 0.01f;
 
-    public static LoseEyeMutation? Create(MutationContext context) => new(context.For<EyeOrgan>());
+    public static LoseEyeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
-    public override void ApplyTo(EyeOrgan eye, BodyBuilder builder) => builder.RemoveOrgan(eye, this.undone);
+    public override void ApplyTo(EyeOrgan eye, BodyBuilder builder) => builder.RemoveOrgan(eye, Undone);
 }

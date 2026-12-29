@@ -10,12 +10,12 @@ enjoys or whatever unblocks something he does.
 
 - First: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, with a general
   abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`. The next things to do are:
-  - Saving and loading worlds again: `save-format.md`.
   - Turning the constants that evolution goes by back into settings.
   - Founders from files again.
+  - Working out genetic distance properly, instead of the stand-in there is now.
   - Optimizing it, which it's expected to need. Later, that includes exploring whether a child's body can be made from its parents' bodies.
 - Also part of that:
-  - Saved worlds listing the types they know about: `save-format.md`.
+  - Ideally, source-generating how mutations are saved: `save-format.md`.
   - A child always getting at least one of two mutations that add the same organ.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
@@ -45,8 +45,6 @@ In `ecosystem-stability.md`:
 
 In `brains.md`:
 
-- Children no longer being made as complex as their more complex parent.
-- No limit on how many weak connections a child can lose.
 - Mutations that change a neuron's operator.
 
 In `sabpoles.md`:

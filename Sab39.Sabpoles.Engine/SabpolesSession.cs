@@ -76,14 +76,8 @@ public sealed class SabpolesSession : GameSessionBase
         => new(SavedWorld.Read(stream, rules), seed);
 
     /// <summary>
-    /// Whether worlds can be saved. Not for now, since there's no way yet to save what a sabpole inherited. Settings can be.
-    /// </summary>
-    public static bool CanSave => false;
-
-    /// <summary>
     /// Saves the world as it is now, as a zip of JSON files. Has to be between ticks.
     /// </summary>
-    /// <exception cref="NotSupportedException">Always, for now: see <see cref="CanSave"/>.</exception>
     public void Save(Stream stream) => (CurrentSpace.ToSaved() with { History = History }).Write(stream);
 
     /// <summary>

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using Sab39.Sabpoles.Evolution.Brain;
 using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Mutations;
@@ -16,14 +18,22 @@ public sealed class FounderMutation : IMutation
 {
     public static FounderMutation Instance { get; } = new();
 
-    private FounderMutation() { }
+    /// <summary>
+    /// Only for loading one. Anything else wants <see cref="Instance"/>, though any two are as good as the same.
+    /// </summary>
+    [JsonConstructor]
+    internal FounderMutation() { }
 
+    [JsonIgnore]
     public IMutationType Type => FounderMutationType.Instance;
 
+    [JsonIgnore]
     public MutationId Id => "founder";
 
+    [JsonIgnore]
     public int Sequence => 0;
 
+    [JsonIgnore]
     public OrganId OrganId => SabpoleBody.UniqueId;
 
     public void ApplyTo(IOrgan organ, BodyBuilder builder)
@@ -37,11 +47,13 @@ public sealed class FounderMutation : IMutation
     /// <summary>
     /// Not registered with the rest, since it never happens by chance.
     /// </summary>
-    private sealed class FounderMutationType : IMutationType
+    internal sealed class FounderMutationType : IMutationType
     {
         public static FounderMutationType Instance { get; } = new();
 
         public string Identifier => "Founder";
+
+        public Type MutationClass => typeof(FounderMutation);
 
         public string Name => "founder";
 

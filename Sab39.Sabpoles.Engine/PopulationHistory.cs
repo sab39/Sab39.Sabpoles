@@ -270,14 +270,29 @@ public sealed class PopulationHistory : IChangeNotifier
     private readonly double[] spentByDead = new double[Enum.GetValues<Sabpole.EnergyUse>().Length];
 
     // How many there had been in the space, which starts again from 0 when a world is loaded, when it last took stock.
-    private int birthsNoted;
-    private int foundersNoted;
+    private (int Births, int Founders) noted;
+
+    /// <summary>
+    /// The space this is the history of, once it's watching it.
+    /// </summary>
+    private SabpolesSpace? space;
+
+    /// <summary>
+    /// How many have been born since it last took stock.
+    /// </summary>
+    private int newlyBorn => (this.space?.Births ?? 0) - this.noted.Births;
+
+    /// <summary>
+    /// How many founders have been spawned since it last took stock.
+    /// </summary>
+    private int newlySpawned => (this.space?.FoundersSpawned ?? 0) - this.noted.Founders;
 
     /// <summary>
     /// Starts taking note of what happens in the space this is the history of.
     /// </summary>
     internal void Watch(SabpolesSpace space)
     {
+        this.space = space;
         space.Died += (_, sabpole) => NoteDeath(sabpole);
         space.Collided += (_, collision) => NoteMeeting(collision.Outcome);
     }
@@ -345,9 +360,9 @@ public sealed class PopulationHistory : IChangeNotifier
 
         this.nextStock = millis + StockInterval;
 
-        Add(Total.Born, space.Births - this.birthsNoted);
-        Add(Total.Spawned, space.FoundersSpawned - this.foundersNoted);
-        (this.birthsNoted, this.foundersNoted) = (space.Births, space.FoundersSpawned);
+        Add(Total.Born, newlyBorn);
+        Add(Total.Spawned, newlySpawned);
+        this.noted = (space.Births, space.FoundersSpawned);
 
         var latest = TakeStock(space, millis);
         Latest = latest;
@@ -435,6 +450,9 @@ public sealed class PopulationHistory : IChangeNotifier
 
     // Saving.
 
+    /// <remarks>
+    /// The totals include what's happened since it last took stock, since the space it's loaded into starts counting from 0 again.
+    /// </remarks>
     internal PopulationFile ToFile()
         => new(
             Files.Format,
@@ -444,16 +462,24 @@ public sealed class PopulationHistory : IChangeNotifier
             MostSabpoles,
             [with(Enum.GetValues<Spread>().Select(spread => KeyValuePair.Create(Files.Name($"{spread}"), Peak(spread))))],
             [.. this.ages],
-            [with(Enum.GetValues<Total>().Select(total => KeyValuePair.Create(Files.Name($"{total}"), this.totals[(int)total])))],
+            [with(Enum.GetValues<Total>().Select(total => KeyValuePair.Create(Files.Name($"{total}"), this.totals[(int)total] + NotYetAdded(total))))],
             [with(Enum.GetValues<Sabpole.EnergyUse>().Select(use => KeyValuePair.Create(Files.Name($"{use}"), this.spentByDead[(int)use])))],
             [.. this.samples.Select(sample => sample.ToFile())]);
+
+    private int NotYetAdded(Total total)
+        => total switch
+        {
+            Total.Born => newlyBorn,
+            Total.Spawned => newlySpawned,
+            _ => 0,
+        };
 
     /// <summary>
     /// The history a world was saved with.
     /// </summary>
     internal static PopulationHistory FromFile(PopulationFile file)
     {
-        Files.CheckFormat(file.Format);
+        Files.CheckFormat(file.Format, Files.OldestSettingsFormat);
         if (file.Interval < StockInterval) throw new InvalidDataException("Its samples are too close together.");
 
         PopulationHistory history = new()

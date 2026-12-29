@@ -5,7 +5,8 @@ What's built now. What's planned is in `WIP/`, starting from `WIP/sabpoles.md`, 
 
 An evolution sim in the vein of Bibites, built on Sabric with physics of its own. Repo layout
 follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
-`.Web.Client` host pair, with no `.Core` or plain `.UI`.
+`.Web.Client` host pair, with no `.Core` or plain `.UI`. `.Evolution` is what the engine is built on, and those two have MSTest projects, `.Evolution.Tests` and
+`.Engine.Tests`. `.Probe` runs worlds without a UI.
 
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
 birth and starve. What each inherits is a set of mutations, which make its body and the organs in it, and values for its genes. Its brain is
@@ -14,6 +15,7 @@ now. A world's tunable numbers are in `WorldRules` and `FixedForNow`.
 
 **`Sab39.Sabpoles.Evolution` is what sabpoles are and how they evolve**, and the engine is the world they live in. How evolution works in more detail,
 and what's still to come, is in `WIP/mutations.md`.
+
 ## Repeatable runs and the probe
 
 Every run comes from a seed, and two runs with the same seed come out exactly the same. All
@@ -36,10 +38,12 @@ collision against what the fertility symbol showed. A run in server mode is the 
 probe; a WebAssembly run in the browser may differ in the last bits of maths functions, which in a
 chaotic simulation is enough to diverge eventually.
 
-**Saving and loading worlds doesn't work for now**, since there's no way yet to save what a sabpole inherited. Settings can still be saved and loaded.
-A saved world is a `.sabpoles` file, which is a zip of JSON files. `SeededRandom` is .NET's own seeded algorithm with its
-state exposed, so that a loaded world can carry on exactly as the original would have. What was in the files, and will be again in some form, is in
-`WIP/save-format.md`. Exit goes back to the start screen.
+**Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
+population, every mutation its sabpoles have, and a pair of JSON files for each sabpole, one for what it was born as and one for its state. Load, on the start screen, opens a
+saved one, which carries on exactly as the original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
+state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, but their settings can. A saved world can be loaded
+with another seed in place of its own, for a different run from the same start. Exit goes back to the start screen without saving.
+
 ## Settings
 
 **Each world has its own rules and random numbers**, in a `World` that everything in it shares. So any number of runs can go at once
@@ -75,7 +79,7 @@ world is drawn while the dashboard shows.
 
 **The numbers along the top** stay there while the graphs scroll. After the world's age and how many sabpoles there are, the rest scroll
 sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
-born, * how many founders were spawned and - how many died. Neurons are only hidden ones, and eyes are counted only among those with any.
+born, * how many founders were spawned and - how many died. Eyes are counted only among those with any.
 
 **The graphs** are two to a row if there's room. Drag one by the handle beside its name to move it, or use the arrow
 keys on that, and take it away with its ×. The space after the last of them is for adding another, and for saving which ones are there to a file, loading
@@ -90,7 +94,7 @@ all it takes for it to be offered. These are there to start with:
 
 These can be added:
 
-- **over time and now, like generations:** ages, energy, body, fin and tail sizes, hidden neurons, connections, eyes, how long pregnancies take, and how
+- **over time and now, like generations:** ages, energy, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
   much of each sabpole's drift is learning;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
@@ -98,7 +102,7 @@ These can be added:
 - **the world:** plants, their area, and nourishment in the ground;
 - **learning against random drift:** how far each connection's weight has been moved since birth by learning, and how far at random, on average;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
-  genomes is slow, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
+  sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
 
 Every death is from running out of energy, so its cause is the first of these that fits: giving birth, being within a second of being born,
 old age, which is being worn out enough that even a well-fed sabpole starts to die of it, and otherwise hunger.
@@ -190,6 +194,7 @@ Currently on the list:
 - How likely each type of mutation is, and how much rarer another eye is the more there are already.
 - What a newly evolved eye, rods or cone is like.
 - How much each mutation only one of two sabpoles has counts towards genetic distance.
+
 ## World
 
 The arena is a pacman-unbounded topological donut: the edges wrap around, and everything - vision,
@@ -256,6 +261,7 @@ fins or tail. Willingness to father and to eat are at maximum, and willingness t
 goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
 so that they're likelier to conceive where there's food to eat for two. Currents carry them about, which is how they meet, and with nothing to exert
 they live long unless they mate a lot. The numbers are guesses.
+
 Seedlings **sprout from fertile ground**, wherever it is and whether or not any plant is near: tries
 at a rate proportional to how much fertile ground there is, each somewhere picked in proportion to
 how fertile it is. One takes root as often as the ground there isn't crowded - the square of how
@@ -407,6 +413,7 @@ absolute to relative is possible. Its one connection is weak, and to somewhere a
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
 **Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, and each sabpole has a shift of its own as well that it doesn't pass on.
+
 ## Body and appearance
 
 Creatures are tadpole-shaped, not purely circular, to fit the name.
@@ -541,9 +548,11 @@ father's doesn't count. Founders' is 0.77.
 They still might try to mate, and still pay for trying, so there's an advantage to being
 selective about whom to try with. **How different they are is a stand-in for now**: how many mutations only one of them has, times `MutationDistance`, which is 0.01. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
+
 ## Showing sabpoles
 
 Eyes, fins and tails are drawn relative to those of the founders `classic` used to have, so that sabpoles from different worlds can be compared by eye.
+
 **Showing the eyes.** Each eye is drawn from its own genes:
 
 - **eyeball size** shows range (by its square root);
@@ -564,7 +573,7 @@ Each sits on the skin in the direction its field of view points.
 
 **Showing the brain.** A small circle in the
 front of the body, clear of the belly, has a point on its rim for each neuron, evenly spaced: inputs
-at the front, with each eye's on the side it looks, outputs at the back, hidden neurons between. Each
+at the front, with each eye's on the side it looks, effectors at the back, neurons between. Each
 connection whose current weight is at
 least 0.1 from zero is a line between its points, kept modest so anything shows at all: positive
 from #aaa up to white at 1, negative from #555 down to black at -1. Only the 12 furthest from zero
@@ -581,7 +590,7 @@ nothing would last over an hour. The rest is for:
 - **turning**, in proportion to how hard it pushes;
 - **being willing to mate**, which adds up to a tenth to all of those, at full willingness for both roles. So one that isn't doing any of them pays nothing for it.
 
-**Brains** cost just to have, by how many hidden neurons and connections there are. How much it thinks, learns or feels makes no difference.
+**Brains** cost just to have, by how many neurons and connections there are, not counting any that can't do anything. How much it thinks, learns or feels makes no difference.
 
 **More of anything costs more for each bit of it.** Each thing goes by its own amount alone, so a lot of one doesn't make another dearer. The curve is exponential, but
 nearly straight to begin with. There's a setting for about where each gets steep: 20 neurons (`SteepNeurons`), 100 connections, muscles of 2, a tail of 2 and eating efficiency of 20. That many cost 1.7 times
@@ -637,7 +646,7 @@ The dashboard has a graph of how hard it's pushing, and how much of that has bui
 ## Swimming and eating
 
 The water drags against moving and turning, so speed comes from the thrust output pushing against
-it. Thrust only pushes forward, as hard as the muscle-strength gene allows.
+it. Thrust only pushes forward, as hard as the fins' strength allows.
 
 When the thrust output is negative, a sabpole holds still instead: its tail and fins slow it over the ground, whether it's the current or
 bouncing off another that's moving it, as hard as the output says and never past stopping. The tail does as much as it can first, since

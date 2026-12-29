@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Splits an eye in two, each just like it but with rods and cones half as strong, so that between them they do what it did.
 /// </summary>
 [Mutation]
-public sealed class SplitEyeMutation(MutationContext<EyeOrgan> context) : MutationBase<EyeOrgan>(context), IMutation<SplitEyeMutation>
+public sealed class SplitEyeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<EyeOrgan>(origin), IMutation<SplitEyeMutation>
 {
     public static string Name => "split an eye";
 
@@ -18,9 +18,12 @@ public sealed class SplitEyeMutation(MutationContext<EyeOrgan> context) : Mutati
 
     public static float GetLikelihoodFactor(MutationContext context) => EyeRarity.GetFactor(context);
 
-    public static SplitEyeMutation? Create(MutationContext context) => new(context.For<EyeOrgan>());
+    public static SplitEyeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
-    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+    /// <summary>
+    /// The mutations that had added what this gets rid of, as far as it knows.
+    /// </summary>
+    public ImmutableArray<MutationId> Undone { get; } = undone;
 
     public override void ApplyTo(EyeOrgan eye, BodyBuilder builder)
     {
@@ -38,7 +41,7 @@ public sealed class SplitEyeMutation(MutationContext<EyeOrgan> context) : Mutati
         }
 
         builder.CopyConnections(sensors.ToDictionary(sensor => sensor.Id, sensor => halves.Select(half => getId(sensor, half)).ToArray()), _ => 1);
-        builder.RemoveOrgan(eye, this.undone);
+        builder.RemoveOrgan(eye, Undone);
 
         static OrganId getId(SensorBase sensor, OrganId half) => sensor is RodsOrgan ? RodsOrgan.GetId(half) : $"{half}/{sensor.Id}";
     }

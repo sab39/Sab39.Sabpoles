@@ -6,22 +6,22 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Founders and founding
 
-- **Minimal founders.** The `gentle` genesis has these as far as they can be described now. What they're
+- **Minimal founders.** Every world has these for now, much as `gentle` did, made in code rather than from a file (`mutations.md`). What they're
   meant to be:
-  - no muscles, tail or eyes, and only the hidden neurons their wiring needs, so virtually no cost to existing
+  - no fins, tail or eyes, and only the neurons their wiring needs, so virtually no cost to existing
     indefinitely;
   - mutability gene (`brains.md`) at maximum;
   - very small even at full size, so currents (below) blow them around easily;
   - quick to mature;
-  - willingness to father and to eat at maximum all the time, wired straight to the `fix` input (`brains.md`), and
+  - willingness to father and to eat at maximum all the time, wired straight to what's always 1, and
     willingness to mother high on plants and lower off them, all of which is free for as long as they aren't actively
     doing anything (`willingness-and-costs.md`);
-  - only weakly wired to swim, hold still and turn: enough for fins or a tail to pay off a little as soon as they evolve, but weak enough that evolution or learning has
+  - only weakly wired to swim, hold still and turn, which now comes with fins and a tail when they evolve: enough for fins or a tail to pay off a little as soon as they evolve, but weak enough that evolution or learning has
     to reinforce it, or can easily replace it. Strong wiring is hard to get rid of, and affects survival in unpredictable ways: stopping dead on reaching a
     plant isn't great for finding mates. How weak is Claude's guess;
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
-  Satisfaction is hardcoded for now, so they don't get their own wiring for it. In that, it only goes up to 0.5 for getting onto a plant, and not
+  Satisfaction is hardcoded for now, so they don't have any wiring for it. When they did, it only went up to 0.5 for getting onto a plant, and not
   below 0 for coming off one, which Stuart chose: the first to leave room for a big boost from mating.
 
 - **Gentler founding.** In `gentle`, founders come one at a time, easily, and fade in and out with the population.

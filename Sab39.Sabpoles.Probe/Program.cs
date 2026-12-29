@@ -29,8 +29,6 @@ using Sab39.Sabpoles.Probe.Searching;
 // --established-at N: that it only counts as established once there have been this many sabpoles, however long ago, even before a
 // world that's carried on from was saved.
 //
-// Worlds can't be saved for now, so --save doesn't work, and nor does searching.
-//
 // If the first argument is search, report or judge, it does something else altogether: see SearchCommand.
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -67,8 +65,6 @@ var stopOnRefounding = args.Contains("--stop-on-refounding");
 var establishedPopulation = option("--established-at", 0);
 
 const long tickMillis = 4;
-
-if (savePath is not null && !SabpolesSession.CanSave) throw new ArgumentException("Worlds can't be saved for now, so --save doesn't work.");
 
 var genesis = textOption("--genesis") ?? Genesis.Classic;
 var newRules = changedRules.ToDictionary(pair => rules[pair.Key].FileName, pair => pair.Value);
