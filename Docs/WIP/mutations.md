@@ -5,6 +5,16 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 A big refactoring of how evolution and mutation work that Stuart is thinking of, prompted by the results of the last runs. It's being prototyped in
 `Sab39.Sabpoles.Evolution`, which nothing uses yet. These are his ideas, so they're a direction rather than a finished design.
 
+## What's next
+
+Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
+
+- unit tests for `Sab39.Sabpoles.Evolution`. Stuart would like to get better at having those for `Sab39.*` code in general;
+- more of what sabpoles can already do, as organs and mutations;
+- hooking it up to the real engine and UI.
+
+Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
+
 ## The ideas
 
 - **Mutations have identity**, rather than being simply structural. Genetic difference is based heavily on the difference between the sets of
@@ -89,7 +99,6 @@ its API and code.
   In favour of keeping the lists: they mean order can't matter, and it's easier to tell what a mutation adds, which the rule below needs.
 - **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
   its own.
-- **Planned: a test project** for `Sab39.Sabpoles.Evolution`. Stuart would like to get better at having those for `Sab39.*` code in general.
 - A gene's type probably isn't abstract, and might even be a struct.
 - Every sabpole has the receptors for how fast it's moving and turning from the start, without having to gain them. Nothing adds them yet.
 - Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
@@ -114,7 +123,8 @@ So distance settled below the limit rather than going past it and splitting. Bei
 each where fertility fell evenly over 1500 generations, against about 500 where any two could breed. Whether hue would make species obvious wasn't
 tested, since there weren't any.
 
-**Claude's ideas for what to try**, none of them tested or decided:
+Stuart doesn't intend to do more experiments like this in the short term. **Claude's ideas for what to try** if that changes, or in real worlds, none of them
+tested or decided:
 
 - keeping populations apart for a long time and then letting them mix, or adding a cluster of new founders to an old population;
 - many more mutations with a limit to match, since with few of them chance might blur the limit too much for groups to separate;
@@ -126,7 +136,6 @@ tested, since there weren't any.
 
 - Whether mutations can be unique, as organs can, so that there's never more than one that gains fins, say. That goes against each mutation having a random hue
   shift of its own.
-
 - Whether an individual mutation can come about as likelier to be passed on by the mother or by the father.
 - Whether there's some special case in genetic compatibility for:
   - having had a mutation and then lost what it did, compared with never having had it;
