@@ -58,13 +58,15 @@ public sealed class Sabpole(Genome genome, float hueShift = 0)
     }
 
     /// <summary>
-    /// What a child gets from this parent for one of its genes, or null if it doesn't have that.
+    /// What a child gets from this parent for each of its genes, dormant ones included. Always in the same order.
     /// </summary>
-    internal Gene? GetGeneToPassOn(GeneId id, GeneType type)
+    internal IEnumerable<InheritedGene> GetGenesToPassOn()
     {
-        if (!Genome.Genes.TryGetValue(id, out var gene)) return null;
+        var genes = from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
+                    from type in organ.Type.Genes
+                    let id = new GeneId(organ.Id, type.Name)
+                    select new InheritedGene(id, type, organ.GetGeneToPassOn(type, Genome.Genes[id]), Body.GetAddedBy(organ.Id));
 
-        // Its organ might not be in the body, because what that would be part of isn't there.
-        return Body.Find(id.Organ)?.GetGeneToPassOn(type, gene) ?? gene;
+        return genes.Concat(Genome.DormantGenes);
     }
 }

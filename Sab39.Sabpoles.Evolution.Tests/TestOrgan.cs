@@ -1,4 +1,3 @@
-using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
@@ -12,8 +11,4 @@ public sealed class TestOrgan(OrganContext context) : OrganBase<IOrgan>(context)
     public static string Name => "test organ";
 
     public static TestOrgan Create(OrganContext context) => new(context);
-
-    public static OrganAddition Add(OrganId id) => OrganAddition.Of<TestOrgan>(id);
-
-    public static OrganAddition Add(OrganId id, OrganId parent) => OrganAddition.Of<TestOrgan>(id, parent);
 }

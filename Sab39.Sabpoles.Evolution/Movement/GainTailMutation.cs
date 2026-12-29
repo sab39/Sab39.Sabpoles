@@ -14,8 +14,8 @@ public sealed class GainTailMutation(MutationContext<SabpoleBody> context) : Mut
     public static float Likelihood => 0.04f;
 
     public static GainTailMutation? Create(MutationContext context)
-        => context.Sabpole.Mutations.HasOrgan(TailOrgan.UniqueId) ? null : new(context.For<SabpoleBody>());
+        => context.Sabpole.Body.GetOrgan(TailOrgan.UniqueId) is not null ? null : new(context.For<SabpoleBody>());
 
-    public override IReadOnlyList<OrganAddition> Additions { get; }
-        = [OrganAddition.Of<TailOrgan>(TailOrgan.UniqueId).WithGene(nameof(TailOrgan.Length), new(TailOrgan.Shortest))];
+    public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
+        => builder.AddOrgan<TailOrgan>(TailOrgan.UniqueId, body, (nameof(TailOrgan.Length), new(TailOrgan.Shortest)));
 }

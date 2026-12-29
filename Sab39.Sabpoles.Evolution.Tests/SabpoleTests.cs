@@ -9,7 +9,7 @@ public sealed class SabpoleTests
     /// <summary>
     /// Has one organ, <c>outer</c>, with <c>inner</c> inside it.
     /// </summary>
-    private readonly Sabpole parent = new(new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("inner", "outer")] }])));
+    private readonly Sabpole parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])));
 
     [TestMethod]
     public void HueIsFromItsMutationsAndItsOwnShift()
@@ -72,7 +72,7 @@ public sealed class SabpoleTests
     [TestMethod]
     public void NewMutationsAreAddedToWhatIsInherited()
     {
-        TestMutationType type = new(context => context.Organ is SabpoleBody ? new TestMutation("new") { Additions = [TestOrgan.Add("new")] } : null);
+        TestMutationType type = new(context => context.Organ is SabpoleBody ? TestMutation.Adding("new", "new") : null);
 
         var child = Sabpole.ChildOf(this.parent, this.parent, [type], new Random(1));
 
@@ -86,7 +86,7 @@ public sealed class SabpoleTests
     public void LaterChancesSeeEarlierMutationsButNewOrgansGetNone()
     {
         List<OrganId> chances = [];
-        TestMutationType adding = new(context => context.Organ is SabpoleBody ? new TestMutation("new") { Additions = [TestOrgan.Add("new")] } : null);
+        TestMutationType adding = new(context => context.Organ is SabpoleBody ? TestMutation.Adding("new", "new") : null);
         TestMutationType watching = new(context =>
         {
             Assert.IsNotNull(context.Sabpole.Body.GetOrgan("new"));
@@ -103,7 +103,7 @@ public sealed class SabpoleTests
     public void OrgansThatAreRemovedGetNoMoreChances()
     {
         List<OrganId> chances = [];
-        TestMutationType removing = new(context => context.Organ.Id == "outer" ? new TestMutation("new") { Removals = [context.Sabpole.Mutations.Remove("outer")!] } : null);
+        TestMutationType removing = new(context => context.Organ.Id == "outer" ? TestMutation.Removing("new", "outer", ["mutation"], 1) : null);
         TestMutationType watching = new(context =>
         {
             chances.Add(context.Organ.Id);

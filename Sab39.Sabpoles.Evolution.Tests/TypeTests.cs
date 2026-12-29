@@ -63,6 +63,8 @@ public sealed class TypeTests
         public static float Likelihood => 0;
 
         public static CustomMutation? Create(MutationContext context) => new(context.For<TestOrgan>());
+
+        public override void ApplyTo(TestOrgan organ, BodyBuilder builder) { }
     }
 
     private sealed class CustomMutationType : MutationType<CustomMutation>
@@ -87,7 +89,7 @@ public sealed class TypeTests
         Assert.IsInstanceOfType<CustomOrganType>(OrganType<CustomOrgan>.Instance);
     }
 
-    private static readonly Sabpole sabpole = new(new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("organ")] }])));
+    private static readonly Sabpole sabpole = new(new(new([TestMutation.Adding("mutation", "organ")])));
 
     private static IMutation? GetCustomMutation(IOrgan organ, Random random)
     {
@@ -115,6 +117,7 @@ public sealed class TypeTests
         Assert.IsNotNull(mutation);
         Assert.AreSame(MutationType<CustomMutation>.Instance, mutation.Type);
         Assert.AreEqual<OrganId>("organ", mutation.OrganId);
+        Assert.AreEqual(1, mutation.Sequence);
     }
 
     [TestMethod]

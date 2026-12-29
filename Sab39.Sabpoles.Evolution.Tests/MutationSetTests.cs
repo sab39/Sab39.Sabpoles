@@ -1,5 +1,4 @@
 using Sab39.Sabpoles.Evolution.Mutations;
-using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
 
@@ -71,162 +70,14 @@ public sealed class MutationSetTests
     }
 
     [TestMethod]
-    public void BodyHasNestedOrgansWhateverOrderTheirMutationsAreIn()
+    public void MutationsAreInOrderOfSequenceThenId()
     {
-        // In order of ID, the inner organ comes before the one it's part of.
-        var body = CreateBody(new("a") { Additions = [TestOrgan.Add("inner", "outer")] }, new("b") { Additions = [TestOrgan.Add("outer")] });
+        MutationSet mutations = new([new TestMutation("a") { Sequence = 2 }, new TestMutation("c") { Sequence = 1 }, new TestMutation("b") { Sequence = 1 }]);
 
-        var outer = Assert.ContainsSingle(body.Children);
-        var inner = Assert.ContainsSingle(outer.Children);
-
-        Assert.AreEqual<OrganId>("outer", outer.Id);
-        Assert.AreSame(body, outer.Parent);
-        Assert.AreEqual<OrganId>("inner", inner.Id);
-        Assert.AreSame(outer, inner.Parent);
-        Assert.IsEmpty(inner.Children);
+        CollectionAssert.AreEqual(new[] { "b", "c", "a" }, GetIds(mutations));
+        Assert.AreEqual(3, mutations.NextSequence);
+        Assert.AreEqual(0, new MutationSet([]).NextSequence);
     }
-
-    [TestMethod]
-    public void OrganWhoseParentIsMissingIsDormantUntilTheParentIsThere()
-    {
-        MutationSet mutations = new([new TestMutation("a") { Additions = [TestOrgan.Add("inner", "outer")] }]);
-
-        Assert.IsTrue(mutations.HasOrgan("inner"));
-        Assert.IsEmpty(mutations.CreateBody().Children);
-
-        var both = mutations.With(new TestMutation("b") { Additions = [TestOrgan.Add("outer")] });
-
-        Assert.IsNotNull(both.CreateBody().GetOrgan("inner"));
-    }
-
-    [TestMethod]
-    public void OrganThatSeveralMutationsAddIsOnlyMadeOnce()
-        => Assert.ContainsSingle(CreateBody(new("a") { Additions = [TestOrgan.Add("organ")] }, new("b") { Additions = [TestOrgan.Add("organ")] }).Children);
-
-    [TestMethod]
-    [DataRow("a", "b")]
-    [DataRow("b", "a")]
-    public void SameOrganInTwoPlacesIsAnError(string toBody, string toOuter)
-    {
-        MutationSet mutations = new(
-        [
-            new TestMutation(toBody) { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation(toOuter) { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("organ", "outer")] },
-        ]);
-
-        Assert.ThrowsExactly<InvalidOperationException>(mutations.CreateBody);
-    }
-
-    [TestMethod]
-    [DataRow("a", "b")]
-    [DataRow("b", "a")]
-    public void SameOrganInTwoPlacesIsAnErrorEvenIfOneOfThemIsMissing(string toBody, string toMissing)
-    {
-        MutationSet mutations = new(
-        [
-            new TestMutation(toBody) { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation(toMissing) { Additions = [TestOrgan.Add("organ", "missing")] },
-        ]);
-
-        Assert.ThrowsExactly<InvalidOperationException>(mutations.CreateBody);
-    }
-
-    [TestMethod]
-    public void SameOrganInTwoPlacesIsAnErrorEvenIfOneOfThemIsRemoved()
-    {
-        // A child could inherit the first two without the third.
-        MutationSet mutations = new(
-        [
-            new TestMutation("a") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("b") { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("organ", "outer")] },
-            new TestMutation("c") { Removals = [new("organ", ["a"])] },
-        ]);
-
-        Assert.ThrowsExactly<InvalidOperationException>(mutations.CreateBody);
-    }
-
-    [TestMethod]
-    public void OrganWithTheBodysIdIsAnError()
-        => Assert.ThrowsExactly<InvalidOperationException>(() => CreateBody(new TestMutation("a") { Additions = [TestOrgan.Add(SabpoleBody.UniqueId)] }));
-
-    [TestMethod]
-    public void EachBodyHasOrgansOfItsOwn()
-    {
-        MutationSet mutations = new([new TestMutation("a") { Additions = [TestOrgan.Add("organ")] }]);
-
-        Assert.AreNotSame(mutations.CreateBody().GetOrgan("organ"), mutations.CreateBody().GetOrgan("organ"));
-    }
-
-    [TestMethod]
-    [DataRow("a", "b")]
-    [DataRow("b", "a")]
-    public void RemovalWorksWhateverOrderTheMutationsAreIn(string adder, string remover)
-    {
-        MutationSet mutations = new(
-        [
-            new TestMutation(adder) { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation(remover) { Removals = [new("organ", [adder])] },
-        ]);
-
-        Assert.IsFalse(mutations.HasOrgan("organ"));
-        Assert.IsEmpty(mutations.CreateBody().Children);
-    }
-
-    [TestMethod]
-    public void RemovalLeavesTheSameOrganAddedByAMutationItDoesNotName()
-    {
-        MutationSet mutations = new(
-        [
-            new TestMutation("a") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("b") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("c") { Removals = [new("organ", ["a"])] },
-        ]);
-
-        Assert.IsTrue(mutations.HasOrgan("organ"));
-        Assert.ContainsSingle(mutations.CreateBody().Children);
-    }
-
-    [TestMethod]
-    public void RemovalLeavesOtherOrgansTheSameMutationAdds()
-    {
-        var body = CreateBody(
-            new("a") { Additions = [TestOrgan.Add("first"), TestOrgan.Add("second")] },
-            new("b") { Removals = [new("first", ["a"])] });
-
-        Assert.AreEqual<OrganId>("second", Assert.ContainsSingle(body.Children).Id);
-    }
-
-    [TestMethod]
-    public void RemovingAnOrganLeavesOutWhateverIsPartOfIt()
-        => Assert.IsEmpty(CreateBody(
-            new("a") { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("inner", "outer")] },
-            new("b") { Removals = [new("outer", ["a"])] }).Children);
-
-    [TestMethod]
-    public void RemoveNamesEveryMutationThatStillAddsTheOrgan()
-    {
-        MutationSet mutations = new(
-        [
-            new TestMutation("a") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("b") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("c") { Additions = [TestOrgan.Add("organ")] },
-            new TestMutation("d") { Additions = [TestOrgan.Add("other")] },
-            new TestMutation("e") { Removals = [new("organ", ["a"])] },
-        ]);
-
-        var removal = mutations.Remove("organ");
-
-        Assert.IsNotNull(removal);
-        Assert.AreEqual<OrganId>("organ", removal.Organ);
-        CollectionAssert.AreEqual(new MutationId[] { "b", "c" }, removal.AddedBy);
-        Assert.IsFalse(mutations.With(new TestMutation("f") { Removals = [removal] }).HasOrgan("organ"));
-    }
-
-    [TestMethod]
-    public void RemoveIsNullWithoutTheOrgan()
-        => Assert.IsNull(new MutationSet([]).Remove("organ"));
-
-    private static SabpoleBody CreateBody(params TestMutation[] mutations) => new MutationSet(mutations).CreateBody();
 
     private static string[] GetIds(MutationSet mutations) => [.. mutations.Mutations.Select(mutation => mutation.Id.Value)];
 }

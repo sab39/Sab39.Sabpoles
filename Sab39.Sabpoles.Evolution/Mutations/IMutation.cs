@@ -20,14 +20,25 @@ public interface IMutation : IEntity<IMutation, IMutationType>
     float HueShift => 0;
 
     /// <summary>
-    /// The organs this adds.
+    /// Where this comes in the order mutations are applied in: after every other mutation that the sabpole it first happened to had already.
     /// </summary>
-    IReadOnlyList<OrganAddition> Additions => [];
+    /// <remarks>
+    /// So it's applied to much the same body as it happened to, and one that undoes another always comes after it. Mutations that happened
+    /// separately can have the same number.
+    /// </remarks>
+    int Sequence { get; }
 
     /// <summary>
-    /// The organs this removes.
+    /// The ID of the organ this applies to. In a sabpole that doesn't have it, this is dormant, and does nothing.
     /// </summary>
-    IReadOnlyList<OrganRemoval> Removals => [];
+    OrganId OrganId { get; }
+
+    /// <summary>
+    /// Does whatever this does to a body that's being made.
+    /// </summary>
+    /// <param name="organ">The organ with <see cref="OrganId"/>.</param>
+    /// <param name="builder">What to change the body with.</param>
+    void ApplyTo(IOrgan organ, BodyBuilder builder);
 }
 
 /// <summary>

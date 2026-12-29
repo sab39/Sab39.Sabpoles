@@ -39,8 +39,6 @@ public sealed class TestGeneOrgan(OrganContext context) : TestGeneOrganBase(cont
     /// <summary>
     /// Adds one of these with every gene starting at the same value.
     /// </summary>
-    public static OrganAddition Add(OrganId id, OrganId parent, float value)
-        => OrganAddition.Of<TestGeneOrgan>(id, parent).WithGene(nameof(Inherited), new(value)).WithGene(nameof(Declared), new(value)).WithGene(nameof(Negated), new(value));
-
-    public static OrganAddition Add(OrganId id, float value) => Add(id, SabpoleBody.UniqueId, value);
+    public static TestGeneOrgan Add(BodyBuilder builder, OrganId id, IOrgan parent, float value)
+        => builder.AddOrgan<TestGeneOrgan>(id, parent, (nameof(Inherited), new(value)), (nameof(Declared), new(value)), (nameof(Negated), new(value)));
 }

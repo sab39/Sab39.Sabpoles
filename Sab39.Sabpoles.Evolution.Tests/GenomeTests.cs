@@ -13,8 +13,8 @@ public sealed class GenomeTests
     private static readonly GeneId declared = new("organ", nameof(TestGeneOrgan.Declared));
     private static readonly GeneId negated = new("organ", nameof(TestGeneOrgan.Negated));
 
-    private static readonly TestMutation adding = new("adding") { Additions = [TestGeneOrgan.Add("organ", 5)] };
-    private static readonly TestMutation removing = new("removing") { Removals = [new("organ", ["adding"])] };
+    private static readonly TestMutation adding = TestMutation.AddingGenes("adding", "organ", SabpoleBody.UniqueId, 5);
+    private static readonly TestMutation removing = TestMutation.Removing("removing", "organ", ["adding"], 1);
 
     private static Genome Create(Gene value, params TestMutation[] mutations)
         => new(new(mutations), new Dictionary<GeneId, Gene> { [declared] = value });
@@ -40,16 +40,16 @@ public sealed class GenomeTests
 
     [TestMethod]
     public void OrganWithNothingToStartItsGenesIsAnError()
-        => Assert.ThrowsExactly<ArgumentException>(() => new Genome(new([new TestMutation("a") { Additions = [OrganAddition.Of<TestGeneOrgan>("organ")] }])));
+        => Assert.ThrowsExactly<ArgumentException>(() => new Genome(new([new TestMutation("a", (body, builder) => builder.AddOrgan<TestGeneOrgan>("organ", body))])));
 
     [TestMethod]
     public void AdditionCanOnlyStartGenesTheOrganHas()
-        => Assert.ThrowsExactly<ArgumentException>(() => TestOrgan.Add("organ").WithGene("Missing", new(1)));
+        => Assert.ThrowsExactly<ArgumentException>(() => new Genome(new([new TestMutation("a", (body, builder) => builder.AddOrgan<TestOrgan>("organ", body, ("Missing", new(1))))])));
 
     [TestMethod]
     public void NewMutationLeavesExistingGenesAlone()
     {
-        var genome = Create(new(7), adding).With(new TestMutation("other") { Additions = [TestGeneOrgan.Add("other", 3)] });
+        var genome = Create(new(7), adding).With(TestMutation.AddingGenes("other", "other", SabpoleBody.UniqueId, 3));
 
         Assert.AreEqual(7, genome.Genes[declared].Value);
         Assert.AreEqual(3, genome.Genes[declared with { Organ = "other" }].Value);
@@ -61,14 +61,14 @@ public sealed class GenomeTests
         var lost = Create(new(7), adding).With(removing);
         Assert.IsFalse(lost.Genes.ContainsKey(declared));
 
-        var regained = lost.With(new TestMutation("again") { Additions = [TestGeneOrgan.Add("organ", 3)] });
+        var regained = lost.With(TestMutation.AddingGenes("again", "organ", SabpoleBody.UniqueId, 3, 2));
         Assert.AreEqual(3, regained.Genes[declared].Value);
     }
 
     [TestMethod]
     public void GeneBothParentsHaveIsBlendedEvenFromDifferentMutations()
     {
-        TestMutation other = new("other") { Additions = [TestGeneOrgan.Add("organ", 5)] };
+        var other = TestMutation.AddingGenes("other", "organ", SabpoleBody.UniqueId, 5);
 
         Assert.AreEqual(4, Inherit(Create(new(2, 0), adding), Create(new(6, 0), adding))[declared].Value, 0.001f);
         Assert.AreEqual(4, Inherit(Create(new(2, 0), adding), Create(new(6, 0), other))[declared].Value, 0.001f);
@@ -86,15 +86,38 @@ public sealed class GenomeTests
         => Assert.AreEqual(-5, Inherit(Create(new(7), adding), Create(new(7), adding))[negated].Value, 0.001f);
 
     [TestMethod]
-    public void GenesDriftExceptInDormantOrgans()
+    public void GenesDrift()
     {
-        TestMutation dormant = new("dormant") { Additions = [TestGeneOrgan.Add("dormant", "missing", 5)] };
-        Sabpole parent = new(Create(new(7), adding, dormant));
+        Sabpole parent = new(Create(new(7), adding));
 
-        var child = Genome.Inherit(parent, parent, new Random(1));
+        Assert.AreNotEqual(7, Genome.Inherit(parent, parent, new Random(1)).Genes[declared].Value);
+    }
 
-        Assert.AreNotEqual(7, child.Genes[declared].Value);
-        Assert.AreEqual(5, child.Genes[declared with { Organ = "dormant" }].Value);
+    [TestMethod]
+    public void DormantOrgansKeepTheirGenesWithoutDriftingUntilTheyWakeUp()
+    {
+        var outer = TestMutation.Adding("outer", "outer");
+        var inner = TestMutation.AddingGenes("inner", "organ", "outer", 5);
+        Sabpole mother = new(Create(new(7), outer, inner));
+        Sabpole father = new(new(new([inner])));
+
+        var child = Enumerable.Range(0, 100).Select(seed => Genome.Inherit(mother, father, new Random(seed))).First(child => child.Mutations.Mutations.Length == 1);
+        Assert.IsFalse(child.Genes.ContainsKey(declared));
+
+        Sabpole dormant = new(child);
+        var grandchild = Genome.Inherit(dormant, dormant, new Random(1));
+        Assert.IsFalse(grandchild.Genes.ContainsKey(declared));
+
+        Assert.AreEqual(7, grandchild.With(TestMutation.Adding("again", "outer")).Genes[declared].Value);
+    }
+
+    [TestMethod]
+    public void GenesOfARemovedOrganAreNotKept()
+    {
+        Sabpole parent = new(Create(new(7), adding).With(removing));
+
+        Assert.IsEmpty(parent.Genome.DormantGenes);
+        Assert.IsEmpty(Genome.Inherit(parent, new(Create(new(7), adding)), new FixedRandom(InheritsAll)).DormantGenes);
     }
 
     [TestMethod]
@@ -119,7 +142,7 @@ public sealed class GenomeTests
 
         // Whichever of the mother's mutations each child gets, by chance.
         var children = Enumerable.Range(0, 100).Select(seed => Genome.Inherit(mother, father, new Random(seed)));
-        var child = children.First(child => child.Mutations.HasOrgan("organ"));
+        var child = children.First(child => child.Genes.ContainsKey(declared));
 
         Assert.AreEqual(5, child.Genes[declared].Value);
     }

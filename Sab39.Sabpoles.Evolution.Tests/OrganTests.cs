@@ -1,6 +1,5 @@
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
-using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
@@ -11,20 +10,17 @@ public sealed class OrganTests
     /// <summary>
     /// A body with two organs in it, <c>a</c> and <c>b</c>, and in <c>a</c>, <c>a1</c> with <c>a2</c> inside it. There are fins as well, in the body.
     /// </summary>
-    private readonly SabpoleBody body = new MutationSet(
+    private readonly SabpoleBody body = new Genome(new(
     [
-        new TestMutation("mutation")
+        new TestMutation("mutation", (body, builder) =>
         {
-            Additions =
-            [
-                TestOrgan.Add("a"),
-                TestOrgan.Add("a1", "a"),
-                TestOrgan.Add("a2", "a1"),
-                TestOrgan.Add("b"),
-                OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId).WithGene(nameof(FinsOrgan.Strength), new(1)),
-            ],
-        },
-    ]).CreateBody();
+            var a = builder.AddOrgan<TestOrgan>("a", body);
+            var a1 = builder.AddOrgan<TestOrgan>("a1", a);
+            builder.AddOrgan<TestOrgan>("a2", a1);
+            builder.AddOrgan<TestOrgan>("b", body);
+            builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)));
+        }),
+    ])).CreateBody();
 
     [TestMethod]
     public void GetOrganFindsOneByIdHoweverDeep()

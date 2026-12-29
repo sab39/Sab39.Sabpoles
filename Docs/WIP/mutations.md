@@ -9,7 +9,6 @@ A big refactoring of how evolution and mutation work that Stuart is thinking of,
 
 Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
 
-- mutations with an `ApplyTo` (see "A general abstraction"), before anything else;
 - more of what sabpoles can already do, as organs and mutations. For the first pass, and likely to change later:
   - effectors come with the body parts they're for, and the mutations that add those also add the connections to them, as the existing founders have them;
   - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working;
@@ -91,16 +90,15 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
 - Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees.
 - `Sabpole` there is only a placeholder, for prototyping `ChildOf`. It and the body have to be merged somehow with the engine's in the end.
-- **Planned: mutations have an `ApplyTo` that changes the organ they apply to**, instead of listing the organs they add and remove as they do now. What
-  order they're applied in follows from that, since each has to come after its organ exists. For now `ChildOf` makes the whole body again after each
-  new mutation, so that the next one can see what it did. Stuart is increasingly certain of this, though he might still change his mind, because:
-  - it leaves what a mutation does completely open-ended;
-  - a mutation that isn't a variant on an existing pattern is easier to add, and its own code says exactly what it does;
-  - with lists, a mutation that splits a neuron, say, can't do anything about a connection to it that came from the other parent.
-
-  In favour of keeping the lists: they mean order can't matter, and it's easier to tell what a mutation adds, which the rule below needs.
+- **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
+  - Adding an organ throws if there's already one with that ID, unless it's of the same type and in the same place, when it's the same organ. Nothing notices
+    before both are applied, so two mutations that clash can go unnoticed until a descendant has both.
+  - The order they're applied in was Claude's choice: each new mutation has a `Sequence` one higher than any its sabpole already had, and they go by that and
+    then by ID. One whose organ isn't there waits until it is, and is dormant if that never happens.
+  - So order can matter: an organ that's removed and gained again doesn't get back what earlier mutations had added inside it.
+  - `ChildOf` makes the whole body again after each new mutation, so that the next one can see what it did.
 - **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
-  its own.
+  its own. A body knows which mutations added each organ it has, by `GetAddedBy`.
 - **Genes** are in its `Genes` folder. A `Genome` is a sabpole's mutations and a value for each gene of every organ they add, and of the body.
   - `OrganType` sets an organ's genes by reflection just after making it, so its constructor and initializers can't use them. To avoid that, Stuart might
     go back to organs getting them from their `OrganContext`, or use a source generator.

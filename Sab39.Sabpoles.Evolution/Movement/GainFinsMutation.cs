@@ -14,8 +14,8 @@ public sealed class GainFinsMutation(MutationContext<SabpoleBody> context) : Mut
     public static float Likelihood => 0.04f;
 
     public static GainFinsMutation? Create(MutationContext context)
-        => context.Sabpole.Mutations.HasOrgan(FinsOrgan.UniqueId) ? null : new(context.For<SabpoleBody>());
+        => context.Sabpole.Body.GetOrgan(FinsOrgan.UniqueId) is not null ? null : new(context.For<SabpoleBody>());
 
-    public override IReadOnlyList<OrganAddition> Additions { get; }
-        = [OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId).WithGene(nameof(FinsOrgan.Strength), new(FinsOrgan.Weakest))];
+    public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
+        => builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(FinsOrgan.Weakest)));
 }

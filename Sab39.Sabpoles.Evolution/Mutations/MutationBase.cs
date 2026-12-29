@@ -22,9 +22,10 @@ public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context) : IM
     /// <inheritdoc cref="IMutation.HueShift"/>
     public float HueShift { get; } = Hues.RandomShift(context.Random);
 
-    /// <summary>
-    /// The ID of the organ this happened to.
-    /// </summary>
+    /// <inheritdoc cref="IMutation.Sequence"/>
+    public int Sequence { get; } = context.Sabpole.Mutations.NextSequence;
+
+    /// <inheritdoc cref="IMutation.OrganId"/>
     public OrganId OrganId { get; } = context.Organ.Id;
 
     /// <summary>
@@ -32,9 +33,8 @@ public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context) : IM
     /// </summary>
     public static bool AppliesTo(IOrgan organ) => organ is TOrgan;
 
-    /// <inheritdoc cref="IMutation.Additions"/>
-    public virtual IReadOnlyList<OrganAddition> Additions => [];
+    /// <inheritdoc cref="IMutation.ApplyTo"/>
+    public abstract void ApplyTo(TOrgan organ, BodyBuilder builder);
 
-    /// <inheritdoc cref="IMutation.Removals"/>
-    public virtual IReadOnlyList<OrganRemoval> Removals => [];
+    void IMutation.ApplyTo(IOrgan organ, BodyBuilder builder) => ApplyTo((TOrgan)organ, builder);
 }

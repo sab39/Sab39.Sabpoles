@@ -8,7 +8,7 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 /// One particular organ, of any type.
 /// </summary>
 /// <remarks>
-/// It belongs to a living sabpole, which has organs of its own made for it by <see cref="MutationSet.CreateBody()"/>.
+/// It belongs to a living sabpole, which has organs of its own made for it by <see cref="Genome.CreateBody"/>.
 ///
 /// Organs usually derive from <see cref="OrganBase{TParent}"/> and implement <see cref="IOrgan{TSelf}"/>. One that implements only this has to supply its own
 /// <see cref="IOrganType"/>.
@@ -28,9 +28,14 @@ public interface IOrgan : IEntity<IOrgan, IOrganType>
     IReadOnlyList<IOrgan> Children { get; }
 
     /// <summary>
-    /// Adds an organ that's been made to be part of this one. Only for <see cref="MutationSet.CreateBody()"/>.
+    /// Adds an organ that's been made to be part of this one. Only for <see cref="BodyBuilder"/>.
     /// </summary>
     void AddChild(IOrgan child);
+
+    /// <summary>
+    /// Removes an organ that's part of this one. Only for <see cref="BodyBuilder"/>.
+    /// </summary>
+    void RemoveChild(IOrgan child);
 
     /// <summary>
     /// What a child gets from this parent for one of this organ's genes. Usually that's just what it inherited itself.

@@ -27,6 +27,7 @@ public abstract class OrganBase<TParent>(OrganContext context) : IOrgan
     public IReadOnlyList<IOrgan> Children => this.children;
 
     void IOrgan.AddChild(IOrgan child) => this.children.Add(child);
+    void IOrgan.RemoveChild(IOrgan child) => this.children.Remove(child);
 
     /// <inheritdoc cref="IOrgan.GetGeneToPassOn"/>
     public virtual Gene GetGeneToPassOn(GeneType type, Gene gene) => gene;

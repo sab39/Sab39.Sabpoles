@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Sab39.Sabpoles.Evolution.Mutations;
 
 namespace Sab39.Sabpoles.Evolution.Movement;
@@ -6,14 +8,15 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Loses <see cref="FinsOrgan"/> altogether.
 /// </summary>
 [Mutation]
-public sealed class LoseFinsMutation(MutationContext<FinsOrgan> context, OrganRemoval removal) : MutationBase<FinsOrgan>(context), IMutation<LoseFinsMutation>
+public sealed class LoseFinsMutation(MutationContext<FinsOrgan> context) : MutationBase<FinsOrgan>(context), IMutation<LoseFinsMutation>
 {
     public static string Name => "lose fins";
 
     public static float Likelihood => 0.01f;
 
-    public static LoseFinsMutation? Create(MutationContext context)
-        => context.Sabpole.Mutations.Remove(context.Organ.Id) is { } removal ? new(context.For<FinsOrgan>(), removal) : null;
+    public static LoseFinsMutation? Create(MutationContext context) => new(context.For<FinsOrgan>());
 
-    public override IReadOnlyList<OrganRemoval> Removals { get; } = [removal];
+    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+
+    public override void ApplyTo(FinsOrgan fins, BodyBuilder builder) => builder.RemoveOrgan(fins, this.undone);
 }

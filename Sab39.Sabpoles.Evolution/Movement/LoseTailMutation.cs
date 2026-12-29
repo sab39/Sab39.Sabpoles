@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Sab39.Sabpoles.Evolution.Mutations;
 
 namespace Sab39.Sabpoles.Evolution.Movement;
@@ -6,14 +8,15 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Loses its <see cref="TailOrgan"/> altogether.
 /// </summary>
 [Mutation]
-public sealed class LoseTailMutation(MutationContext<TailOrgan> context, OrganRemoval removal) : MutationBase<TailOrgan>(context), IMutation<LoseTailMutation>
+public sealed class LoseTailMutation(MutationContext<TailOrgan> context) : MutationBase<TailOrgan>(context), IMutation<LoseTailMutation>
 {
     public static string Name => "lose its tail";
 
     public static float Likelihood => 0.01f;
 
-    public static LoseTailMutation? Create(MutationContext context)
-        => context.Sabpole.Mutations.Remove(context.Organ.Id) is { } removal ? new(context.For<TailOrgan>(), removal) : null;
+    public static LoseTailMutation? Create(MutationContext context) => new(context.For<TailOrgan>());
 
-    public override IReadOnlyList<OrganRemoval> Removals { get; } = [removal];
+    private readonly ImmutableArray<MutationId> undone = context.Sabpole.Body.GetAddedBy(context.Organ.Id);
+
+    public override void ApplyTo(TailOrgan tail, BodyBuilder builder) => builder.RemoveOrgan(tail, this.undone);
 }
