@@ -1,4 +1,5 @@
 using Sab39.Core.Entities;
+using Sab39.Sabpoles.Evolution.Genes;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -17,6 +18,18 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
     /// </summary>
     protected internal OrganType() { }
 
-    public virtual TOrgan CreateOrgan(OrganId id, IOrgan? parent) => TOrgan.Create(new(this, id, parent));
-    IOrgan IOrganType.CreateOrgan(OrganId id, IOrgan? parent) => CreateOrgan(id, parent);
+    private readonly GeneProperties<TOrgan> genes = new();
+
+    public IReadOnlyList<GeneType> Genes => this.genes.Types;
+
+    /// <inheritdoc cref="IOrganType.CreateOrgan"/>
+    public virtual TOrgan CreateOrgan(OrganId id, IOrgan? parent, IReadOnlyDictionary<GeneId, Gene> genes)
+    {
+        var organ = TOrgan.Create(new(this, id, parent));
+        this.genes.Set(organ, genes);
+
+        return organ;
+    }
+
+    IOrgan IOrganType.CreateOrgan(OrganId id, IOrgan? parent, IReadOnlyDictionary<GeneId, Gene> genes) => CreateOrgan(id, parent, genes);
 }

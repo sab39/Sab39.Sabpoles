@@ -9,7 +9,10 @@ A big refactoring of how evolution and mutation work that Stuart is thinking of,
 
 Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
 
-- more of what sabpoles can already do, as organs and mutations;
+- mutations with an `ApplyTo` (see "A general abstraction"), before anything else;
+- more of what sabpoles can already do, as organs and mutations. For the first pass, and likely to change later:
+  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them, as the existing founders have them;
+  - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working;
 - hooking it up to the real engine and UI.
 
 Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
@@ -98,7 +101,13 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
   In favour of keeping the lists: they mean order can't matter, and it's easier to tell what a mutation adds, which the rule below needs.
 - **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
   its own.
-- A gene's type probably isn't abstract, and might even be a struct.
+- **Genes** are in its `Genes` folder. A `Genome` is a sabpole's mutations and a value for each gene of every organ they add, and of the body.
+  - `OrganType` sets an organ's genes by reflection just after making it, so its constructor and initializers can't use them. To avoid that, Stuart might
+    go back to organs getting them from their `OrganContext`, or use a source generator.
+  - A mutation says what the genes of an organ it adds start as. The body's are in `SabpoleBody.StartingGenes`, a placeholder until there are founders.
+  - An organ that isn't in the body because its parent isn't there keeps its values, without drifting. One that's removed loses them.
+  - An organ can pass on something other than what it inherited, by `GetGeneToPassOn`, which is meant for learned weights.
+  - The mutability gene only affects how much genes drift so far, not how likely mutations are.
 - Every sabpole has the receptors for how fast it's moving and turning from the start, without having to gain them. Nothing adds them yet.
 - Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.

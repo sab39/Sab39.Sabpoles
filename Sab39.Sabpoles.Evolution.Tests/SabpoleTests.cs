@@ -9,16 +9,16 @@ public sealed class SabpoleTests
     /// <summary>
     /// Has one organ, <c>outer</c>, with <c>inner</c> inside it.
     /// </summary>
-    private readonly Sabpole parent = new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("inner", "outer")] }]));
+    private readonly Sabpole parent = new(new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("outer"), TestOrgan.Add("inner", "outer")] }])));
 
     [TestMethod]
     public void HueIsFromItsMutationsAndItsOwnShift()
-        => Assert.AreEqual(20, new Sabpole(new([new TestMutation("mutation") { HueShift = 100 }]), 10).Hue, 0.001f);
+        => Assert.AreEqual(20, new Sabpole(new(new([new TestMutation("mutation") { HueShift = 100 }])), 10).Hue, 0.001f);
 
     [TestMethod]
     public void ChildDoesNotInheritItsParentsOwnHueShifts()
     {
-        Sabpole shifted = new(new([]), 50);
+        Sabpole shifted = new(new(new([])), 50);
 
         // A roll of 0 gives the child no shift of its own.
         Assert.AreEqual(Hues.Starting, Sabpole.ChildOf(shifted, shifted, [], new FixedRandom(0)).Hue);
@@ -125,6 +125,7 @@ public sealed class SabpoleTests
         Assert.IsNotEmpty(first.Mutations.Mutations);
         CollectionAssert.AreEqual(getIds(first), getIds(repeated));
         Assert.AreEqual(first.Hue, repeated.Hue);
+        CollectionAssert.AreEquivalent(first.Genome.Genes, repeated.Genome.Genes);
         CollectionAssert.AreNotEqual(getIds(first), getIds(Breed(2)));
 
         static MutationId[] getIds(Sabpole sabpole) => [.. sabpole.Mutations.Mutations.Select(mutation => mutation.Id)];
@@ -136,7 +137,7 @@ public sealed class SabpoleTests
     private static Sabpole Breed(int seed)
     {
         Random random = new(seed);
-        Sabpole[] population = [.. Enumerable.Range(0, 10).Select(_ => new Sabpole(new([])))];
+        Sabpole[] population = [.. Enumerable.Range(0, 10).Select(_ => new Sabpole(new(new([]))))];
 
         for (var generation = 0; generation < 100; generation++)
         {

@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -10,6 +13,19 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// <param name="Type">The type of organ it is.</param>
 public sealed record OrganAddition(OrganId Organ, OrganId Parent, IOrganType Type)
 {
+    /// <summary>
+    /// What its genes start as, by name. After that they're inherited, and drift, so this only counts for a sabpole that hasn't inherited any.
+    /// </summary>
+    public ImmutableDictionary<string, Gene> Genes { get; init; } = [];
+
+    /// <summary>
+    /// The same, with what one of the organ's genes starts as.
+    /// </summary>
+    public OrganAddition WithGene(string name, Gene gene)
+        => Type.Genes.Any(type => type.Name == name)
+            ? this with { Genes = Genes.SetItem(name, gene) }
+            : throw new ArgumentException($"{Type.Identifier} has no gene called {name}.", nameof(name));
+
     /// <summary>
     /// Adds an organ to the body itself.
     /// </summary>

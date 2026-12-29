@@ -16,5 +16,6 @@ public sealed class GainTailMutation(MutationContext<SabpoleBody> context) : Mut
     public static GainTailMutation? Create(MutationContext context)
         => context.Sabpole.Mutations.HasOrgan(TailOrgan.UniqueId) ? null : new(context.For<SabpoleBody>());
 
-    public override IReadOnlyList<OrganAddition> Additions { get; } = [OrganAddition.Of<TailOrgan>(TailOrgan.UniqueId)];
+    public override IReadOnlyList<OrganAddition> Additions { get; }
+        = [OrganAddition.Of<TailOrgan>(TailOrgan.UniqueId).WithGene(nameof(TailOrgan.Length), new(TailOrgan.Shortest))];
 }

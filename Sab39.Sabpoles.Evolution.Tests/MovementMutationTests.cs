@@ -21,7 +21,7 @@ public sealed class MovementMutationTests
         where TOrgan : class, IOrgan<TOrgan>
     {
         Random random = new FixedRandom(0);
-        Sabpole without = new(new([]));
+        Sabpole without = new(new(new([])));
 
         var gained = mutate<TGain>(without, without.Body);
         var organ = gained.Body.GetOrgan<TOrgan>();
@@ -50,7 +50,7 @@ public sealed class MovementMutationTests
             var mutation = getMutation<TMutation>(sabpole, target);
             Assert.IsNotNull(mutation);
 
-            return new(sabpole.Mutations.With(mutation));
+            return new(sabpole.Genome.With(mutation));
         }
     }
 }

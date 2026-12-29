@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -68,19 +69,41 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
     }
 
     /// <summary>
+    /// Every gene of the body and of each organ these mutations add, even if what it would be part of isn't there, with what it starts as if
+    /// anything says. Always in the same order.
+    /// </summary>
+    internal IEnumerable<(GeneId Id, GeneType Type, Gene? Starting)> GetGenes()
+    {
+        foreach (var type in SabpoleBodyOrganType.Instance.Genes) yield return (new(SabpoleBody.UniqueId, type.Name), type, getStarting(SabpoleBody.StartingGenes, type));
+
+        foreach (var addition in Remaining().Select(remaining => remaining.Addition).DistinctBy(addition => addition.Organ))
+        {
+            foreach (var type in addition.Type.Genes) yield return (new(addition.Organ, type.Name), type, getStarting(addition.Genes, type));
+        }
+
+        static Gene? getStarting(ImmutableDictionary<string, Gene> genes, GeneType type) => genes.TryGetValue(type.Name, out var gene) ? gene : null;
+    }
+
+    /// <summary>
+    /// Makes a body for these mutations with every gene as it starts.
+    /// </summary>
+    public SabpoleBody CreateBody() => new Genome(this).CreateBody();
+
+    /// <summary>
     /// Makes the body of a new sabpole with these mutations, and every organ in it. One that several mutations add is only made once,
     /// and one whose parent isn't there isn't made at all.
     /// </summary>
+    /// <param name="genes">A value for every gene.</param>
     /// <exception cref="InvalidOperationException">
     /// Two mutations add the same organ to different parents. That's an error even if only one of them has any effect here, since both might
     /// in a descendant.
     /// </exception>
-    public SabpoleBody CreateBody()
+    public SabpoleBody CreateBody(IReadOnlyDictionary<GeneId, Gene> genes)
     {
         CheckOrgansHaveOneParent();
 
         var additions = Remaining().Select(remaining => remaining.Addition).DistinctBy(addition => addition.Organ).ToLookup(addition => addition.Parent);
-        SabpoleBody body = new();
+        var body = SabpoleBodyOrganType.Instance.CreateBody(genes);
         addChildren(body);
 
         return body;
@@ -89,7 +112,7 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
         {
             foreach (var addition in additions[parent.Id])
             {
-                var child = addition.Type.CreateOrgan(addition.Organ, parent);
+                var child = addition.Type.CreateOrgan(addition.Organ, parent, genes);
                 parent.AddChild(child);
                 addChildren(child);
             }

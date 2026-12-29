@@ -87,7 +87,7 @@ public sealed class TypeTests
         Assert.IsInstanceOfType<CustomOrganType>(OrganType<CustomOrgan>.Instance);
     }
 
-    private static readonly Sabpole sabpole = new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("organ")] }]));
+    private static readonly Sabpole sabpole = new(new(new([new TestMutation("mutation") { Additions = [TestOrgan.Add("organ")] }])));
 
     private static IMutation? GetCustomMutation(IOrgan organ, Random random)
     {

@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
@@ -20,7 +21,7 @@ public sealed class OrganTests
                 TestOrgan.Add("a1", "a"),
                 TestOrgan.Add("a2", "a1"),
                 TestOrgan.Add("b"),
-                OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId),
+                OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId).WithGene(nameof(FinsOrgan.Strength), new(1)),
             ],
         },
     ]).CreateBody();
@@ -64,20 +65,22 @@ public sealed class OrganTests
         Assert.IsEmpty(this.body.GetParents());
     }
 
+    private static readonly Dictionary<GeneId, Gene> genes = new() { [new("fins", nameof(FinsOrgan.Strength))] = new(1) };
+
     [TestMethod]
     public void OrganHasToBePartOfTheRightKindOfOrgan()
     {
         var type = OrganType<FinsOrgan>.Instance;
 
-        Assert.ThrowsExactly<ArgumentException>(() => type.CreateOrgan("fins", null));
-        Assert.ThrowsExactly<ArgumentException>(() => type.CreateOrgan("fins", this.body.GetOrgan("a")));
+        Assert.ThrowsExactly<ArgumentException>(() => type.CreateOrgan("fins", null, genes));
+        Assert.ThrowsExactly<ArgumentException>(() => type.CreateOrgan("fins", this.body.GetOrgan("a"), genes));
     }
 
     [TestMethod]
     public void CreatedOrganIsNotAChildUntilItIsAdded()
     {
         SabpoleBody parent = new();
-        var organ = OrganType<FinsOrgan>.Instance.CreateOrgan("fins", parent);
+        var organ = OrganType<FinsOrgan>.Instance.CreateOrgan("fins", parent, genes);
 
         Assert.IsInstanceOfType<FinsOrgan>(organ);
         Assert.AreSame(OrganType<FinsOrgan>.Instance, organ.Type);

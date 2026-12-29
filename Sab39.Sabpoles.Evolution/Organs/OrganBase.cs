@@ -1,3 +1,5 @@
+using Sab39.Sabpoles.Evolution.Genes;
+
 namespace Sab39.Sabpoles.Evolution.Organs;
 
 /// <summary>
@@ -25,4 +27,7 @@ public abstract class OrganBase<TParent>(OrganContext context) : IOrgan
     public IReadOnlyList<IOrgan> Children => this.children;
 
     void IOrgan.AddChild(IOrgan child) => this.children.Add(child);
+
+    /// <inheritdoc cref="IOrgan.GetGeneToPassOn"/>
+    public virtual Gene GetGeneToPassOn(GeneType type, Gene gene) => gene;
 }

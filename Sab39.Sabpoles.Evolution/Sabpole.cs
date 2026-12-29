@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 
@@ -6,13 +7,15 @@ namespace Sab39.Sabpoles.Evolution;
 /// <summary>
 /// A placeholder for a sabpole, for trying out how evolution works. In the end it has to be merged somehow with the engine's.
 /// </summary>
-/// <param name="mutations">Its mutations, which say everything that it passes on.</param>
+/// <param name="genome">Everything it inherited.</param>
 /// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
-public sealed class Sabpole(MutationSet mutations, float hueShift = 0)
+public sealed class Sabpole(Genome genome, float hueShift = 0)
 {
-    public MutationSet Mutations { get; } = mutations;
+    public Genome Genome { get; } = genome;
 
-    public SabpoleBody Body { get; } = mutations.CreateBody();
+    public MutationSet Mutations => Genome.Mutations;
+
+    public SabpoleBody Body { get; } = genome.CreateBody();
 
     /// <summary>
     /// How different its own hue is from what its mutations make it, in degrees either way.
@@ -22,10 +25,10 @@ public sealed class Sabpole(MutationSet mutations, float hueShift = 0)
     /// <summary>
     /// What colour it is, to other sabpoles as well as to us.
     /// </summary>
-    public float Hue { get; } = Hues.Normalize(mutations.Hue + hueShift);
+    public float Hue { get; } = Hues.Normalize(genome.Mutations.Hue + hueShift);
 
     /// <summary>
-    /// A new child, with mutations inherited from both parents and maybe some new ones.
+    /// A new child, with mutations and genes inherited from both parents and maybe some new mutations.
     /// </summary>
     /// <remarks>
     /// Each organ the child would have from what it inherits gets a chance at each type of mutation, one after another, so each
@@ -37,7 +40,7 @@ public sealed class Sabpole(MutationSet mutations, float hueShift = 0)
     /// <param name="random">Where every bit of chance comes from.</param>
     public static Sabpole ChildOf(Sabpole mother, Sabpole father, IReadOnlyList<IMutationType> types, Random random)
     {
-        Sabpole child = new(MutationSet.Inherit(mother.Mutations, father.Mutations, random), Hues.RandomShift(random));
+        Sabpole child = new(Genome.Inherit(mother, father, random), Hues.RandomShift(random));
 
         OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Select(organ => organ.Id)];
         foreach (var id in organs)
@@ -45,14 +48,23 @@ public sealed class Sabpole(MutationSet mutations, float hueShift = 0)
             foreach (var type in types)
             {
                 // Found again each time, since it's a different body after each mutation, and one of them might have removed it.
-                if (child.FindOrgan(id) is not { } organ) break;
+                if (child.Body.Find(id) is not { } organ) break;
 
-                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = new(child.Mutations.With(mutation), child.HueShift);
+                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = new(child.Genome.With(mutation), child.HueShift);
             }
         }
 
         return child;
     }
 
-    private IOrgan? FindOrgan(OrganId id) => id == Body.Id ? Body : Body.GetOrgan(id);
+    /// <summary>
+    /// What a child gets from this parent for one of its genes, or null if it doesn't have that.
+    /// </summary>
+    internal Gene? GetGeneToPassOn(GeneId id, GeneType type)
+    {
+        if (!Genome.Genes.TryGetValue(id, out var gene)) return null;
+
+        // Its organ might not be in the body, because what that would be part of isn't there.
+        return Body.Find(id.Organ)?.GetGeneToPassOn(type, gene) ?? gene;
+    }
 }
