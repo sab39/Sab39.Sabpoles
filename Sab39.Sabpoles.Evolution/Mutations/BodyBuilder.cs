@@ -8,20 +8,27 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// Makes a body by applying mutations to it, and is what each of them changes it with.
 /// </summary>
 /// <remarks>
-/// They're applied in the order they're in a <see cref="MutationSet"/>. One whose organ isn't there waits until it is, and is then the next
+/// There's one of these for each body, and every mutation is only applied to it once. New ones are applied to it as it is.
+///
+/// They're applied in the order they're given, which is the order they're in a <see cref="MutationSet"/>. One whose organ isn't there waits until it is, and is then the next
 /// to be applied, unless another before it is waiting for the same thing. If its organ never turns up, it's dormant.
 /// </remarks>
 public sealed class BodyBuilder
 {
     /// <summary>
-    /// The values there were to begin with, whether or not there's an organ for them.
+    /// Finds what was inherited for a gene, or null if nothing was. It's only asked once for each.
     /// </summary>
-    private readonly IReadOnlyDictionary<GeneId, Gene> given;
+    private readonly Func<GeneId, Gene?> getInherited;
 
     /// <summary>
-    /// Those, and what everything else in the body has started as.
+    /// What it's said so far. An organ that's removed might be added again, and then has the same.
     /// </summary>
-    private readonly Dictionary<GeneId, Gene> genes;
+    private readonly Dictionary<GeneId, Gene?> inherited = [];
+
+    /// <summary>
+    /// The value of every gene in the body.
+    /// </summary>
+    private readonly Dictionary<GeneId, Gene> genes = [];
 
     /// <summary>
     /// Which mutations added each organ in the body, not counting any that have been undone. None for those that are built in.
@@ -30,25 +37,22 @@ public sealed class BodyBuilder
 
     private readonly HashSet<OrganId> removed = [];
 
-    /// <param name="mutations">The mutations to apply.</param>
-    /// <param name="genes">Values for genes. Any that are missing start as whatever adds the organ says.</param>
-    internal BodyBuilder(MutationSet mutations, IReadOnlyDictionary<GeneId, Gene> genes)
+    /// <param name="getInherited">
+    /// Finds what was inherited for a gene, just before the organ it's for is made, or null for it to start as whatever adds the organ says.
+    /// </param>
+    internal BodyBuilder(Func<GeneId, Gene?> getInherited)
     {
-        this.given = genes;
-        this.genes = genes.ToDictionary();
-        foreach (var (name, gene) in SabpoleBody.StartingGenes) this.genes.TryAdd(new(SabpoleBody.UniqueId, name), gene);
+        this.getInherited = getInherited;
 
+        AddGenes(SabpoleBodyOrganType.Instance, SabpoleBody.UniqueId, [.. SabpoleBody.StartingGenes.Select(gene => (gene.Key, gene.Value))]);
         Body = SabpoleBodyOrganType.Instance.CreateBody(this.genes);
+        Body.SetAddedBy(this.addedBy);
+
         foreach (var (type, id) in SabpoleBody.BuiltIn)
         {
             Body.Add(type.CreateOrgan(id, Body, this.genes), Body);
             this.addedBy.Add(id, []);
         }
-
-        Dormant = Apply(mutations);
-        foreach (var useless in NeuronBase.FindUseless(Body)) Remove(useless);
-
-        Body.SetAddedBy(this.addedBy);
     }
 
     /// <summary>
@@ -56,24 +60,16 @@ public sealed class BodyBuilder
     /// </summary>
     public SabpoleBody Body { get; }
 
-    /// <summary>
-    /// The mutations that had nothing to apply to, or that are still waiting to do some of what they do.
-    /// </summary>
-    internal IReadOnlySet<MutationId> Dormant { get; }
+    /// <inheritdoc cref="genes"/>
+    internal IReadOnlyDictionary<GeneId, Gene> Genes => this.genes;
 
     /// <summary>
-    /// The value of every gene in the body.
+    /// Whether a gene is for an organ that's only missing because a mutation that adds it is waiting for something, rather than removed.
     /// </summary>
-    internal IEnumerable<KeyValuePair<GeneId, Gene>> Genes
-        => from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
-           from type in organ.Type.Genes
-           let id = new GeneId(organ.Id, type.Name)
-           select KeyValuePair.Create(id, this.genes[id]);
-
-    /// <summary>
-    /// Whether an organ was there at some point, but isn't any more.
-    /// </summary>
-    internal bool IsRemoved(OrganId organ) => this.removed.Contains(organ);
+    /// <param name="gene">Which gene.</param>
+    /// <param name="addedBy">The mutations that add the organ.</param>
+    internal bool IsDormant(GeneId gene, IReadOnlyCollection<MutationId> addedBy)
+        => !this.genes.ContainsKey(gene) && !this.removed.Contains(gene.Organ) && this.waiting.Any(step => addedBy.Contains(step.Mutation));
 
     /// <summary>
     /// Something for a mutation to do, once there's everything it needs.
@@ -91,17 +87,24 @@ public sealed class BodyBuilder
 
     private Step? current;
 
+    /// <summary>
+    /// How many mutations there have been so far.
+    /// </summary>
+    private int count;
+
     private MutationId currentMutation => this.current?.Mutation ?? throw new InvalidOperationException("A body can only be changed by a mutation that's being applied to it.");
 
     private bool IsReady(IReadOnlyList<OrganId> needs) => needs.All(id => Body.Find(id) is not null);
 
     /// <summary>
-    /// Applies every mutation that it can, and returns the rest.
+    /// Applies some more mutations, and any that were waiting for what those do. They have to come after all those there have been already.
     /// </summary>
-    private HashSet<MutationId> Apply(MutationSet mutations)
+    internal void Apply(IEnumerable<IMutation> mutations)
     {
-        this.waiting.AddRange(mutations.Mutations.Select((mutation, index)
-            => new Step(index, mutation.Id, [mutation.OrganId], () => mutation.ApplyTo(Body.Find(mutation.OrganId)!, this))));
+        foreach (var mutation in mutations)
+        {
+            this.waiting.Add(new(this.count++, mutation.Id, [mutation.OrganId], () => mutation.ApplyTo(Body.Find(mutation.OrganId)!, this)));
+        }
 
         while (this.waiting.FirstOrDefault(step => IsReady(step.Needs)) is { } next)
         {
@@ -111,7 +114,29 @@ public sealed class BodyBuilder
         }
 
         this.current = null;
-        return this.waiting.Select(step => step.Mutation).ToHashSet();
+        NeuronBase.MarkUseless(Body);
+    }
+
+    /// <summary>
+    /// Changes whichever genes go by the sabpole's hue, for when that changes.
+    /// </summary>
+    /// <param name="shift">How much it's changed by, in degrees either way.</param>
+    internal void AdaptToHue(float shift)
+    {
+        foreach (var organ in Body.GetOrgans<IOrgan>())
+        {
+            var isChanged = false;
+            foreach (var type in organ.Type.Genes)
+            {
+                GeneId id = new(organ.Id, type.Name);
+                var adapted = organ.AdaptGeneToHue(type, this.genes[id], shift);
+
+                isChanged |= adapted != this.genes[id];
+                this.genes[id] = adapted;
+            }
+
+            if (isChanged) organ.Type.SetGenes(organ, this.genes);
+        }
     }
 
     /// <summary>
@@ -175,13 +200,7 @@ public sealed class BodyBuilder
             return existing;
         }
 
-        foreach (var (name, gene) in startingGenes)
-        {
-            var geneType = type.Genes.FirstOrDefault(known => known.Name == name)
-                ?? throw new ArgumentException($"{type.Identifier} has no gene called {name}.", nameof(startingGenes));
-
-            this.genes.TryAdd(new(id, name), gene with { Value = geneType.Normalize(gene.Value) });
-        }
+        AddGenes(type, id, startingGenes);
 
         var organ = type.CreateOrgan(id, parent, this.genes);
         Body.Add(organ, parent);
@@ -189,6 +208,26 @@ public sealed class BodyBuilder
         this.removed.Remove(id);
 
         return organ;
+    }
+
+    /// <summary>
+    /// Finds a value for every gene of an organ that's about to be made: what was inherited, or otherwise what it starts as.
+    /// </summary>
+    private void AddGenes(IOrganType type, OrganId organ, IReadOnlyList<(string Name, Gene Gene)> startingGenes)
+    {
+        foreach (var (name, gene) in startingGenes)
+        {
+            var geneType = type.Genes.FirstOrDefault(known => known.Name == name)
+                ?? throw new ArgumentException($"{type.Identifier} has no gene called {name}.", nameof(startingGenes));
+
+            this.genes[new(organ, name)] = gene with { Value = geneType.Normalize(gene.Value) };
+        }
+
+        foreach (var id in type.Genes.Select(gene => new GeneId(organ, gene.Name)))
+        {
+            if (!this.inherited.TryGetValue(id, out var value)) this.inherited.Add(id, value = this.getInherited(id));
+            if (value is { } gene) this.genes[id] = gene;
+        }
     }
 
     /// <summary>
@@ -229,11 +268,7 @@ public sealed class BodyBuilder
             this.addedBy.Remove(each.Id);
             this.removed.Add(each.Id);
 
-            // If it's added again, it starts as whatever adds it then says.
-            foreach (var id in each.Type.Genes.Select(type => new GeneId(each.Id, type.Name)))
-            {
-                if (!this.given.ContainsKey(id)) this.genes.Remove(id);
-            }
+            foreach (var type in each.Type.Genes) this.genes.Remove(new(each.Id, type.Name));
         }
 
         Body.Remove(organ);

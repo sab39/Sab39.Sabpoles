@@ -31,15 +31,16 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
     public OrganId Unsplit => Lineage.Unsplit;
 
     /// <summary>
-    /// Every neuron in a body that can't do anything: one that nothing gets to from a receptor, or that doesn't get to an effector.
+    /// Marks every neuron in a body that can't do anything, and every connection to or from one: those that nothing gets to from a receptor, or that
+    /// don't get to an effector.
     /// </summary>
     /// <remarks>
     /// By following connections, since neurons connected in a loop can be cut off from everything else and still have some.
     /// </remarks>
-    internal static IReadOnlyList<NeuronBase> FindUseless(SabpoleBody body)
+    internal static void MarkUseless(SabpoleBody body)
     {
         List<NeuronBase> neurons = [.. body.GetOrgans<NeuronBase>()];
-        if (neurons.Count == 0) return [];
+        if (neurons.Count == 0) return;
 
         List<ConnectionOrgan> connections = [.. body.GetOrgans<ConnectionOrgan>()];
 
@@ -50,7 +51,10 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
             body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase),
             connections.ToLookup(connection => connection.Target, connection => connection.Source));
 
-        return [.. neurons.Where(neuron => !reached.Contains(neuron.Id) || !useful.Contains(neuron.Id))];
+        foreach (var neuron in neurons) neuron.IsUseless = !reached.Contains(neuron.Id) || !useful.Contains(neuron.Id);
+
+        var useless = neurons.Where(neuron => neuron.IsUseless).Select(neuron => neuron.Id).ToHashSet();
+        foreach (var connection in connections) connection.IsUseless = useless.Contains(connection.Source) || useless.Contains(connection.Target);
     }
 
     private static HashSet<OrganId> GetReach(IEnumerable<IOrgan> start, ILookup<OrganId, OrganId> steps)

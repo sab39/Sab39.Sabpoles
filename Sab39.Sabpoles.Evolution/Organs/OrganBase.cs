@@ -37,4 +37,7 @@ public abstract class OrganBase<TParent>(OrganContext context) : IOrgan
 
     /// <inheritdoc cref="IOrgan.Needs"/>
     public virtual IReadOnlyList<OrganId> Needs => [];
+
+    /// <inheritdoc cref="IOrgan.IsUseless"/>
+    public bool IsUseless { get; internal set; }
 }

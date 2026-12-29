@@ -93,10 +93,11 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
   - The order they're applied in was Claude's choice: each new mutation has a `Sequence` one higher than any its sabpole already had, and they go by that and
     then by ID. One whose organ isn't there waits until it is, and is dormant if that never happens.
   - So order can matter: an organ that's removed and gained again doesn't get back what earlier mutations had added inside it.
-  - `ChildOf` makes the whole body again after each new mutation, so that the next one can see what it did.
+  - A sabpole only ever has one body, and each mutation is only applied to it once. `ChildOf` applies what's inherited, blending and drifting each organ's genes
+    as it's made, and then applies each new mutation to that same body, so that the next one can see what it did.
 - **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
   its own. A body knows which mutations added each organ it has, by `GetAddedBy`.
-- **Genes** are in its `Genes` folder. A `Genome` is a sabpole's mutations and a value for each gene of every organ they add, and of the body.
+- **Genes** are in its `Genes` folder. A `Genome` is a sabpole's mutations and a value for each gene of every organ they add, and of the body: what it takes to make it again.
   - `OrganType` sets an organ's genes by reflection just after making it, so its constructor and initializers can't use them. To avoid that, Stuart might
     go back to organs getting them from their `OrganContext`, or use a source generator.
   - A mutation says what the genes of an organ it adds start as. The body's are in `SabpoleBody.StartingGenes`, a placeholder until there are founders.
@@ -113,7 +114,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
     `BodyBuilder.When`, so a new eye is there even if what it would connect to isn't.
   - Splitting, merging and forming a neuron replace organs with new ones, which start with whatever values the old ones had at the time.
   - Each half knows what it was before it split, so that neurons that take the highest or lowest can still add halves up first.
-  - Neurons that can't do anything are left out of the body, but the mutations that add them are still there.
+  - Neurons that can't do anything are still in the body, but marked with `IsUseless`. No mutations happen to them, nothing new connects to them, and they
+    shouldn't cost anything.
   - Chances are for each organ, set to come to about what the engine's do for a simple sabpole. They're constants, rather than a world's settings.
 - Not the same as the engine: satisfaction isn't there at all, eyes and neurons that evolved separately are never blended, and genetic distance isn't defined.
 - Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
@@ -150,7 +152,9 @@ tested or decided:
 ## To decide
 
 - What to do about sabpoles having more and more mutations. With no selection, they have about 160 each after 200 generations, many of which do nothing any more, such as
-  gaining a connection that's since been lost. Every one of them is applied each time a body is made.
+  gaining a connection that's since been lost. Every one of them is applied to each child that inherits it.
+- Whether a child's body can be made without applying every mutation it inherits, by taking advantage of already having its parents' bodies. That's Stuart's idea, to explore
+  at some later point. He's not certain that it's efficiently possible.
 - What happens when one parent has split a neuron and the other has a newer connection to it. For now that connection is dormant in a child that gets both.
 - Whether mutations can be unique, as organs can, so that there's never more than one that gains fins, say. That goes against each mutation having a random hue
   shift of its own.

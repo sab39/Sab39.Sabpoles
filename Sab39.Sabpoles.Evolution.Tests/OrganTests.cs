@@ -10,7 +10,7 @@ public sealed class OrganTests
     /// <summary>
     /// A body with two organs in it, <c>a</c> and <c>b</c>, and in <c>a</c>, <c>a1</c> with <c>a2</c> inside it. There are fins as well, in the body.
     /// </summary>
-    private readonly SabpoleBody body = new Genome(new(
+    private readonly SabpoleBody body = new Sabpole(new(new(
     [
         new TestMutation("mutation", (body, builder) =>
         {
@@ -20,7 +20,7 @@ public sealed class OrganTests
             builder.AddOrgan<TestOrgan>("b", body);
             builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)));
         }),
-    ])).CreateBody();
+    ]))).Body;
 
     [TestMethod]
     public void GetOrganFindsOneByIdHoweverDeep()

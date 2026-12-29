@@ -50,7 +50,7 @@ public sealed class MovementMutationTests
             var mutation = getMutation<TMutation>(sabpole, target);
             Assert.IsNotNull(mutation);
 
-            return new(sabpole.Genome.With(mutation));
+            return sabpole.With(mutation);
         }
     }
 }

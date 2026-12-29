@@ -32,5 +32,7 @@ public sealed class SabpoleBodyOrganType : IOrganType
     /// </summary>
     IOrgan IOrganType.CreateOrgan(OrganId id, IOrgan? parent, IReadOnlyDictionary<GeneId, Gene> genes) => CreateBody(genes);
 
+    void IOrganType.SetGenes(IOrgan organ, IReadOnlyDictionary<GeneId, Gene> genes) => this.genes.Set((SabpoleBody)organ, genes);
+
     public override string ToString() => Name;
 }

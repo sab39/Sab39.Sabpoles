@@ -10,6 +10,17 @@ public static class TestExtensions
     extension(Sabpole sabpole)
     {
         /// <summary>
+        /// Another sabpole just like this one, but with one more mutation. This one stays as it is.
+        /// </summary>
+        public Sabpole With(IMutation mutation)
+        {
+            Sabpole other = new(sabpole.Genome, sabpole.HueShift);
+            other.Add(mutation);
+
+            return other;
+        }
+
+        /// <summary>
         /// The same sabpole after a particular type of mutation has happened to one of its organs, however unlikely that is.
         /// </summary>
         public Sabpole Mutate<TMutation>(OrganId organ, Random random)

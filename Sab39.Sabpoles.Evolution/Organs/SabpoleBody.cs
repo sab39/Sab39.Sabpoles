@@ -35,18 +35,17 @@ public sealed class SabpoleBody : IOrgan
     void IOrgan.AddChild(IOrgan child) => this.children.Add(child);
     void IOrgan.RemoveChild(IOrgan child) => this.children.Remove(child);
 
-    private ImmutableDictionary<OrganId, ImmutableArray<MutationId>> addedBy = [];
+    private IReadOnlyDictionary<OrganId, List<MutationId>> addedBy = ImmutableDictionary<OrganId, List<MutationId>>.Empty;
 
     /// <summary>
     /// Which mutations added an organ, not counting any that have been undone. None for the body itself, or for an organ that isn't there.
     /// </summary>
-    public ImmutableArray<MutationId> GetAddedBy(OrganId organ) => this.addedBy.TryGetValue(organ, out var mutations) ? mutations : [];
+    public ImmutableArray<MutationId> GetAddedBy(OrganId organ) => this.addedBy.TryGetValue(organ, out var mutations) ? [.. mutations] : [];
 
     /// <summary>
-    /// Says which mutations added every organ, once they're all there. Only for <see cref="BodyBuilder"/>.
+    /// Says where to look for which mutations added each organ, which is kept up to date. Only for <see cref="BodyBuilder"/>.
     /// </summary>
-    internal void SetAddedBy(IReadOnlyDictionary<OrganId, List<MutationId>> addedBy)
-        => this.addedBy = addedBy.ToImmutableDictionary(organ => organ.Key, organ => organ.Value.ToImmutableArray());
+    internal void SetAddedBy(IReadOnlyDictionary<OrganId, List<MutationId>> addedBy) => this.addedBy = addedBy;
 
     /// <summary>
     /// The organs that every body has from the start, without any mutation adding them. They can't be removed.

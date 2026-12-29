@@ -58,11 +58,11 @@ public sealed class FounderTests
         var neither = tailed.Mutate<LoseTailMutation>(TailOrgan.UniqueId, this.random);
         Assert.IsNull(neither.Body.GetOrgan<ThrustEffector>());
         Assert.IsNull(neither.Body.GetOrgan<TurnEffector>());
-        Assert.IsEmpty(neither.Body.GetOrgans<NeuronBase>());
+        Assert.IsTrue(neither.Body.GetOrgans<NeuronBase>().All(neuron => neuron.IsUseless));
 
         // Everything's back if it's gained again.
         var regained = neither.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.ContainsSingle(regained.Body.GetOrgans<NeuronBase>());
+        Assert.IsFalse(Assert.ContainsSingle(regained.Body.GetOrgans<NeuronBase>()).IsUseless);
         Assert.IsNotNull(regained.GetConnection(GainTailMutation.SteeringNeuronId, "turn"));
     }
 

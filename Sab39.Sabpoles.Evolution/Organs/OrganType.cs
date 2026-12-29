@@ -31,5 +31,7 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
         return organ;
     }
 
+    void IOrganType.SetGenes(IOrgan organ, IReadOnlyDictionary<GeneId, Gene> genes) => this.genes.Set((TOrgan)organ, genes);
+
     IOrgan IOrganType.CreateOrgan(OrganId id, IOrgan? parent, IReadOnlyDictionary<GeneId, Gene> genes) => CreateOrgan(id, parent, genes);
 }

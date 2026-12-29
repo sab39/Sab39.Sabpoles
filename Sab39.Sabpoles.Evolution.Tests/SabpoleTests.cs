@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
@@ -91,6 +92,22 @@ public sealed class SabpoleTests
     }
 
     [TestMethod]
+    public void EveryMutationIsOnlyAppliedOnce()
+    {
+        List<MutationId> applied = [];
+        TestMutation create(MutationId id, int sequence) => new(id, (_, _) => applied.Add(id)) { Sequence = sequence };
+
+        Sabpole mother = new(new(new([create("a", 0), create("b", 1)])));
+        applied.Clear();
+
+        var next = 2;
+        TestMutationType type = new(context => next < 5 ? create($"new{next}", next++) : null);
+        Sabpole.ChildOf(mother, mother, [type], new Random(1));
+
+        CollectionAssert.AreEqual(new MutationId[] { "a", "b", "new2", "new3", "new4" }, applied);
+    }
+
+    [TestMethod]
     public void LaterChancesSeeEarlierMutationsButNewOrgansGetNone()
     {
         List<OrganId> chances = [];
@@ -173,8 +190,23 @@ public sealed class SabpoleTests
             Assert.HasCount(ids.Count, ids.Distinct());
             Assert.IsTrue(body.GetOrgans<IOrgan>().SelectMany(organ => organ.Needs).All(ids.Contains));
             Assert.IsTrue(body.GetOrgans<EyeOrgan>().All(eye => eye.Children.Count > 0));
-            Assert.IsEmpty(NeuronBase.FindUseless(body));
         }
+
+        // Made again from its genome, each comes out the same as it was when its new mutations happened to a body it already had.
+        foreach (var sabpole in population)
+        {
+            Sabpole again = new(sabpole.Genome, sabpole.HueShift);
+
+            CollectionAssert.AreEquivalent(getOrgans(sabpole), getOrgans(again));
+            CollectionAssert.AreEquivalent(sabpole.Genome.Genes, again.Genome.Genes);
+            CollectionAssert.AreEquivalent(getDormant(sabpole), getDormant(again));
+            Assert.AreEqual(sabpole.Hue, again.Hue);
+        }
+
+        static (OrganId, OrganId?, bool, string)[] getOrgans(Sabpole sabpole)
+            => [.. sabpole.Body.GetOrgans<IOrgan>().Select(organ => (organ.Id, organ.Parent?.Id, organ.IsUseless, string.Join(" ", sabpole.Body.GetAddedBy(organ.Id))))];
+
+        static (GeneId, Gene)[] getDormant(Sabpole sabpole) => [.. sabpole.Genome.DormantGenes.Select(gene => (gene.Id, gene.Gene))];
 
         // Every kind of organ turned up somewhere.
         var kinds = population.SelectMany(sabpole => sabpole.Body.GetOrgans<IOrgan>()).Select(organ => organ.GetType()).Distinct().ToList();

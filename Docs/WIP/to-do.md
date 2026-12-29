@@ -11,7 +11,7 @@ enjoys or whatever unblocks something he does.
 - First: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, with a general
   abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`. The next things to do are:
   - Hooking it up to the real engine and UI.
-  - Optimizing it, which it's expected to need.
+  - Optimizing it, which it's expected to need. Later, that includes exploring whether a child's body can be made from its parents' bodies.
 - Also part of that:
   - Saved worlds listing the types they know about: `save-format.md`.
   - A child always getting at least one of two mutations that add the same organ.

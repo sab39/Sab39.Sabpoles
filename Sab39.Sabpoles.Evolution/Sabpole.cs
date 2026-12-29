@@ -7,31 +7,71 @@ namespace Sab39.Sabpoles.Evolution;
 /// <summary>
 /// A placeholder for a sabpole, for trying out how evolution works. In the end it has to be merged somehow with the engine's.
 /// </summary>
-/// <param name="genome">Everything it inherited.</param>
-/// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
-public sealed class Sabpole(Genome genome, float hueShift = 0)
+/// <remarks>
+/// It only ever has one body. New mutations happen to that before it's born, and nothing about what it inherited changes after that.
+/// </remarks>
+public sealed class Sabpole
 {
-    public Genome Genome { get; } = genome;
+    private readonly BodyBuilder builder;
 
-    public MutationSet Mutations => Genome.Mutations;
+    /// <summary>
+    /// Every gene it inherited that might turn out to be dormant.
+    /// </summary>
+    private readonly IReadOnlyCollection<InheritedGene> inherited;
 
-    public SabpoleBody Body { get; } = genome.CreateBody();
+    /// <param name="genome">What it is.</param>
+    /// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
+    public Sabpole(Genome genome, float hueShift = 0)
+        : this(genome.Mutations, GetValues(genome), genome.DormantGenes, hueShift)
+    {
+    }
+
+    private Sabpole(MutationSet mutations, Func<GeneId, Gene?> getInherited, IReadOnlyCollection<InheritedGene> inherited, float hueShift)
+    {
+        this.builder = new(getInherited);
+        this.inherited = inherited;
+        HueShift = hueShift;
+        Mutations = mutations;
+        Hue = Hues.Normalize(mutations.Hue + hueShift);
+
+        this.builder.Apply(mutations.Mutations);
+    }
+
+    private static Func<GeneId, Gene?> GetValues(Genome genome)
+    {
+        var dormant = genome.DormantGenes.ToDictionary(gene => gene.Id, gene => gene.Gene);
+        return id => genome.Genes.TryGetValue(id, out var gene) || dormant.TryGetValue(id, out gene) ? gene : null;
+    }
+
+    public MutationSet Mutations { get; private set; }
+
+    public SabpoleBody Body => this.builder.Body;
 
     /// <summary>
     /// How different its own hue is from what its mutations make it, in degrees either way.
     /// </summary>
-    public float HueShift { get; } = hueShift;
+    public float HueShift { get; }
 
     /// <summary>
     /// What colour it is, to other sabpoles as well as to us.
     /// </summary>
-    public float Hue { get; } = Hues.Normalize(genome.Mutations.Hue + hueShift);
+    public float Hue { get; private set; }
+
+    /// <summary>
+    /// What it would take to make it again.
+    /// </summary>
+    public Genome Genome => new(Mutations, this.builder.Genes, dormantGenes);
+
+    private IEnumerable<InheritedGene> dormantGenes => this.inherited.Where(gene => this.builder.IsDormant(gene.Id, gene.AddedBy));
 
     /// <summary>
     /// A new child, with mutations and genes inherited from both parents and maybe some new mutations.
     /// </summary>
     /// <remarks>
-    /// Each organ the child would have from what it inherits gets a chance at each type of mutation, one after another, so each
+    /// A gene that both parents have is blended, and one that only one has is as that parent has it. Then each drifts a little as the organ it's for is
+    /// made, so those for organs that aren't made stay as they are for whenever they might be needed.
+    ///
+    /// Each organ the child has from what it inherits gets a chance at each type of mutation, one after another, so each
     /// new mutation sees what those before it did. Organs that are themselves new don't get a chance until the next generation.
     /// </remarks>
     /// <param name="mother">One parent.</param>
@@ -40,17 +80,25 @@ public sealed class Sabpole(Genome genome, float hueShift = 0)
     /// <param name="random">Where every bit of chance comes from.</param>
     public static Sabpole ChildOf(Sabpole mother, Sabpole father, IReadOnlyList<IMutationType> types, Random random)
     {
-        Sabpole child = new(Genome.Inherit(mother, father, random), Hues.RandomShift(random));
+        var mutations = MutationSet.Inherit(mother.Mutations, father.Mutations, random);
+        var inherited = InheritGenes(mother, father, mutations, random);
+        var mutability = float.Lerp(mother.Body.Mutability.Value, father.Body.Mutability.Value, 0.5f);
 
-        OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Select(organ => organ.Id)];
+        Sabpole child = new(
+            mutations,
+            id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, mutability, random) : null,
+            inherited.Values,
+            Hues.RandomShift(random));
+
+        OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Where(organ => !organ.IsUseless).Select(organ => organ.Id)];
         foreach (var id in organs)
         {
             foreach (var type in types)
             {
-                // Found again each time, since it's a different body after each mutation, and one of them might have removed it.
-                if (child.Body.Find(id) is not { } organ) break;
+                // Looked for again each time, since the last mutation might have removed it, or left it with nothing to do.
+                if (child.Body.Find(id) is not { IsUseless: false } organ) break;
 
-                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = child.With(mutation);
+                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child.Add(mutation);
             }
         }
 
@@ -58,30 +106,48 @@ public sealed class Sabpole(Genome genome, float hueShift = 0)
     }
 
     /// <summary>
-    /// The same sabpole with one more mutation, and so another hue.
+    /// What a child with these mutations gets for every gene that either parent has, whether or not it turns out to have the organ it's for.
     /// </summary>
-    public Sabpole With(IMutation mutation)
+    private static OrderedDictionary<GeneId, InheritedGene> InheritGenes(Sabpole mother, Sabpole father, MutationSet mutations, Random random)
     {
-        var genes = from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
-                    from type in organ.Type.Genes
-                    let id = new GeneId(organ.Id, type.Name)
-                    select KeyValuePair.Create(id, organ.AdaptGeneToHue(type, Genome.Genes[id], mutation.HueShift));
+        OrderedDictionary<GeneId, InheritedGene> inherited = [];
+        foreach (var gene in mother.GetGenesToPassOn(mutations)) inherited.Add(gene.Id, gene);
+        foreach (var gene in father.GetGenesToPassOn(mutations))
+        {
+            inherited[gene.Id] = inherited.TryGetValue(gene.Id, out var fromMother) ? InheritedGene.Blend(fromMother, gene, random) : gene;
+        }
 
-        return new(new(Mutations.With(mutation), genes.ToDictionary(), Genome.DormantGenes), HueShift);
+        return inherited;
     }
 
     /// <summary>
     /// What a child with these mutations gets from this parent for each of its genes, dormant ones included. Always in the same order.
     /// </summary>
-    internal IEnumerable<InheritedGene> GetGenesToPassOn(MutationSet child)
+    private IEnumerable<InheritedGene> GetGenesToPassOn(MutationSet child)
     {
         var shift = Hues.GetOffset(Mutations.Hue, child.Hue);
 
         var genes = from organ in Body.GetOrgans<IOrgan>().Prepend(Body)
                     from type in organ.Type.Genes
                     let id = new GeneId(organ.Id, type.Name)
-                    select new InheritedGene(id, type, organ.AdaptGeneToHue(type, organ.GetGeneToPassOn(type, Genome.Genes[id]), shift), Body.GetAddedBy(organ.Id));
+                    let gene = organ.GetGeneToPassOn(type, this.builder.Genes[id])
+                    select new InheritedGene(id, type, organ.AdaptGeneToHue(type, gene, shift), Body.GetAddedBy(organ.Id));
 
-        return genes.Concat(Genome.DormantGenes);
+        return genes.Concat(dormantGenes);
+    }
+
+    /// <summary>
+    /// Has a new mutation happen to it, which changes its hue as well. Only for before it's born.
+    /// </summary>
+    /// <remarks>
+    /// The mutation comes after every other it has, so applying it to the body as it is comes to the same as making the body again.
+    /// </remarks>
+    internal void Add(IMutation mutation)
+    {
+        Mutations = Mutations.With(mutation);
+        Hue = Hues.Normalize(Mutations.Hue + HueShift);
+
+        this.builder.AdaptToHue(mutation.HueShift);
+        this.builder.Apply([mutation]);
     }
 }

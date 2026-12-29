@@ -17,7 +17,7 @@ public sealed record NewConnection(OrganId Target, float Weight)
     /// <summary>
     /// Picks where a connection could go from a new receptor, or null if there's nowhere.
     /// </summary>
-    public static NewConnection? Pick(SabpoleBody body, Random random) => Pick([.. body.GetOrgans<IEffector>()], random);
+    public static NewConnection? Pick(SabpoleBody body, Random random) => Pick([.. body.GetOrgans<IEffector>().Where(effector => !effector.IsUseless)], random);
 
     /// <summary>
     /// Picks where another connection could go from a receptor, or null if there's nowhere.
@@ -26,6 +26,7 @@ public sealed record NewConnection(OrganId Target, float Weight)
         => Pick(
             [
                 .. from effector in body.GetOrgans<IEffector>()
+                   where !effector.IsUseless
                    where source is not AlwaysOffReceptor || effector is HighestNeuron or LowestNeuron
                    where body.Find(ConnectionOrgan.GetId(source.Id, effector.Id)) is null
                    select effector,

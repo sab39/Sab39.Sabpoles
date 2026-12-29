@@ -20,4 +20,9 @@ public interface IOrganType : IEntityType<IOrgan, IOrganType>
     /// <param name="parent">The organ it's part of, or null for the <see cref="SabpoleBody"/>.</param>
     /// <param name="genes">A value for each of its <see cref="Genes"/>, and maybe for other organs' too.</param>
     IOrgan CreateOrgan(OrganId id, IOrgan? parent, IReadOnlyDictionary<GeneId, Gene> genes);
+
+    /// <summary>
+    /// Sets every gene of an organ of this type again. Only for before the sabpole it's part of is born.
+    /// </summary>
+    void SetGenes(IOrgan organ, IReadOnlyDictionary<GeneId, Gene> genes);
 }

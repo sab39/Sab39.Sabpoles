@@ -8,7 +8,7 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 /// One particular organ, of any type.
 /// </summary>
 /// <remarks>
-/// It belongs to a living sabpole, which has organs of its own made for it by <see cref="Genome.CreateBody"/>.
+/// It belongs to a living sabpole, which has organs of its own made for it by <see cref="BodyBuilder"/>.
 ///
 /// Organs usually derive from <see cref="OrganBase{TParent}"/> and implement <see cref="IOrgan{TSelf}"/>. One that implements only this has to supply its own
 /// <see cref="IOrganType"/>.
@@ -56,6 +56,12 @@ public interface IOrgan : IEntity<IOrgan, IOrganType>
     /// Other organs that this can't be there without, apart from its <see cref="Parent"/>. If one of them is removed, so is this.
     /// </summary>
     IReadOnlyList<OrganId> Needs => [];
+
+    /// <summary>
+    /// Whether this can't do anything as things are, because of what else there is or isn't. If so it might as well not be there, and no mutations happen
+    /// to it, but it could still come to be of use.
+    /// </summary>
+    bool IsUseless => false;
 }
 
 /// <summary>

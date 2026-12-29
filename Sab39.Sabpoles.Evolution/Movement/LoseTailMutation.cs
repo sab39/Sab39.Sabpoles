@@ -9,7 +9,7 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// <see cref="FinsOrgan"/> that use it.
 /// </summary>
 /// <remarks>
-/// The neuron that came with the tail goes by itself, for want of anything to do, unless it's come to be connected to something else.
+/// The neuron that came with the tail stays, but it's useless unless it's come to be connected to something else.
 /// </remarks>
 [Mutation]
 public sealed class LoseTailMutation(MutationContext<TailOrgan> context) : MutationBase<TailOrgan>(context), IMutation<LoseTailMutation>

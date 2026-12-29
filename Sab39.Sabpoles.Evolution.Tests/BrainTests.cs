@@ -41,9 +41,9 @@ public sealed class BrainTests
     {
         this.connected.GetConnection("energy", "eat")!.Learned = 0.2f;
 
-        var child = Genome.Inherit(this.connected, this.connected, new FixedRandom(0));
+        var child = Sabpole.ChildOf(this.connected, this.connected, [], new FixedRandom(0));
 
-        Assert.AreEqual(0.6f, child.Genes[new(energyToEat, nameof(ConnectionOrgan.Weight))].Value, Tolerance);
+        Assert.AreEqual(0.6f, child.Genome.Genes[new(energyToEat, nameof(ConnectionOrgan.Weight))].Value, Tolerance);
     }
 
     [TestMethod]
@@ -249,7 +249,7 @@ public sealed class BrainTests
     }
 
     [TestMethod]
-    public void NeuronsThatCannotDoAnythingAreLeftOut()
+    public void NeuronsThatCannotDoAnythingAreUseless()
     {
         var sabpole = new Sabpole(new(new([]))).With(new TestMutation("loop", (body, builder) =>
         {
@@ -264,7 +264,13 @@ public sealed class BrainTests
             builder.Connect("used", "eat", 1);
         }));
 
-        Assert.AreEqual<OrganId>("used", GetNeuron(sabpole).Id);
-        Assert.AreEqual(2, sabpole.Body.GetOrgans<ConnectionOrgan>().Count());
+        Assert.AreEqual<OrganId>("used", Assert.ContainsSingle(sabpole.Body.GetOrgans<NeuronBase>().Where(neuron => !neuron.IsUseless)).Id);
+        Assert.AreEqual(2, sabpole.Body.GetOrgans<ConnectionOrgan>().Count(connection => !connection.IsUseless));
+
+        // Until there's a way through them.
+        var used = sabpole.Connect("way in", ("energy", "a", 1));
+        Assert.IsFalse(((NeuronBase)used.Body.Find("a")!).IsUseless);
+        Assert.IsFalse(((NeuronBase)used.Body.Find("b")!).IsUseless);
+        Assert.IsTrue(((NeuronBase)used.Body.Find("c")!).IsUseless);
     }
 }
