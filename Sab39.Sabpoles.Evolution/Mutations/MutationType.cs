@@ -1,4 +1,5 @@
 using Sab39.Core.Entities;
+using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
 
@@ -17,8 +18,24 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
     /// </summary>
     protected internal MutationType() { }
 
-    public virtual float DefaultLikelihood => TMutation.DefaultLikelihood;
+    /// <summary>
+    /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child.
+    /// </summary>
+    public virtual float Likelihood => TMutation.Likelihood;
 
-    public virtual TMutation? CreateMutation(MutationContext context) => TMutation.Create(context);
-    IMutation? IMutationType.CreateMutation(MutationContext context) => CreateMutation(context);
+    /// <summary>
+    /// Whether this type of mutation is for organs like <paramref name="organ"/>.
+    /// </summary>
+    public virtual bool AppliesTo(IOrgan organ) => TMutation.AppliesTo(organ);
+
+    /// <summary>
+    /// Makes a new mutation of this type, once it's been decided that it should happen, or null if it can't after all.
+    /// </summary>
+    public virtual TMutation? Create(MutationContext context) => TMutation.Create(context);
+
+    /// <inheritdoc cref="IMutationType.GetMutationFor"/>
+    public virtual TMutation? GetMutationFor(MutationContext context)
+        => AppliesTo(context.Organ) && context.Random.NextSingle() < Likelihood ? Create(context) : null;
+
+    IMutation? IMutationType.GetMutationFor(MutationContext context) => GetMutationFor(context);
 }

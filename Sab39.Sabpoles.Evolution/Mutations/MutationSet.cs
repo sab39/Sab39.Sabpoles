@@ -16,6 +16,22 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
         = [.. mutations.DistinctBy(mutation => mutation.Id).OrderBy(mutation => mutation.Id.Value, StringComparer.Ordinal)];
 
     /// <summary>
+    /// The mutations a child inherits: all that its parents share, and each that only one of them has half the time.
+    /// </summary>
+    public static MutationSet Inherit(MutationSet mother, MutationSet father, Random random)
+    {
+        var shared = mother.Mutations.Select(mutation => mutation.Id).Intersect(father.Mutations.Select(mutation => mutation.Id)).ToHashSet();
+        MutationSet either = new([.. mother.Mutations, .. father.Mutations]);
+
+        return new([.. either.Mutations.Where(mutation => shared.Contains(mutation.Id) || random.NextSingle() < 0.5f)]);
+    }
+
+    /// <summary>
+    /// These mutations and one more.
+    /// </summary>
+    public MutationSet With(IMutation mutation) => new([.. Mutations, mutation]);
+
+    /// <summary>
     /// Every organ there still is, once for each mutation that adds it without another having undone that.
     /// </summary>
     private IEnumerable<(MutationId Mutation, OrganAddition Addition)> Remaining()

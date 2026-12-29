@@ -1,4 +1,5 @@
 using Sab39.Core.Entities;
+using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
 
@@ -6,7 +7,7 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// One particular mutation, of any type.
 /// </summary>
 /// <remarks>
-/// Mutations usually implement <see cref="IMutation{TSelf}"/>. One that implements only this has to supply its own
+/// Mutations usually derive from <see cref="MutationBase{TOrgan}"/> and implement <see cref="IMutation{TSelf}"/>. One that implements only this has to supply its own
 /// <see cref="IMutationType"/>.
 /// </remarks>
 public interface IMutation : IEntity<IMutation, IMutationType>
@@ -34,11 +35,21 @@ public interface IMutation : IEntity<IMutation, IMutationType>
 public interface IMutation<TSelf> : IMutation, IEntity<TSelf, IMutation, IMutationType>
     where TSelf : class, IMutation<TSelf>
 {
-    /// <inheritdoc cref="IMutationType.DefaultLikelihood"/>
-    static virtual float DefaultLikelihood => 1;
+    /// <summary>
+    /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child.
+    /// </summary>
+    static abstract float Likelihood { get; }
 
     /// <summary>
-    /// Makes a new mutation of this type, or null if it can't happen to a sabpole like this.
+    /// Whether this type of mutation is for organs like <paramref name="organ"/>.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="MutationBase{TOrgan}"/> has this already.
+    /// </remarks>
+    static abstract bool AppliesTo(IOrgan organ);
+
+    /// <summary>
+    /// Makes a new mutation of this type, once it's been decided that it should happen, or null if it can't after all.
     /// </summary>
     static abstract TSelf? Create(MutationContext context);
 

@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Movement;
 
@@ -6,13 +7,14 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Gains <see cref="FinsOrgan"/>, as weak as fins can be.
 /// </summary>
 [Mutation]
-public sealed class GainFinsMutation(MutationId id) : IMutation<GainFinsMutation>
+public sealed class GainFinsMutation(MutationContext<SabpoleBody> context) : MutationBase<SabpoleBody>(context), IMutation<GainFinsMutation>
 {
     public static string Name => "gain fins";
 
-    public static GainFinsMutation? Create(MutationContext context) => context.Existing.HasOrgan(FinsOrgan.UniqueId) ? null : new(context.Id);
+    public static float Likelihood => 0.04f;
 
-    public MutationId Id { get; } = id;
+    public static GainFinsMutation? Create(MutationContext context)
+        => context.Sabpole.Mutations.HasOrgan(FinsOrgan.UniqueId) ? null : new(context.For<SabpoleBody>());
 
-    public IReadOnlyList<OrganAddition> Additions { get; } = [OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId)];
+    public override IReadOnlyList<OrganAddition> Additions { get; } = [OrganAddition.Of<FinsOrgan>(FinsOrgan.UniqueId)];
 }

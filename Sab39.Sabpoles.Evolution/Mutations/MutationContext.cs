@@ -1,8 +1,38 @@
+using Sab39.Sabpoles.Evolution.Organs;
+
 namespace Sab39.Sabpoles.Evolution.Mutations;
 
 /// <summary>
-/// What a new mutation has to go on.
+/// What there is to go on when a mutation might happen.
 /// </summary>
-/// <param name="Id">What the mutation's ID will be.</param>
-/// <param name="Existing">The mutations the sabpole it's happening to already has.</param>
-public sealed record MutationContext(MutationId Id, MutationSet Existing);
+/// <param name="sabpole">The sabpole it might happen to, as it is so far.</param>
+/// <param name="organ">
+/// Which of its organs it might happen to. That belongs to this sabpole, and a mutation will be passed on to others, so one can keep its ID but not
+/// the organ itself.
+/// </param>
+/// <param name="random">Where every bit of chance has to come from, so that a run can be repeated.</param>
+public class MutationContext(Sabpole sabpole, IOrgan organ, Random random)
+{
+    public Sabpole Sabpole { get; } = sabpole;
+
+    public IOrgan Organ { get; } = organ;
+
+    public Random Random { get; } = random;
+
+    /// <summary>
+    /// The same, for a mutation that knows what kind of organ it's for.
+    /// </summary>
+    public MutationContext<TOrgan> For<TOrgan>()
+        where TOrgan : class, IOrgan
+        => new(Sabpole, (TOrgan)Organ, Random);
+}
+
+/// <summary>
+/// What there is to go on when a mutation might happen to a <typeparamref name="TOrgan"/>.
+/// </summary>
+public sealed class MutationContext<TOrgan>(Sabpole sabpole, TOrgan organ, Random random) : MutationContext(sabpole, organ, random)
+    where TOrgan : class, IOrgan
+{
+    /// <inheritdoc cref="MutationContext.Organ"/>
+    public new TOrgan Organ { get; } = organ;
+}

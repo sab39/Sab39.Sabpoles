@@ -6,16 +6,14 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Loses <see cref="FinsOrgan"/> altogether.
 /// </summary>
 [Mutation]
-public sealed class LoseFinsMutation(MutationId id, OrganRemoval removal) : IMutation<LoseFinsMutation>
+public sealed class LoseFinsMutation(MutationContext<FinsOrgan> context, OrganRemoval removal) : MutationBase<FinsOrgan>(context), IMutation<LoseFinsMutation>
 {
     public static string Name => "lose fins";
 
-    public static float DefaultLikelihood => 0.25f;
+    public static float Likelihood => 0.01f;
 
     public static LoseFinsMutation? Create(MutationContext context)
-        => context.Existing.Remove(FinsOrgan.UniqueId) is { } removal ? new(context.Id, removal) : null;
+        => context.Sabpole.Mutations.Remove(context.Organ.Id) is { } removal ? new(context.For<FinsOrgan>(), removal) : null;
 
-    public MutationId Id { get; } = id;
-
-    public IReadOnlyList<OrganRemoval> Removals { get; } = [removal];
+    public override IReadOnlyList<OrganRemoval> Removals { get; } = [removal];
 }

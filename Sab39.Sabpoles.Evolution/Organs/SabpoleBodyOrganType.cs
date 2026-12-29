@@ -9,7 +9,7 @@ public sealed class SabpoleBodyOrganType : IOrganType
 
     private SabpoleBodyOrganType() { }
 
-    public string Identifier => typeof(SabpoleBody).FullName!;
+    public string Identifier => nameof(SabpoleBody);
 
     public string Name => "body";
 

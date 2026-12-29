@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Movement;
 
@@ -6,13 +7,14 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Gains a <see cref="TailOrgan"/>, as short as a tail can be.
 /// </summary>
 [Mutation]
-public sealed class GainTailMutation(MutationId id) : IMutation<GainTailMutation>
+public sealed class GainTailMutation(MutationContext<SabpoleBody> context) : MutationBase<SabpoleBody>(context), IMutation<GainTailMutation>
 {
     public static string Name => "gain a tail";
 
-    public static GainTailMutation? Create(MutationContext context) => context.Existing.HasOrgan(TailOrgan.UniqueId) ? null : new(context.Id);
+    public static float Likelihood => 0.04f;
 
-    public MutationId Id { get; } = id;
+    public static GainTailMutation? Create(MutationContext context)
+        => context.Sabpole.Mutations.HasOrgan(TailOrgan.UniqueId) ? null : new(context.For<SabpoleBody>());
 
-    public IReadOnlyList<OrganAddition> Additions { get; } = [OrganAddition.Of<TailOrgan>(TailOrgan.UniqueId)];
+    public override IReadOnlyList<OrganAddition> Additions { get; } = [OrganAddition.Of<TailOrgan>(TailOrgan.UniqueId)];
 }

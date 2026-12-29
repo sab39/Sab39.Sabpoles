@@ -71,7 +71,24 @@ its API and code.
 - Its `Mutations` and `Organs` folders have the base types for each, both built on `Sab39.Core.Entities`. What's
   true of a whole type is in static members, such as `IMutation<TSelf>`'s, and everything else reads it from the one `IMutationType` object for that
   type. A type can have a class of its own for that, with `[Mutation<TMutationType>]`, or be made by hand without any static members.
-- Each type has an `Identifier`, which defaults to its fully qualified type name. A custom type can use something else.
+- Each type has an `Identifier`, which defaults to its class name without any suffix for its family: `GainFinsMutation` is `GainFins`. Save files repeat it a
+  lot, so it's short. If two classes have the same name, one has to use something else.
+- Every organ that a new child has from what it inherits gets a chance at each type of mutation, by `IMutationType.GetMutationFor`. That's given the sabpole,
+  the organ and the `Random` to use, so that runs can be repeated, and returns a new mutation or null.
+- What usually decides that is which kind of organ the mutation applies to, such as the body for gaining fins and the fins for losing them, and how
+  likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
+- `Sabpole` there is only a placeholder, for prototyping `ChildOf`. It and the body have to be merged somehow with the engine's in the end.
+- **Planned: mutations have an `ApplyTo` that changes the organ they apply to**, instead of listing the organs they add and remove as they do now. What
+  order they're applied in follows from that, since each has to come after its organ exists. For now `ChildOf` makes the whole body again after each
+  new mutation, so that the next one can see what it did. Stuart is increasingly certain of this, though he might still change his mind, because:
+  - it leaves what a mutation does completely open-ended;
+  - a mutation that isn't a variant on an existing pattern is easier to add, and its own code says exactly what it does;
+  - with lists, a mutation that splits a neuron, say, can't do anything about a connection to it that came from the other parent.
+
+  In favour of keeping the lists: they mean order can't matter, and it's easier to tell what a mutation adds, which the rule below needs.
+- **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
+  its own.
+- **Planned: a test project** for `Sab39.Sabpoles.Evolution`. Stuart would like to get better at having those for `Sab39.*` code in general.
 - A gene's type probably isn't abstract, and might even be a struct.
 - Every sabpole has the receptors for how fast it's moving and turning from the start, without having to gain them. Nothing adds them yet.
 - Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and

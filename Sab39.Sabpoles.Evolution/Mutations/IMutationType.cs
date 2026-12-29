@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 using Sab39.Core.Entities;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
@@ -12,12 +8,7 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 public interface IMutationType : IEntityType<IMutation, IMutationType>
 {
     /// <summary>
-    /// How likely this type of mutation is compared with others, unless something else says otherwise.
+    /// Gives an organ its chance of a mutation of this type: a new one if it happens, or null if it doesn't, for whatever reason.
     /// </summary>
-    float DefaultLikelihood { get; }
-
-    /// <summary>
-    /// Makes a new mutation of this type, or null if it can't happen to a sabpole like this.
-    /// </summary>
-    IMutation? CreateMutation(MutationContext context);
+    IMutation? GetMutationFor(MutationContext context);
 }

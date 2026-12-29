@@ -10,6 +10,11 @@ public readonly record struct MutationId(string Value)
     public static implicit operator MutationId(string value) => new(value);
 
     /// <summary>
+    /// An ID for a new mutation: 8 letters, so it's very unlikely that there's another the same.
+    /// </summary>
+    public static MutationId Create(Random random) => new(string.Concat(random.GetItems<char>("abcdefghijklmnopqrstuvwxyz", 8)));
+
+    /// <summary>
     /// An ID for the only organ this mutation adds: the same as its own.
     /// </summary>
     public OrganId GetOrganId() => new(Value);
