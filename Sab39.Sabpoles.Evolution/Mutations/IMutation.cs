@@ -15,6 +15,11 @@ public interface IMutation : IEntity<IMutation, IMutationType>
     MutationId Id { get; }
 
     /// <summary>
+    /// How much this changes the hue of every sabpole that has it, in degrees either way.
+    /// </summary>
+    float HueShift => 0;
+
+    /// <summary>
     /// The organs this adds.
     /// </summary>
     IReadOnlyList<OrganAddition> Additions => [];

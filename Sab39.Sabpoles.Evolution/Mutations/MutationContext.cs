@@ -5,14 +5,17 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// <summary>
 /// What there is to go on when a mutation might happen.
 /// </summary>
+/// <param name="type">The type of mutation that might happen.</param>
 /// <param name="sabpole">The sabpole it might happen to, as it is so far.</param>
 /// <param name="organ">
 /// Which of its organs it might happen to. That belongs to this sabpole, and a mutation will be passed on to others, so one can keep its ID but not
 /// the organ itself.
 /// </param>
 /// <param name="random">Where every bit of chance has to come from, so that a run can be repeated.</param>
-public class MutationContext(Sabpole sabpole, IOrgan organ, Random random)
+public class MutationContext(IMutationType type, Sabpole sabpole, IOrgan organ, Random random)
 {
+    public IMutationType Type { get; } = type;
+
     public Sabpole Sabpole { get; } = sabpole;
 
     public IOrgan Organ { get; } = organ;
@@ -24,13 +27,14 @@ public class MutationContext(Sabpole sabpole, IOrgan organ, Random random)
     /// </summary>
     public MutationContext<TOrgan> For<TOrgan>()
         where TOrgan : class, IOrgan
-        => new(Sabpole, (TOrgan)Organ, Random);
+        => new(Type, Sabpole, (TOrgan)Organ, Random);
 }
 
 /// <summary>
 /// What there is to go on when a mutation might happen to a <typeparamref name="TOrgan"/>.
 /// </summary>
-public sealed class MutationContext<TOrgan>(Sabpole sabpole, TOrgan organ, Random random) : MutationContext(sabpole, organ, random)
+public sealed class MutationContext<TOrgan>(IMutationType type, Sabpole sabpole, TOrgan organ, Random random)
+    : MutationContext(type, sabpole, organ, random)
     where TOrgan : class, IOrgan
 {
     /// <inheritdoc cref="MutationContext.Organ"/>

@@ -16,6 +16,11 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
         = [.. mutations.DistinctBy(mutation => mutation.Id).OrderBy(mutation => mutation.Id.Value, StringComparer.Ordinal)];
 
     /// <summary>
+    /// The hue that these mutations make a sabpole, before any difference of its own.
+    /// </summary>
+    public float Hue => Hues.Normalize(Hues.Starting + Mutations.Sum(mutation => mutation.HueShift));
+
+    /// <summary>
     /// The mutations a child inherits: all that its parents share, and each that only one of them has half the time.
     /// </summary>
     public static MutationSet Inherit(MutationSet mother, MutationSet father, Random random)

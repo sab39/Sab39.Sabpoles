@@ -77,6 +77,7 @@ its API and code.
   the organ and the `Random` to use, so that runs can be repeated, and returns a new mutation or null.
 - What usually decides that is which kind of organ the mutation applies to, such as the body for gaining fins and the fins for losing them, and how
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
+- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees.
 - `Sabpole` there is only a placeholder, for prototyping `ChildOf`. It and the body have to be merged somehow with the engine's in the end.
 - **Planned: mutations have an `ApplyTo` that changes the organ they apply to**, instead of listing the organs they add and remove as they do now. What
   order they're applied in follows from that, since each has to come after its organ exists. For now `ChildOf` makes the whole body again after each
@@ -94,7 +95,37 @@ its API and code.
 - Apart from those two, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
+## Whether species emerge
+
+A crude breeding test, with 200 sabpoles, no selection, and about 0.3 new mutations in each child, nearly all from a mutation that does nothing. Distance
+was how many mutations one parent has and the other doesn't, and 60 or more was always infertile. After 1000 to 1500 generations, **none of the runs had split into
+groups that couldn't breed with each other**:
+
+| Fertility | Who mates | Runs | Average distance at the end |
+|---|---|---|---|
+| Any two can breed | Anyone | 6 | 128 to 141 |
+| Falls evenly from certain at 0 to none at 60 | Anyone, a mother trying one father after another | 10 | 35 to 41 |
+| The same | Anyone, with a new pair if one fails | 6 | 25 to 30 |
+| The same | Only those nearby | 4 | 38 to 41 |
+| Certain below 60 and none from there | Anyone | 4 | 50 to 52 |
+| The same | Only those nearby | 4 | 51 to 53 |
+
+So distance settled below the limit rather than going past it and splitting. Being less fertile also kept mutations from building up: about 50 to 110
+each where fertility fell evenly over 1500 generations, against about 500 where any two could breed. Whether hue would make species obvious wasn't
+tested, since there weren't any.
+
+**Claude's ideas for what to try**, none of them tested or decided:
+
+- keeping populations apart for a long time and then letting them mix, or adding a cluster of new founders to an old population;
+- many more mutations with a limit to match, since with few of them chance might blur the limit too much for groups to separate;
+- a lower limit, compared with how far apart a population would drift if any two could breed;
+- a bigger world, compared with how far sabpoles go to mate;
+- preferring to mate with those of a similar hue, or selection for different things in different places.
+
 ## To decide
+
+- Whether mutations can be unique, as organs can, so that there's never more than one that gains fins, say. That goes against each mutation having a random hue
+  shift of its own.
 
 - Whether an individual mutation can come about as likelier to be passed on by the mother or by the father.
 - Whether there's some special case in genetic compatibility for:

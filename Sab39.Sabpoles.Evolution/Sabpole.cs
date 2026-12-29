@@ -6,11 +6,23 @@ namespace Sab39.Sabpoles.Evolution;
 /// <summary>
 /// A placeholder for a sabpole, for trying out how evolution works. In the end it has to be merged somehow with the engine's.
 /// </summary>
-public sealed class Sabpole(MutationSet mutations)
+/// <param name="mutations">Its mutations, which say everything that it passes on.</param>
+/// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
+public sealed class Sabpole(MutationSet mutations, float hueShift = 0)
 {
     public MutationSet Mutations { get; } = mutations;
 
     public SabpoleBody Body { get; } = mutations.CreateBody();
+
+    /// <summary>
+    /// How different its own hue is from what its mutations make it, in degrees either way.
+    /// </summary>
+    public float HueShift { get; } = hueShift;
+
+    /// <summary>
+    /// What colour it is, to other sabpoles as well as to us.
+    /// </summary>
+    public float Hue { get; } = Hues.Normalize(mutations.Hue + hueShift);
 
     /// <summary>
     /// A new child, with mutations inherited from both parents and maybe some new ones.
@@ -25,7 +37,7 @@ public sealed class Sabpole(MutationSet mutations)
     /// <param name="random">Where every bit of chance comes from.</param>
     public static Sabpole ChildOf(Sabpole mother, Sabpole father, IReadOnlyList<IMutationType> types, Random random)
     {
-        Sabpole child = new(MutationSet.Inherit(mother.Mutations, father.Mutations, random));
+        Sabpole child = new(MutationSet.Inherit(mother.Mutations, father.Mutations, random), Hues.RandomShift(random));
 
         OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Select(organ => organ.Id)];
         foreach (var id in organs)
@@ -35,7 +47,7 @@ public sealed class Sabpole(MutationSet mutations)
                 // Found again each time, since it's a different body after each mutation, and one of them might have removed it.
                 if (child.FindOrgan(id) is not { } organ) break;
 
-                if (type.GetMutationFor(new(child, organ, random)) is { } mutation) child = new(child.Mutations.With(mutation));
+                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child = new(child.Mutations.With(mutation), child.HueShift);
             }
         }
 

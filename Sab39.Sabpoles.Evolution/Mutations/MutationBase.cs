@@ -9,13 +9,18 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// That's the organ it does something to: the <see cref="SabpoleBody"/> for one that adds an organ to that, or the organ itself for one that
 /// removes it.
 ///
-/// This doesn't implement <see cref="IMutation"/>, only has most of what it takes. A derived class implements <see cref="IMutation{TSelf}"/>, which
-/// supplies the rest.
+/// A derived class implements <see cref="IMutation{TSelf}"/> as well, which this can't do for it, since it has no way to leave the static members
+/// for a derived class to supply.
 /// </remarks>
-public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context)
+public abstract class MutationBase<TOrgan>(MutationContext<TOrgan> context) : IMutation
     where TOrgan : class, IOrgan
 {
+    public IMutationType Type { get; } = context.Type;
+
     public MutationId Id { get; } = MutationId.Create(context.Random);
+
+    /// <inheritdoc cref="IMutation.HueShift"/>
+    public float HueShift { get; } = Hues.RandomShift(context.Random);
 
     /// <summary>
     /// The ID of the organ this happened to.
