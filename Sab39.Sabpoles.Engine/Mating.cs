@@ -1,5 +1,3 @@
-using Sab39.Sabpoles.Engine.Brains;
-
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -23,15 +21,14 @@ public static class Mating
         /// Makes up a sabpole's mind, by chance, about each role separately. It can be put off mothering by how
         /// different the other is: see <see cref="WorldRules.DistantMotheringReluctance"/>.
         /// </summary>
-        internal static State Decide(Sabpole sabpole, Lazy<Match> match)
+        internal static State Decide(Sabpole sabpole, float distance)
         {
             var world = sabpole.World;
             var (father, mother) = (sabpole.ReadinessToFather, sabpole.ReadinessToMother);
 
-            // How different they are only if it matters, since it's slow to work out.
             var triesToFather = world.Randomness.Chance(father);
             var triesToMother = world.Randomness.Chance(mother)
-                && !world.Randomness.Chance(world.Rules.DistantMotheringReluctance * Infertility(sabpole.Genome, match.Value.Distance));
+                && !world.Randomness.Chance(world.Rules.DistantMotheringReluctance * Infertility(sabpole.Anatomy, distance));
 
             return new(father, mother, triesToFather, triesToMother);
         }
@@ -40,18 +37,6 @@ public static class Mating
         /// The state of one that never got as far as deciding.
         /// </summary>
         internal static State Undecided(Sabpole sabpole) => new(sabpole.ReadinessToFather, sabpole.ReadinessToMother, false, false);
-    }
-
-    /// <summary>
-    /// The brains two sabpoles would pass on now, and how different that makes them.
-    /// </summary>
-    internal sealed record Match(BrainBlueprint FirstSeed, BrainBlueprint SecondSeed, float Distance)
-    {
-        public static Match Between(Sabpole first, Sabpole second)
-        {
-            var (firstSeed, secondSeed) = (first.Brain.Seed(), second.Brain.Seed());
-            return new(firstSeed, secondSeed, Genome.Distance(first.World, first.Genome, firstSeed, second.Genome, secondSeed));
-        }
     }
 
     /// <summary>
@@ -74,9 +59,9 @@ public static class Mating
         // A juvenile is off limits, even to an adult willing to try.
         if (!first.IsAdult || !second.IsAdult) return new(Outcome.NeitherTried, State.Undecided(first), State.Undecided(second));
 
-        Lazy<Match> match = new(() => Match.Between(first, second));
-        var (firstState, secondState) = (State.Decide(first, match), State.Decide(second, match));
-        var outcome = Pair(first, firstState, second, secondState, match);
+        var distance = first.Anatomy.DistanceTo(second.Anatomy, first.World);
+        var (firstState, secondState) = (State.Decide(first, distance), State.Decide(second, distance));
+        var outcome = Pair(first, firstState, second, secondState, distance);
 
         first.NoteDecision(firstState, outcome is Outcome.Conceived);
         second.NoteDecision(secondState, outcome is Outcome.Conceived);
@@ -90,7 +75,7 @@ public static class Mating
         return new(outcome, firstState, secondState);
     }
 
-    private static Outcome Pair(Sabpole first, State firstState, Sabpole second, State secondState, Lazy<Match> match)
+    private static Outcome Pair(Sabpole first, State firstState, Sabpole second, State secondState, float distance)
     {
         var world = first.World;
 
@@ -112,24 +97,21 @@ public static class Mating
         mother.SignalMothering(father);
         mother.SignalFatheredBy(father);
 
-        var (firstSeed, secondSeed, distance) = match.Value;
-        if (world.Randomness.Chance(Infertility(mother.Genome, distance))) return Outcome.Infertile;
+        if (world.Randomness.Chance(Infertility(mother.Anatomy, distance))) return Outcome.Infertile;
 
-        var (motherSeed, fatherSeed) = isFirstMother ? (firstSeed, secondSeed) : (secondSeed, firstSeed);
-
-        var child = Genome.Cross(world, mother.Genome, motherSeed, father.Genome, fatherSeed);
-        mother.Conceive(child, Genome.Distance(world, mother.Genome, motherSeed, child, child.Brain));
+        var child = Anatomy.ChildOf(world, mother, father);
+        mother.Conceive(child, mother.Anatomy.DistanceTo(child, world));
         father.Fathered++;
         return Outcome.Conceived;
     }
 
     /// <summary>
     /// The chance that a mother is infertile with a father this different from her: in proportion to how different he is, and
-    /// certain from her <see cref="Genes.FertileDistance"/> on.
+    /// certain from her <see cref="Anatomy.FertileDistance"/> on.
     /// </summary>
     /// <param name="mother">The one that would be the mother. The father's own gene makes no difference.</param>
-    /// <param name="distance">See <see cref="Genome.Distance"/>.</param>
-    public static float Infertility(Genome mother, float distance) => float.Min(1, distance / mother.FertileDistance);
+    /// <param name="distance">See <see cref="Anatomy.DistanceTo"/>.</param>
+    public static float Infertility(Anatomy mother, float distance) => float.Min(1, distance / mother.FertileDistance);
 
     /// <summary>
     /// Shows a try that found no partner for it: only one role, and if it tried both, the one it was

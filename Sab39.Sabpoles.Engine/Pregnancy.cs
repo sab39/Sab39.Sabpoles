@@ -10,19 +10,19 @@ namespace Sab39.Sabpoles.Engine;
 /// complex one, so pregnancies get longer and dearer by themselves as sabpoles evolve. It takes longer than
 /// that if its mother hasn't the energy to give birth to it: see <see cref="Pace"/>.
 /// </remarks>
-public sealed class Pregnancy(World world, Genome childGenome, float distance)
+public sealed class Pregnancy(World world, Anatomy child, float distance)
 {
     private readonly World world = world;
 
-    public Genome ChildGenome { get; } = childGenome;
+    public Anatomy Child { get; } = child;
 
     /// <summary>
     /// How complex the child is, which goes by the world's rules as they are now.
     /// </summary>
-    private float complexity => ChildGenome.Complexity(this.world);
+    private float complexity => Child.Complexity(this.world);
 
     /// <summary>
-    /// How different the child is from its mother: see <see cref="Genome.Distance"/>.
+    /// How different the child is from its mother: see <see cref="Anatomy.DistanceTo"/>.
     /// </summary>
     private readonly float distance = distance;
 
@@ -41,14 +41,14 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// born, and so long again for how complex it is, neither making the other count for more.
     /// </summary>
     public float Duration
-        => (this.world.Rules.PregnancySecondsPerArea * Growth.Area(ChildGenome.BirthRadius)) + (this.world.Rules.PregnancySecondsPerPart * complexity);
+        => (this.world.Rules.PregnancySecondsPerArea * Growth.Area(Child.BirthRadius)) + (this.world.Rules.PregnancySecondsPerPart * complexity);
 
     public bool IsComplete => Grown >= 1;
 
     /// <summary>
     /// How big the child has grown: from nothing to as big as it's born, gaining area steadily.
     /// </summary>
-    public float FetusRadius => ChildGenome.BirthRadius * float.Sqrt(float.Min(1, Grown));
+    public float FetusRadius => Child.BirthRadius * float.Sqrt(float.Min(1, Grown));
 
     /// <summary>
     /// What giving birth costs the mother apart from filling the child with energy, if it were born at the size
@@ -64,7 +64,7 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
     /// <summary>
     /// How much energy it takes to fill the child up at the size it is now.
     /// </summary>
-    public float ChildCapacity => this.world.Rules.NewbornEnergyFraction * this.world.Rules.EnergyPerArea * ChildGenome.EnergyStorage * Growth.Area(FetusRadius);
+    public float ChildCapacity => this.world.Rules.NewbornEnergyFraction * this.world.Rules.EnergyPerArea * Child.EnergyStorage * Growth.Area(FetusRadius);
 
     /// <summary>
     /// How much of the energy its mother gives it the child gets, from 0 to 1: less the more different they are.
@@ -121,24 +121,15 @@ public sealed class Pregnancy(World world, Genome childGenome, float distance)
         var to = FetusRadius;
 
         // It isn't willing to eat yet, or able to.
-        var perArea = Sabpole.UpkeepPerArea(this.world, ChildGenome, willingnessToEat: 0)
-            + (Sabpole.BrainCost(this.world, ChildGenome) / Growth.Area(ChildGenome.AdultRadius))
-            + (this.world.Rules.CarriedExertion * Sabpole.FullExertionPerArea(this.world, ChildGenome));
+        var perArea = Sabpole.UpkeepPerArea(this.world, Child, willingnessToEat: 0)
+            + (Sabpole.BrainCost(this.world, Child) / Growth.Area(Child.AdultRadius))
+            + (this.world.Rules.CarriedExertion * Sabpole.FullExertionPerArea(this.world, Child));
         var carrying = perArea * Growth.Area(to) * seconds;
 
         return (Growth.Cost(this.world, from, to) + carrying) * (1 + (this.world.Rules.DistantChildPremium * this.distance));
     }
 
-    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, GenomeFiles.ToFile(ChildGenome), Grown);
+    internal PregnancyFile ToFile() => new(this.elapsed, this.distance, Grown);
 
-    /// <remarks>
-    /// One saved before children could wait has grown for as long as it's been.
-    /// </remarks>
-    internal static Pregnancy FromFile(World world, PregnancyFile file)
-    {
-        Pregnancy pregnancy = new(world, GenomeFiles.FromFile(file.Child), file.Distance) { elapsed = file.Elapsed };
-        pregnancy.Grown = file.Grown ?? float.Min(1, file.Elapsed / pregnancy.Duration);
-
-        return pregnancy;
-    }
+    internal static Pregnancy FromFile(World world, Anatomy child, PregnancyFile file) => new(world, child, file.Distance) { elapsed = file.Elapsed, Grown = file.Grown };
 }

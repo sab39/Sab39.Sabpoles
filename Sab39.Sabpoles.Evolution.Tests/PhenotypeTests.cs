@@ -8,12 +8,12 @@ using Sab39.Sabpoles.Evolution.Vision;
 namespace Sab39.Sabpoles.Evolution.Tests;
 
 [TestClass]
-public sealed class SabpoleTests
+public sealed class PhenotypeTests
 {
     /// <summary>
     /// Has one organ, <c>outer</c>, with <c>inner</c> inside it.
     /// </summary>
-    private readonly Sabpole parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])));
+    private readonly Phenotype parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])));
 
     /// <summary>
     /// Whether an organ is the body itself or one of the test's, rather than one that's built in.
@@ -22,15 +22,15 @@ public sealed class SabpoleTests
 
     [TestMethod]
     public void HueIsFromItsMutationsAndItsOwnShift()
-        => Assert.AreEqual(20, new Sabpole(new(new([new TestMutation("mutation") { HueShift = 100 }])), 10).Hue, 0.001f);
+        => Assert.AreEqual(20, new Phenotype(new(new([new TestMutation("mutation") { HueShift = 100 }])), 10).Hue, 0.001f);
 
     [TestMethod]
     public void ChildDoesNotInheritItsParentsOwnHueShifts()
     {
-        Sabpole shifted = new(new(new([])), 50);
+        Phenotype shifted = new(new(new([])), 50);
 
         // A roll of 0 gives the child no shift of its own.
-        Assert.AreEqual(Hues.Starting, Sabpole.ChildOf(shifted, shifted, [], new FixedRandom(0)).Hue);
+        Assert.AreEqual(Hues.Starting, Phenotype.ChildOf(shifted, shifted, [], new FixedRandom(0)).Hue);
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public sealed class SabpoleTests
         TestMutationType first = new(context => record("first", context));
         TestMutationType second = new(context => record("second", context));
 
-        Sabpole.ChildOf(this.parent, this.parent, [first, second], new Random(1));
+        Phenotype.ChildOf(this.parent, this.parent, [first, second], new Random(1));
 
         CollectionAssert.AreEqual(
             new[] { "first body", "second body", "first outer", "second outer", "first inner", "second inner" },
@@ -64,7 +64,7 @@ public sealed class SabpoleTests
             return null;
         });
 
-        var child = Sabpole.ChildOf(this.parent, this.parent, [type], random);
+        var child = Phenotype.ChildOf(this.parent, this.parent, [type], random);
 
         Assert.HasCount(3, contexts);
         foreach (var context in contexts)
@@ -83,7 +83,7 @@ public sealed class SabpoleTests
     {
         TestMutationType type = new(context => context.Organ is SabpoleBody ? TestMutation.Adding("new", "new") : null);
 
-        var child = Sabpole.ChildOf(this.parent, this.parent, [type], new Random(1));
+        var child = Phenotype.ChildOf(this.parent, this.parent, [type], new Random(1));
 
         CollectionAssert.AreEqual(new MutationId[] { "mutation", "new" }, child.Mutations.Mutations.Select(mutation => mutation.Id).ToArray());
         Assert.IsNotNull(child.Body.GetOrgan("inner"));
@@ -97,12 +97,12 @@ public sealed class SabpoleTests
         List<MutationId> applied = [];
         TestMutation create(MutationId id, int sequence) => new(id, (_, _) => applied.Add(id)) { Sequence = sequence };
 
-        Sabpole mother = new(new(new([create("a", 0), create("b", 1)])));
+        Phenotype mother = new(new(new([create("a", 0), create("b", 1)])));
         applied.Clear();
 
         var next = 2;
         TestMutationType type = new(context => next < 5 ? create($"new{next}", next++) : null);
-        Sabpole.ChildOf(mother, mother, [type], new Random(1));
+        Phenotype.ChildOf(mother, mother, [type], new Random(1));
 
         CollectionAssert.AreEqual(new MutationId[] { "a", "b", "new2", "new3", "new4" }, applied);
     }
@@ -119,7 +119,7 @@ public sealed class SabpoleTests
             return null;
         });
 
-        Sabpole.ChildOf(this.parent, this.parent, [adding, watching], new Random(1));
+        Phenotype.ChildOf(this.parent, this.parent, [adding, watching], new Random(1));
 
         CollectionAssert.AreEqual(new OrganId[] { "body", "outer", "inner" }, chances);
     }
@@ -135,7 +135,7 @@ public sealed class SabpoleTests
             return null;
         });
 
-        var child = Sabpole.ChildOf(this.parent, this.parent, [removing, watching], new Random(1));
+        var child = Phenotype.ChildOf(this.parent, this.parent, [removing, watching], new Random(1));
 
         CollectionAssert.AreEqual(new OrganId[] { "body" }, chances);
         Assert.IsEmpty(child.Body.GetOrgans<TestOrgan>());
@@ -153,20 +153,20 @@ public sealed class SabpoleTests
         CollectionAssert.AreEquivalent(first.Genome.Genes, repeated.Genome.Genes);
         CollectionAssert.AreNotEqual(getIds(first), getIds(Breed(2)));
 
-        static MutationId[] getIds(Sabpole sabpole) => [.. sabpole.Mutations.Mutations.Select(mutation => mutation.Id)];
+        static MutationId[] getIds(Phenotype sabpole) => [.. sabpole.Mutations.Mutations.Select(mutation => mutation.Id)];
     }
 
     /// <summary>
     /// The first of a small population after many generations, starting from founders.
     /// </summary>
-    private static Sabpole Breed(int seed)
+    private static Phenotype Breed(int seed)
     {
         Random random = new(seed);
-        Sabpole[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(random))];
+        Phenotype[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(random))];
 
         for (var generation = 0; generation < 100; generation++)
         {
-            population = [.. population.Select(mother => Sabpole.ChildOf(mother, population[random.Next(population.Length)], TypeTests.AllMutationTypes, random))];
+            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], MutationTypes.All, random))];
         }
 
         return population[0];
@@ -176,11 +176,11 @@ public sealed class SabpoleTests
     public void EvolvedBodiesHoldTogether()
     {
         Random random = new(1);
-        Sabpole[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(random))];
+        Phenotype[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(random))];
 
         for (var generation = 0; generation < 150; generation++)
         {
-            population = [.. population.Select(mother => Sabpole.ChildOf(mother, population[random.Next(population.Length)], TypeTests.AllMutationTypes, random))];
+            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], MutationTypes.All, random))];
         }
 
         foreach (var body in population.Select(sabpole => sabpole.Body))
@@ -195,7 +195,7 @@ public sealed class SabpoleTests
         // Made again from its genome, each comes out the same as it was when its new mutations happened to a body it already had.
         foreach (var sabpole in population)
         {
-            Sabpole again = new(sabpole.Genome, sabpole.HueShift);
+            Phenotype again = new(sabpole.Genome, sabpole.HueShift);
 
             CollectionAssert.AreEquivalent(getOrgans(sabpole), getOrgans(again));
             CollectionAssert.AreEquivalent(sabpole.Genome.Genes, again.Genome.Genes);
@@ -203,14 +203,27 @@ public sealed class SabpoleTests
             Assert.AreEqual(sabpole.Hue, again.Hue);
         }
 
-        static (OrganId, OrganId?, bool, string)[] getOrgans(Sabpole sabpole)
+        static (OrganId, OrganId?, bool, string)[] getOrgans(Phenotype sabpole)
             => [.. sabpole.Body.GetOrgans<IOrgan>().Select(organ => (organ.Id, organ.Parent?.Id, organ.IsUseless, string.Join(" ", sabpole.Body.GetAddedBy(organ.Id))))];
 
-        static (GeneId, Gene)[] getDormant(Sabpole sabpole) => [.. sabpole.Genome.DormantGenes.Select(gene => (gene.Id, gene.Gene))];
+        static (GeneId, Gene)[] getDormant(Phenotype sabpole) => [.. sabpole.Genome.DormantGenes.Select(gene => (gene.Id, gene.Gene))];
 
         // Every kind of organ turned up somewhere.
         var kinds = population.SelectMany(sabpole => sabpole.Body.GetOrgans<IOrgan>()).Select(organ => organ.GetType()).Distinct().ToList();
         Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(AddingNeuron), typeof(MultiplyingNeuron)];
         Assert.IsEmpty(expected.Except(kinds));
+    }
+
+    [TestMethod]
+    public void ChildIsAGenerationAfterTheLaterOfItsParents()
+    {
+        var founder = Founders.Create(new Random(1));
+        var child = Phenotype.ChildOf(founder, founder, [], new Random(1));
+        var grandchild = Phenotype.ChildOf(founder, child, [], new Random(1));
+
+        Assert.AreEqual(0, founder.Generation);
+        Assert.AreEqual(1, child.Generation);
+        Assert.AreEqual(2, grandchild.Generation);
+        Assert.AreEqual(2, new Phenotype(grandchild.Genome).Generation);
     }
 }

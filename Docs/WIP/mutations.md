@@ -2,14 +2,16 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-A big refactoring of how evolution and mutation work that Stuart is thinking of, prompted by the results of the last runs. It's being prototyped in
-`Sab39.Sabpoles.Evolution`, which nothing uses yet. These are his ideas, so they're a direction rather than a finished design.
+A big refactoring of how evolution and mutation work, prompted by the results of the last runs. It's in
+`Sab39.Sabpoles.Evolution`, which the engine now uses in place of how it all worked before. The ideas are Stuart's, and they're a direction rather than a finished design.
 
 ## What's next
 
 Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
 
-- hooking it up to the real engine and UI. The organs and mutations are there, but nothing senses, acts, steps the brain, learns or costs anything yet.
+- saving and loading worlds again: `save-format.md`;
+- turning the constants that evolution goes by back into settings. `FixedForNow` and `WorldRules` still have the old ones, in the group "Does nothing for now";
+- founders from files again, so that a world can have its own.
 
 Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
 
@@ -73,7 +75,7 @@ Stuart is thinking this might be the point to make a general abstraction for org
 
 A major advantage is being able to add new kinds of mutations and new organs, and to experiment with new capabilities and behaviours.
 
-**In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
+**In code**, it's the project `Sab39.Sabpoles.Evolution`. Stuart wants to be closely involved in designing
 its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'd like to get better at having those for `Sab39.*` code in general.
 
 - Its `Mutations` and `Organs` folders have the base types for each, both built on `Sab39.Core.Entities`. What's
@@ -86,7 +88,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
 - What usually decides that is which kind of organ the mutation applies to, such as the body for gaining fins and the fins for losing them, and how
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
 - Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees.
-- `Sabpole` there is only a placeholder, for prototyping `ChildOf`. It and the body have to be merged somehow with the engine's in the end.
+- What a sabpole is born as, genome and body, is its `Phenotype`. The engine reads what it needs from that into an `Anatomy`, and sets receptors and reads effectors by ID. Claude
+  suggested moving sensing, acting and what things cost onto the organs themselves, so that adding an organ is all a new ability takes.
 - **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
   - Adding an organ throws if there's already one with that ID, unless it's of the same type and in the same place, when it's the same organ. Nothing notices
     before both are applied, so two mutations that clash can go unnoticed until a descendant has both.
@@ -117,7 +120,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'
   - Neurons that can't do anything are still in the body, but marked with `IsUseless`. No mutations happen to them, nothing new connects to them, and they
     shouldn't cost anything.
   - Chances are for each organ, set to come to about what the engine's do for a simple sabpole. They're constants, rather than a world's settings.
-- Not the same as the engine: satisfaction isn't there at all, eyes and neurons that evolved separately are never blended, and genetic distance isn't defined.
+- Not the same as the engine: satisfaction isn't there at all, eyes and neurons that evolved separately are never blended, and genetic distance is
+  only a stand-in: how many mutations only one of two sabpoles has, times a setting, 0.01.
 - Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 

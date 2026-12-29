@@ -12,5 +12,5 @@ public sealed class AddingNeuron(OrganContext context) : NeuronBase(context), IO
 
     public static AddingNeuron Create(OrganContext context) => new(context);
 
-    public override float Combine(IReadOnlyList<NeuronInput> inputs) => inputs.Sum(input => input.Signal);
+    public override float Combine(ReadOnlySpan<NeuronInput> inputs) => Add(inputs);
 }

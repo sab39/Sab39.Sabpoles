@@ -7,11 +7,11 @@ namespace Sab39.Sabpoles.Evolution;
 /// Makes sabpoles that have no parents.
 /// </summary>
 /// <remarks>
-/// They're what the engine's <c>gentle</c> ones are. In the end that should come from a file, as it does there.
+/// They're the same in every world for now, much like what <c>gentle</c>'s were. In the end that should come from a file.
 /// </remarks>
 public static class Founders
 {
-    public static Sabpole Create(Random random)
+    public static Phenotype Create(Random random)
     {
         Dictionary<GeneId, Gene> genes = [];
         pick(nameof(SabpoleBody.AdultRadius), 0.9f, 1.1f);

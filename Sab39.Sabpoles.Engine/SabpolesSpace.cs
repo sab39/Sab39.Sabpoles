@@ -2,6 +2,7 @@ using System.Numerics;
 
 using Sab39.Sabric.Engine;
 using Sab39.Sabpoles.Engine.Saving;
+using Sab39.Sabpoles.Evolution;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -726,19 +727,19 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <summary>
     /// One of the founders, as a baby in a thicket near <paramref name="thicket"/>. Much like the
-    /// others, except where the founders' genome has a range to pick from, so that they're mostly
+    /// others, except for a few genes that are picked from a range, so that they're mostly
     /// fertile with each other.
     /// </summary>
     private Sabpole NewFounder(Vector2 thicket)
     {
-        var genome = GenomeFiles.Founder(World, World.Founder);
+        Anatomy anatomy = new(Founders.Create(World.Randomness.AsRandom));
 
         // The same size as one of its own children would be born.
-        var radius = genome.BirthRadius;
-        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * genome.EnergyStorage * Growth.Area(radius);
+        var radius = anatomy.BirthRadius;
+        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * anatomy.EnergyStorage * Growth.Area(radius);
         var scatter = new Vector2(World.Randomness.NextGaussian(), World.Randomness.NextGaussian()) * (World.Rules.ThicketReach / 3);
 
-        return Swimming(new(World, genome, radius, energy) { Position = Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
+        return Swimming(new(World, anatomy, radius, energy) { Position = Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
     }
 
     // Compatibility counts.
@@ -747,7 +748,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// Whether every sabpole's incompatible count is kept up to date, for showing above it.
     /// </summary>
     /// <remarks>
-    /// Off: comparing every pair, brains and all, is expensive, and the probe reports the same
+    /// Off: comparing every pair is expensive, and the probe reports the same
     /// thing for the population as a whole. Left switchable for when it's wanted on screen again.
     /// </remarks>
     private static bool countsCompatibility => false;
@@ -759,13 +760,13 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <summary>
     /// How often incompatible counts are refreshed. Rarely, because it compares every sabpole with
-    /// every other, brain and all.
+    /// every other.
     /// </summary>
     private const float CompatibilityCountInterval = 1;
 
     /// <summary>
     /// Counts, for every sabpole, how many others it isn't more likely than not to be fertile
-    /// with, by the brains each would pass on now.
+    /// with.
     /// </summary>
     private void CountCompatibility(float seconds)
     {
@@ -774,25 +775,24 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         this.sinceCompatibilityCounted = 0;
 
-        var sabpoles = GameObjects.OfType<Sabpole>().Select(sabpole => (Sabpole: sabpole, Seed: sabpole.Brain.Seed())).ToList();
+        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
         var counts = new int[sabpoles.Count];
 
         for (var i = 0; i < sabpoles.Count; i++)
         {
             for (var j = i + 1; j < sabpoles.Count; j++)
             {
-                var (first, firstSeed) = sabpoles[i];
-                var (second, secondSeed) = sabpoles[j];
+                var (first, second) = (sabpoles[i].Anatomy, sabpoles[j].Anatomy);
 
                 // Whichever would do better as the mother.
-                var distance = Genome.Distance(World, first.Genome, firstSeed, second.Genome, secondSeed);
-                if (float.Min(Mating.Infertility(first.Genome, distance), Mating.Infertility(second.Genome, distance)) < 0.5f) continue;
+                var distance = first.DistanceTo(second, World);
+                if (float.Min(Mating.Infertility(first, distance), Mating.Infertility(second, distance)) < 0.5f) continue;
 
                 counts[i]++;
                 counts[j]++;
             }
         }
 
-        for (var i = 0; i < sabpoles.Count; i++) sabpoles[i].Sabpole.IncompatibleCount = counts[i];
+        for (var i = 0; i < sabpoles.Count; i++) sabpoles[i].IncompatibleCount = counts[i];
     }
 }

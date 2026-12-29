@@ -35,6 +35,43 @@ public sealed class Randomness
     public float NextSingle() => this.random.NextSingle();
 
     /// <summary>
+    /// The same sequence as a <see cref="Random"/>, for what needs one of those. Whatever it's used for moves this on too.
+    /// </summary>
+    public Random AsRandom => field ??= new Adapter(this);
+
+    private sealed class Adapter(Randomness randomness) : Random(0)
+    {
+        private readonly Randomness randomness = randomness;
+
+        private SeededRandom random => this.randomness.random;
+
+        public override int Next() => Next(int.MaxValue);
+
+        public override int Next(int maxValue) => this.random.Next(maxValue);
+
+        public override int Next(int minValue, int maxValue) => minValue + Next(maxValue - minValue);
+
+        public override float NextSingle() => this.random.NextSingle();
+
+        public override double NextDouble() => this.random.NextSingle();
+
+        public override void NextBytes(byte[] buffer) => NextBytes(buffer.AsSpan());
+
+        public override void NextBytes(Span<byte> buffer)
+        {
+            for (var i = 0; i < buffer.Length; i++) buffer[i] = (byte)Next(256);
+        }
+
+        public override long NextInt64() => throw new NotSupportedException();
+
+        public override long NextInt64(long maxValue) => throw new NotSupportedException();
+
+        public override long NextInt64(long minValue, long maxValue) => throw new NotSupportedException();
+
+        protected override double Sample() => NextDouble();
+    }
+
+    /// <summary>
     /// A normally distributed sample with mean 0 and standard deviation 1.
     /// </summary>
     /// <remarks>

@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Engine;
 /// Each thing goes by its own amount alone, so having a lot of one doesn't make another any dearer. The curve
 /// is exponential, but starts out all but straight, so the first of anything is cheap.
 ///
-/// Eyes have a curve of their own: see <see cref="Genome.EyeBurden"/>.
+/// Eyes have a curve of their own: see <see cref="Anatomy.EyeBurden"/>.
 /// </remarks>
 public static class SuperLinear
 {

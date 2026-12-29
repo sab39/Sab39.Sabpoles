@@ -43,72 +43,6 @@ internal sealed record BalancingFile(float Growth, float Plenty, float Standing 
 
 internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing);
 
-internal sealed record GenomeFile(
-    int Format,
-    int Generation,
-    OrderedDictionary<string, GeneValue> Genes,
-    OrderedDictionary<string, EyeFile> Eyes,
-    OrderedDictionary<string, NeuronFile> Neurons,
-    OrderedDictionary<string, ConnectionFile> Connections);
-
-internal sealed record GeneValue(NumberOrRange Value, NumberOrRange Dimorphism);
-
-/// <summary>
-/// A number in a genome, or in what a founder is, the least and most of a range to pick one from.
-/// </summary>
-[JsonConverter(typeof(NumberOrRangeConverter))]
-internal readonly record struct NumberOrRange(float Min, float Max)
-{
-    public bool IsRange => Min != Max;
-
-    public static implicit operator NumberOrRange(float number) => new(number, number);
-}
-
-/// <summary>
-/// Writes one as just a number, or as a pair for a range.
-/// </summary>
-internal sealed class NumberOrRangeConverter : JsonConverter<NumberOrRange>
-{
-    public override NumberOrRange Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType is JsonTokenType.Number) return reader.GetSingle();
-
-        if (reader.TokenType is JsonTokenType.StartArray
-            && reader.Read() && reader.TokenType is JsonTokenType.Number && reader.GetSingle() is var min
-            && reader.Read() && reader.TokenType is JsonTokenType.Number && reader.GetSingle() is var max
-            && reader.Read() && reader.TokenType is JsonTokenType.EndArray)
-        {
-            return new(min, max);
-        }
-
-        throw new JsonException("It has to be a number, or the least and most of a range.");
-    }
-
-    public override void Write(Utf8JsonWriter writer, NumberOrRange value, JsonSerializerOptions options)
-    {
-        if (!value.IsRange)
-        {
-            writer.WriteNumberValue(value.Min);
-            return;
-        }
-
-        writer.WriteStartArray();
-        writer.WriteNumberValue(value.Min);
-        writer.WriteNumberValue(value.Max);
-        writer.WriteEndArray();
-    }
-}
-
-internal sealed record EyeFile(GeneValue Direction, GeneValue FieldOfView, GeneValue Range, RodsFile Rods, OrderedDictionary<string, ConeFile> Cones);
-
-internal sealed record RodsFile(GeneValue Strength);
-
-internal sealed record ConeFile(GeneValue Strength, GeneValue Hue, GeneValue HueWidth, GeneValue HueRelativity);
-
-internal sealed record NeuronFile();
-
-internal sealed record ConnectionFile(NumberOrRange Weight, NumberOrRange Plasticity);
-
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -129,14 +63,14 @@ internal sealed record StateFile(
 
 internal sealed record CooldownsFile(float Fathering, float Mothering);
 
-/// <param name="Bump">What <see cref="Brains.Inputs.Bump"/> reads.</param>
-/// <param name="Advance">What <see cref="Brains.Inputs.Advance"/> reads.</param>
-/// <param name="Eating">What <see cref="Brains.Inputs.Eating"/> reads.</param>
+/// <param name="Bump">What <see cref="Evolution.Reproduction.BumpReceptor"/> reads.</param>
+/// <param name="Advance">What <see cref="Evolution.Reproduction.AdvanceReceptor"/> reads.</param>
+/// <param name="Eating">What <see cref="Evolution.Eating.EatingReceptor"/> reads.</param>
 /// <param name="ReachingFood">How much it still feels getting to where it could eat.</param>
 /// <param name="Birth">How much it still feels giving birth.</param>
 internal sealed record SensesFile(float Bump = 0, float Advance = 0, float Eating = 0, float ReachingFood = 0, float Birth = 0);
 
-internal sealed record PregnancyFile(float Elapsed, float Distance, GenomeFile Child, float? Grown = null);
+internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown);
 
 internal sealed record BrainFile(
     float ThinkingDue,
@@ -196,7 +130,6 @@ internal sealed record SampleFile(
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(WorldFile))]
-[JsonSerializable(typeof(GenomeFile))]
 [JsonSerializable(typeof(StateFile))]
 internal sealed partial class FilesContext : JsonSerializerContext;
 

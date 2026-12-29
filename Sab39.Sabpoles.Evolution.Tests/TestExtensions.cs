@@ -7,14 +7,14 @@ namespace Sab39.Sabpoles.Evolution.Tests;
 
 public static class TestExtensions
 {
-    extension(Sabpole sabpole)
+    extension(Phenotype sabpole)
     {
         /// <summary>
         /// Another sabpole just like this one, but with one more mutation. This one stays as it is.
         /// </summary>
-        public Sabpole With(IMutation mutation)
+        public Phenotype With(IMutation mutation)
         {
-            Sabpole other = new(sabpole.Genome, sabpole.HueShift);
+            Phenotype other = new(sabpole.Genome, sabpole.HueShift);
             other.Add(mutation);
 
             return other;
@@ -23,7 +23,7 @@ public static class TestExtensions
         /// <summary>
         /// The same sabpole after a particular type of mutation has happened to one of its organs, however unlikely that is.
         /// </summary>
-        public Sabpole Mutate<TMutation>(OrganId organ, Random random)
+        public Phenotype Mutate<TMutation>(OrganId organ, Random random)
             where TMutation : class, IMutation<TMutation>
         {
             var type = (MutationType<TMutation>)MutationType<TMutation>.Instance;
@@ -36,7 +36,7 @@ public static class TestExtensions
         /// <summary>
         /// The same sabpole with a mutation that adds some connections.
         /// </summary>
-        public Sabpole Connect(MutationId id, params (OrganId Source, OrganId Target, float Weight)[] connections)
+        public Phenotype Connect(MutationId id, params (OrganId Source, OrganId Target, float Weight)[] connections)
             => sabpole.With(new TestMutation(id, (_, builder) =>
             {
                 foreach (var (source, target, weight) in connections) builder.Connect(source, target, weight);
@@ -72,7 +72,7 @@ public static class TestExtensions
             float combine(IReceptor organ)
             {
                 NeuronInput[] into = [.. organ.Children.OfType<ConnectionOrgan>()
-                    .Select(connection => new NeuronInput(receptors[connection.Source], signals[connection.Source] * connection.CurrentWeight))];
+                    .Select(connection => new NeuronInput(receptors[connection.Source], signals[connection.Source] * connection.Weight.Value))];
 
                 return organ is NeuronBase neuron ? neuron.Combine(into) : into.Sum(input => input.Signal);
             }

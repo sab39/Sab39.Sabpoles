@@ -15,7 +15,7 @@ public sealed class VisionTests
     /// <summary>
     /// Has an eye with rods and a cone, both connected to <c>eat</c>.
     /// </summary>
-    private readonly Sabpole seeing = new Sabpole(new(new([]))).With(new TestMutation("eye", (body, builder) =>
+    private readonly Phenotype seeing = new Phenotype(new(new([]))).With(new TestMutation("eye", (body, builder) =>
     {
         var eye = builder.AddOrgan<EyeOrgan>("eye", body, (nameof(EyeOrgan.Direction), new(30)), (nameof(EyeOrgan.FieldOfView), new(90)), (nameof(EyeOrgan.Range), new(40)));
         builder.Connect(RodsOrgan.AddTo(eye, builder).Id, "eat", 0.4f);
@@ -106,7 +106,7 @@ public sealed class VisionTests
 
         // The child has the same mutations as the mother except for the one with the shift, or not, by chance.
         var shifted = this.seeing.With(shifting);
-        var child = Enumerable.Range(0, 100).Select(seed => Sabpole.ChildOf(shifted, this.seeing, [], new SteadyRandom(seed))).First(child => child.Mutations.Mutations.Length == 1);
+        var child = Enumerable.Range(0, 100).Select(seed => Phenotype.ChildOf(shifted, this.seeing, [], new SteadyRandom(seed))).First(child => child.Mutations.Mutations.Length == 1);
 
         Assert.AreEqual(100, child.Body.GetOrgan<ConeOrgan>()!.Hue.Value, Tolerance);
     }

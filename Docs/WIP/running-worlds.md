@@ -5,7 +5,7 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 Stuart's ideas, not yet built, in no particular order within each group.
 
 - **Importing a sabpole** from a saved world into the one that's running. Saving and loading whole
-  worlds is built: see `Docs/how-it-works.md`, and `save-format.md` for the files.
+  worlds was built, but doesn't work for now: see `save-format.md`.
 - **Changing what a founder is** on the settings screen, before starting a world and while it's running. For now that takes
   loading settings from a file with other founders in it: see `Docs/how-it-works.md`.
 - **Warp that stops by itself.** An option to switch to another speed, or pause, when the population goes up or down

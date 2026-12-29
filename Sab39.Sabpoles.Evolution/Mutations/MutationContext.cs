@@ -12,11 +12,11 @@ namespace Sab39.Sabpoles.Evolution.Mutations;
 /// the organ itself.
 /// </param>
 /// <param name="random">Where every bit of chance has to come from, so that a run can be repeated.</param>
-public class MutationContext(IMutationType type, Sabpole sabpole, IOrgan organ, Random random)
+public class MutationContext(IMutationType type, Phenotype sabpole, IOrgan organ, Random random)
 {
     public IMutationType Type { get; } = type;
 
-    public Sabpole Sabpole { get; } = sabpole;
+    public Phenotype Sabpole { get; } = sabpole;
 
     public IOrgan Organ { get; } = organ;
 
@@ -33,7 +33,7 @@ public class MutationContext(IMutationType type, Sabpole sabpole, IOrgan organ, 
 /// <summary>
 /// What there is to go on when a mutation might happen to a <typeparamref name="TOrgan"/>.
 /// </summary>
-public sealed class MutationContext<TOrgan>(IMutationType type, Sabpole sabpole, TOrgan organ, Random random)
+public sealed class MutationContext<TOrgan>(IMutationType type, Phenotype sabpole, TOrgan organ, Random random)
     : MutationContext(type, sabpole, organ, random)
     where TOrgan : class, IOrgan
 {

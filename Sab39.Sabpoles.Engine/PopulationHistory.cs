@@ -389,15 +389,15 @@ public sealed class PopulationHistory : IChangeNotifier
         // In the order they're declared.
         Tally[] spreads =
         [
-            tally(sabpole => sabpole.Genome.Generation),
+            tally(sabpole => sabpole.Anatomy.Generation),
             tally(sabpole => AgeScale.StepAt(sabpole.Age)),
             tally(sabpole => StepOf(sabpole.EnergyFraction)),
-            tally(sabpole => Tenths(sabpole.Genome.AdultRadius)),
-            tallyOfAny(sabpole => Tenths(sabpole.Genome.MuscleStrength)),
-            tallyOfAny(sabpole => Tenths(sabpole.Genome.TailLength)),
-            tally(sabpole => sabpole.Genome.Brain.Live(sabpole.World).Hidden.Length),
-            tally(sabpole => sabpole.Genome.Brain.Live(sabpole.World).Connections.Length),
-            tallyOfAny(sabpole => sabpole.Genome.Brain.Eyes.Length),
+            tally(sabpole => Tenths(sabpole.Anatomy.AdultRadius)),
+            tallyOfAny(sabpole => Tenths(sabpole.Anatomy.MuscleStrength)),
+            tallyOfAny(sabpole => Tenths(sabpole.Anatomy.TailLength)),
+            tally(sabpole => sabpole.Anatomy.NeuronCount),
+            tally(sabpole => sabpole.Anatomy.ConnectionCount),
+            tallyOfAny(sabpole => sabpole.Anatomy.Eyes.Length),
             Tally.Of([.. sabpoles.Where(sabpole => sabpole.Pregnancy is not null).Select(sabpole => (int)sabpole.Pregnancy!.Duration)]),
             Tally.Of([.. drifts.Where(drift => drift.Learned + drift.Random > 0).Select(drift => StepOf(drift.Learned / (drift.Learned + drift.Random)))]),
         ];

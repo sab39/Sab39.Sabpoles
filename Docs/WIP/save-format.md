@@ -2,7 +2,8 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-Saving a world is built, and so is loading one, by the code in `Sab39.Sabpoles.Engine/Saving`.
+**Worlds can't be saved or loaded for now**, only settings, since evolution now works by mutations with identities (`mutations.md`) and there's no format for those yet. The
+"Genome" section is what it was before that. The rest still goes, except that neurons and connections in "State" would be by organ ID.
 
 The format is a proposal sketched by Claude for Stuart. The zip of JSON files, with a genome and a
 state file for each sabpole, is Stuart's design (`running-worlds.md`), as are the neuron names,

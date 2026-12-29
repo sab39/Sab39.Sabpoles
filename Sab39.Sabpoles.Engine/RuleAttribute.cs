@@ -8,6 +8,11 @@ namespace Sab39.Sabpoles.Engine;
 public sealed class RuleAttribute(string group) : Attribute
 {
     /// <summary>
+    /// The group for rules that nothing goes by at the moment, because the new way sabpoles evolve doesn't yet.
+    /// </summary>
+    public const string Unused = "Does nothing for now";
+
+    /// <summary>
     /// What kind of rule it is, for showing it with others like it.
     /// </summary>
     public string Group { get; } = group;

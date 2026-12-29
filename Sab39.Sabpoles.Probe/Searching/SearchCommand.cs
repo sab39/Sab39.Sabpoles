@@ -25,6 +25,9 @@ internal static class SearchCommand
     {
         switch (args)
         {
+            case ["search" or "trial", ..] when !SabpolesSession.CanSave:
+                throw new ArgumentException("Worlds can't be saved for now, so searching doesn't work.");
+
             case ["search", var folder, .. var options]:
                 Search(folder, options);
                 return true;

@@ -16,13 +16,13 @@ public sealed class BrainTests
     /// <summary>
     /// Has a connection from <c>energy</c> to <c>eat</c>.
     /// </summary>
-    private readonly Sabpole connected = new Sabpole(new(new([]))).Connect("connections", ("energy", "eat", 0.5f));
+    private readonly Phenotype connected = new Phenotype(new(new([]))).Connect("connections", ("energy", "eat", 0.5f));
 
-    private Sabpole Form<TMutation>()
+    private Phenotype Form<TMutation>()
         where TMutation : class, IMutation<TMutation>
         => this.connected.Mutate<TMutation>(energyToEat, this.random);
 
-    private static NeuronBase GetNeuron(Sabpole sabpole) => Assert.ContainsSingle(sabpole.Body.GetOrgans<NeuronBase>());
+    private static NeuronBase GetNeuron(Phenotype sabpole) => Assert.ContainsSingle(sabpole.Body.GetOrgans<NeuronBase>());
 
     [TestMethod]
     public void ConnectionIsPartOfWhatItGoesTo()
@@ -37,11 +37,11 @@ public sealed class BrainTests
     }
 
     [TestMethod]
-    public void HalfOfWhatIsLearnedIsPassedOn()
+    public void WhatIsLearnedIsPassedOn()
     {
-        this.connected.GetConnection("energy", "eat")!.Learned = 0.2f;
+        this.connected.GetConnection("energy", "eat")!.PassedOnChange = 0.1f;
 
-        var child = Sabpole.ChildOf(this.connected, this.connected, [], new FixedRandom(0));
+        var child = Phenotype.ChildOf(this.connected, this.connected, [], new FixedRandom(0));
 
         Assert.AreEqual(0.6f, child.Genome.Genes[new(energyToEat, nameof(ConnectionOrgan.Weight))].Value, Tolerance);
     }
@@ -74,7 +74,7 @@ public sealed class BrainTests
     [DataRow(0.06f, false)]
     public void OnlyWeakConnectionsAreLost(float weight, bool isLost)
     {
-        var sabpole = new Sabpole(new(new([]))).Connect("connections", ("energy", "eat", weight));
+        var sabpole = new Phenotype(new(new([]))).Connect("connections", ("energy", "eat", weight));
         var type = MutationType<LoseConnectionMutation>.Instance;
         var mutation = type.GetMutationFor(new(type, sabpole, sabpole.Body.Find(energyToEat)!, new FixedRandom(0)));
 
@@ -116,7 +116,7 @@ public sealed class BrainTests
         Assert.AreEqual(adding, Form<FormLowestNeuronMutation>().GetOutput("eat", input), Tolerance);
     }
 
-    private static NeuronInput[] GetInputs(Sabpole sabpole, params (OrganId Source, float Signal)[] inputs)
+    private static NeuronInput[] GetInputs(Phenotype sabpole, params (OrganId Source, float Signal)[] inputs)
         => [.. inputs.Select(input => new NeuronInput((IReceptor)sabpole.Body.Find(input.Source)!, input.Signal))];
 
     [TestMethod]
@@ -127,7 +127,7 @@ public sealed class BrainTests
         check(Form<FormHighestNeuronMutation>(), 0.5f);
         check(Form<FormLowestNeuronMutation>(), -0.3f);
 
-        static void check(Sabpole sabpole, float expected)
+        static void check(Phenotype sabpole, float expected)
             => Assert.AreEqual(expected, GetNeuron(sabpole).Combine(GetInputs(sabpole, ("energy", 0.5f), ("plants", -0.3f), ("speed", 0.2f))), Tolerance);
     }
 
@@ -157,7 +157,7 @@ public sealed class BrainTests
     /// <summary>
     /// Has a neuron with other things coming in, itself included, and going to two places.
     /// </summary>
-    private Sabpole CreateTangle<TMutation>()
+    private Phenotype CreateTangle<TMutation>()
         where TMutation : class, IMutation<TMutation>
     {
         var formed = Form<TMutation>();
@@ -168,7 +168,7 @@ public sealed class BrainTests
 
     private static readonly (OrganId, float)[] inputs = [("energy", 0.8f), ("plants", 0.5f)];
 
-    private static void AssertSameOutputs(Sabpole expected, Sabpole actual)
+    private static void AssertSameOutputs(Phenotype expected, Phenotype actual)
     {
         foreach (var effector in new OrganId[] { "eat", "father", "mother" })
         {
@@ -242,7 +242,7 @@ public sealed class BrainTests
         var split = whole.Mutate<SplitNeuronMutation>(GetNeuron(whole).Id, this.random);
 
         // Every value it has now is its own, rather than worked out from the neuron that split.
-        Sabpole child = new(new(split.Mutations, split.Genome.Genes));
+        Phenotype child = new(new(split.Mutations, split.Genome.Genes));
 
         CollectionAssert.AreEquivalent(split.Genome.Genes, child.Genome.Genes);
         AssertSameOutputs(whole, child);
@@ -251,7 +251,7 @@ public sealed class BrainTests
     [TestMethod]
     public void NeuronsThatCannotDoAnythingAreUseless()
     {
-        var sabpole = new Sabpole(new(new([]))).With(new TestMutation("loop", (body, builder) =>
+        var sabpole = new Phenotype(new(new([]))).With(new TestMutation("loop", (body, builder) =>
         {
             // Nothing gets to the first two, and the third doesn't get anywhere.
             foreach (var id in new OrganId[] { "a", "b", "c", "used" }) builder.AddOrgan<AddingNeuron>(id, body);

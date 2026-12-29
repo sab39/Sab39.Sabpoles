@@ -16,6 +16,5 @@ public sealed class HighestNeuron(OrganContext context) : NeuronBase(context), I
 
     public static HighestNeuron Create(OrganContext context) => new(context);
 
-    public override float Combine(IReadOnlyList<NeuronInput> inputs)
-        => inputs.GroupBy(input => input.Source.Unsplit, input => input.Signal).Select(same => same.Sum()).DefaultIfEmpty().Max();
+    public override float Combine(ReadOnlySpan<NeuronInput> inputs) => Choose(inputs, float.Max);
 }

@@ -4,6 +4,9 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
 What's planned for brains, eyes and how both mutate. How they work now is in `Docs/how-it-works.md`.
 
+**This is from before mutations had identities** (`mutations.md`), so whatever it says about neurons' names, crossing parents' brains, lining up splits, and chances in
+`FixedForNow` is about how that used to work.
+
 ## Inputs and outputs
 
 Still to come:

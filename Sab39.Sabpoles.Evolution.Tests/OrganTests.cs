@@ -10,7 +10,7 @@ public sealed class OrganTests
     /// <summary>
     /// A body with two organs in it, <c>a</c> and <c>b</c>, and in <c>a</c>, <c>a1</c> with <c>a2</c> inside it. There are fins as well, in the body.
     /// </summary>
-    private readonly SabpoleBody body = new Sabpole(new(new(
+    private readonly SabpoleBody body = new Phenotype(new(new(
     [
         new TestMutation("mutation", (body, builder) =>
         {

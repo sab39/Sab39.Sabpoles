@@ -13,11 +13,6 @@ namespace Sab39.Sabpoles.Evolution.Tests;
 [TestClass]
 public sealed class TypeTests
 {
-    /// <summary>
-    /// Every type of mutation in the real project, in the order they're registered.
-    /// </summary>
-    public static IReadOnlyList<IMutationType> AllMutationTypes { get; } = GetAll<IMutation, IMutationType>();
-
     private static IReadOnlyList<TTypeInterface> GetAll<TEntityInterface, TTypeInterface>()
         where TEntityInterface : IEntity<TEntityInterface, TTypeInterface>
         where TTypeInterface : class, IEntityType<TEntityInterface, TTypeInterface>
@@ -31,8 +26,8 @@ public sealed class TypeTests
     [TestMethod]
     public void MutationTypesAreRegistered()
     {
-        Assert.Contains(MutationType<GainFinsMutation>.Instance, AllMutationTypes);
-        Assert.HasCount(AllMutationTypes.Count, AllMutationTypes.Select(type => type.Identifier).Distinct());
+        Assert.Contains(MutationType<GainFinsMutation>.Instance, MutationTypes.All);
+        Assert.HasCount(MutationTypes.All.Length, MutationTypes.All.Select(type => type.Identifier).Distinct());
     }
 
     [TestMethod]
@@ -89,7 +84,7 @@ public sealed class TypeTests
         Assert.IsInstanceOfType<CustomOrganType>(OrganType<CustomOrgan>.Instance);
     }
 
-    private static readonly Sabpole sabpole = new(new(new([TestMutation.Adding("mutation", "organ")])));
+    private static readonly Phenotype sabpole = new(new(new([TestMutation.Adding("mutation", "organ")])));
 
     private static IMutation? GetCustomMutation(IOrgan organ, Random random)
     {

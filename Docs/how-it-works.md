@@ -8,13 +8,12 @@ follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.Blaz
 `.Web.Client` host pair, with no `.Core` or plain `.UI`.
 
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
-birth and starve. Each has a brain fed by its eyes, energy and food, with a few hidden neurons and
-satisfaction-driven learning of its weights, though what satisfies them is the same for all of them for now. Mutations add and drop connections, and rarely form a
-neuron, split a neuron, an eye or a cone, or gain or lose an eye, rods or a cone. Each eye has genes of its own. Scalar traits and eye genes are
-inherited through evolvable dimorphism genes; the brain's weights are a plain midpoint blend plus
-mutation. A world's tunable
-numbers are in `WorldRules`; gene candidates are in `FixedForNow`.
+birth and starve. What each inherits is a set of mutations, which make its body and the organs in it, and values for its genes. Its brain is
+fed by its senses and any eyes it has, with satisfaction-driven learning of its weights, though what satisfies them is the same for all of them for
+now. A world's tunable numbers are in `WorldRules` and `FixedForNow`.
 
+**`Sab39.Sabpoles.Evolution` is what sabpoles are and how they evolve**, and the engine is the world they live in. How evolution works in more detail,
+and what's still to come, is in `WIP/mutations.md`.
 ## Repeatable runs and the probe
 
 Every run comes from a seed, and two runs with the same seed come out exactly the same. All
@@ -37,14 +36,10 @@ collision against what the fertility symbol showed. A run in server mode is the 
 probe; a WebAssembly run in the browser may differ in the last bits of maths functions, which in a
 chaotic simulation is enough to diverge eventually.
 
-**Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
-population, and a pair of JSON files for each sabpole, one for its genome and one for its state, so that sabpoles are easy to
-transplant. Load, on the start screen, opens a saved one, which carries on exactly as the
-original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
-state exposed. What's in the files is in `WIP/save-format.md`. A saved world can be loaded with another
-seed in place of its own, for a different run from the same start. Exit goes back to the start screen
-without saving.
-
+**Saving and loading worlds doesn't work for now**, since there's no way yet to save what a sabpole inherited. Settings can still be saved and loaded.
+A saved world is a `.sabpoles` file, which is a zip of JSON files. `SeededRandom` is .NET's own seeded algorithm with its
+state exposed, so that a loaded world can carry on exactly as the original would have. What was in the files, and will be again in some form, is in
+`WIP/save-format.md`. Exit goes back to the start screen.
 ## Settings
 
 **Each world has its own rules and random numbers**, in a `World` that everything in it shares. So any number of runs can go at once
@@ -59,13 +54,11 @@ running world with the Settings button, and close with it or with the × in thei
 of the grid's squares can't be changed once there's a world. Any that differ from what the genesis or saved world had are marked,
 with a button to put them back.
 
-**Saving and loading only the settings**, from either place: every rule, and what a founder is. Saving them makes a saved world
-with nothing in it yet and no seed, so the file does as a genesis too. They can be loaded from any saved world, leaving everything else in it
+**Saving and loading only the settings**, from either place. Saving them makes a saved world
+with nothing in it yet and no seed, so the file does as a genesis too. They can be loaded from any saved world, however old, leaving everything else in it
 behind. That replaces every setting, with the default for any the file doesn't mention, except that a world that's already laid out keeps its grid.
-Loading them into a running world only changes the founders still to come. A new world whose founders aren't
-the genesis's can't be repeated from an address, so it isn't put in one.
 
-What a founder is can only be changed by loading it.
+**Settings in the group "Does nothing for now"** are ones that evolution used to go by. They're constants in the Evolution project instead, until they're connected up again.
 
 ## Speed
 
@@ -177,31 +170,26 @@ our hands and prevents some behaviour we want.
 
 Many parameters could reasonably be either fixed or genetic. Where that's hard to decide, it's
 fixed, and goes on a list of things that might become genes later: `FixedForNow`, a class whose
-only job is to hold those values.
+only job is to hold those values. Those to do with mutation are constants in the Evolution project for now.
 
 Currently on the list:
 
-- How far between birth weights and learned weights an offspring's seed falls.
+- How far between birth weights and learned weights an offspring's fall.
 - How often the brain steps.
-- How plastic a founder's or newly formed connection is, and how steeply drift past that is damped.
+- How plastic a new connection is, and how steeply drift past that is damped.
 - How long the cooldowns after fathering, after giving birth and after deciding whether to mate last, and how long
   how mating went is felt for.
 - How near adult size counts as full grown.
-- How much a mutation changes each brain weight and each connection's plasticity.
+- How much genes drift.
 - How big the random nudges that learning tries out are, how long they last, how much of each stays regardless, and how strongly
   sabpoles learn.
-- How long the running average of satisfaction remembers, and the one that neurons going by change compare with.
+- How long the running average of satisfaction remembers, and the one that change neurons compare with.
 - How long bumping, others' failed tries at mating, getting to where it could eat and giving birth are noticed for, and how fast counts as fast.
-- How often a neuron that forms is each kind.
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How much it ages in an hour whatever it spends.
-- How often a child gets each kind of change to its brain's structure.
-- How often a child gains or loses its muscles, its tail, an eye, or an eye's rods or cones.
+- How likely each type of mutation is, and how much rarer another eye is the more there are already.
 - What a newly evolved eye, rods or cone is like.
-- How much rarer another eye is the more there are already.
-- How much more complex than its more complex parent a child tends to be.
-- How much something only one of two sabpoles has counts towards genetic distance.
-
+- How much each mutation only one of two sabpoles has counts towards genetic distance.
 ## World
 
 The arena is a pacman-unbounded topological donut: the edges wrap around, and everything - vision,
@@ -247,7 +235,7 @@ Plants block it: the water loses as much of its speed as the fraction of the gro
 The tail turns a sabpole to face the way it's moving through the water, not over the ground. The
 pattern, apart from the plants, comes from the seed and the time alone. `classic` has no currents.
 
-**A genesis** is what a new world starts from: its rules, and what a founder is. It's only a saved
+**A genesis** is what a new world starts from: its rules. It's only a saved
 world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
 JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 
@@ -257,27 +245,17 @@ JSON files in `Sab39.Sabpoles.Engine/Genesis`:
 - `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
   hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and brains are much cheaper and resting much dearer, drops come a little more often but stop at
   a smaller population, founders come up to every second and don't stop until there are 175 sabpoles, they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
-  as much again. It holds the population in range (see "Balancing the population"). Its founders are `gentle`'s.
+  as much again. It holds the population in range (see "Balancing the population").
 - `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
   are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
-  neither towards other sabpoles nor away from them, so they spread through the world on the currents. The founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
-  muscles or tail. Willingness to father and to eat are at maximum by a connection from `fix`, and willingness to mother
-  goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
-  so that they're likelier to conceive where there's food to eat for two. If satisfaction isn't hardcoded, theirs comes from how being on
-  a plant is changing, through `pltsat1D`: up to 0.5 for getting onto one, fading to nothing within a few seconds. Coming off one or
-  eating it away doesn't feel bad, since `pltsat1Dsat1H` takes the higher of that and `off`. Mating feels good when it works and bad when it doesn't, up to about 0.75 either way, through
-  `mat`. So just floating
-  about teaches them nothing. They're wired to swim when they're not on a plant and hold
-  still when they're more than half on one, and, through `nostrn1X`, to turn towards nourishment when they're less
-  than half full and away from it when they're more, harder the further from half. All of it is half-hearted, at most about 30% as hard as they
-  can for swimming and holding still and 23% for turning. None of that
-  does anything until they evolve muscles and a tail, but then it puts them to some use straight away, while being weak enough for learning and evolution to strengthen
-  or replace. Currents carry them about, which is how they meet, and with nothing to exert
-  they live long unless they mate a lot. The numbers are guesses.
+  neither towards other sabpoles nor away from them, so they spread through the world on the currents.
 
-**What a founder is** is an ordinary genome file, except that any number in it can be a range to pick
-from for each founder. A sabpole's genome from a saved world works as one.
-
+**Founders are the same in every world for now**, made by `Founders` and `FounderMutation` in the Evolution project. They're much like what `gentle`'s were. The
+`founder.genome.json` files are still in the Genesis folders, but nothing reads them. Founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
+fins or tail. Willingness to father and to eat are at maximum, and willingness to mother
+goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
+so that they're likelier to conceive where there's food to eat for two. Currents carry them about, which is how they meet, and with nothing to exert
+they live long unless they mate a lot. The numbers are guesses.
 Seedlings **sprout from fertile ground**, wherever it is and whether or not any plant is near: tries
 at a rate proportional to how much fertile ground there is, each somewhere picked in proportion to
 how fertile it is. One takes root as often as the ground there isn't crowded - the square of how
@@ -313,84 +291,58 @@ it.
 
 A sabpole is three things with different lifetimes:
 
-- **Genome**: inherited, and fixed for life. Scalar genes, plus the brain's blueprint (topology,
-  birth weights, and each eye's genes).
-- **Body**: derived from the genome and current state, such as mass and energy capacity. Computed,
-  not stored.
+- **Genome**: its mutations and gene values. What it passes on, apart from what it's learned.
+- **Body**: made from the genome before it's born, and fixed for life. It's an organ that all the others are in: fins, a tail, eyes with rods and cones in them, everything it
+  senses with and acts by, and the neurons and connections of its brain. `Phenotype` is the genome and body together.
 - **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
   weights, what learning is trying out on top of them, the running satisfaction average, and what each neuron last output.
 
-The genome and brain are plain C#, with no dependency on Sabric. Only the `Sabpole` game object and
-the space know about both.
+The Evolution project has no dependency on Sabric or the engine. The engine reads what it needs from a phenotype once, into an `Anatomy`.
 
-**Scalar genes** are an array of floats, each described by a descriptor: name, valid range,
-mutation size, and whether it is linear or circular. Typed accessors (`Hue`, ...) sit on top.
-Blending, mutation and genetic distance are generic over the descriptors; distance for fertility
-compares each gene scaled by its range. Circular genes such as hue blend the short way round. A
-`GeneSet` is a list of traits with a dimorphism gene each: the genome's own genes are one, and every
-eye carries values for another (`EyeGenes`), since the number of eyes varies. An eye's genes live
-on the brain blueprint with the inputs it feeds, so they split, line up and cross with it. Each of
-its cones carries values for a third (`ConeGenes`).
-
-Nothing groups genes together. In particular there are no hardcoded dimorphism groups (see
-Reproduction).
+**Genes** are properties of organs, each with a range, how much it drifts, and whether it's circular. Every gene has a dimorphism (see Reproduction), except for those of
+connections. Circular genes blend the short way round.
 
 ## Brains
 
 Each creature has a simple neural network controlling its behaviour.
 
-**Neuron names.** Every neuron's name is built from how it came to exist, in postfix notation, so it's
-unique within a brain, repeatable, and describes its provenance. That's what lets two parents' brains
-be matched up.
+**What there is.** Each of these has a class of its own in the Evolution project:
 
-- **Built-in inputs and outputs** are three lowercase letters. Uppercase letters are for structure.
-  - Inputs: `fix` (always 1), `off` (always 0), `nrg` (energy), `plt` (plants being touched: -1 for none, up to 1 for as much as its own area), `nos` (which way the ground
-    gets more nourished fastest: 0 for straight ahead, up to 1 clockwise and -1 anticlockwise for right
-    behind), `mat` (how its last try at mating went: 1 the moment it works and -1 the moment it fails, fading to 0
-    within a few seconds), `prg` (how far along a pregnancy is, from 0 to 1), `spd` (how fast it's moving over the ground, from 0 towards 1), `spn` (how fast
-    it's turning, 1 for as fast as it can ask to clockwise), `bmp` (1 the moment it touches another sabpole, fading like `mat`), `ate` (how fast it's eating, from 0
-    to 1), `adv` (1 the moment another sabpole tries to mate with it and nothing comes of it, fading too). No founder has connections from the last six, so
-    those have to evolve.
-  - Outputs: `mov` (move), `trn` (turn), `mom` (mother), `dad` (father), `eat`, `sat` (satisfaction).
-- **Formed on a connection** is a number and `N`, after the two neurons it formed between: `fixmov1N`
-  is the first neuron formed on `fix-mov`. The number is the lowest, from 1, for which no neuron in the
-  brain has that name anywhere in its own: if `fixmov1NA` or `fixmov1Ntrn1N` exists, the next is
-  `fixmov2N`. Another letter in place of the `N` is another kind of neuron (see Evaluation), numbered separately.
-- **Split** is `A` or `B` on the end: `fixmov1N` becomes `fixmov1NA` and `fixmov1NB`. Two neurons are
-  related by splitting only if their names differ just by `A`s and `B`s on the end; one name merely
-  starting with the other isn't enough.
-- **Eyes** are a number and `E`, with `R` after it for the eye's rods and a number and `C` for each of
-  its cones: `1ER`, `1E1C`. The rods and each cone are separate inputs. Splitting the eye gives `1EAR`
-  and `1EA1C`, `1EBR` and `1EB1C`, and splitting the cone gives `1E1CA` and `1E1CB`. A new eye, or a new
-  cone in an eye, takes the next free number, as new neurons do.
+- **Every body has receptors** for: always 1, always 0, energy, plants being touched (-1 for none, up to 1 for as much as its own area), which way the ground
+  gets more nourished fastest, how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
+  at mating with it (fading), how fast it's moving and how fast it's turning. Each eye's rods, and each cone, are receptors too.
+- **Every body has effectors** for willingness to eat, to mother and to father. **Thrust** comes with fins or a tail, and **turning** with a tail.
 
 **Connections exist or they don't.** One that exists can have any weight, including zero, and one that
 doesn't isn't the same as one at zero. They come and go only by mutation and inheritance, never during
-life. A connection can come from any neuron, outputs included, and go to any but an input, itself
-included. There are no biases: a connection from `fix` does the same job, and learns like any other.
+life. A connection can come from anything, effectors included, and go to any neuron or effector, itself
+included. There are no biases: a connection from what's always 1 does the same job, and learns like any other.
 
-**Evaluation.** Each neuron is `tanh` of what its operator makes of its inputs' activations from the
+**Evaluation.** Each neuron is `tanh` of what it makes of its inputs' activations from the
 *previous* brain step, times their weights:
 
-- **`N`**, and every output, adds them up.
-- **`X`** multiplies what comes from the neuron it formed after by one plus everything else. So with nothing else
-  coming in it's just like an `N`, and a weak connection from something else changes it only a little. A
-  connection of -1 from `fix` cancels the one, to multiply by only what else comes in.
-- **`H`** takes only the highest and **`L`** only the lowest. So with only one thing coming in they're just like an `N`, and a connection
-  from `off` as well stops an `H` going below 0 or an `L` above it. What comes from halves of the same thing is added up first, since each only passes
+- **an adding neuron**, and every effector, adds them up.
+- **a multiplying neuron** multiplies what comes from whatever it formed after by one plus everything else. So with nothing else
+  coming in it's just like an adding one, and a weak connection from something else changes it only a little. A
+  connection of -1 from what's always 1 cancels the one, to multiply by only what else comes in.
+- **highest and lowest neurons** take only the highest or lowest. So with only one thing coming in they're just like an adding one, and a connection
+  from what's always 0 as well stops a highest one going below 0 or a lowest one above it. What comes from halves of the same thing is added up first, since each only passes
   on half as much.
-- **`D`** adds them up and takes away the average of that over the last couple of seconds, so it goes by how
+- **a change neuron** adds them up and takes away the average of that over the last couple of seconds, so it goes by how
   they're changing, and is 0 while they stay the same.
 
 Recurrence and short-term memory come free, and nothing needs ordering into
 layers. The brain steps at a fixed rate, 20 times a second, less often than the 4 ms engine tick.
 Each sabpole looks just before its brain steps, and swims by its outputs every tick.
 
-**Lifetime learning.** A creature's network learns over its life. Offspring are seeded with weights
+A neuron that can't be reached from any receptor but the one that's always 0, or can't reach any effector, is useless: it's still there, but does nothing, costs nothing and
+doesn't mutate, and nor do its connections.
+
+**Lifetime learning.** A creature's network learns over its life. Offspring get weights
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
 
-Learning is driven by **satisfaction**. **For now that's hardcoded**, by `HardcodedSatisfaction`, so that there are fewer things evolving at once. These add up, to no more than 1 either way,
+Learning is driven by **satisfaction**. **For now that's hardcoded**, so that there are fewer things evolving at once. These add up, to no more than 1 either way,
 and each has a setting for how strong it is:
 
 | Feels good | | Feels bad | |
@@ -401,116 +353,60 @@ and each has a setting for how strong it is:
 | Getting to where it could eat, from where it couldn't, even if it's too full or isn't willing to | 0.2, fading | | |
 | A child growing at full speed inside | 0.2 | | |
 
-With it off, satisfaction is a network output, `sat`, so what feels good can evolve. **While it's on, everything in a brain that's only there for satisfaction might as well
-not exist**: `sat`, every connection to or from it, and any hidden neuron that only did anything by way of it. New founders don't have any of that, and it can't evolve. In a sabpole that has some
-already, it does nothing, costs nothing, doesn't learn or mutate, isn't drawn or counted, and makes no difference to who it can breed with. Only inheritance, and saving, know it's there: children get it
-from their parents as they would anything else, so that turning this on for a few generations doesn't wipe out what had evolved. A world that has always had it on would have to
-evolve satisfaction from nothing if it were turned off.
-
 The rule is
 weight perturbation: every brain step each weight gets a little random nudge to try out, which fades away over about a second. As it
 fades, it's kept if things feel good, by however much they do, and if they feel bad the weight goes the other way instead. So what it learns is
 whatever it was trying in the second or so before things got better. A tenth of each nudge stays whatever happens, so weights
 still drift a little at random.
 
-**How things feel** is somewhere between two measures, and a gene says where, `satisfactionAbsoluteness`:
-
-- **how much better or worse than usual** satisfaction is, usual being its average over the last ten seconds or so. That's all that counts at 0, where
-  every founder starts. Nothing that stays the same teaches anything, but a feeling that passes is followed by a weaker one the other way, as
-  things go back to usual;
-- **satisfaction itself**, with diminishing returns (below). That's all that counts at 1.
-
-The gene changes very little at a time, so that it takes a lot of generations to get far, by which time satisfaction might have evolved into something
-worth going by.
+**How things feel** is how much better or worse than usual satisfaction is, usual being its average over the last ten seconds or so. Nothing that stays the same teaches
+anything, but a feeling that passes is followed by a weaker one the other way, as things go back to usual.
 
 **Plasticity.** Each connection has a plasticity: how far its weight can drift from its birth value
 before a change that would take it further away is reduced, exponentially in how far away it already
 is. There's no fixed bound, only a probabilistic one, except that a connection with no plasticity at
-all never changes. A founder's connection, or a newly formed one, has a quarter of its weight's size
+all never changes. A new connection has a quarter of its weight's size
 plus 0.05, so one that starts near zero is likely to stay near zero while one that starts large has
 more room to learn. After that it's inherited: a child's is the midpoint of its parents' plus a
-little mutation.
+little drift.
 
 In the end, what a creature finds satisfying must be able to evolve, not be built in: "mating feels good,
 getting bitten feels bad, being well fed feels good, starving feels bad" should all be things that
 can emerge.
 
-If satisfaction drives learning, and lifetime learning can change what produces satisfaction, then
-the cheapest thing for a creature to learn is to make itself satisfied regardless of what's
-happening ("wireheading"). To counter that, **satisfaction has diminishing returns.** A satisfaction signal in the same direction as its
-recent average is reduced in proportion to that average; a signal in the opposite direction is
-unaffected. So a blissed-out creature's positive satisfaction keeps its sign but shrinks to almost
-nothing, while negative satisfaction keeps its full effect. Being blissed out takes away the
-effect of pleasure without making every change punishing.
+## Mutation
 
-That only does anything as far as the gene has learning go by satisfaction itself. Going by what's usual does the same job more
-completely, since being blissed out for good is then no better than usual.
+**Everything a sabpole has beyond what every body has comes from a mutation**, each with an identity of its own. Two sabpoles have the same mutation only if they both
+inherited it. A child gets every mutation both parents have, and each that only one has half the time. Mutations are never lost, only undone by others.
 
-**Mutability** is a gene: every chance and size of a mutation is multiplied by the midpoint of the parents'. It goes from 0.1 to 1, where they're what the rules say, and
-founders have it at 1. It isn't applied to itself, or a low one could hardly ever go back up.
+**New mutations.** Each organ a child has gets a chance at each type of mutation that applies to it, so the more complex it is, the more it mutates:
 
-**Structural mutation.** After a child's genes are crossed and mutated, each of these can happen, by a
-chance of its own:
+| What it happens to | What can happen |
+|---|---|
+| The body | gain fins, a tail or an eye; each eye it has already makes another half as likely |
+| Fins, a tail | lose them |
+| Any receptor, neurons and effectors included | gain a weak connection to something |
+| A connection | form a neuron of any kind in the middle of it, or lose it if its weight is near zero |
+| A neuron | split, or be lost |
+| An eye | gain rods or a cone, split, or be lost |
+| Rods, a cone | be lost, and an eye with nothing left goes too; a cone can also split |
 
-- a hidden neuron splits (rare);
-- an eye splits (rarer the more eyes there are), or one of its cones does (rare);
-- a hidden neuron is lost (very rare), undoing however it came about: halves of one that split are merged, and
-  otherwise the connection it replaced comes back;
-- an eye is lost, or an eye's rods or one of its cones (very rare), along with anything connected to it. An
-  eye with nothing left goes altogether;
-- an eye it already has gains rods or a cone (rare), or it gains a new eye with one or the other (rarer still, the more eyes there are);
-- a neuron forms in the middle of a connection, replacing it (rare): `fix-mov` becomes `fix-fixmov1N`,
-  with a weight of 1, and `fixmov1N-mov`, with the weight `fix-mov` had. A quarter are `X`, a quarter `D`, a tenth `H`, a tenth `L` and
-  the rest `N`, except that `D` doesn't form on a connection from `fix`, and nothing does on one from `off`. A `D` can't pass on what the connection did, so it
-  forms beside it instead of replacing it, with a low weight out of it;
-- a connection is added, with a low weight, between two neurons that didn't have one (easy). From `off` that's only to an `H` or `L`, since it
-  does nothing anywhere else;
-- a connection with a weight near zero is dropped (easy).
+**Splits are behaviour-preserving.** A neuron's halves have everything that went into it, and each passes on half of what it did. An eye's or cone's halves are half as
+sensitive. Losing half of a neuron that split merges it back into one, and losing one that formed on a connection brings the connection back. A change neuron forms beside the
+connection rather than replacing it, since it can't pass on what that did.
 
-Gaining something is one chance for the whole child, but losing something is a chance for each thing there is to lose:
-each hidden neuron, eye, rods or cone, and connection near zero. So the more complex a child is, the likelier it is
-to lose some of that. And each eye it already has makes another half as likely, whether new or by splitting (`EyeRarityExponent`).
+**Fins and a tail come wired up**, but weakly: to swim when it's not on a plant and hold still when it's more than half on one, and for a tail, to turn towards nourishment
+when it's less than half full and away from it when it's more, harder the further from half.
 
-Splits are behaviour-preserving. A hidden neuron's halves have everything that went into it, and
-each passes on half of every outgoing weight to the same destinations (itself and its other half
-included), so the total effect is unchanged. An eye's halves are the same eye with half the rods and
-half the cones each, and each keeps the full outgoing weights, so their signals add up to the
-original's. A cone splits the same way as an eye. After that, ordinary mutation moves the halves apart.
-
-**New eyes.** A new eye can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees, and
-a fifth look more backwards than forwards. It starts with rods a third of the time. Another third,
+**New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Another third,
 it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
 sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
-absolute to relative is possible. What an eye gains later goes the same way, except that rods only go in an
-eye without any. New rods and cones are as strong as the classic founders', with one connection, of low
-weight, to somewhere at random.
+absolute to relative is possible. Its one connection is weak, and to somewhere at random.
 
-A hidden neuron that can't be reached from any input but `off`, or can't reach any output, is then dropped. That
-goes by following connections, since a loop can be cut off from everything and still have some. So losing one neuron can take
-others that depended on it as well.
+**Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
+founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Combining parents' networks.** Any two parents' brains can be crossed. First each split only one
-parent has is kept or not:
-
-- kept, the unsplit parent counts as if it had made the same split;
-- dropped, the split parent's halves are merged back into one, the exact inverse of a split: incoming
-  weights and eye genes averaged, outgoing weights summed for a hidden neuron, and for an eye its rods
-  and cones summed and outgoing weights averaged.
-
-Then whatever both have is blended, and whatever only one has the child gets just as that parent has it
-or not at all. A neuron counts as one thing with its connections and the connection it replaced,
-which its name tells: the child gets the one or the other, not both or neither. How this works is
-provisional (see the open decisions in `WIP/brains.md`).
-
-The chance of keeping each is the same for everything only one parent has, muscles and tail included, and is
-whatever makes the child, on average, as complex as the more complex parent. So if only one parent has anything the
-other doesn't, the child gets it all, and if each has as much as the other, it gets half. Mutation then adds a
-little, so complexity still tends to go up.
-
-Eyes and cones with the same name count as the same one, so ones that evolved separately are blended if
-they happen to have the same number. An eye both parents have is never lost in crossing: if the child would
-get neither's rods or cones, it gets the eye whole from one of them.
-
+**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, and each sabpole has a shift of its own as well that it doesn't pass on.
 ## Body and appearance
 
 Creatures are tadpole-shaped, not purely circular, to fit the name.
@@ -594,9 +490,8 @@ could mother, only one does, chosen at random weighted by how ready each is to. 
 apart, four times as hard if nothing came of it, so that a pair that keeps failing doesn't stay together to keep trying.
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
-proportion to the child's area at birth, plus a set time for each part it has: each hidden neuron, eye's rods and
-cone, and having muscles and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for `gentle` founders and about 30 seconds
-for `classic` ones, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
+proportion to the child's area at birth, plus a set time for each part it has: each neuron, eye's rods and
+cone, and having fins and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time, as long as its mother has the energy.
 
 **It waits for food.** The child only grows at full speed while its mother has at least a quarter more energy than giving birth to it
@@ -614,7 +509,7 @@ hungrier and paler until she's eaten to match.
 
 Giving birth costs her more on top, in proportion to the child's size, plus a set amount for each part it has in the same
 way, which builds up as the child grows. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
-nearly as big as its mother, as many `gentle` founders' are, takes more than she could hold if she weren't pregnant, so
+nearly as big as its mother, as many founders' are, takes more than she could hold if she weren't pregnant, so
 she only survives it if she eats while she's carrying it, and there's pressure to be born smaller.
 
 **Children very different from their mother are born weaker.** She gives as much as ever, but the child gets less of it the more different they are, by twice the average
@@ -631,68 +526,25 @@ random) versus blended runs on a spectrum:
 Where characteristics sit on that spectrum is itself meant to evolve, without any hardcoded notion
 of groups of characteristics. Sustaining true dimorphism may need more than this.
 
-As built: every scalar trait has its own dimorphism gene, from 0 (blended) to 1 (exactly the picked
-parent's value), starting at 0.5 in the founders. For each trait in each child, a parent is picked
+As built: every gene but those of connections has its own dimorphism, from 0 (blended) to 1 (exactly the picked
+parent's value), starting at 0.5. For each gene in each child, a parent is picked
 at random, and the child gets the parents' blended dimorphism, plus some noise, of the way from
-the midpoint to the picked parent's value: so 0.5 averages a 75/25 split, varying trait by trait.
-Dimorphism genes themselves blend, and so does the brain.
+the midpoint to the picked parent's value: so 0.5 averages a 75/25 split, varying gene by gene.
+Dimorphism itself blends, and so do connections' weights. A gene that only one parent has, because only it has the organ, isn't blended.
 
-**Muscles and tails are there or they aren't.** Neither can be smaller than a set size without being
+**Fins and tails are there or they aren't.** Neither can be smaller than a set size without being
 absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
-worth having shows in whether it spreads. A child without one gains it at its smallest by a small
-chance, and one with it loses it by a smaller one. If only one parent has one, the child has it as that parent does or not
-at all, rather than half of it. Rods and cones come by the same chance, eyes by a smaller one, and all of them go by the same chance each.
+worth having shows in whether it spreads.
 
-**Fertility.** The more different two parents' genes are, the more likely the pairing is infertile, in proportion, up to certain at the mother's `fertileDistance` gene. The
+**Fertility.** The more different two parents are, the more likely the pairing is infertile, in proportion, up to certain at the mother's `FertileDistance` gene. The
 father's doesn't count. Founders' is 0.77.
 They still might try to mate, and still pay for trying, so there's an advantage to being
-selective about whom to try with. Distance is the average over every inherited number alike: each scalar gene
-and eye gene scaled by its range, and each brain weight (a difference of 2 or more counting as fully
-different). Something only one of them has counts as a small fixed amount plus the size of its weight.
-Being an average rather than a sum, it counts one difference for less the more complex they are, so that a
-population doesn't make itself infertile just by evolving more to differ in.
-The brains compared are the ones each would pass on, partway between birth and what it has learned, so
-that similar "personalities" are more compatible; plasticity's limits keep learning from swamping the
-genetic difference. It's purely probabilistic, with no hard cutoff for differences in structure. A count above each sabpole of how many others it isn't more likely than not to be
+selective about whom to try with. **How different they are is a stand-in for now**: how many mutations only one of them has, times `MutationDistance`, which is 0.01. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
+## Showing sabpoles
 
-## Starting creature
-
-This is the classic founder, in `Genesis/classic/founder.genome.json`. Sabpoles are drawn relative to its
-eyes, fins and tail, whatever a world's own founders are like.
-
-The starting brain swims ahead at a steady speed: `fixmov1N`'s connection from `fix`, through a weight
-of 1 to `mov`, holds it against the water's drag, and the forward eye seeing another sabpole
-pushes that neuron up a little, so it speeds up towards one. It also steers towards whichever side
-eye sees more, through `fixtrn1N` (left eye at -1, right eye at +1, then +1 to `trn`), so
-a founder tends to follow food rather than swim straight out of its thicket. The only other
-connections are the path from energy to satisfaction (below) and one from `fix` that keeps willingness to eat at maximum,
-so willingness to mother and to father sit at an average 0.5. Founders are spawned as babies scattered
-round their thicket, facing any way, and newborns face within a quarter turn of the way their
-mother does.
-
-Founders have weak muscles (0.3) and long tails (2), and cruise slowly (5 units a second), so that
-each tends to stay in one area rather than roam the whole map: populations in different places then
-have a chance to drift apart.
-
-**Three eyes and three hidden neurons.** The founders start with some of what evolution would otherwise
-have to grow. The inputs are `fix`, energy (-1 empty, 0 half full, 1 full), food (how much plant it
-overlaps: -1 none, 0 half its own area, 1 all of it or more), and the eyes. Founders are all violet. Energy is
-routed to satisfaction through `nrgsat1N` (energy to it at 1, `fix` to it at 1, it to satisfaction at
-0.6), so that even the founders learn something meaningful: getting fuller than usual keeps what they were trying out, and getting
-hungrier goes against it. Satisfaction is about 0.52
-when full, 0.43 at half and neutral when empty, not negative, since burning extra energy while
-starving just to learn that starving is bad would be cruel. Each side eye has a 90° field of view, turned 30° to its own side so the two
-overlap by 30° and together see 150°, a range of 40, cones tuned to the plants' green 40° wide and
-no rods, and reads the sum over everything in view of proximity times centrality. A third eye,
-`3E`, is the same but looking straight ahead with cones tuned to the founders' own violet, so it
-sees other sabpoles and not plants. It feeds the thrust hidden node at 0.5, so seeing another
-sabpole close and dead ahead takes a founder from 5 to about 6.2 units a second; turning towards
-mates is for evolution and learning to find. It's there because founders otherwise can't
-see each other, and late generations were seen circling well fed in small patches with no one to
-mate with.
-
-**Showing the eyes.** Each eye is drawn from its own genes, relative to the founders':
+Eyes, fins and tails are drawn relative to those of the founders `classic` used to have, so that sabpoles from different worlds can be compared by eye.
+**Showing the eyes.** Each eye is drawn from its own genes:
 
 - **eyeball size** shows range (by its square root);
 - **how far it bulges out of the skin** shows field of view: the founders' sit centred on the skin,
@@ -741,7 +593,7 @@ being alive costs, two 30%, four 150%, and so on. They add to how long a child i
 
 Everything but its brain is per unit of body area. That costs a full-grown sabpole the same whatever its size, and one that's
 still growing less, in proportion to how much of its full-grown area it has. So it takes the same share of what it can hold, and wears it out as fast, all
-its life, but more for a kind with small adults than for one with big ones. It's tuned so that classic founders pay about a hundredth of their
+its life, but more for a kind with small adults than for one with big ones. It was tuned so that `classic`'s founders, when they had eyes, fins and a tail, paid about a hundredth of their
 capacity a second between them. Trying to mate, growing and
 giving birth cost what they do on top.
 
@@ -816,9 +668,7 @@ willing at all still costs a quarter as much.
 and cone hue width, each with a dimorphism gene. Rods are colour-blind: they respond to how much of
 anything is in view. Cones respond to what's near their own hue, falling off as a Gaussian as wide
 as the cone hue width, and only as much as its colour is saturated, so a starving sabpole or a
-dying plant fades from them as its colour drains. Classic founders have no rods; their side eyes' cones are
-tuned to the plants' green, so those barely see the violet founders and steer by food, and their
-forward eye's to violet, so it sees only other sabpoles.
+dying plant fades from them as its colour drains.
 
 Each cone also has a gene for how far its hue is relative to the sabpole's own, which only matters to
 how it's inherited: a child's cone hue shifts by that much of the way its own hue has from its parent's. At

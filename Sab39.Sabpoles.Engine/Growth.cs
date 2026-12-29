@@ -8,18 +8,18 @@ public static class Growth
     public static float Area(float radius) => float.Pi * radius * radius;
 
     /// <summary>
-    /// The radius after growing for <paramref name="seconds"/>: covering the genome's growth rate's
+    /// The radius after growing for <paramref name="seconds"/>: covering its growth rate's
     /// worth of the remaining way to adult size per second.
     /// </summary>
     /// <remarks>
     /// Exact rather than stepped, so the curve doesn't depend on the tick length.
     /// </remarks>
-    public static float Grow(float radius, Genome genome, float seconds)
+    public static float Grow(float radius, Anatomy anatomy, float seconds)
     {
-        if (radius >= genome.AdultRadius) return radius;
+        if (radius >= anatomy.AdultRadius) return radius;
 
-        var remaining = genome.AdultRadius - radius;
-        return genome.AdultRadius - (remaining * float.Exp(-genome.GrowthRate * seconds));
+        var remaining = anatomy.AdultRadius - radius;
+        return anatomy.AdultRadius - (remaining * float.Exp(-anatomy.GrowthRate * seconds));
     }
 
     /// <summary>

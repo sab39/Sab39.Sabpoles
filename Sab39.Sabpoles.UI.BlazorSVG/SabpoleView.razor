@@ -1,6 +1,8 @@
 @using System.Globalization
 @using System.Numerics
-@using Sab39.Sabpoles.Engine.Brains
+@using Sab39.Sabpoles.Evolution
+@using Sab39.Sabpoles.Evolution.Brain
+@using Sab39.Sabpoles.Evolution.Organs
 @inherits GameObjectViewBase<Sabpole>
 
 @* Drawn facing +X at unit size and then moved, turned and scaled into place as a whole, so the
@@ -39,7 +41,7 @@
     <g transform="@Transform">
         <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
         @* Not without muscles: even fins with no reach would poke out of the body as they flapped. *@
-        @if (ShowsCoarseDetail && GameObject.Genome.MuscleStrength > 0)
+        @if (ShowsCoarseDetail && GameObject.Anatomy.MuscleStrength > 0)
         {
             <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
             <g transform="scale(1 -1)">
@@ -80,15 +82,15 @@
                 <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
                          transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
             }
-            var points = BrainPoints(GameObject.Genome.Brain.Live(GameObject.World));
+            var points = BrainPoints(GameObject.Anatomy);
             foreach (var (from, to, weight) in BrainLines())
             {
-                <line @key="(from, to)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
+                <line @key="(from.Value, to.Value)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
             }
         }
         @if (ShowsCoarseDetail)
         {
-            var eyes = GameObject.Genome.Brain.Eyes;
+            var eyes = GameObject.Anatomy.Eyes;
             for (var i = 0; i < eyes.Length; i++)
             {
                 var eye = eyes[i];
@@ -138,7 +140,7 @@
     if (ShowsFineDetail && GameObject.UnpairedFathering is { Age: < FatherSignalDuration } unpaired)
     {
         <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
-                 transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Genome.Hue, unpaired.Age / FatherSignalDuration)" />
+                 transform="@UnpairedFatheringTransform(unpaired)" style="@SignalStyle(GameObject.Anatomy.Hue, unpaired.Age / FatherSignalDuration)" />
     }
 }
 
@@ -253,7 +255,7 @@
     private float FetusRadius(Pregnancy pregnancy) => float.Min(0.75f, pregnancy.FetusRadius / GameObject.Radius);
 
     private string FetusFill(Pregnancy pregnancy)
-        => string.Create(CultureInfo.InvariantCulture, $"hsl({pregnancy.ChildGenome.Hue} {FullSaturation}% 70%)");
+        => string.Create(CultureInfo.InvariantCulture, $"hsl({pregnancy.Child.Hue} {FullSaturation}% 70%)");
 
     // Everything below is in body-radius units. Durations are seconds of simulation time, so a
     // paused simulation holds the signs where they are.
@@ -318,7 +320,7 @@
     {
         get
         {
-            var length = 2.6f * GameObject.Genome.TailLength / ClassicTailLength;
+            var length = 2.6f * GameObject.Anatomy.TailLength / ClassicTailLength;
 
             return string.Create(
                 CultureInfo.InvariantCulture,
@@ -338,7 +340,7 @@
     {
         get
         {
-            var reach = 0.7f * float.Sqrt(GameObject.Genome.MuscleStrength / ClassicMuscleStrength);
+            var reach = 0.7f * float.Sqrt(GameObject.Anatomy.MuscleStrength / ClassicMuscleStrength);
 
             return string.Create(
                 CultureInfo.InvariantCulture,
@@ -440,14 +442,14 @@
     /// By the square root of range relative to the founders', so the range it can take doesn't
     /// make eyes vanish or swamp the body.
     /// </summary>
-    private static float EyeRadius(EyeGene eye) => FounderEyeRadius * float.Sqrt(eye.Range / ClassicSightRange);
+    private static float EyeRadius(Eye eye) => FounderEyeRadius * float.Sqrt(eye.Range / ClassicSightRange);
 
     /// <summary>
     /// How far out of the skin the eyeball's centre is, as a fraction of its radius: half a
     /// radius for each doubling of the field of view over the founders', inward for narrower, so
     /// the founders' eyes sit centred on the skin.
     /// </summary>
-    private static float Bulge(EyeGene eye)
+    private static float Bulge(Eye eye)
         => float.Clamp(0.5f * float.Log2(eye.FieldOfView / ClassicFieldOfView), -MaxBulge, MaxBulge);
 
     private const float MaxBulge = 0.7f;
@@ -456,7 +458,7 @@
     /// The iris's radius, for how strong the rods and cones are together, out of the eyeball's: by
     /// the square root of a strength that levels off, so it never outgrows the eyeball.
     /// </summary>
-    private static float IrisRadius(EyeGene eye, float eyeRadius)
+    private static float IrisRadius(Eye eye, float eyeRadius)
     {
         var strength = eye.Rods + eye.Cones.Sum(cone => cone.Strength);
         return eyeRadius * 0.85f * float.Sqrt(strength / (strength + 1));
@@ -466,7 +468,7 @@
     /// The pupil's radius, from half the iris's for an eye of only cones to all of it for one of
     /// only rods.
     /// </summary>
-    private static float PupilRadius(EyeGene eye, float irisRadius)
+    private static float PupilRadius(Eye eye, float irisRadius)
     {
         var strength = eye.Rods + eye.Cones.Sum(cone => cone.Strength);
         return strength > 0 ? irisRadius * (0.5f + (0.5f * eye.Rods / strength)) : 0;
@@ -487,7 +489,7 @@
     /// On the skin in the direction it looks, moved out or in by its bulge, turned to look that
     /// way.
     /// </summary>
-    private static string EyeTransform(EyeGene eye, float radius)
+    private static string EyeTransform(Eye eye, float radius)
     {
         var angle = float.DegreesToRadians(eye.Direction);
         var (sin, cos) = float.SinCos(angle);
@@ -529,7 +531,7 @@
     /// the eye, to as far the other side: narrow for a picky eye, a rainbow for an indiscriminate
     /// one. Saturated as far as it is stimulated. Only the strongest cone shows, if it has several.
     /// </summary>
-    private static IEnumerable<(string Offset, string Colour)> IrisStops(EyeGene eye, float stimulation)
+    private static IEnumerable<(string Offset, string Colour)> IrisStops(Eye eye, float stimulation)
     {
         if (eye.Cones.MaxBy(cone => cone.Strength) is not { } cone) yield break;
 
@@ -538,7 +540,7 @@
         for (var i = 0; i < IrisStopCount; i++)
         {
             var along = (float)i / (IrisStopCount - 1);
-            var hue = Genes.Hue.Normalize(cone.Hue + (cone.HueWidth * ((2 * along) - 1)));
+            var hue = Hues.Normalize(cone.Hue + (cone.HueWidth * ((2 * along) - 1)));
 
             yield return (Number(along), string.Create(CultureInfo.InvariantCulture, $"hsl({hue:F0} {saturation:F0}% 50%)"));
         }
@@ -575,7 +577,7 @@
     /// The connections to draw: the ones with the weights furthest from zero, positive or negative,
     /// kept in the brain's own order so that a change in which is strongest doesn't reshuffle them.
     /// </summary>
-    private IEnumerable<(NeuronId From, NeuronId To, float Weight)> BrainLines()
+    private IEnumerable<(OrganId From, OrganId To, float Weight)> BrainLines()
         => GameObject.Brain.Connections
             .Where(connection => connection.From != connection.To && float.Abs(connection.Weight) >= BrainLineThreshold)
             .Index()
@@ -593,19 +595,22 @@
     /// Each eye's rods and cones are in order of which way the eye looks, so they're on its own side,
     /// with the built-in inputs in the middle.
     /// </remarks>
-    private static Dictionary<NeuronId, Vector2> BrainPoints(BrainBlueprint blueprint)
+    private static Dictionary<OrganId, Vector2> BrainPoints(Anatomy anatomy)
     {
-        List<EyeGene> eyes = [.. blueprint.Eyes.OrderBy(eye => eye.Direction)];
-        List<NeuronId> inputs =
+        var body = anatomy.Phenotype.Body;
+        var sensors = anatomy.Sensors.ToHashSet();
+        List<Eye> eyes = [.. anatomy.Eyes.OrderBy(eye => eye.Direction)];
+        List<OrganId> inputs =
         [
             .. eyes.Where(eye => eye.Direction < 0).SelectMany(eye => eye.Sensors),
-            .. Inputs.BuiltIn,
+            .. body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && !sensors.Contains(receptor.Id)).Select(receptor => receptor.Id),
             .. eyes.Where(eye => eye.Direction >= 0).SelectMany(eye => eye.Sensors),
         ];
 
-        var hidden = blueprint.Hidden;
+        var hidden = body.GetOrgans<NeuronBase>().Where(neuron => !neuron.IsUseless).Select(neuron => neuron.Id).ToArray();
+        var outputs = body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase).Select(effector => effector.Id);
         var firstHalf = hidden.Length / 2;
-        List<NeuronId> ordered = [.. inputs, .. hidden[..firstHalf], .. blueprint.OutputNeurons, .. hidden[firstHalf..]];
+        List<OrganId> ordered = [.. inputs, .. hidden[..firstHalf], .. outputs, .. hidden[firstHalf..]];
 
         var step = float.Tau / ordered.Count;
         var start = -step * (inputs.Count - 1) / 2;

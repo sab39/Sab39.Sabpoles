@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Sab39.Sabric\Sab39.Sabric.Engine\Sab39.Sabric.Engine.csproj" />
+    <ProjectReference Include="..\Sab39.Sabpoles.Evolution\Sab39.Sabpoles.Evolution.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

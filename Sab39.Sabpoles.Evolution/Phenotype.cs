@@ -5,12 +5,12 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution;
 
 /// <summary>
-/// A placeholder for a sabpole, for trying out how evolution works. In the end it has to be merged somehow with the engine's.
+/// What a sabpole is born as: what it inherited, and the body that makes.
 /// </summary>
 /// <remarks>
 /// It only ever has one body. New mutations happen to that before it's born, and nothing about what it inherited changes after that.
 /// </remarks>
-public sealed class Sabpole
+public sealed class Phenotype
 {
     private readonly BodyBuilder builder;
 
@@ -21,13 +21,14 @@ public sealed class Sabpole
 
     /// <param name="genome">What it is.</param>
     /// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
-    public Sabpole(Genome genome, float hueShift = 0)
-        : this(genome.Mutations, GetValues(genome), genome.DormantGenes, hueShift)
+    public Phenotype(Genome genome, float hueShift = 0)
+        : this(genome.Mutations, GetValues(genome), genome.DormantGenes, hueShift, genome.Generation)
     {
     }
 
-    private Sabpole(MutationSet mutations, Func<GeneId, Gene?> getInherited, IReadOnlyCollection<InheritedGene> inherited, float hueShift)
+    private Phenotype(MutationSet mutations, Func<GeneId, Gene?> getInherited, IReadOnlyCollection<InheritedGene> inherited, float hueShift, int generation)
     {
+        Generation = generation;
         this.builder = new(getInherited);
         this.inherited = inherited;
         HueShift = hueShift;
@@ -42,6 +43,9 @@ public sealed class Sabpole
         var dormant = genome.DormantGenes.ToDictionary(gene => gene.Id, gene => gene.Gene);
         return id => genome.Genes.TryGetValue(id, out var gene) || dormant.TryGetValue(id, out gene) ? gene : null;
     }
+
+    /// <inheritdoc cref="Genome.Generation"/>
+    public int Generation { get; }
 
     public MutationSet Mutations { get; private set; }
 
@@ -60,7 +64,7 @@ public sealed class Sabpole
     /// <summary>
     /// What it would take to make it again.
     /// </summary>
-    public Genome Genome => new(Mutations, this.builder.Genes, dormantGenes);
+    public Genome Genome => new(Mutations, this.builder.Genes, dormantGenes, Generation);
 
     private IEnumerable<InheritedGene> dormantGenes => this.inherited.Where(gene => this.builder.IsDormant(gene.Id, gene.AddedBy));
 
@@ -78,17 +82,18 @@ public sealed class Sabpole
     /// <param name="father">The other.</param>
     /// <param name="types">Every type of mutation there is. What order they're in matters to repeating a run.</param>
     /// <param name="random">Where every bit of chance comes from.</param>
-    public static Sabpole ChildOf(Sabpole mother, Sabpole father, IReadOnlyList<IMutationType> types, Random random)
+    public static Phenotype ChildOf(Phenotype mother, Phenotype father, IReadOnlyList<IMutationType> types, Random random)
     {
         var mutations = MutationSet.Inherit(mother.Mutations, father.Mutations, random);
         var inherited = InheritGenes(mother, father, mutations, random);
         var mutability = float.Lerp(mother.Body.Mutability.Value, father.Body.Mutability.Value, 0.5f);
 
-        Sabpole child = new(
+        Phenotype child = new(
             mutations,
             id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, mutability, random) : null,
             inherited.Values,
-            Hues.RandomShift(random));
+            Hues.RandomShift(random),
+            int.Max(mother.Generation, father.Generation) + 1);
 
         OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Where(organ => !organ.IsUseless).Select(organ => organ.Id)];
         foreach (var id in organs)
@@ -108,7 +113,7 @@ public sealed class Sabpole
     /// <summary>
     /// What a child with these mutations gets for every gene that either parent has, whether or not it turns out to have the organ it's for.
     /// </summary>
-    private static OrderedDictionary<GeneId, InheritedGene> InheritGenes(Sabpole mother, Sabpole father, MutationSet mutations, Random random)
+    private static OrderedDictionary<GeneId, InheritedGene> InheritGenes(Phenotype mother, Phenotype father, MutationSet mutations, Random random)
     {
         OrderedDictionary<GeneId, InheritedGene> inherited = [];
         foreach (var gene in mother.GetGenesToPassOn(mutations)) inherited.Add(gene.Id, gene);

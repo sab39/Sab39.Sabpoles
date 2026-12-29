@@ -1,21 +1,19 @@
-using System.Text.Json;
-
 using Sab39.Sabpoles.Engine.Saving;
 
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// What a new world can start from: its rules, and what a founder is.
+/// What a new world can start from: its rules.
 /// </summary>
 /// <remarks>
 /// Just a saved world that hasn't got anything in it yet, so any saved file without sabpoles does as
-/// one too. The ones here are built in, from the folders in Genesis.
+/// one too. The ones here are built in, from the folders in Genesis. What a founder is in each of them is there too, but nothing reads that:
+/// for now they're all the same, from <see cref="Evolution.Founders"/>.
 /// </remarks>
 public static class Genesis
 {
     /// <summary>
-    /// The one whose rules are the defaults and whose founders are what founders are where nothing
-    /// says.
+    /// The one whose rules are the defaults.
     /// </summary>
     public const string Classic = "classic";
 
@@ -26,7 +24,7 @@ public static class Genesis
 
     /// <summary>
     /// The built-in ones, the default first: <c>gentle</c> has frequent drops of nourishment that are
-    /// all different, and minimal founders one at a time wherever there's food; <c>lively</c> is like it, but
+    /// all different, and founders one at a time wherever there's food; <c>lively</c> is like it, but
     /// calmer water, with cheap growing, swimming and thinking, dearer resting, and aging by time as well; and
     /// <c>classic</c> has the same drop every time and founders five at a time well away from any other sabpole.
     /// </summary>
@@ -36,17 +34,6 @@ public static class Genesis
         => Names.Contains(name)
             ? SavedWorld.Read(file => Open($"{name}/{file}"), [], rules)
             : throw new ArgumentException($"There's no genesis called {name}.", nameof(name));
-
-    /// <summary>
-    /// What a founder is where nothing says.
-    /// </summary>
-    internal static GenomeFile DefaultFounder { get; } = ReadDefaultFounder();
-
-    private static GenomeFile ReadDefaultFounder()
-    {
-        using var stream = Open($"{Classic}/{SavedWorld.FounderName}")!;
-        return JsonSerializer.Deserialize(stream, FilesContext.Default.GenomeFile)!;
-    }
 
     private static Stream? Open(string path)
     {

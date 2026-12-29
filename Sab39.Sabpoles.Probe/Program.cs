@@ -2,7 +2,8 @@ using System.Globalization;
 using System.Text.Json;
 
 using Sab39.Sabpoles.Engine;
-using Sab39.Sabpoles.Engine.Brains;
+using Sab39.Sabpoles.Evolution.Genes;
+using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Probe.Searching;
 
 // Runs the simulation headlessly from a seed, ticked exactly as the browser's clock ticks it, and
@@ -27,6 +28,8 @@ using Sab39.Sabpoles.Probe.Searching;
 // instead of stopping, as in gentle, being established is only having had enough sabpoles for no founders.
 // --established-at N: that it only counts as established once there have been this many sabpoles, however long ago, even before a
 // world that's carried on from was saved.
+//
+// Worlds can't be saved for now, so --save doesn't work, and nor does searching.
 //
 // If the first argument is search, report or judge, it does something else altogether: see SearchCommand.
 
@@ -65,6 +68,8 @@ var establishedPopulation = option("--established-at", 0);
 
 const long tickMillis = 4;
 
+if (savePath is not null && !SabpolesSession.CanSave) throw new ArgumentException("Worlds can't be saved for now, so --save doesn't work.");
+
 var genesis = textOption("--genesis") ?? Genesis.Classic;
 var newRules = changedRules.ToDictionary(pair => rules[pair.Key].FileName, pair => pair.Value);
 
@@ -94,7 +99,7 @@ space.Died += (_, sabpole) => deaths.Add(sabpole.Age);
 if (args.Contains("--deaths"))
 {
     space.Died += (_, sabpole) => Console.WriteLine(
-        $"  died t {session.TotalMillis / 1000f:F1} s: generation {sabpole.Genome.Generation}, age {sabpole.Age:F1} s, radius {sabpole.Radius:F2} of {sabpole.Genome.AdultRadius:F2}, "
+        $"  died t {session.TotalMillis / 1000f:F1} s: generation {sabpole.Anatomy.Generation}, age {sabpole.Age:F1} s, radius {sabpole.Radius:F2} of {sabpole.Anatomy.AdultRadius:F2}, "
         + $"fertility underfoot {space.Fertility(sabpole.Position):F2}, {(sabpole.Pregnancy is null ? "not pregnant" : "pregnant")}; started with {sabpole.StartingEnergy:F1}, ate {sabpole.Eaten:F1}, spent "
         + string.Join(", ", Enum.GetValues<Sabpole.EnergyUse>().Where(use => sabpole.Spent(use) >= 0.05f).Select(use => $"{use} {sabpole.Spent(use):F1}")));
 }
@@ -300,11 +305,11 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
 {
     var sabpoles = space.GameObjects.OfType<Sabpole>().ToList();
     var generations = sabpoles
-        .GroupBy(sabpole => sabpole.Genome.Generation)
+        .GroupBy(sabpole => sabpole.Anatomy.Generation)
         .OrderBy(group => group.Key)
         .ToDictionary(group => $"{group.Key}", group => group.Count());
 
-    if (sabpoles.Count > 0) maxGeneration = int.Max(maxGeneration, sabpoles.Max(sabpole => sabpole.Genome.Generation));
+    if (sabpoles.Count > 0) maxGeneration = int.Max(maxGeneration, sabpoles.Max(sabpole => sabpole.Anatomy.Generation));
 
     // Centre to centre, the short way round the world.
     List<float> nearest =
@@ -364,35 +369,30 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
     // How fertile the ground under them is, on average.
     Console.WriteLine($"fertility underfoot mean {sabpoles.Average(sabpole => space.Fertility(sabpole.Position)):F2}");
 
-    var generations = sabpoles.Select(sabpole => sabpole.Genome.Generation).ToList();
+    var generations = sabpoles.Select(sabpole => sabpole.Anatomy.Generation).ToList();
     Console.WriteLine($"generation min {generations.Min()} mean {generations.Average():F1} max {generations.Max()}; age mean {sabpoles.Average(sabpole => sabpole.Age):F0} s");
 
-    foreach (var trait in Genes.Traits)
-    {
-        traitLine(
-            trait,
-            [.. sabpoles.Select(sabpole => sabpole.Genome[trait])],
-            [.. sabpoles.Select(sabpole => sabpole.Genome[Genes.DimorphismOf(trait)])]);
-    }
+    Console.WriteLine($"mutations mean {sabpoles.Average(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations.Length):F1} max {sabpoles.Max(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations.Length)}");
 
-    var eyeCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Eyes.Length).ToList();
-    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Live(space.World).Hidden.Length).ToList();
-    var connectionCounts = sabpoles.Select(sabpole => sabpole.Genome.Brain.Live(space.World).Connections.Length).ToList();
+    var eyeCounts = sabpoles.Select(sabpole => sabpole.Anatomy.Eyes.Length).ToList();
+    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Anatomy.NeuronCount).ToList();
+    var connectionCounts = sabpoles.Select(sabpole => sabpole.Anatomy.ConnectionCount).ToList();
     Console.WriteLine(
         $"eyes min {eyeCounts.Min()} mean {eyeCounts.Average():F2} max {eyeCounts.Max()}; "
         + $"hidden neurons min {hiddenCounts.Min()} mean {hiddenCounts.Average():F2} max {hiddenCounts.Max()}; "
-        + $"connections min {connectionCounts.Min()} mean {connectionCounts.Average():F2} max {connectionCounts.Max()}; every eye of every sabpole:");
+        + $"connections min {connectionCounts.Min()} mean {connectionCounts.Average():F2} max {connectionCounts.Max()}; every gene of every kind of organ:");
 
-    var eyes = sabpoles.SelectMany(sabpole => sabpole.Genome.Brain.Eyes).ToList();
-    foreach (var trait in EyeGenes.Set.Traits)
-    {
-        traitLine(trait, [.. eyes.Select(eye => eye[trait])], [.. eyes.Select(eye => eye[EyeGenes.Set.DimorphismOf(trait)])]);
-    }
+    // Every organ of each type counts, however many a sabpole has.
+    var genes = from sabpole in sabpoles
+                let phenotype = sabpole.Anatomy.Phenotype
+                let values = phenotype.Genome.Genes
+                from organ in phenotype.Body.GetOrgans<IOrgan>().Prepend(phenotype.Body)
+                from type in organ.Type.Genes
+                select (Organ: organ.Type.Identifier, Type: type, Gene: values[new(organ.Id, type.Name)]);
 
-    var cones = eyes.SelectMany(eye => eye.Cones).ToList();
-    foreach (var trait in ConeGenes.Set.Traits)
+    foreach (var same in genes.GroupBy(gene => (gene.Organ, gene.Type)).OrderBy(same => same.Key.Organ).ThenBy(same => same.Key.Type.Name))
     {
-        traitLine(trait, [.. cones.Select(cone => cone[trait])], [.. cones.Select(cone => cone[ConeGenes.Set.DimorphismOf(trait)])]);
+        traitLine(same.Key.Organ, same.Key.Type, [.. same.Select(gene => gene.Gene.Value)], [.. same.Select(gene => gene.Gene.Dimorphism)]);
     }
 
     distances(space, sabpoles);
@@ -401,26 +401,20 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
 
 static List<Plant> allPlants(SabpolesSpace space) => [.. space.Grid.Squares.SelectMany(square => square.Plants)];
 
-static void traitLine(GeneDescriptor trait, List<float> values, List<float> dimorphisms)
+static void traitLine(string organ, GeneType trait, List<float> values, List<float> dimorphisms)
 {
-    // Such as an eye's, when nothing has eyes.
-    if (values.Count == 0) return;
-
     var spread = trait.IsCircular ? circularSpread(values) : standardDeviation(values);
     var centre = trait.IsCircular ? circularMean(values) : values.Average();
 
     Console.WriteLine(
-        $"  {trait.Name,-17} mean {centre,8:F3} sd {spread,7:F3} ({spread / (trait.IsCircular ? trait.Range / 2 : trait.Range):P1} of range)"
-        + $"  min {values.Min(),8:F3} max {values.Max(),8:F3}   dimorphism mean {dimorphisms.Average():F2} sd {standardDeviation(dimorphisms):F2}");
+        $"  {$"{organ}.{trait.Name}",-28} mean {centre,8:F3} sd {spread,7:F3}  min {values.Min(),8:F3} max {values.Max(),8:F3}"
+        + (trait.HasDimorphism ? $"   dimorphism mean {dimorphisms.Average():F2} sd {standardDeviation(dimorphisms):F2}" : ""));
 }
 
 static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
 {
-    var seeds = sabpoles.Select(sabpole => sabpole.Brain.Seed()).ToList();
     List<float> total = [];
     List<float> infertility = [];
-    List<float> scalar = [];
-    List<float> brain = [];
     var pairs = 0;
 
     for (var i = 0; i < sabpoles.Count; i++)
@@ -429,14 +423,8 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
         {
             pairs++;
 
-            var (a, b) = (sabpoles[i].Genome, sabpoles[j].Genome);
-            var scalars = Genes.All.Select(gene => gene.NormalizedDifference(a[gene], b[gene])).ToList();
-            var brains = seeds[i].Differences(space.World, seeds[j]).ToList();
-
-            scalar.Add(scalars.Sum());
-            brain.Add(brains.Sum());
-
-            var distance = Genome.Distance(space.World, a, seeds[i], b, seeds[j]);
+            var (a, b) = (sabpoles[i].Anatomy, sabpoles[j].Anatomy);
+            var distance = a.DistanceTo(b, space.World);
             total.Add(distance);
 
             // Whichever would do better as the mother.
@@ -447,7 +435,7 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
     if (pairs == 0) return;
 
     var incompatible = infertility.Count(chance => chance >= 0.5f);
-    Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}   scalar mean {scalar.Average():F4} max {scalar.Max():F4}   brain mean {brain.Average():F4} max {brain.Max():F4}");
+    Console.WriteLine($"pair distance  total mean {total.Average():F4} max {total.Max():F4}");
     Console.WriteLine($"  infertility chance mean {infertility.Average():P1}; incompatible pairs {incompatible} of {pairs}");
 }
 

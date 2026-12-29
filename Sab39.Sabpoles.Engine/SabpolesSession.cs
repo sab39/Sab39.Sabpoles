@@ -76,12 +76,18 @@ public sealed class SabpolesSession : GameSessionBase
         => new(SavedWorld.Read(stream, rules), seed);
 
     /// <summary>
+    /// Whether worlds can be saved. Not for now, since there's no way yet to save what a sabpole inherited. Settings can be.
+    /// </summary>
+    public static bool CanSave => false;
+
+    /// <summary>
     /// Saves the world as it is now, as a zip of JSON files. Has to be between ticks.
     /// </summary>
+    /// <exception cref="NotSupportedException">Always, for now: see <see cref="CanSave"/>.</exception>
     public void Save(Stream stream) => (CurrentSpace.ToSaved() with { History = History }).Write(stream);
 
     /// <summary>
-    /// Saves only the settings, as they are now: its rules and what a founder is. That's a saved world with
+    /// Saves only the settings, as they are now: its rules. That's a saved world with
     /// nothing in it yet, so it can be loaded as one, which makes it a genesis of its own.
     /// </summary>
     /// <remarks>
@@ -91,7 +97,7 @@ public sealed class SabpolesSession : GameSessionBase
 
     /// <summary>
     /// Changes all the settings to what they are in a saved world, whether or not there's anything in it.
-    /// Has to be between ticks. Founders already in the world stay as they are.
+    /// Has to be between ticks.
     /// </summary>
     /// <returns>Any rules that are different there but can't be changed now: see <see cref="CanChange"/>.</returns>
     /// <exception cref="InvalidDataException">
@@ -108,8 +114,6 @@ public sealed class SabpolesSession : GameSessionBase
 
             if (CanChange(rule)) rule[World] = rule[from]; else unchanged.Add(rule);
         }
-
-        World.Founder = from.Founder;
 
         return unchanged;
     }

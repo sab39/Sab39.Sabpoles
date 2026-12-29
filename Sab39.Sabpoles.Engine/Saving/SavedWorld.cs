@@ -5,9 +5,12 @@ using System.Text.Json.Serialization.Metadata;
 namespace Sab39.Sabpoles.Engine.Saving;
 
 /// <summary>
-/// A world as saved: a zip of JSON files, one for the world, one for what a founder is, one for the history of its
-/// population, and two for each sabpole. The rules and founder that count are the ones the world itself has, once it's been read.
+/// A world as saved: a zip of JSON files, one for the world, and one for the history of its population. The rules that count are the ones the
+/// world itself has, once it's been read.
 /// </summary>
+/// <remarks>
+/// There's nothing for sabpoles yet, since there's no way to save what they inherited. So only a world without any can be saved or loaded.
+/// </remarks>
 internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sabpole> Sabpoles)
 {
     /// <summary>
@@ -17,13 +20,14 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
 
     private const string WorldName = "world.json";
     private const string HistoryName = "history.json";
-    public const string FounderName = "founder.genome.json";
+    private const string FounderName = "founder.genome.json";
     private const string SabpolesFolder = "sabpoles/";
     private const string GenomeSuffix = ".genome.json";
-    private const string StateSuffix = ".state.json";
 
     public void Write(Stream stream)
     {
+        if (Sabpoles.Count > 0) throw new NotSupportedException("Worlds with sabpoles in them can't be saved yet.");
+
         using ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true);
 
         void write<T>(string name, T file, JsonTypeInfo<T> type)
@@ -33,14 +37,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         }
 
         write(WorldName, File, FilesContext.Default.WorldFile);
-        write(FounderName, World.Founder, FilesContext.Default.GenomeFile);
         if (History is not null) write(HistoryName, History.ToFile(), HistoryContext.Default.PopulationFile);
-
-        foreach (var sabpole in Sabpoles)
-        {
-            write($"{SabpolesFolder}{sabpole.Id}{GenomeSuffix}", GenomeFiles.ToFile(sabpole.Genome), FilesContext.Default.GenomeFile);
-            write($"{SabpolesFolder}{sabpole.Id}{StateSuffix}", sabpole.ToFile(), FilesContext.Default.StateFile);
-        }
     }
 
     /// <param name="stream">The zip.</param>
@@ -56,39 +53,28 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     /// Reads a saved world without changing anything outside it, so that one that can't be read
     /// leaves whatever is running as it was.
     /// </summary>
-    /// <remarks>
-    /// The sabpoles are in the order the world lists them, then any it doesn't list, by ID.
-    /// </remarks>
     /// <param name="open">Opens a file by name, or null if there isn't one.</param>
     /// <param name="names">The names of all the files, or at least the sabpoles'.</param>
     /// <param name="rules">Rules to have instead of the saved ones.</param>
     /// <exception cref="InvalidDataException">It isn't a saved world, or not one this version can load.</exception>
     public static SavedWorld Read(Func<string, Stream?> open, IEnumerable<string> names, IReadOnlyDictionary<string, float>? rules)
     {
-        var founder = ReadFounder(open);
+        if (names.Any(name => name.StartsWith(SabpolesFolder, StringComparison.Ordinal) && name.EndsWith(GenomeSuffix, StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException("It has sabpoles in it, which this version can't load. Its settings can still be loaded on their own.");
+        }
+
+        var founder = ReadFounderSize(open);
         var (file, world) = Read(open, WorldName, FilesContext.Default.WorldFile, file =>
         {
-            World world = new(CurrentRules(file, founder)) { Founder = founder };
+            World world = new(CurrentRules(file, founder));
             if (rules is not null) world.Change(rules);
 
             CheckWorld(file, world);
             return (file, world);
         });
 
-        var present = names
-            .Where(name => name.StartsWith(SabpolesFolder, StringComparison.Ordinal) && name.EndsWith(GenomeSuffix, StringComparison.Ordinal))
-            .Select(name => name[SabpolesFolder.Length..^GenomeSuffix.Length])
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        List<Sabpole> sabpoles = [];
-        foreach (var id in (file.Sabpoles ?? []).Intersect(present).Union(present))
-        {
-            var genome = Read(open, $"{SabpolesFolder}{id}{GenomeSuffix}", FilesContext.Default.GenomeFile, GenomeFiles.FromFile);
-            sabpoles.Add(Read(open, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, state => Sabpole.FromFile(world, id, genome, state)));
-        }
-
-        return new(file, world, sabpoles) { History = ReadHistory(open) };
+        return new(file, world, []) { History = ReadHistory(open) };
     }
 
     private static PopulationHistory? ReadHistory(Func<string, Stream?> open)
@@ -98,11 +84,11 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     }
 
     /// <summary>
-    /// A world with the settings a saved one has, and nothing else from it: its rules, and what a founder is.
+    /// A world with the settings a saved one has, and nothing else from it: its rules.
     /// </summary>
     /// <remarks>
     /// Nothing else in the file is looked at, so it doesn't matter how big the world in it is, or whether
-    /// there's one at all.
+    /// there's one at all, or what sabpoles were like when it was saved.
     /// </remarks>
     /// <param name="stream">The zip.</param>
     /// <exception cref="InvalidDataException">It isn't a saved world, or not one this version can load.</exception>
@@ -111,11 +97,11 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         using ZipArchive zip = new(stream, ZipArchiveMode.Read);
         Stream? open(string name) => zip.GetEntry(name)?.Open();
 
-        var founder = ReadFounder(open);
+        var founder = ReadFounderSize(open);
         return Read(open, WorldName, FilesContext.Default.WorldFile, file =>
         {
             Files.CheckFormat(file.Format);
-            return new World(CurrentRules(file, founder)) { Founder = founder };
+            return new World(CurrentRules(file, founder));
         });
     }
 
@@ -133,14 +119,12 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     /// fraction of what its size came to in how long it's carried and what giving birth to it costs, so each becomes what that was for
     /// one of the founders as it's born.
     /// </remarks>
-    private static OrderedDictionary<string, float> CurrentRules(WorldFile file, GenomeFile founder)
+    private static OrderedDictionary<string, float> CurrentRules(WorldFile file, (float AdultRadius, float BirthSize) founder)
     {
         var rules = file.Rules ?? [];
         OrderedDictionary<string, float> current = [with(rules)];
 
-        float typical(GeneDescriptor gene) => (founder.Genes[Files.Name(gene.Name)].Value.Min + founder.Genes[Files.Name(gene.Name)].Value.Max) / 2;
-        var radius = typical(Genes.AdultRadius);
-        var area = Growth.Area(radius);
+        var area = Growth.Area(founder.AdultRadius);
 
         foreach (var name in gone) current.Remove(name);
 
@@ -153,7 +137,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
 
         if (current.Remove("complexityPerPart", out var perPart))
         {
-            var birthArea = Growth.Area(radius * typical(Genes.BirthSize));
+            var birthArea = Growth.Area(founder.AdultRadius * founder.BirthSize);
             WorldRules defaults = new();
 
             current[Files.Name(nameof(WorldRules.PregnancySecondsPerPart))]
@@ -166,18 +150,30 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     }
 
     /// <summary>
-    /// What a founder is, or the default if it doesn't say.
+    /// How big founders were in a world from when that was saved with it, for <see cref="CurrentRules"/>, or what <c>classic</c>'s were if it doesn't
+    /// say.
     /// </summary>
-    private static GenomeFile ReadFounder(Func<string, Stream?> open)
+    private static (float AdultRadius, float BirthSize) ReadFounderSize(Func<string, Stream?> open)
     {
         using var founder = open(FounderName);
-        if (founder is null) return Genesis.DefaultFounder;
+        if (founder is null) return (4, 0.58f);
 
-        return Read(_ => founder, FounderName, FilesContext.Default.GenomeFile, genome =>
+        try
         {
-            GenomeFiles.CheckFounder(genome);
-            return genome;
-        });
+            using var json = JsonDocument.Parse(founder);
+            var genes = json.RootElement.GetProperty("genes");
+            return (typical("adultRadius"), typical("birthSize"));
+
+            float typical(string name)
+            {
+                var value = genes.GetProperty(name).GetProperty("value");
+                return value.ValueKind is JsonValueKind.Array ? (value[0].GetSingle() + value[1].GetSingle()) / 2 : value.GetSingle();
+            }
+        }
+        catch (Exception problem) when (problem is JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            throw new InvalidDataException($"{FounderName}: {problem.Message}", problem);
+        }
     }
 
     private static TResult Read<TFile, TResult>(Func<string, Stream?> open, string name, JsonTypeInfo<TFile> type, Func<TFile, TResult> convert)

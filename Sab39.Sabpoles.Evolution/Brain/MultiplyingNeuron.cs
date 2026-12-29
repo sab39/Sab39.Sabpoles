@@ -16,7 +16,7 @@ public sealed class MultiplyingNeuron(OrganContext context) : NeuronBase(context
 
     public static MultiplyingNeuron Create(OrganContext context) => new(context);
 
-    public override float Combine(IReadOnlyList<NeuronInput> inputs)
+    public override float Combine(ReadOnlySpan<NeuronInput> inputs)
     {
         var (main, others) = (0f, 0f);
         foreach (var (source, signal) in inputs)

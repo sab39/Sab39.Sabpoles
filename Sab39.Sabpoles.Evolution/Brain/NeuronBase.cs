@@ -13,7 +13,39 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// Puts together everything that comes in, before it's squashed to between -1 and 1. Once for each step of the brain.
     /// </summary>
-    public abstract float Combine(IReadOnlyList<NeuronInput> inputs);
+    public abstract float Combine(ReadOnlySpan<NeuronInput> inputs);
+
+    protected static float Add(ReadOnlySpan<NeuronInput> inputs)
+    {
+        var total = 0f;
+        foreach (var (_, signal) in inputs) total += signal;
+
+        return total;
+    }
+
+    /// <summary>
+    /// Adds up what comes from halves of the same thing, then picks one of what that leaves, or 0 if nothing comes in.
+    /// </summary>
+    protected static float Choose(ReadOnlySpan<NeuronInput> inputs, Func<float, float, float> pick)
+    {
+        float? chosen = null;
+        for (var i = 0; i < inputs.Length; i++)
+        {
+            var unsplit = inputs[i].Source.Unsplit;
+            var (total, isFirst) = (0f, true);
+            for (var j = 0; j < inputs.Length; j++)
+            {
+                if (inputs[j].Source.Unsplit != unsplit) continue;
+
+                if (j < i) isFirst = false;
+                total += inputs[j].Signal;
+            }
+
+            if (isFirst) chosen = chosen is { } other ? pick(other, total) : total;
+        }
+
+        return chosen ?? 0;
+    }
 
     /// <summary>
     /// What it formed on, or null if it didn't form on anything.

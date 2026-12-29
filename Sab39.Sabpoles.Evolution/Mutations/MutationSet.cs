@@ -26,6 +26,17 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
     /// </summary>
     public float Hue => Hues.Normalize(Hues.Starting + Mutations.Sum(mutation => mutation.HueShift));
 
+    private readonly HashSet<MutationId> ids = [.. mutations.Select(mutation => mutation.Id)];
+
+    /// <summary>
+    /// How many mutations only one of two sets has.
+    /// </summary>
+    public int CountDifferences(MutationSet other)
+    {
+        var shared = this.ids.Count(other.ids.Contains);
+        return this.ids.Count + other.ids.Count - (2 * shared);
+    }
+
     /// <summary>
     /// The mutations a child inherits: all that its parents share, and each that only one of them has half the time.
     /// </summary>

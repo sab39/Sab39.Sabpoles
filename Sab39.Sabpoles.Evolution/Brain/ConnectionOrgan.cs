@@ -14,11 +14,6 @@ public sealed class ConnectionOrgan(OrganContext context) : OrganBase<IEffector>
 {
     private const string Arrow = "->";
 
-    /// <summary>
-    /// Where between what a parent was born with (0) and what it's learned (1) the weight it passes on is.
-    /// </summary>
-    private const float LearnedInheritance = 0.5f;
-
     public static string Name => "connection";
 
     public static OrganId GetId(OrganId source, OrganId target) => $"{source}{Arrow}{target}";
@@ -53,14 +48,12 @@ public sealed class ConnectionOrgan(OrganContext context) : OrganBase<IEffector>
     public static float GetStartingPlasticity(float weight) => (0.25f * float.Abs(weight)) + 0.05f;
 
     /// <summary>
-    /// How far it's moved from <see cref="Weight"/> since birth.
+    /// How different the weight it passes on is from <see cref="Weight"/>, because of what's been learned. The brain that's learned it has to say.
     /// </summary>
-    public float Learned { get; set; }
-
-    public float CurrentWeight => Weight.Value + Learned;
+    public float PassedOnChange { get; set; }
 
     public override Gene GetGeneToPassOn(GeneType type, Gene gene)
-        => type.Name == nameof(Weight) ? gene with { Value = gene.Value + (Learned * LearnedInheritance) } : gene;
+        => type.Name == nameof(Weight) ? gene with { Value = gene.Value + PassedOnChange } : gene;
 
     public static ConnectionOrgan Create(OrganContext context) => new(context);
 }

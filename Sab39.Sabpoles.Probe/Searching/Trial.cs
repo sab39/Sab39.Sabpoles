@@ -96,9 +96,9 @@ internal sealed class BenefitTally
 
     public void Add(Sabpole sabpole)
     {
-        (sabpole.Genome.MuscleStrength > 0 ? WithFins : WithoutFins).Add(sabpole);
-        (sabpole.Genome.TailLength > 0 ? WithTail : WithoutTail).Add(sabpole);
-        (sabpole.Genome.Brain.Eyes.Length > 0 ? WithEyes : WithoutEyes).Add(sabpole);
+        (sabpole.Anatomy.MuscleStrength > 0 ? WithFins : WithoutFins).Add(sabpole);
+        (sabpole.Anatomy.TailLength > 0 ? WithTail : WithoutTail).Add(sabpole);
+        (sabpole.Anatomy.Eyes.Length > 0 ? WithEyes : WithoutEyes).Add(sabpole);
     }
 }
 

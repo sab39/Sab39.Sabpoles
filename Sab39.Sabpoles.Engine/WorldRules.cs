@@ -50,14 +50,14 @@ public sealed class WorldRules
 
     /// <summary>
     /// How hard fins can slow a sabpole to a stop, in world units per second squared, per unit of
-    /// <see cref="Genes.MuscleStrength"/>. The tail does as much of it as it can first.
+    /// <see cref="Anatomy.MuscleStrength"/>. The tail does as much of it as it can first.
     /// </summary>
     [Rule("Swimming")]
     public float FinStopping { get; set; } = 7.5f;
 
     /// <summary>
     /// How hard a tail can slow a sabpole to a stop, in world units per second squared, per unit of
-    /// <see cref="Genes.TailLength"/>, as well as whatever its fins can do.
+    /// <see cref="Anatomy.TailLength"/>, as well as whatever its fins can do.
     /// </summary>
     /// <remarks>
     /// So the shortest a tail can be does as much as the smallest fins can.
@@ -81,7 +81,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// The hardest a sabpole can push its turning, in radians per second squared, per unit of
-    /// <see cref="Genes.TailLength"/>.
+    /// <see cref="Anatomy.TailLength"/>.
     /// </summary>
     [Rule("Swimming", Min = 0.001f)]
     public float MaxTurnAcceleration { get; set; } = 10;
@@ -98,7 +98,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How strongly the tail's drag turns a sabpole to face the way it is moving, in radians per
-    /// second squared per unit of sideways speed, per unit of <see cref="Genes.TailLength"/>.
+    /// second squared per unit of sideways speed, per unit of <see cref="Anatomy.TailLength"/>.
     /// </summary>
     /// <remarks>
     /// Sideways speed being speed times the sine of the angle between facing and moving, so a
@@ -229,7 +229,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much having a tail adds to the cost of staying alive, per unit of body area per second,
-    /// per unit of <see cref="Genes.TailLength"/>: it's more body to keep.
+    /// per unit of <see cref="Anatomy.TailLength"/>: it's more body to keep.
     /// </summary>
     public float TailUpkeepPerArea => RestingCostPerArea * 0.2f;
 
@@ -252,7 +252,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much being able to eat adds to the cost of staying alive, for one that's as willing to eat as can be, as a fraction of what
-    /// only being alive costs, per unit of <see cref="Genes.EatingEfficiency"/>. The same whether or not there's anything to eat.
+    /// only being alive costs, per unit of <see cref="Anatomy.EatingEfficiency"/>. The same whether or not there's anything to eat.
     /// </summary>
     /// <remarks>
     /// Marginal: a classic founder pays an extra tenth of what resting costs for it.
@@ -282,7 +282,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much more growing and carrying a child costs its mother, as a fraction, per unit of how different
-    /// they are on average: see <see cref="Genome.Distance"/>.
+    /// they are on average: see <see cref="Anatomy.DistanceTo"/>.
     /// </summary>
     /// <remarks>
     /// Small: a child is seldom more than a tenth different from its mother.
@@ -292,7 +292,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much less energy a child gets from its mother, as a fraction, per unit of how different they are on average: see
-    /// <see cref="Genome.Distance"/>. She gives as much as ever, and what doesn't get to the child goes into the ground. One
+    /// <see cref="Anatomy.DistanceTo"/>. She gives as much as ever, and what doesn't get to the child goes into the ground. One
     /// that's different enough gets nothing, and doesn't live.
     /// </summary>
     [Rule("Pregnancy and birth")]
@@ -363,7 +363,7 @@ public sealed class WorldRules
     /// How much each trait's dimorphism varies from child to child: the standard deviation of the
     /// noise added to it each time a trait is inherited.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float DimorphismSpread { get; set; } = 0.2f;
 
 
@@ -699,7 +699,7 @@ public sealed class WorldRules
     /// While it's on, whatever is in a brain only for satisfaction does nothing, costs nothing and can't evolve, and new founders don't
     /// have any. But those that already have some still pass it on, in case this is turned off again.
     /// </remarks>
-    [Rule("Satisfaction")]
+    [Rule(RuleAttribute.Unused)]
     public bool HardcodedSatisfaction { get; set; } = true;
 
     /// <summary>

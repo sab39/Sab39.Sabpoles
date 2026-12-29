@@ -6,7 +6,7 @@ namespace Sab39.Sabpoles.Evolution.Tests;
 [TestClass]
 public sealed class BodyBuilderTests
 {
-    private static SabpoleBody CreateBody(params TestMutation[] mutations) => new Sabpole(new(new(mutations))).Body;
+    private static SabpoleBody CreateBody(params TestMutation[] mutations) => new Phenotype(new(new(mutations))).Body;
 
     /// <summary>
     /// What's in a body besides what's built in.
@@ -62,7 +62,7 @@ public sealed class BodyBuilderTests
     {
         Genome genome = new(new([TestMutation.Adding("a", "organ")]));
 
-        Assert.AreNotSame(new Sabpole(genome).Body.GetOrgan("organ"), new Sabpole(genome).Body.GetOrgan("organ"));
+        Assert.AreNotSame(new Phenotype(genome).Body.GetOrgan("organ"), new Phenotype(genome).Body.GetOrgan("organ"));
     }
 
     [TestMethod]

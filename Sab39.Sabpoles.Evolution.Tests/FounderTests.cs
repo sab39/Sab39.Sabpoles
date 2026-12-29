@@ -69,7 +69,7 @@ public sealed class FounderTests
     [TestMethod]
     public void LowMutabilityMakesMutationsLessLikely()
     {
-        Sabpole sabpole = new(new(new([]), new Dictionary<Genes.GeneId, Genes.Gene> { [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(0.5f) }));
+        Phenotype sabpole = new(new(new([]), new Dictionary<Genes.GeneId, Genes.Gene> { [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(0.5f) }));
         var type = (Mutations.MutationType<GainFinsMutation>)Mutations.MutationType<GainFinsMutation>.Instance;
 
         Assert.AreEqual(0.02f, type.GetLikelihood(new(type, sabpole, sabpole.Body, this.random)), 0.0001f);

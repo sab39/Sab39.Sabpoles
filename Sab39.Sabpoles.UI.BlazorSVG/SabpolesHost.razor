@@ -55,8 +55,7 @@ else
 
     /// <summary>
     /// Starts the world that's been chosen. A new one's start goes into the page's address. A loaded one
-    /// can't be repeated from an address, and nor can one whose founders aren't the genesis's, so any other
-    /// run is taken out of it.
+    /// can't be repeated from an address, so any other run is taken out of it.
     /// </summary>
     private void StartChosen()
     {
@@ -64,8 +63,7 @@ else
 
         (this.run, this.chosen) = (session, null);
 
-        var isRepeatable = genesis is not null && session.World.HasSameFounderAs(SabpolesSession.Create(session.Seed, genesis).World);
-        if (isRepeatable) PutInAddress(session, genesis); else PutInAddress(null, null);
+        if (genesis is not null) PutInAddress(session, genesis); else PutInAddress(null, null);
     }
 
     /// <summary>

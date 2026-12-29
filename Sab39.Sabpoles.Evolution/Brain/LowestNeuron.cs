@@ -16,6 +16,5 @@ public sealed class LowestNeuron(OrganContext context) : NeuronBase(context), IO
 
     public static LowestNeuron Create(OrganContext context) => new(context);
 
-    public override float Combine(IReadOnlyList<NeuronInput> inputs)
-        => inputs.GroupBy(input => input.Source.Unsplit, input => input.Signal).Select(same => same.Sum()).DefaultIfEmpty().Min();
+    public override float Combine(ReadOnlySpan<NeuronInput> inputs) => Choose(inputs, float.Min);
 }

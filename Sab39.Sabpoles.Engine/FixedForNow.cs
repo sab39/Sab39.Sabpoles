@@ -34,7 +34,7 @@ public sealed class FixedForNow
 
     /// <summary>
     /// How long how a sabpole feels about its last try at mating takes to fade, in seconds: the time constant
-    /// of an exponential decay. See <see cref="Brains.Inputs.Mating"/>.
+    /// of an exponential decay. See <see cref="Evolution.Reproduction.MatingReceptor"/>.
     /// </summary>
     [Rule("Mating", Min = 0.001f)]
     public float MatingFeelingMemory { get; set; } = 1;
@@ -63,13 +63,13 @@ public sealed class FixedForNow
     /// <summary>
     /// The standard deviation of the change a mutation makes to each brain weight.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float BrainMutationSize { get; set; } = 0.05f;
 
     /// <summary>
     /// The standard deviation of the change a mutation makes to each connection's plasticity.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float PlasticityMutationSize { get; set; } = 0.01f;
 
     /// <summary>
@@ -108,15 +108,15 @@ public sealed class FixedForNow
     /// <remarks>
     /// So a weight that starts near zero is likely to stay near zero, and one that starts large has
     /// more room to learn. After that plasticity is inherited: see
-    /// <see cref="Brains.ConnectionGene.Plasticity"/>.
+    /// <see cref="Evolution.Brain.ConnectionOrgan.Plasticity"/>.
     /// </remarks>
-    [Rule("Brains and learning")]
+    [Rule(RuleAttribute.Unused)]
     public float DriftDampingFraction { get; set; } = 0.25f;
 
     /// <summary>
     /// How plastic even a founder's or a newly formed connection with a weight of zero is.
     /// </summary>
-    [Rule("Brains and learning")]
+    [Rule(RuleAttribute.Unused)]
     public float DriftDampingFloor { get; set; } = 0.05f;
 
     /// <summary>
@@ -148,7 +148,7 @@ public sealed class FixedForNow
 
     /// <summary>
     /// How fast a sabpole has to be moving over the ground to sense it as 63% of as fast as can be, in world units a second.
-    /// See <see cref="Brains.Inputs.Speed"/>.
+    /// See <see cref="Evolution.Movement.SpeedReceptor"/>.
     /// </summary>
     [Rule("Brains and learning", Min = 0.001f)]
     public float NoticeableSpeed { get; set; } = 10;
@@ -184,31 +184,31 @@ public sealed class FixedForNow
     /// <summary>
     /// The chance that a child has one of its hidden neurons, picked at random, split in two.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NeuronSplitChance { get; set; } = 0.02f;
 
     /// <summary>
     /// The chance that a child has one of its eyes, picked at random, split in two, before it's made rarer by how
     /// many eyes the child has already: see <see cref="EyeRarityExponent"/>.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float EyeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
     /// The chance that a child has one of its eyes' cones, picked at random, split in two.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float ConeSplitChance { get; set; } = 0.01f;
 
     /// <summary>
     /// How much more a child gets, on average, than all of what the more complex of its parents has that the
-    /// other doesn't, as a fraction of that: see <see cref="Genome.Cross"/>.
+    /// other doesn't, as a fraction of that.
     /// </summary>
     /// <remarks>
     /// Mutation adds a little to that as it is, so at 0 children still tend to be slightly more complex than
     /// either parent. Below 0 slows that down.
     /// </remarks>
-    [Rule("Inheritance and mutation", Min = -1)]
+    [Rule(RuleAttribute.Unused, Min = -1)]
     public float ComplexityGrowth { get; set; }
 
     /// <summary>
@@ -218,85 +218,85 @@ public sealed class FixedForNow
     /// For each, as <see cref="LossChance"/> is, so losing one is rarer than gaining one until there are about
     /// ten.
     /// </remarks>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NeuronLossChance { get; set; } = 0.005f;
 
     /// <summary>
     /// The chance that a child has a new neuron form in the middle of one of its connections, picked
     /// at random.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NeuronFormChance { get; set; } = 0.03f;
 
     /// <summary>
-    /// The chance that a neuron that forms is a multiplying one: see <see cref="Brains.NeuronOperator"/>.
+    /// The chance that a neuron that forms is a multiplying one.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewNeuronMultiplyChance { get; set; } = 0.25f;
 
     /// <summary>
     /// The chance that a neuron that forms goes by change.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewNeuronChangeChance { get; set; } = 0.25f;
 
     /// <summary>
     /// The chance that a neuron that forms takes only the highest of what comes in.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewNeuronHighestChance { get; set; } = 0.1f;
 
     /// <summary>
     /// The chance that a neuron that forms takes only the lowest of what comes in.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewNeuronLowestChance { get; set; } = 0.1f;
 
     /// <summary>
     /// The chance that a child has a new connection, between two neurons picked at random that didn't
     /// have one.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float AddConnectionChance { get; set; } = 0.3f;
 
     /// <summary>
     /// The standard deviation of a new connection's weight.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float NewConnectionWeightSize { get; set; } = 0.1f;
 
     /// <summary>
     /// The chance that a child loses any one of its connections weaker than <see cref="DroppableWeight"/>. It
     /// only ever loses one, but the more it has the likelier that is.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float DropConnectionChance { get; set; } = 0.05f;
 
     /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float DroppableWeight { get; set; } = 0.05f;
 
     /// <summary>
     /// The chance that a child without muscles gains some, and the same again for a tail, and for rods or a cone in
     /// one of the eyes it has.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float GainChance { get; set; } = 0.04f;
 
     /// <summary>
     /// The chance that a child without any eyes gains one. The more it has the rarer that is: see
     /// <see cref="EyeRarityExponent"/>.
     /// </summary>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float FirstEyeChance { get; set; } = 0.02f;
 
     /// <summary>
     /// How much rarer another eye is for each one a child has already, whether it's new or from one splitting: 2 to
     /// the power of this many times rarer. At 1, each halves the chance, and at 0, they make no difference.
     /// </summary>
-    [Rule("Inheritance and mutation")]
+    [Rule(RuleAttribute.Unused)]
     public float EyeRarityExponent { get; set; } = 1;
 
     /// <summary>
@@ -308,13 +308,13 @@ public sealed class FixedForNow
     /// Less than <see cref="GainChance"/>, as losing anything should be while there isn't much of it: what
     /// isn't worth having can always be lost by those with it dying off, but gaining it takes a mutation.
     /// </remarks>
-    [Rule("Inheritance and mutation", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float LossChance { get; set; } = 0.01f;
 
     /// <summary>
     /// The chance that what a new eye starts with, or an eye gains, is rods rather than a cone.
     /// </summary>
-    [Rule("New eyes", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewSensorRodsChance { get; set; } = 1f / 3;
 
     /// <summary>
@@ -323,7 +323,7 @@ public sealed class FixedForNow
     /// <remarks>
     /// As strong as the classic founders', since it's their connection to the brain that starts weak.
     /// </remarks>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewSensorStrength { get; set; } = 1;
 
     /// <summary>
@@ -334,13 +334,13 @@ public sealed class FixedForNow
     /// How far off each is, out of the furthest it could be, is a number picked evenly from 0 to 1 to the
     /// power of this. So at 1 it could as easily be anything, and the higher the closer.
     /// </remarks>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewConeFocus { get; set; } = 4;
 
     /// <summary>
-    /// The <see cref="ConeGenes.HueWidth"/> of a newly evolved cone.
+    /// The <see cref="Evolution.Vision.ConeOrgan.HueWidth"/> of a newly evolved cone.
     /// </summary>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewConeHueWidth { get; set; } = 40;
 
     /// <summary>
@@ -350,31 +350,38 @@ public sealed class FixedForNow
     /// As <see cref="NewConeFocus"/> is for hues. At 3, half are within 23 degrees of straight ahead and
     /// about a fifth look more backwards than forwards.
     /// </remarks>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewEyeFocus { get; set; } = 3;
 
     /// <summary>
-    /// The <see cref="EyeGenes.FieldOfView"/> of a newly evolved eye.
+    /// The <see cref="Eye.FieldOfView"/> of a newly evolved eye.
     /// </summary>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewEyeFieldOfView { get; set; } = 90;
 
     /// <summary>
-    /// The <see cref="EyeGenes.Range"/> of a newly evolved eye.
+    /// The <see cref="Eye.Range"/> of a newly evolved eye.
     /// </summary>
-    [Rule("New eyes")]
+    [Rule(RuleAttribute.Unused)]
     public float NewEyeRange { get; set; } = 40;
 
     /// <summary>
     /// Every dimorphism gene of a newly evolved eye or cone.
     /// </summary>
-    [Rule("New eyes", Max = 1)]
+    [Rule(RuleAttribute.Unused, Max = 1)]
     public float NewDimorphism { get; set; } = 0.5f;
+
+    /// <summary>
+    /// How genetically different two sabpoles are for each mutation that only one of them has. How different they can be and still be fertile is
+    /// a gene, which is 0.77 for founders.
+    /// </summary>
+    [Rule("Mating")]
+    public float MutationDistance { get; set; } = 0.01f;
 
     /// <summary>
     /// How much a connection, eye or cone that only one of two sabpoles has counts towards the
     /// genetic distance between them, before what its strength counts for.
     /// </summary>
-    [Rule("Mating")]
+    [Rule(RuleAttribute.Unused)]
     public float StructuralDifference { get; set; } = 0.1f;
 }

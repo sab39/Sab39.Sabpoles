@@ -15,8 +15,19 @@ namespace Sab39.Sabpoles.Evolution;
 /// <param name="mutations">Its mutations.</param>
 /// <param name="genes">Values for its genes. Any that are missing start as the mutation that adds the organ says.</param>
 /// <param name="dormantGenes">Genes for organs that it would have, if only what a mutation applies to were there. They don't drift.</param>
-public sealed class Genome(MutationSet mutations, IReadOnlyDictionary<GeneId, Gene>? genes = null, IEnumerable<InheritedGene>? dormantGenes = null)
+/// <param name="generation">How many generations it is from the founders.</param>
+public sealed class Genome(
+    MutationSet mutations,
+    IReadOnlyDictionary<GeneId, Gene>? genes = null,
+    IEnumerable<InheritedGene>? dormantGenes = null,
+    int generation = 0)
 {
+    /// <summary>
+    /// How many generations it is from the founders: 0 for a founder, and one more than the later of its parents for a child. Not a gene, just a
+    /// record kept for watching.
+    /// </summary>
+    public int Generation { get; } = generation;
+
     public MutationSet Mutations { get; } = mutations;
 
     public ImmutableDictionary<GeneId, Gene> Genes { get; } = genes?.ToImmutableDictionary() ?? [];

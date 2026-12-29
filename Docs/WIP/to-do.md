@@ -10,12 +10,13 @@ enjoys or whatever unblocks something he does.
 
 - First: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, with a general
   abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`. The next things to do are:
-  - Hooking it up to the real engine and UI.
+  - Saving and loading worlds again: `save-format.md`.
+  - Turning the constants that evolution goes by back into settings.
+  - Founders from files again.
   - Optimizing it, which it's expected to need. Later, that includes exploring whether a child's body can be made from its parents' bodies.
 - Also part of that:
   - Saved worlds listing the types they know about: `save-format.md`.
   - A child always getting at least one of two mutations that add the same organ.
-  - Hue that only changes with mutations.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.

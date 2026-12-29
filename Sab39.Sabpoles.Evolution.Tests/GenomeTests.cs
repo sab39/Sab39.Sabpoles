@@ -16,17 +16,17 @@ public sealed class GenomeTests
     private static readonly TestMutation adding = TestMutation.AddingGenes("adding", "organ", SabpoleBody.UniqueId, 5);
     private static readonly TestMutation removing = TestMutation.Removing("removing", "organ", ["adding"], 1);
 
-    private static readonly Sabpole plain = new(new(new([])));
+    private static readonly Phenotype plain = new(new(new([])));
 
-    private static Sabpole Create(Gene value, params TestMutation[] mutations)
+    private static Phenotype Create(Gene value, params TestMutation[] mutations)
         => new(new(new(mutations), new Dictionary<GeneId, Gene> { [declared] = value }));
 
     /// <summary>
     /// A child without any new mutations.
     /// </summary>
-    private static Sabpole GetChild(Sabpole mother, Sabpole father, Random random) => Sabpole.ChildOf(mother, father, [], random);
+    private static Phenotype GetChild(Phenotype mother, Phenotype father, Random random) => Phenotype.ChildOf(mother, father, [], random);
 
-    private static IReadOnlyDictionary<GeneId, Gene> Inherit(Sabpole mother, Sabpole father) => GetChild(mother, father, new FixedRandom(InheritsAll)).Genome.Genes;
+    private static IReadOnlyDictionary<GeneId, Gene> Inherit(Phenotype mother, Phenotype father) => GetChild(mother, father, new FixedRandom(InheritsAll)).Genome.Genes;
 
     [TestMethod]
     public void OrgansHaveTheirGenes()
@@ -115,7 +115,7 @@ public sealed class GenomeTests
         var outer = TestMutation.Adding("outer", "outer");
         var inner = TestMutation.AddingGenes("inner", "organ", "outer", 5);
         var mother = Create(new(7), outer, inner);
-        Sabpole father = new(new(new([inner])));
+        Phenotype father = new(new(new([inner])));
 
         var child = Enumerable.Range(0, 100).Select(seed => GetChild(mother, father, new Random(seed))).First(child => child.Mutations.Mutations.Length == 1);
         Assert.IsFalse(child.Genome.Genes.ContainsKey(declared));
@@ -143,7 +143,7 @@ public sealed class GenomeTests
         static float getDrift(float mutability)
         {
             Dictionary<GeneId, Gene> genes = new() { [declared] = new(7), [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(mutability) };
-            Sabpole parent = new(new(new([adding]), genes));
+            Phenotype parent = new(new(new([adding]), genes));
 
             return GetChild(parent, parent, new Random(1)).Genome.Genes[declared].Value - 7;
         }

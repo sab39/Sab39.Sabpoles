@@ -13,20 +13,20 @@ public sealed class ChangeNeuron(OrganContext context) : NeuronBase(context), IO
     public static ChangeNeuron Create(OrganContext context) => new(context);
 
     /// <summary>
-    /// How much of the way to the latest value the average goes in each step, which makes it an average over about two seconds.
+    /// How much of the way to the latest value the average goes in each step. It starts out as an average over about two seconds, at 20 steps a second.
     /// </summary>
-    private const float AverageStep = 1f / 40;
+    public float AverageStep { get; set; } = 1f / 40;
 
     /// <summary>
     /// The recent average, or null before anything has come in.
     /// </summary>
-    private float? average;
+    public float? Average { get; set; }
 
-    public override float Combine(IReadOnlyList<NeuronInput> inputs)
+    public override float Combine(ReadOnlySpan<NeuronInput> inputs)
     {
-        var total = inputs.Sum(input => input.Signal);
-        var difference = total - (this.average ?? total);
-        this.average = (this.average ?? total) + (difference * AverageStep);
+        var total = Add(inputs);
+        var difference = total - (Average ?? total);
+        Average = (Average ?? total) + (difference * AverageStep);
 
         return difference;
     }
