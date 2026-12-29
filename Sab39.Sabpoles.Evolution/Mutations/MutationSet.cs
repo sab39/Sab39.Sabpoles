@@ -71,8 +71,14 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
     /// Makes the body of a new sabpole with these mutations, and every organ in it. One that several mutations add is only made once,
     /// and one whose parent isn't there isn't made at all.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Two mutations add the same organ to different parents. That's an error even if only one of them has any effect here, since both might
+    /// in a descendant.
+    /// </exception>
     public SabpoleBody CreateBody()
     {
+        CheckOrgansHaveOneParent();
+
         var additions = Remaining().Select(remaining => remaining.Addition).DistinctBy(addition => addition.Organ).ToLookup(addition => addition.Parent);
         SabpoleBody body = new();
         addChildren(body);
@@ -86,6 +92,21 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
                 var child = addition.Type.CreateOrgan(addition.Organ, parent);
                 parent.AddChild(child);
                 addChildren(child);
+            }
+        }
+    }
+
+    private void CheckOrgansHaveOneParent()
+    {
+        Dictionary<OrganId, OrganId?> parents = [];
+        parents.Add(SabpoleBody.UniqueId, null);
+
+        foreach (var addition in Mutations.SelectMany(mutation => mutation.Additions))
+        {
+            if (!parents.TryAdd(addition.Organ, addition.Parent) && parents[addition.Organ] != addition.Parent)
+            {
+                throw new InvalidOperationException(
+                    $"{addition.Organ} can't be part of {addition.Parent}, since its place is already {parents[addition.Organ]?.Value ?? "the whole body"}.");
             }
         }
     }

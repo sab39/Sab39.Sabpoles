@@ -9,7 +9,6 @@ A big refactoring of how evolution and mutation work that Stuart is thinking of,
 
 Moving towards everything sabpoles can already do being built this way, to see it in real life, rather than more experiments with a placeholder:
 
-- unit tests for `Sab39.Sabpoles.Evolution`. Stuart would like to get better at having those for `Sab39.*` code in general;
 - more of what sabpoles can already do, as organs and mutations;
 - hooking it up to the real engine and UI.
 
@@ -76,7 +75,7 @@ Stuart is thinking this might be the point to make a general abstraction for org
 A major advantage is being able to add new kinds of mutations and new organs, and to experiment with new capabilities and behaviours.
 
 **In code**, it's a new project, `Sab39.Sabpoles.Evolution`, prototyped before it's hooked up to anything. Stuart wants to be closely involved in designing
-its API and code.
+its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, and he'd like to get better at having those for `Sab39.*` code in general.
 
 - Its `Mutations` and `Organs` folders have the base types for each, both built on `Sab39.Core.Entities`. What's
   true of a whole type is in static members, such as `IMutation<TSelf>`'s, and everything else reads it from the one `IMutationType` object for that
