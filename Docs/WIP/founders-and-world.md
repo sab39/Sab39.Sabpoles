@@ -43,6 +43,13 @@ How they work now is under "World" in `Docs/how-it-works.md`.
 water, in favour of currents that swirl them around inside the plants, so that founders still bump into each other regularly. Blocking alone reduces how much
 they meet, which is why `PlantBlocking` had to be turned down, and why the varying part of the current is on a longer timescale than Stuart really wanted.
 
+**It's also meant to keep clusters of plants more self-contained**, until sabpoles evolve to survive longer journeys. For now, those swept out of their
+thickets follow the same paths across open water, and die there for lack of plants. That makes the paths fertile, so plants grow along them, until all the areas
+with plants are connected. With less swept out, less nourishment should spread into open water.
+
+All of this is to be built in one go and tried out together. **The mechanism comes first, and tuning after**, so how much plants block each kind of current, and
+everything about eddies, should be settings to play with.
+
 - **Plants block the steady current much more than now**, and shelter what's behind them from it. How much slower it is anywhere should be in proportion to how
   dense the plants are in a rough cone upstream of there, which would have blocked the flow. That should also leave fairly still pools to leeward of
   clusters of plants.
@@ -50,7 +57,7 @@ they meet, which is why `PlantBlocking` had to be turned down, and why the varyi
   equally.
 - **Eddies**, a new kind of current that only happens where plants are dense. (The varying part of the current is called eddies in places now, but
   isn't what this means.)
-  - They have settings like the other currents' do. By default they're on a much shorter timescale than the varying part, and fairly strong but
+  - By default they're on a much shorter timescale than the varying part, and fairly strong but
     fleeting: each fades in, fades out and is gone.
   - Each is roughly an arc of a circle centred somewhere in the dense plants. The water flows round the circle, spiralling slightly in towards the centre.
   - A small circle that's entirely among the plants is a whole one, and reaches all the way in to its centre. One that's bigger, or partly outside the plants,
@@ -60,6 +67,10 @@ they meet, which is why `PlantBlocking` had to be turned down, and why the varyi
   - They can go clockwise or anticlockwise, but are likelier to go the same way as others nearby.
 - **Seeing the currents.** An option to draw the eddies, and to draw an arrow in every grid square for which way the current is going, to see what currents do over
   time.
+- **Tuning, once it's all in.** Stuart expects a fair amount to need it:
+  - the varying part of the current significantly weaker and on a shorter timescale, and the steady part stronger;
+  - probably considerably less nourishment from what sabpoles do and from their deaths. He thinks it's as high as it is mainly because it got spread out, and
+    because those swept away needed enough plants to survive.
 
 ## World
 

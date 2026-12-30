@@ -77,6 +77,7 @@ In `founders-and-world.md`:
 - Plants blocking the steady part of the current much more, sheltering what's behind them, and probably the varying part more too, but less so.
 - Eddies: short-lived swirls among dense plants, that never push anything out into open water.
 - An option to draw eddies, and arrows for the current in every grid square.
+- Once those three are in, which is to be all in one go: retuning currents, and nourishment from sabpoles.
 - Populations in different places staying apart for long enough to become different.
 
 ## Running and watching worlds
