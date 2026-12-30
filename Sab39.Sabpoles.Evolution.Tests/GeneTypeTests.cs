@@ -40,15 +40,15 @@ public sealed class GeneTypeTests
     [DataRow(1f, PicksMother, 2f)]
     [DataRow(1f, PicksFather, 6f)]
     public void DimorphismLeansTowardsThePickedParent(float dimorphism, float roll, float expected)
-        => Assert.AreEqual(expected, straight.Blend(new(2, dimorphism), new(6, dimorphism), new FixedRandom(roll)).Value, 0.001f);
+        => Assert.AreEqual(expected, straight.Blend(new(2, dimorphism), new(6, dimorphism), 0.2f, new FixedRandom(roll)).Value, 0.001f);
 
     [TestMethod]
     public void DimorphismItselfIsTheMidpoint()
-        => Assert.AreEqual(0.4f, straight.Blend(new(2, 0.2f), new(6, 0.6f), new Random(1)).Dimorphism, 0.001f);
+        => Assert.AreEqual(0.4f, straight.Blend(new(2, 0.2f), new(6, 0.6f), 0.2f, new Random(1)).Dimorphism, 0.001f);
 
     [TestMethod]
     public void WithoutDimorphismValuesAreTheMidpoint()
-        => Assert.AreEqual(4, blended.Blend(new(2, 1), new(6, 1), new Random(1)).Value);
+        => Assert.AreEqual(4, blended.Blend(new(2, 1), new(6, 1), 0.2f, new Random(1)).Value);
 
     [TestMethod]
     public void DriftIsAsBigAsItSaysTimesMutability()
@@ -61,7 +61,7 @@ public sealed class GeneTypeTests
     private static float GetDeviation(GeneType type, float mutability)
     {
         Random random = new(1);
-        return float.Sqrt(Enumerable.Range(0, 10_000).Average(_ => float.Pow(type.Drift(new(5), mutability, random).Value - 5, 2)));
+        return float.Sqrt(Enumerable.Range(0, 10_000).Average(_ => float.Pow(type.Drift(new(5), type.DriftSize, mutability, random).Value - 5, 2)));
     }
 
     [TestMethod]
@@ -72,7 +72,7 @@ public sealed class GeneTypeTests
 
         for (var i = 0; i < 1000; i++)
         {
-            gene = straight.Drift(gene, 1, random);
+            gene = straight.Drift(gene, straight.DriftSize, 1, random);
             Assert.IsInRange(0f, 10f, gene.Value);
             Assert.IsInRange(0f, 1f, gene.Dimorphism);
         }

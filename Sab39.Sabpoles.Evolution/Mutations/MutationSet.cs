@@ -29,17 +29,22 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
     private readonly HashSet<MutationId> ids = [.. mutations.Select(mutation => mutation.Id)];
 
     /// <summary>
-    /// How many mutations only one of two sets has.
+    /// Whether it has the mutation with this ID.
     /// </summary>
-    public int CountDifferences(MutationSet other)
-    {
-        var shared = this.ids.Count(other.ids.Contains);
-        return this.ids.Count + other.ids.Count - (2 * shared);
-    }
+    public bool Contains(MutationId id) => this.ids.Contains(id);
+
+    /// <summary>
+    /// The mutations that only one of two sets has.
+    /// </summary>
+    public IEnumerable<IMutation> GetDifferences(MutationSet other)
+        => Mutations.Where(mutation => !other.Contains(mutation.Id)).Concat(other.Mutations.Where(mutation => !Contains(mutation.Id)));
 
     /// <summary>
     /// The mutations a child inherits: all that its parents share, and each that only one of them has half the time.
     /// </summary>
+    /// <remarks>
+    /// What organs that leaves it with is another matter: see <see cref="SharedOrgans"/>.
+    /// </remarks>
     public static MutationSet Inherit(MutationSet mother, MutationSet father, Random random)
     {
         var shared = mother.Mutations.Select(mutation => mutation.Id).Intersect(father.Mutations.Select(mutation => mutation.Id)).ToHashSet();

@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Mutations;
 
@@ -17,5 +17,24 @@ public static class MovementExtensions
             builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, builder.Body);
             builder.Connect(PlantsReceptor.UniqueId, ThrustEffector.UniqueId, -0.3f);
         }
+    }
+
+    extension(Sabpole sabpole)
+    {
+        /// <summary>
+        /// How hard it is swimming forward, from 0 to 1.
+        /// </summary>
+        public float Thrust => float.Max(0, sabpole.Brain[ThrustEffector.UniqueId]);
+
+        /// <summary>
+        /// How hard it's trying to hold still, from 0 to 1.
+        /// </summary>
+        public float Holding => float.Max(0, -sabpole.Brain[ThrustEffector.UniqueId]);
+
+        /// <summary>
+        /// How fast it wants to turn, from -1 to 1 as a fraction of <see cref="MovementSettings.MaxTurnSpeed"/>:
+        /// positive is clockwise on screen.
+        /// </summary>
+        public float Turn => sabpole.Brain[TurnEffector.UniqueId];
     }
 }

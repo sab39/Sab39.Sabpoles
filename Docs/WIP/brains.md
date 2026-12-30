@@ -32,7 +32,7 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
   the average centre of everything it's seeing is, between all its rods and cones.
 - **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
   evolutionary value of their own.
-- **New eyes as data.** What a newly evolved eye looks like is data-driven, rather than by the constants in `GainEyeMutation` and `NewCone`. One
+- **New eyes as data.** What a newly evolved eye looks like is data-driven, rather than by the settings in `VisionSettings`. One
   option, maybe the default, starts it with a cone tuned to the sabpole's own hue and another to
   plant green, for a head start on being useful. A new eye should start out weak, but without both
   the eye and its wiring having to evolve before it does anything: an insensitive eye and a
@@ -66,9 +66,9 @@ A bigger question than the rest, for a thread of its own: how learning works, an
 - **Hardly any was passed on.** Learning moved each weight about 0.04, and half of that is inherited, where mutation moves them by 0.05.
 - **Brains grew by crossing more than by mutation**, since a child was made about as complex as its more complex parent, which isn't so any more.
 
-Satisfaction is hardcoded for now, so that there are fewer things changing at once. Stuart does want it to evolve in the end.
+Satisfaction is the same for all of them now, and the code for evolving it is gone, since it wasn't working well and would need a redesign to be any use. Stuart does want it to evolve in the end.
 
-**What goes with satisfaction evolving**, which was built before mutations had identities and would need building again:
+**What went with satisfaction evolving.** How it worked is in commit `46d8f64`, in `Brain`, `Sabpole`, `Outputs`, `BrainBlueprint` and the founders' genome files:
 
 - an effector for it, which is what learning goes by;
 - **diminishing returns.** The cheapest thing for a creature to learn is to make itself satisfied whatever's happening ("wireheading"). So satisfaction in the same direction as its
@@ -106,7 +106,7 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   parents', and not applying to itself. That there should be one, and that minimal founders should have it at maximum, is Stuart's.
 - How much less energy distant children get, and that all of what's lost goes into the ground under the mother.
 - What the newer receptors read, and how long they take to fade.
-- How strong each hardcoded feeling is, what counts as starving, and that they add up. What feels good and bad, and roughly how much, is Stuart's.
+- How strong each feeling is, what counts as starving, and that they add up. What feels good and bad, and roughly how much, is Stuart's.
 - How fins and tails come and go. Stuart's point is that going from none to some should be a larger
   leap, so that not everyone ends up with them. The chances of gaining and losing one and the smallest sizes
   are provisional.

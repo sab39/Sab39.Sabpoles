@@ -1,6 +1,7 @@
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution;
 
@@ -20,16 +21,17 @@ public sealed class Phenotype
     private readonly IReadOnlyCollection<InheritedGene> inherited;
 
     /// <param name="genome">What it is.</param>
+    /// <param name="world">The world whose settings say what any gene that's missing from that starts as.</param>
     /// <param name="hueShift">How different its own hue is from what its mutations make it, in degrees either way. It isn't passed on.</param>
-    public Phenotype(Genome genome, float hueShift = 0)
-        : this(genome.Mutations, GetValues(genome), genome.DormantGenes, hueShift, genome.Generation)
+    public Phenotype(Genome genome, World world, float hueShift = 0)
+        : this(world, genome.Mutations, GetValues(genome), genome.DormantGenes, hueShift, genome.Generation)
     {
     }
 
-    private Phenotype(MutationSet mutations, Func<GeneId, Gene?> getInherited, IReadOnlyCollection<InheritedGene> inherited, float hueShift, int generation)
+    private Phenotype(World world, MutationSet mutations, Func<GeneId, Gene?> getInherited, IReadOnlyCollection<InheritedGene> inherited, float hueShift, int generation)
     {
         Generation = generation;
-        this.builder = new(getInherited);
+        this.builder = new(world, getInherited);
         this.inherited = inherited;
         HueShift = hueShift;
         Mutations = mutations;
@@ -66,6 +68,11 @@ public sealed class Phenotype
     /// </summary>
     public Genome Genome => new(Mutations, this.builder.Genes, dormantGenes, Generation);
 
+    /// <summary>
+    /// The value of every gene in its body.
+    /// </summary>
+    internal IReadOnlyDictionary<GeneId, Gene> Genes => this.builder.Genes;
+
     private IEnumerable<InheritedGene> dormantGenes => this.inherited.Where(gene => this.builder.IsDormant(gene.Id, gene.AddedBy));
 
     /// <summary>
@@ -80,17 +87,19 @@ public sealed class Phenotype
     /// </remarks>
     /// <param name="mother">One parent.</param>
     /// <param name="father">The other.</param>
+    /// <param name="world">The world it'll live in, for its settings.</param>
     /// <param name="types">Every type of mutation there is. What order they're in matters to repeating a run.</param>
     /// <param name="random">Where every bit of chance comes from.</param>
-    public static Phenotype ChildOf(Phenotype mother, Phenotype father, IReadOnlyList<IMutationType> types, Random random)
+    public static Phenotype ChildOf(Phenotype mother, Phenotype father, World world, IReadOnlyList<IMutationType> types, Random random)
     {
-        var mutations = MutationSet.Inherit(mother.Mutations, father.Mutations, random);
-        var inherited = InheritGenes(mother, father, mutations, random);
+        var mutations = SharedOrgans.Keep(MutationSet.Inherit(mother.Mutations, father.Mutations, random), mother, father, random);
+        var inherited = InheritGenes(mother, father, mutations, world, random);
         var mutability = float.Lerp(mother.Body.Mutability.Value, father.Body.Mutability.Value, 0.5f);
 
         Phenotype child = new(
+            world,
             mutations,
-            id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, mutability, random) : null,
+            id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, gene.OrganType.GetDriftSize(world, gene.Type), mutability, random) : null,
             inherited.Values,
             Hues.RandomShift(random),
             int.Max(mother.Generation, father.Generation) + 1);
@@ -103,7 +112,7 @@ public sealed class Phenotype
                 // Looked for again each time, since the last mutation might have removed it, or left it with nothing to do.
                 if (child.Body.Find(id) is not { IsUseless: false } organ) break;
 
-                if (type.GetMutationFor(new(type, child, organ, random)) is { } mutation) child.Add(mutation);
+                if (type.GetMutationFor(new(type, world, child, organ, random)) is { } mutation) child.Add(mutation);
             }
         }
 
@@ -113,13 +122,13 @@ public sealed class Phenotype
     /// <summary>
     /// What a child with these mutations gets for every gene that either parent has, whether or not it turns out to have the organ it's for.
     /// </summary>
-    private static OrderedDictionary<GeneId, InheritedGene> InheritGenes(Phenotype mother, Phenotype father, MutationSet mutations, Random random)
+    private static OrderedDictionary<GeneId, InheritedGene> InheritGenes(Phenotype mother, Phenotype father, MutationSet mutations, World world, Random random)
     {
         OrderedDictionary<GeneId, InheritedGene> inherited = [];
         foreach (var gene in mother.GetGenesToPassOn(mutations)) inherited.Add(gene.Id, gene);
         foreach (var gene in father.GetGenesToPassOn(mutations))
         {
-            inherited[gene.Id] = inherited.TryGetValue(gene.Id, out var fromMother) ? InheritedGene.Blend(fromMother, gene, random) : gene;
+            inherited[gene.Id] = inherited.TryGetValue(gene.Id, out var fromMother) ? InheritedGene.Blend(fromMother, gene, world.Get<InheritanceSettings>().DimorphismSpread, random) : gene;
         }
 
         return inherited;

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- For what the comments in them say about each rule: see RuleCatalog.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldRules.cs" LogicalName="Rules/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sab39.Sabpoles.Engine" />
+  </ItemGroup>
+
+</Project>

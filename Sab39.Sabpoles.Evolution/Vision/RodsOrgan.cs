@@ -1,5 +1,6 @@
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Vision;
 
@@ -16,7 +17,9 @@ public sealed class RodsOrgan(OrganContext context) : SensorBase(context), IOrga
     /// </summary>
     public static OrganId GetId(OrganId eye) => $"{eye}/rods";
 
-    public static RodsOrgan AddTo(EyeOrgan eye, BodyBuilder builder) => builder.AddOrgan<RodsOrgan>(GetId(eye.Id), eye, (nameof(Strength), new(StartingStrength)));
+    public static RodsOrgan AddTo(EyeOrgan eye, BodyBuilder builder) => builder.AddOrgan<RodsOrgan>(GetId(eye.Id), eye, builder.World.Get<VisionSettings>().GetStartingGene(nameof(Strength), rules => rules.NewSensorStrength));
+
+    public override float GetResponse(float seen, IThing thing) => seen * Strength.Value;
 
     public static RodsOrgan Create(OrganContext context) => new(context);
 }

@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Vision;
@@ -14,7 +14,7 @@ public static class TestExtensions
         /// </summary>
         public Phenotype With(IMutation mutation)
         {
-            Phenotype other = new(sabpole.Genome, sabpole.HueShift);
+            Phenotype other = new(sabpole.Genome, TestWorld.Default, sabpole.HueShift);
             other.Add(mutation);
 
             return other;
@@ -27,7 +27,7 @@ public static class TestExtensions
             where TMutation : class, IMutation<TMutation>
         {
             var type = (MutationType<TMutation>)MutationType<TMutation>.Instance;
-            var mutation = type.Create(new(type, sabpole, sabpole.Body.Find(organ)!, random));
+            var mutation = type.Create(new(type, TestWorld.Default, sabpole, sabpole.Body.Find(organ)!, random));
             Assert.IsNotNull(mutation);
 
             return sabpole.With(mutation);
@@ -66,7 +66,7 @@ public static class TestExtensions
             return signals[effector];
 
             float read(IReceptor receptor)
-                => receptor is AlwaysOnReceptor ? 1
+                => receptor.Constant is { } constant ? constant
                     : inputs.Where(input => input.Receptor == receptor.Unsplit).Sum(input => input.Signal) * ((receptor as SensorBase)?.Strength.Value ?? 1);
 
             float combine(IReceptor organ)
@@ -74,7 +74,7 @@ public static class TestExtensions
                 NeuronInput[] into = [.. organ.Children.OfType<ConnectionOrgan>()
                     .Select(connection => new NeuronInput(receptors[connection.Source], signals[connection.Source] * connection.Weight.Value))];
 
-                return organ is NeuronBase neuron ? neuron.Combine(into) : into.Sum(input => input.Signal);
+                return organ is NeuronBase neuron ? neuron.Combine(into, TestWorld.Default) : into.Sum(input => input.Signal);
             }
         }
     }

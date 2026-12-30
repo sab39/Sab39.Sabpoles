@@ -85,9 +85,9 @@ public sealed class MutationSetTests
         MutationSet first = new([new TestMutation("a"), new TestMutation("b"), new TestMutation("c")]);
         MutationSet second = new([new TestMutation("c"), new TestMutation("d")]);
 
-        Assert.AreEqual(3, first.CountDifferences(second));
-        Assert.AreEqual(3, second.CountDifferences(first));
-        Assert.AreEqual(0, first.CountDifferences(first));
+        CollectionAssert.AreEquivalent(new[] { "a", "b", "d" }, first.GetDifferences(second).Select(mutation => mutation.Id.Value).ToArray());
+        CollectionAssert.AreEquivalent(new[] { "a", "b", "d" }, second.GetDifferences(first).Select(mutation => mutation.Id.Value).ToArray());
+        Assert.IsEmpty(first.GetDifferences(first));
     }
 
     private static string[] GetIds(MutationSet mutations) => [.. mutations.Mutations.Select(mutation => mutation.Id.Value)];

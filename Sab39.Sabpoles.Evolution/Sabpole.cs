@@ -1,0 +1,371 @@
+using System.Numerics;
+
+using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
+
+namespace Sab39.Sabpoles.Evolution;
+
+/// <summary>
+/// One living creature: what it was born as, and the state it is in.
+/// </summary>
+/// <remarks>
+/// Round as far as bumping into things is concerned; the tadpole shape is only in how it is drawn.
+///
+/// What it can sense and do is up to its organs. This has what they all need, and gets them to do it in the right order: see <see cref="ISense"/>,
+/// <see cref="IMovingOrgan"/>, <see cref="IActiveOrgan"/>, <see cref="ITouchingOrgan"/> and, for what they cost, <see cref="IOrganType"/>.
+/// </remarks>
+public sealed class Sabpole : IThing
+{
+    /// <param name="world">The world it's in.</param>
+    /// <param name="phenotype">What it's born as. That can't be anybody else as well.</param>
+    /// <param name="radius">How big it is to begin with.</param>
+    /// <param name="energy">How much energy it has to begin with.</param>
+    public Sabpole(World world, Phenotype phenotype, float radius, float energy)
+    {
+        World = world;
+        Phenotype = phenotype;
+        Radius = radius;
+        Energy = energy;
+        StartingEnergy = energy;
+
+        Body.ComeAlive(this);
+        Brain = new(world, Body);
+
+        List<IOrgan> organs = [.. Body.GetOrgans<IOrgan>().Prepend(Body).Where(organ => !organ.IsUseless)];
+        this.sensing =
+        [
+            .. from organ in organs
+               group organ by organ.Type into same
+               where same.Key is ISensingOrganType
+               select ((ISensingOrganType)same.Key, (IReadOnlyList<IOrgan>)[.. same]),
+        ];
+        this.moving = [.. organs.OfType<IMovingOrgan>()];
+        this.active = [.. organs.OfType<IActiveOrgan>()];
+        this.touching = [.. organs.OfType<ITouchingOrgan>()];
+
+        this.costs = new(world, Body, this);
+        Density = this.costs.Density;
+    }
+
+    /// <summary>
+    /// The world it's in.
+    /// </summary>
+    public World World { get; }
+
+    public Phenotype Phenotype { get; }
+
+    public SabpoleBody Body => Phenotype.Body;
+
+    /// <summary>
+    /// The brain it was born with, as it is now.
+    /// </summary>
+    public Brain Brain { get; }
+
+    // Its organs, by what they do.
+    private readonly (ISensingOrganType Type, IReadOnlyList<IOrgan> Organs)[] sensing;
+    private readonly IMovingOrgan[] moving;
+    private readonly IActiveOrgan[] active;
+    private readonly ITouchingOrgan[] touching;
+
+    private readonly BodyCosts costs;
+
+    /// <summary>
+    /// Its place in the order sabpoles came into the world, which tells any two apart the same way
+    /// every run.
+    /// </summary>
+    public long Serial { get; internal set; }
+
+    /// <summary>
+    /// What it's called in a saved world, and stays called in any world it's put into. Empty until it comes into a world.
+    /// </summary>
+    public string Id { get; internal set; } = "";
+
+    // Where it is, and how it looks.
+
+    public Vector2 Position { get; set; }
+
+    /// <summary>
+    /// Which way it's facing, in radians.
+    /// </summary>
+    public float Rotation { get; set; }
+
+    public Vector2 Velocity { get; set; }
+
+    /// <inheritdoc cref="Rotation"/>
+    public float AngularVelocity { get; set; }
+
+    public float Hue => Phenotype.Hue;
+
+    /// <summary>
+    /// How saturated its colour is, from 0 to 1: its energy as a fraction of capacity, so it greys
+    /// as it starves - and fades from other eyes too.
+    /// </summary>
+    public float Saturation => EnergyFraction;
+
+    public float Radius { get; private set; }
+
+    public float Area => Circle.Area(Radius);
+
+    /// <summary>
+    /// How much of its full-grown area it has.
+    /// </summary>
+    public float GrownFraction => Area / Circle.Area(Body.AdultRadius.Value);
+
+    /// <summary>
+    /// How many times as heavy as usual it is for its size, which is how many times harder it is to get moving, stop and turn. As of when it last moved.
+    /// </summary>
+    public float Density { get; private set; }
+
+    /// <summary>
+    /// How heavy it is, for bouncing off others and drifting: its area, and more the more there is to it for that.
+    /// </summary>
+    public float Mass => Area * Density;
+
+    // Energy and aging.
+
+    public float Energy { get; private set; }
+
+    /// <summary>
+    /// How much energy it can hold, which grows as it does, and as any child it's carrying does.
+    /// </summary>
+    public float Capacity => (World.Get<BodySettings>().EnergyPerArea * Body.EnergyStorage.Value * Area) + (Body.Pregnancy?.ExtraCapacity ?? 0);
+
+    /// <summary>
+    /// Energy as a fraction of capacity, from 0 to 1.
+    /// </summary>
+    public float EnergyFraction => float.Clamp(Energy / Capacity, 0, 1);
+
+    public bool IsDead => Energy <= 0;
+
+    /// <summary>
+    /// How long it has been alive, in seconds, from birth.
+    /// </summary>
+    public float Age { get; private set; }
+
+    /// <summary>
+    /// What aging has done to it so far: every cost it pays is multiplied by this, and everything it
+    /// does is divided by it.
+    /// </summary>
+    /// <remarks>
+    /// 1 at birth, growing exponentially with <see cref="Wear"/>.
+    /// </remarks>
+    public float Aging => float.Exp(Wear);
+
+    /// <summary>
+    /// How worn out it is, by everything it has spent energy on and by time: 0 at birth, 1 more for every
+    /// <see cref="BodySettings.AgingEnergy"/> per unit of its body area at the time, and
+    /// <see cref="BodySettings.AgingPerHour"/> more every hour. So one that hardly exerts itself ages more
+    /// slowly, but it still ages if the world has any of the second.
+    /// </summary>
+    public float Wear
+    {
+        get
+        {
+            var rules = World.Get<BodySettings>();
+            return (SpentPerArea / rules.AgingEnergy) + (rules.AgingPerHour * Age / 3600);
+        }
+    }
+
+    /// <summary>
+    /// How much energy it has spent in its life, per unit of its body area at the time. Before aging
+    /// made it dearer, so that aging doesn't make it age faster.
+    /// </summary>
+    internal float SpentPerArea { get; private set; }
+
+    /// <summary>
+    /// How many times what something costs it really pays: more as it ages, and less the more plentiful energy is
+    /// (<see cref="World.EnergyMultiplier"/>).
+    /// </summary>
+    public float CostFactor => Aging / World.EnergyMultiplier;
+
+    /// <summary>
+    /// How effective what it does is, after aging: 1 at birth, falling towards 0.
+    /// </summary>
+    public float Effectiveness => 1 / Aging;
+
+    /// <summary>
+    /// Pays a cost, made dearer by aging and cheaper by how plentiful energy is, and notes what it was for. Only the
+    /// cost itself counts towards aging.
+    /// </summary>
+    public void Pay(EnergyUse use, float cost)
+    {
+        var paid = cost * CostFactor;
+        Energy -= paid;
+        this.spent[EnergyUses.IndexOf(use)] += paid;
+        SpentPerArea += cost / Area;
+    }
+
+    /// <summary>
+    /// Gets energy from something it's eaten, as far as it has room for it.
+    /// </summary>
+    public void Gain(float energy)
+    {
+        var gained = float.Min(Capacity - Energy, energy);
+        Energy += gained;
+        Eaten += gained;
+    }
+
+    /// <summary>
+    /// Hands over energy, whatever its age. Never more than it has, or dying of that would make energy out of nothing.
+    /// </summary>
+    /// <returns>How much it gave.</returns>
+    internal float GiveUp(float energy)
+    {
+        var given = float.Clamp(Energy, 0, energy);
+        Energy -= given;
+
+        return given;
+    }
+
+    // Thinking.
+
+    /// <summary>
+    /// Time owed to thinking that hasn't added up to a whole brain step yet, in seconds.
+    /// </summary>
+    internal float ThinkingDue { get; private set; }
+
+    /// <summary>
+    /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
+    /// thinking rate, sensing before each step and learning after it.
+    /// </summary>
+    public void Think(float seconds)
+    {
+        var stepLength = 1 / World.Get<BrainSettings>().BrainStepsPerSecond;
+
+        ThinkingDue += seconds;
+        while (ThinkingDue >= stepLength)
+        {
+            foreach (var (type, organs) in this.sensing) type.Sense(this, organs);
+
+            Brain.Sense(this);
+            Brain.Step();
+            Brain.Learn(Body.Satisfaction, Effectiveness);
+            ThinkingDue -= stepLength;
+        }
+    }
+
+    // Moving.
+
+    private readonly Motion motion = new();
+
+    /// <summary>
+    /// Moves through the water: its organs push it along, slow it and turn it, and the water drags
+    /// against all of that, taking it along with the current unless it's holding still.
+    /// </summary>
+    /// <remarks>
+    /// Drag as Box2D and Aether apply it, dividing by one plus drag times the step, so movement
+    /// feels as it did when Aether ran it.
+    /// </remarks>
+    public void Move(float seconds)
+    {
+        Density = this.costs.Density;
+
+        var rules = World.Rules;
+        var motion = this.motion;
+        motion.Start(seconds, GetHeading(Rotation), World.Currents.Drift(Position, Mass));
+
+        foreach (var organ in this.moving) organ.Push(this, motion);
+        motion.Velocity = (Velocity + ((motion.Acceleration + (motion.Drift * rules.WaterDrag)) * seconds)) / (1 + (seconds * rules.WaterDrag));
+
+        foreach (var organ in this.moving) organ.Brake(this, motion);
+        Velocity = motion.Velocity;
+
+        foreach (var organ in this.moving) organ.Steer(this, motion);
+        AngularVelocity = (AngularVelocity + (motion.AngularAcceleration * seconds)) / (1 + (seconds * rules.TurnDrag));
+
+        Position = Torus.Wrap(Position + (Velocity * seconds));
+        Rotation = float.Ieee754Remainder(Rotation + (AngularVelocity * seconds), float.Tau);
+    }
+
+    public static Vector2 GetHeading(float angle)
+    {
+        var (sin, cos) = float.SinCos(angle);
+        return new(cos, sin);
+    }
+
+    /// <summary>
+    /// It's just started touching another sabpole.
+    /// </summary>
+    public void Touch(Sabpole other)
+    {
+        foreach (var organ in this.touching) organ.Touch(this, other);
+    }
+
+    // Living.
+
+    /// <summary>
+    /// Lives for <paramref name="seconds"/>: ages, pays for staying alive and for whatever it's doing,
+    /// grows, and does whatever else its organs do.
+    /// </summary>
+    /// <remarks>
+    /// Growth slows in proportion to how full of energy it is, so a hungry sabpole grows slowly until it eats
+    /// rather than spending the last of its energy on getting bigger.
+    ///
+    /// Only being alive costs almost nothing. The rest is for having and using its organs, which is up to each type of those. Using any of them costs a little more
+    /// the more willing it is to mate, so being willing costs nothing while it isn't doing anything.
+    ///
+    /// Every cost is multiplied by <see cref="Aging"/>, and adds to it.
+    /// </remarks>
+    public void Live(float seconds)
+    {
+        Age += seconds;
+
+        var exertion = this.costs.Charge(this, seconds);
+        if (exertion != 0) Pay(EnergyUse.Mating, Body.WillingnessCost * exertion);
+
+        var grown = Growth.Grow(Radius, Body, seconds * EnergyFraction);
+        var growthCost = Growth.Cost(World, Radius, grown);
+        if (growthCost * CostFactor < Energy)
+        {
+            Pay(EnergyUse.Growth, growthCost);
+            Radius = grown;
+        }
+
+        foreach (var organ in this.active) organ.Act(this, seconds);
+    }
+
+    // Its life so far. Nothing in the simulation reads any of it: it's for watching.
+
+    private readonly float[] spent = new float[EnergyUses.All.Length];
+
+    /// <summary>
+    /// How much energy it has spent on something in its life so far.
+    /// </summary>
+    public float GetSpent(EnergyUse use) => this.spent[EnergyUses.IndexOf(use)];
+
+    /// <summary>
+    /// How much energy it has got from eating in its life so far.
+    /// </summary>
+    public float Eaten { get; private set; }
+
+    /// <summary>
+    /// How many children it's given birth to.
+    /// </summary>
+    public int Mothered { get; internal set; }
+
+    /// <summary>
+    /// How many children have been conceived with it as the father, whether or not they've been born.
+    /// </summary>
+    public int Fathered { get; internal set; }
+
+    /// <summary>
+    /// Whether giving birth killed it.
+    /// </summary>
+    public bool DiedGivingBirth { get; internal set; }
+
+    /// <summary>
+    /// How much energy it started its life with.
+    /// </summary>
+    public float StartingEnergy { get; private set; }
+
+    /// <summary>
+    /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
+    /// </summary>
+    internal void Restore(float age, float spentPerArea, float thinkingDue, float startingEnergy, float eaten, Func<EnergyUse, float> spent)
+    {
+        (Age, SpentPerArea, ThinkingDue, StartingEnergy, Eaten) = (age, spentPerArea, thinkingDue, startingEnergy, eaten);
+        foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
+    }
+}

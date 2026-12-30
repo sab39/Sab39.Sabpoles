@@ -1,6 +1,7 @@
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Vision;
 
@@ -10,8 +11,6 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 [Organ]
 public sealed class ConeOrgan(OrganContext context) : SensorBase(context), IOrgan<ConeOrgan>
 {
-    private const float StartingHueWidth = 40;
-
     public static string Name => "cone";
 
     /// <summary>
@@ -39,13 +38,27 @@ public sealed class ConeOrgan(OrganContext context) : SensorBase(context), IOrga
         => type.Name == nameof(Hue) ? gene with { Value = type.Normalize(gene.Value + (shift * HueRelativity.Value)) } : gene;
 
     public static ConeOrgan AddTo(EyeOrgan eye, OrganId id, NewCone cone, BodyBuilder builder)
-        => builder.AddOrgan<ConeOrgan>(
+    {
+        var rules = builder.World.Get<VisionSettings>();
+        return builder.AddOrgan<ConeOrgan>(
             id,
             eye,
-            (nameof(Strength), new(StartingStrength)),
-            (nameof(Hue), new(cone.Hue)),
-            (nameof(HueWidth), new(StartingHueWidth)),
-            (nameof(HueRelativity), new(cone.HueRelativity)));
+            rules.GetStartingGene(nameof(Strength), rules => rules.NewSensorStrength),
+            rules.GetStartingGene(nameof(Hue), _ => cone.Hue),
+            rules.GetStartingGene(nameof(HueWidth), rules => rules.NewConeHueWidth),
+            rules.GetStartingGene(nameof(HueRelativity), _ => cone.HueRelativity));
+    }
+
+    /// <remarks>
+    /// It sees what's near its hue, falling off as a Gaussian as wide as its hue
+    /// width, and only as much as its colour is saturated, so a starving sabpole or a dying plant fades
+    /// from it as its colour drains.
+    /// </remarks>
+    public override float GetResponse(float seen, IThing thing)
+    {
+        var off = Hues.GetOffset(Hue.Value, thing.Hue) / HueWidth.Value;
+        return seen * (Strength.Value * float.Exp(-off * off)) * thing.Saturation;
+    }
 
     public static ConeOrgan Create(OrganContext context) => new(context);
 }

@@ -20,7 +20,7 @@ public sealed class OrganTests
             builder.AddOrgan<TestOrgan>("b", body);
             builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)));
         }),
-    ]))).Body;
+    ])), TestWorld.Default).Body;
 
     [TestMethod]
     public void GetOrganFindsOneByIdHoweverDeep()

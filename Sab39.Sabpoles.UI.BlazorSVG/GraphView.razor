@@ -29,6 +29,40 @@
         </svg>
         break;
 
+    case HuesOverTimeGraph:
+        var mostOfAnyHue = RoundedUp(Data.History.MostSabpoles);
+
+        <svg viewBox="0 0 @Width @Height">
+            @TimeAxes(mostOfAnyHue, Graph.Number)
+
+            @* The whole of it in the last hue, then over that all but the last, and so on. Not from before hues were recorded. *@
+            @for (var step = Spread.HueSteps - 1; step >= 0; step--)
+            {
+                var limit = step + 1;
+                <polygon points="@Area(Data.Points.Select(sample => (sample.Seconds, sample[Spread.Hue].CountBelow(limit))), mostOfAnyHue)" style="fill: @HueColour(step)" />
+            }
+            @Hovers(sample => sample[Spread.Hue] is { Total: > 0 } hues ? $"{sample.Population} sabpoles\n{HueCounts(hues)}" : $"{sample.Population} sabpoles, hues not known")
+        </svg>
+        break;
+
+    case HuesNowGraph:
+        var huesNow = Data.Now[Spread.Hue];
+        var mostOfHue = RoundedUp(Enumerable.Range(0, Spread.HueSteps).Max(step => huesNow[step]));
+        const float hueBarWidth = PlotWidth / Spread.HueSteps;
+
+        <svg viewBox="0 0 @Width @Height">
+            @Axes(mostOfHue, Graph.Number, "0°", "360°")
+            @for (var i = 0; i < Spread.HueSteps; i++)
+            {
+                var step = i;
+                var barTop = Y(huesNow[step], mostOfHue);
+                <rect x="@Coordinate(Left + (step * hueBarWidth) + 1)" y="@Coordinate(barTop)" width="@Coordinate(hueBarWidth - 2)" height="@Coordinate(Bottom - barTop)" style="fill: @HueColour(step)">
+                    <title>@HueName(step): @huesNow[step] sabpoles</title>
+                </rect>
+            }
+        </svg>
+        break;
+
     case SpreadOverTimeGraph { Scale: var scale }:
         // One more than the highest, for the room its own row takes up.
         var highest = Data.History.Peak(scale.Spread) + 1;
@@ -163,6 +197,22 @@
 
         return string.Join('\n', Enumerable.Range(0, AgeBands).Reverse().Select(band => string.Create(CultureInfo.InvariantCulture, $"{AgeBand(limits, band)}: {below(band) - below(band - 1):F0}")));
     }
+
+    // Hues.
+
+    /// <summary>
+    /// The middle of a step of hues, as a sabpole that's full of energy is drawn.
+    /// </summary>
+    private static string HueColour(int step)
+        => string.Create(CultureInfo.InvariantCulture, $"hsl({(step + 0.5f) * Spread.HueStep:0.#} {SabpoleColours.FullSaturation}% 55%)");
+
+    private static string HueName(int step) => $"{step * Spread.HueStep}–{(step + 1) * Spread.HueStep}°";
+
+    /// <summary>
+    /// How many there were of each hue there was any of, from the top of the graph down.
+    /// </summary>
+    private static string HueCounts(Tally hues)
+        => string.Join('\n', Enumerable.Range(0, Spread.HueSteps).Reverse().Where(step => hues[step] > 0).Select(step => $"{HueName(step)}: {hues[step]}"));
 
     // How many there have been at each step of something.
 

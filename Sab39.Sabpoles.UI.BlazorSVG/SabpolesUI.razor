@@ -50,7 +50,7 @@
                     <CascadingValue Value="this.drawing" IsFixed="true">
                         <CameraLayer Camera="camera">
                             @* The water, once, behind the world and every copy of it. *@
-                            <rect class="sabpoles-arena" x="@(-SabpolesSpace.WorldSize.X)" y="@(-SabpolesSpace.WorldSize.Y)" width="@(3 * SabpolesSpace.WorldSize.X)" height="@(3 * SabpolesSpace.WorldSize.Y)" />
+                            <rect class="sabpoles-arena" x="@(-Torus.Size.X)" y="@(-Torus.Size.Y)" width="@(3 * Torus.Size.X)" height="@(3 * Torus.Size.Y)" />
                             <WorldSquaresView Camera="camera" Space="Session.CurrentSpace" VisibleExtent="visibleExtent" />
                             <g id="@SabpolesId">
                                 <WorldObjectsView Items="Session.CurrentSpace.GameObjects" />

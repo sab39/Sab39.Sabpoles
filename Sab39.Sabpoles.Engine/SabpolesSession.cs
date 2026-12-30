@@ -1,5 +1,7 @@
 using Sab39.Sabric.Engine;
 using Sab39.Sabpoles.Engine.Saving;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -27,6 +29,7 @@ public sealed class SabpolesSession : GameSessionBase
         this.startsFromSeed = seed is not null || saved.File.Random is null;
         Seed = seed ?? saved.File.Seed ?? Random.Shared.Next();
         World = saved.World;
+        World.Seed = Seed;
         History = saved.History ?? new();
 
         Ticked += (_, _) => History.Update(CurrentSpace, TotalMillis);
@@ -102,7 +105,7 @@ public sealed class SabpolesSession : GameSessionBase
         var from = SavedWorld.ReadSettings(stream);
         List<RuleDescriptor> unchanged = [];
 
-        foreach (var rule in RuleDescriptor.All)
+        foreach (var rule in Settings.All)
         {
             if (rule[from] == rule[World]) continue;
 

@@ -16,15 +16,15 @@ public sealed class GenomeTests
     private static readonly TestMutation adding = TestMutation.AddingGenes("adding", "organ", SabpoleBody.UniqueId, 5);
     private static readonly TestMutation removing = TestMutation.Removing("removing", "organ", ["adding"], 1);
 
-    private static readonly Phenotype plain = new(new(new([])));
+    private static readonly Phenotype plain = new(new(new([])), TestWorld.Default);
 
     private static Phenotype Create(Gene value, params TestMutation[] mutations)
-        => new(new(new(mutations), new Dictionary<GeneId, Gene> { [declared] = value }));
+        => new(new(new(mutations), new Dictionary<GeneId, Gene> { [declared] = value }), TestWorld.Default);
 
     /// <summary>
     /// A child without any new mutations.
     /// </summary>
-    private static Phenotype GetChild(Phenotype mother, Phenotype father, Random random) => Phenotype.ChildOf(mother, father, [], random);
+    private static Phenotype GetChild(Phenotype mother, Phenotype father, Random random) => Phenotype.ChildOf(mother, father, TestWorld.Default, [], random);
 
     private static IReadOnlyDictionary<GeneId, Gene> Inherit(Phenotype mother, Phenotype father) => GetChild(mother, father, new FixedRandom(InheritsAll)).Genome.Genes;
 
@@ -115,7 +115,7 @@ public sealed class GenomeTests
         var outer = TestMutation.Adding("outer", "outer");
         var inner = TestMutation.AddingGenes("inner", "organ", "outer", 5);
         var mother = Create(new(7), outer, inner);
-        Phenotype father = new(new(new([inner])));
+        Phenotype father = new(new(new([inner])), TestWorld.Default);
 
         var child = Enumerable.Range(0, 100).Select(seed => GetChild(mother, father, new Random(seed))).First(child => child.Mutations.Mutations.Length == 1);
         Assert.IsFalse(child.Genome.Genes.ContainsKey(declared));
@@ -143,7 +143,7 @@ public sealed class GenomeTests
         static float getDrift(float mutability)
         {
             Dictionary<GeneId, Gene> genes = new() { [declared] = new(7), [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(mutability) };
-            Phenotype parent = new(new(new([adding]), genes));
+            Phenotype parent = new(new(new([adding]), genes), TestWorld.Default);
 
             return GetChild(parent, parent, new Random(1)).Genome.Genes[declared].Value - 7;
         }

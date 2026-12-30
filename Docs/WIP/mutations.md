@@ -3,15 +3,19 @@
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
 A big refactoring of how evolution and mutation work, prompted by the results of the last runs. It's in
-`Sab39.Sabpoles.Evolution`, which the engine now uses in place of how it all worked before. The ideas are Stuart's, and they're a direction rather than a finished design.
+`Sab39.Sabpoles.Evolution`, and how what's built works is in "Organs", "Mutation" and "Reproduction" in `Docs/how-it-works.md`. The ideas are Stuart's, and they're a direction rather than a finished design.
 
 ## What's next
 
-Everything sabpoles could already do is built this way now, except evolving what satisfies them, and it runs, saves and loads. Next:
+Everything sabpoles could already do is built this way now, besides two things that Stuart dropped for now but wants back. Both are in commit `46d8f64`, the last that had them, to see how they used to work:
 
-- turning the constants that evolution goes by back into settings. `FixedForNow` and `WorldRules` still have the old ones, in the group "Does nothing for now";
-- founders from files again, so that a world can have its own;
-- working out genetic distance properly, instead of the stand-in there is now (see "To decide");
+- **Satisfaction that evolves**: see "Learning and inheritance" in `brains.md`.
+- **Founders from files**, so that a world can have its own, and different geneses with them. He's more interested in what can evolve than in changing where it starts. For now what a founder has is in `FounderMutation` and `Founders`. A
+  problem to solve then: every founder's one mutation has the same ID, so founders of different kinds would count as having the same one.
+
+Also:
+
+- **eating and reproduction as organs of their own**, rather than part of the body. Stuart put that off until the rest was done, and it's needed before anything can eat meat as well;
 - later, ideally, source-generating how mutations are saved, rather than going by reflection: `save-format.md`.
 
 Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
@@ -91,8 +95,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
 - **Mutations are saved by serializing them as they are.** So each has one constructor, which takes its `MutationOrigin` and whatever else there is to it, and a public property for
   each of those. Anything random is picked in `Create`.
 - Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees.
-- What a sabpole is born as, genome and body, is its `Phenotype`. The engine reads what it needs from that into an `Anatomy`, and sets receptors and reads effectors by ID. Claude
-  suggested moving sensing, acting and what things cost onto the organs themselves, so that adding an organ is all a new ability takes.
+- What a sabpole is born as, genome and body, is its `Phenotype`. What organs can do, sense and cost is up to them: see "Organs" in `Docs/how-it-works.md`.
+- **What new organs' genes start as** can go by the world's settings, through `BodyBuilder.World`. Nothing else that a mutation does can, since it has to do the same wherever it ends up.
 - **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
   - Adding an organ throws if there's already one with that ID, unless it's of the same type and in the same place, when it's the same organ. Nothing notices
     before both are applied, so two mutations that clash can go unnoticed until a descendant has both.
@@ -101,8 +105,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - So order can matter: an organ that's removed and gained again doesn't get back what earlier mutations had added inside it.
   - A sabpole only ever has one body, and each mutation is only applied to it once. `ChildOf` applies what's inherited, blending and drifting each organ's genes
     as it's made, and then applies each new mutation to that same body, so that the next one can see what it did.
-- **Planned: if two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them.** Not built: for now each of them is 50/50 on
-  its own. A body knows which mutations added each organ it has, by `GetAddedBy`.
+- **If two mutations both add the same organ, by ID, a child is guaranteed to get at least one of them** (`SharedOrgans`). It can't foresee everything other mutations do, so now and then one is still missing. It goes for
+  anything both add, so parents where one has only fins and the other only a tail never have a child with neither, since both of those add `thrust`.
 - **Genes** are in its `Genes` folder. A `Genome` is a sabpole's mutations and a value for each gene of every organ they add, and of the body: what it takes to make it again.
   - `OrganType` sets an organ's genes by reflection just after making it, so its constructor and initializers can't use them. To avoid that, Stuart might
     go back to organs getting them from their `OrganContext`, or use a source generator.
@@ -111,7 +115,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - An organ that isn't in the body because its parent isn't there keeps its values, without drifting. One that's removed loses them.
   - An organ can pass on something other than what it inherited, by `GetGeneToPassOn`, which is how some of what a brain has learned gets into its children's connections.
 - **For the first pass**, and likely to change later:
-  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them, as `gentle`'s founders have them.
+  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them.
     Losing the part loses its effector, and everything connected to that;
   - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working. So every body has their
     receptors and effectors from the start, as it does the receptors for how fast it's moving and turning: `SabpoleBody.BuiltIn`.
@@ -123,9 +127,8 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - Each half knows what it was before it split, so that neurons that take the highest or lowest can still add halves up first.
   - Neurons that can't do anything are still in the body, but marked with `IsUseless`. No mutations happen to them, nothing new connects to them, and they
     shouldn't cost anything.
-  - Chances are for each organ, set to come to about what they used to for a simple sabpole. They're constants, rather than a world's settings.
-- **Not the same as before:** satisfaction can't evolve, since there's no effector for it, eyes and neurons that evolved separately are never blended, and genetic distance is
-  only a stand-in: how many mutations only one of two sabpoles has, times a setting, `MutationDistance`.
+  - Chances are for each organ, set to come to about what they used to for a simple sabpole.
+- **Eyes and neurons that evolved separately are never blended**, unlike before.
 - Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
   change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
 
@@ -159,7 +162,9 @@ tested or decided:
 
 ## To decide
 
-- What genetic distance should be. How `MutationDistance` is set, 0.01, is a guess of Claude's: with founders' `FertileDistance` at 0.77, that's certain infertility at 77 mutations apart.
+- Whether genetic distance is right. Stuart wanted something plausible to begin with, rather than a placeholder. That mutations count most, that types differ, that each varies a little and that genes only count slightly is his. The rest
+  is Claude's: every number, that genes count by their average difference, that how far apart they are goes by how fast they drift, and that learning doesn't count. With founders' `FertileDistance` at 0.77, it's certain infertility at 77 ordinary
+  mutations apart. With no selection, among 20 sabpoles, any two were 0.17 apart after 30 generations and 0.30 after 120, about 0.01 of it from genes.
 - What to do about sabpoles having more and more mutations. With no selection, they have about 160 each after 200 generations, many of which do nothing any more, such as
   gaining a connection that's since been lost. Every one of them is applied to each child that inherits it.
 - Whether a child's body can be made without applying every mutation it inherits, by taking advantage of already having its parents' bodies. That's Stuart's idea, to explore

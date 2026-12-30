@@ -1,6 +1,7 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Mutations;
 
@@ -37,11 +38,13 @@ public sealed class BodyBuilder
 
     private readonly HashSet<OrganId> removed = [];
 
+    /// <param name="world">The world whose settings say what new things are like.</param>
     /// <param name="getInherited">
     /// Finds what was inherited for a gene, just before the organ it's for is made, or null for it to start as whatever adds the organ says.
     /// </param>
-    internal BodyBuilder(Func<GeneId, Gene?> getInherited)
+    internal BodyBuilder(World world, Func<GeneId, Gene?> getInherited)
     {
+        World = world;
         this.getInherited = getInherited;
 
         AddGenes(SabpoleBodyOrganType.Instance, SabpoleBody.UniqueId, [.. SabpoleBody.StartingGenes.Select(gene => (gene.Key, gene.Value))]);
@@ -54,6 +57,12 @@ public sealed class BodyBuilder
             this.addedBy.Add(id, []);
         }
     }
+
+    /// <summary>
+    /// The world whose settings say what new things are like. Only for what genes start as, since anything else has to be the same wherever a mutation
+    /// ends up.
+    /// </summary>
+    public World World { get; }
 
     /// <summary>
     /// The body as it is so far.

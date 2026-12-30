@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine.Saving;
 
@@ -41,9 +42,23 @@ internal sealed record DueFile(float PlantStep, float Seedlings);
 /// <param name="Plenty">See <see cref="Balancing.Plenty"/>.</param>
 /// <param name="Standing">See <see cref="Balancing.Standing"/>.</param>
 /// <param name="HasBoomed">See <see cref="Balancing.HasBoomed"/>. True for a world from before balancing waited for that, so that it carries on.</param>
-internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1, bool HasBoomed = true);
+internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1, bool HasBoomed = true)
+{
+    public static BalancingFile From(Balancing balancing) => new(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed);
+}
 
-internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing);
+internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing)
+{
+    public static PlantFile From(Plant plant) => new(Files.FromVector(plant.Position), plant.Radius, plant.Freshness, plant.IsGrowing, plant.AreaAfterGrowing);
+
+    public Plant ToPlant(World world)
+    {
+        Plant plant = new(world, Files.ToVector(Position), Radius);
+        plant.Restore(Freshness, IsGrowing, AreaAfterGrowing);
+
+        return plant;
+    }
+}
 
 /// <summary>
 /// What a sabpole was born as.
@@ -79,6 +94,8 @@ internal sealed record DormantGeneFile(string Organ, string OrganType, string Na
 /// <param name="Types">The identifiers of the types of mutation that can happen in the world, in the order they get their chances.</param>
 internal sealed record MutationsFile(int Format, IMutation[] Mutations, string[]? Types = null);
 
+/// <param name="Format">See <see cref="Files.Format"/>.</param>
+/// <param name="Organs">Whatever changes about each of its organs, by organ and then by name: see <see cref="Evolution.Organs.StateAttribute"/>. Only those that have any.</param>
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -89,38 +106,23 @@ internal sealed record StateFile(
     float SpentPerArea,
     float Radius,
     float Energy,
-    float FoodOverlap,
-    CooldownsFile Cooldowns,
-    float MatingFeeling,
+    OrderedDictionary<string, OrderedDictionary<string, float?>> Organs,
     BrainFile Brain,
     HistoryFile History,
-    PregnancyFile? Pregnancy = null,
-    SensesFile? Senses = null);
-
-internal sealed record CooldownsFile(float Fathering, float Mothering);
-
-/// <param name="Bump">What <see cref="Evolution.Reproduction.BumpReceptor"/> reads.</param>
-/// <param name="Advance">What <see cref="Evolution.Reproduction.AdvanceReceptor"/> reads.</param>
-/// <param name="Eating">What <see cref="Evolution.Eating.EatingReceptor"/> reads.</param>
-/// <param name="ReachingFood">How much it still feels getting to where it could eat.</param>
-/// <param name="Birth">How much it still feels giving birth.</param>
-internal sealed record SensesFile(float Bump = 0, float Advance = 0, float Eating = 0, float ReachingFood = 0, float Birth = 0);
+    PregnancyFile? Pregnancy = null);
 
 internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown, GenomeFile Child);
 
 internal sealed record BrainFile(
     float ThinkingDue,
-    OrderedDictionary<string, NeuronStateFile> Neurons,
+    OrderedDictionary<string, float> Outputs,
     OrderedDictionary<string, ConnectionStateFile> Connections,
     float? SatisfactionAverage = null);
-
-internal sealed record NeuronStateFile(float Output, float? Average = null);
 
 /// <param name="Weight">What it is now.</param>
 /// <param name="Nudge">What's being tried out on top of that.</param>
 /// <param name="Learned">How far learning has moved it since birth.</param>
-/// <param name="LastNoise">Only in files from before what's tried out faded, and not used.</param>
-internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Learned = 0, float? LastNoise = null);
+internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Learned = 0);
 
 internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0);
 
@@ -187,7 +189,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 10;
+    public const int Format = 11;
 
     /// <summary>
     /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.

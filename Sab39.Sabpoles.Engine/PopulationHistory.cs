@@ -1,62 +1,10 @@
 using Sab39.Core.Components;
 using Sab39.Sabpoles.Engine.Saving;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
 
 namespace Sab39.Sabpoles.Engine;
-
-/// <summary>
-/// Something each sabpole has its own amount of, counted in steps: how many sabpoles there are at each.
-/// </summary>
-/// <remarks>
-/// <see cref="FinSize"/>, <see cref="TailLength"/>, <see cref="Eyes"/> and <see cref="PregnancyLength"/> leave out any
-/// that have none.
-/// </remarks>
-public enum Spread
-{
-    Generation,
-
-    /// <summary>
-    /// On the scale of <see cref="AgeScale"/>.
-    /// </summary>
-    Age,
-
-    /// <summary>
-    /// How full of energy, in steps of <see cref="Sample.EnergyStep"/>.
-    /// </summary>
-    Energy,
-
-    /// <summary>
-    /// The radius it grows to, in tenths.
-    /// </summary>
-    BodySize,
-
-    /// <summary>
-    /// How strong its muscles are, in tenths.
-    /// </summary>
-    FinSize,
-
-    /// <summary>
-    /// In tenths.
-    /// </summary>
-    TailLength,
-
-    /// <summary>
-    /// How many hidden neurons.
-    /// </summary>
-    Neurons,
-
-    Connections,
-    Eyes,
-
-    /// <summary>
-    /// How long the one it's carrying should take, in seconds.
-    /// </summary>
-    PregnancyLength,
-
-    /// <summary>
-    /// How much of how far its weights have moved since birth is from learning rather than at random, in twentieths.
-    /// </summary>
-    LearnedShare,
-}
 
 /// <summary>
 /// Something that's added up from when the world started, or as far back as its history goes.
@@ -144,6 +92,11 @@ public sealed class Sample
     /// </summary>
     public const float EnergyStep = 0.05f;
 
+    /// <summary>
+    /// Which step of <see cref="EnergyStep"/> a fraction is in, all of it being in the last.
+    /// </summary>
+    internal static int StepOf(float fraction) => int.Clamp((int)(fraction / EnergyStep), 0, (int)float.Round(1 / EnergyStep) - 1);
+
     private readonly Tally[] spreads;
     private readonly double[] totals;
     private readonly double[] spent;
@@ -165,7 +118,7 @@ public sealed class Sample
 
     public int Population => this[Spread.Generation].Total;
 
-    public Tally this[Spread spread] => this.spreads[(int)spread];
+    public Tally this[Spread spread] => this.spreads[spread.Index];
 
     public double this[Total total] => this.totals[(int)total];
 
@@ -174,14 +127,14 @@ public sealed class Sample
     /// <summary>
     /// How much energy had been spent on something by then, by every sabpole there had been.
     /// </summary>
-    public double Spent(Sabpole.EnergyUse use) => this.spent[(int)use];
+    public double Spent(EnergyUse use) => this.spent[EnergyUses.IndexOf(use)];
 
     internal SampleFile ToFile()
         => new(
             Seconds,
-            [with(Enum.GetValues<Spread>().Select(spread => KeyValuePair.Create(Files.Name($"{spread}"), this[spread].ToNumbers())))],
+            [with(Spread.All.Select(spread => KeyValuePair.Create(spread.Name, this[spread].ToNumbers())))],
             [with(Enum.GetValues<Total>().Select(total => KeyValuePair.Create(Files.Name($"{total}"), this[total])))],
-            [with(Enum.GetValues<Sabpole.EnergyUse>().Select(use => KeyValuePair.Create(Files.Name($"{use}"), Spent(use))))],
+            [with(EnergyUses.All.Select(use => KeyValuePair.Create(Files.Name(use.Name), Spent(use))))],
             [with(Enum.GetValues<Level>().Select(level => KeyValuePair.Create(Files.Name($"{level}"), this[level])))]);
 
     /// <remarks>
@@ -190,9 +143,9 @@ public sealed class Sample
     internal static Sample FromFile(SampleFile file)
         => new(
             file.Seconds,
-            [.. Enum.GetNames<Spread>().Select(name => Tally.FromNumbers(file.Spreads.GetValueOrDefault(Files.Name(name)) ?? []))],
+            [.. Spread.All.Select(spread => Tally.FromNumbers(file.Spreads.GetValueOrDefault(spread.Name) ?? []))],
             [.. Enum.GetNames<Total>().Select(name => file.Totals.GetValueOrDefault(Files.Name(name)))],
-            [.. Enum.GetNames<Sabpole.EnergyUse>().Select(name => file.Spent.GetValueOrDefault(Files.Name(name)))],
+            [.. EnergyUses.All.Select(use => file.Spent.GetValueOrDefault(Files.Name(use.Name)))],
             [.. Enum.GetNames<Level>().Select(name => file.Levels.GetValueOrDefault(Files.Name(name)))]);
 }
 
@@ -225,12 +178,12 @@ public sealed class PopulationHistory : IChangeNotifier
 
     public int MostSabpoles { get; private set; }
 
-    private readonly int[] peaks = new int[Enum.GetValues<Spread>().Length];
+    private readonly int[] peaks = new int[Spread.All.Length];
 
     /// <summary>
     /// The most of something any sabpole has had at any time.
     /// </summary>
-    public int Peak(Spread spread) => this.peaks[(int)spread];
+    public int Peak(Spread spread) => this.peaks[spread.Index];
 
     /// <summary>
     /// How many sabpoles have been each age, on the scale of <see cref="AgeScale"/>, added up over every time it's
@@ -267,7 +220,7 @@ public sealed class PopulationHistory : IChangeNotifier
     /// <summary>
     /// How much energy those that have died had spent on each thing. What the living have is added when it takes stock.
     /// </summary>
-    private readonly double[] spentByDead = new double[Enum.GetValues<Sabpole.EnergyUse>().Length];
+    private readonly double[] spentByDead = new double[EnergyUses.All.Length];
 
     // How many there had been in the space, which starts again from 0 when a world is loaded, when it last took stock.
     private (int Births, int Founders) noted;
@@ -325,7 +278,7 @@ public sealed class PopulationHistory : IChangeNotifier
         Add(Total.MotheredByDeath, sabpole.Mothered);
         Add(Total.FatheredByDeath, sabpole.Fathered);
 
-        foreach (var use in Enum.GetValues<Sabpole.EnergyUse>()) this.spentByDead[(int)use] += sabpole.Spent(use);
+        foreach (var (i, use) in EnergyUses.All.Index()) this.spentByDead[i] += sabpole.GetSpent(use);
     }
 
     private void NoteMeeting(Mating.Outcome outcome)
@@ -368,7 +321,7 @@ public sealed class PopulationHistory : IChangeNotifier
         Latest = latest;
 
         MostSabpoles = int.Max(MostSabpoles, latest.Population);
-        foreach (var spread in Enum.GetValues<Spread>()) this.peaks[(int)spread] = int.Max(Peak(spread), latest[spread].Highest);
+        foreach (var spread in Spread.All) this.peaks[spread.Index] = int.Max(Peak(spread), latest[spread].Highest);
 
         var agesNow = latest[Spread.Age];
         while (this.ages.Count <= agesNow.Highest) this.ages.Add(0);
@@ -393,29 +346,12 @@ public sealed class PopulationHistory : IChangeNotifier
 
     private Sample TakeStock(SabpolesSpace space, long millis)
     {
-        List<Sabpole> sabpoles = [.. space.GameObjects.OfType<Sabpole>()];
+        List<Sabpole> sabpoles = [.. space.Sabpoles];
         List<(float Learned, float Random)> drifts = [.. sabpoles.Select(sabpole => sabpole.Brain.Drift)];
 
         this.genetics.Advance(space.World, sabpoles);
 
-        Tally tally(Func<Sabpole, int> valueOf) => Tally.Of([.. sabpoles.Select(valueOf)]);
-        Tally tallyOfAny(Func<Sabpole, int> valueOf) => Tally.Of([.. sabpoles.Select(valueOf).Where(value => value > 0)]);
-
-        // In the order they're declared.
-        Tally[] spreads =
-        [
-            tally(sabpole => sabpole.Anatomy.Generation),
-            tally(sabpole => AgeScale.StepAt(sabpole.Age)),
-            tally(sabpole => StepOf(sabpole.EnergyFraction)),
-            tally(sabpole => Tenths(sabpole.Anatomy.AdultRadius)),
-            tallyOfAny(sabpole => Tenths(sabpole.Anatomy.MuscleStrength)),
-            tallyOfAny(sabpole => Tenths(sabpole.Anatomy.TailLength)),
-            tally(sabpole => sabpole.Anatomy.NeuronCount),
-            tally(sabpole => sabpole.Anatomy.ConnectionCount),
-            tallyOfAny(sabpole => sabpole.Anatomy.Eyes.Length),
-            Tally.Of([.. sabpoles.Where(sabpole => sabpole.Pregnancy is not null).Select(sabpole => (int)sabpole.Pregnancy!.Duration)]),
-            Tally.Of([.. drifts.Where(drift => drift.Learned + drift.Random > 0).Select(drift => StepOf(drift.Learned / (drift.Learned + drift.Random)))]),
-        ];
+        Tally[] spreads = [.. Spread.All.Select(spread => Tally.Of([.. sabpoles.Select(spread.GetStep).OfType<int>()]))];
 
         float average(Func<(float Learned, float Random), float> valueOf) => drifts.Count > 0 ? drifts.Average(valueOf) : 0;
 
@@ -433,20 +369,10 @@ public sealed class PopulationHistory : IChangeNotifier
         ];
 
         // Rounded, since there's no use in more and it all gets saved.
-        double[] spent = [.. Enum.GetValues<Sabpole.EnergyUse>().Select(use => Math.Round(this.spentByDead[(int)use] + sabpoles.Sum(sabpole => (double)sabpole.Spent(use)), 1))];
+        double[] spent = [.. EnergyUses.All.Select((use, i) => Math.Round(this.spentByDead[i] + sabpoles.Sum(sabpole => (double)sabpole.GetSpent(use)), 1))];
 
         return new(millis / 1000f, spreads, [.. this.totals.Select(total => Math.Round(total, 1))], spent, levels);
     }
-
-    /// <summary>
-    /// Which step of <see cref="Sample.EnergyStep"/> a fraction is in, all of it being in the last.
-    /// </summary>
-    private static int StepOf(float fraction) => int.Clamp((int)(fraction / Sample.EnergyStep), 0, (int)float.Round(1 / Sample.EnergyStep) - 1);
-
-    /// <summary>
-    /// How many whole tenths there are in a number, allowing for one that's meant to be exact not quite being.
-    /// </summary>
-    private static int Tenths(float value) => (int)((value * 10) + 0.001f);
 
     // Saving.
 
@@ -460,10 +386,10 @@ public sealed class PopulationHistory : IChangeNotifier
             this.nextSample,
             this.nextStock,
             MostSabpoles,
-            [with(Enum.GetValues<Spread>().Select(spread => KeyValuePair.Create(Files.Name($"{spread}"), Peak(spread))))],
+            [with(Spread.All.Select(spread => KeyValuePair.Create(spread.Name, Peak(spread))))],
             [.. this.ages],
             [with(Enum.GetValues<Total>().Select(total => KeyValuePair.Create(Files.Name($"{total}"), this.totals[(int)total] + NotYetAdded(total))))],
-            [with(Enum.GetValues<Sabpole.EnergyUse>().Select(use => KeyValuePair.Create(Files.Name($"{use}"), this.spentByDead[(int)use])))],
+            [with(EnergyUses.All.Select((use, i) => KeyValuePair.Create(Files.Name(use.Name), this.spentByDead[i])))],
             [.. this.samples.Select(sample => sample.ToFile())]);
 
     private int NotYetAdded(Total total)
@@ -493,9 +419,9 @@ public sealed class PopulationHistory : IChangeNotifier
         history.samples.AddRange(file.Samples.Select(Sample.FromFile));
         history.ages.AddRange(file.Ages);
 
-        foreach (var spread in Enum.GetValues<Spread>()) history.peaks[(int)spread] = file.Peaks.GetValueOrDefault(Files.Name($"{spread}"));
+        foreach (var spread in Spread.All) history.peaks[spread.Index] = file.Peaks.GetValueOrDefault(spread.Name);
         foreach (var total in Enum.GetValues<Total>()) history.totals[(int)total] = file.Totals.GetValueOrDefault(Files.Name($"{total}"));
-        foreach (var use in Enum.GetValues<Sabpole.EnergyUse>()) history.spentByDead[(int)use] = file.SpentByDead.GetValueOrDefault(Files.Name($"{use}"));
+        foreach (var (i, use) in EnergyUses.All.Index()) history.spentByDead[i] = file.SpentByDead.GetValueOrDefault(Files.Name(use.Name));
 
         // To go by until there's something newer.
         if (history.samples is [.., var last])

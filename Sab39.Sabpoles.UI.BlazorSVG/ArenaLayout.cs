@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Universe;
 using Sab39.Sabric.UI;
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
@@ -20,7 +21,7 @@ public static class ArenaLayout
     /// <summary>
     /// Zoomed out far enough to see the whole world at once.
     /// </summary>
-    public static float MinZoom => float.Min(Extent.X / SabpolesSpace.WorldSize.X, Extent.Y / SabpolesSpace.WorldSize.Y);
+    public static float MinZoom => float.Min(Extent.X / Torus.Size.X, Extent.Y / Torus.Size.Y);
 
     public const float MaxZoom = 6;
 
@@ -67,6 +68,6 @@ public static class ArenaLayout
     /// </summary>
     public static Vector2 CopyOffset(WorldGrid grid, int column, int row)
         => new(
-            (float)Math.Floor(column / (double)grid.Columns) * SabpolesSpace.WorldSize.X,
-            (float)Math.Floor(row / (double)grid.Rows) * SabpolesSpace.WorldSize.Y);
+            (float)Math.Floor(column / (double)grid.Columns) * Torus.Size.X,
+            (float)Math.Floor(row / (double)grid.Rows) * Torus.Size.Y);
 }

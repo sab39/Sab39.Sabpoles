@@ -1,4 +1,8 @@
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Probe.Searching;
 
@@ -97,10 +101,10 @@ internal sealed record Measures
 
         double during(Total total) => end[total] - start[total];
         float perHour(Total total) => (float)during(total) / hours;
-        double spent(Sabpole.EnergyUse use) => end.Spent(use) - start.Spent(use);
+        double spent(EnergyUse use) => end.Spent(use) - start.Spent(use);
 
         var died = double.Max(1, during(Total.Died));
-        var spentAltogether = double.Max(1, Enum.GetValues<Sabpole.EnergyUse>().Sum(spent));
+        var spentAltogether = double.Max(1, EnergyUses.All.Sum(spent));
         var (slope, straightness) = Line(pastFounding);
         var (neurons, connections) = (Mean(now, Spread.Neurons), Mean(now, Spread.Connections));
 
@@ -129,7 +133,7 @@ internal sealed record Measures
                 ["old age"] = (float)(during(Total.DiedWornOut) / died),
                 ["hunger"] = (float)(during(Total.DiedHungry) / died),
             },
-            Spent = Enum.GetValues<Sabpole.EnergyUse>().ToDictionary(use => $"{use}", use => (float)(spent(use) / spentAltogether)),
+            Spent = EnergyUses.All.ToDictionary(use => $"{use}", use => (float)(spent(use) / spentAltogether)),
         };
     }
 

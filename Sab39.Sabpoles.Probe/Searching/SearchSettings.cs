@@ -2,6 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Probe.Searching;
 
@@ -76,7 +80,7 @@ internal sealed record SearchSettings
     /// Whether these changes are all ones that can be made here.
     /// </summary>
     public bool Allows(IReadOnlyDictionary<string, float> changes)
-        => changes.All(change => RuleDescriptor.Named(change.Key) is { } rule
+        => changes.All(change => Settings.Named(change.Key) is { } rule
             && CanChange(rule)
             && rule.IsValid(change.Value)
             && LimitsOf(rule) is var (least, most)
@@ -88,7 +92,7 @@ internal sealed record SearchSettings
     {
         foreach (var name in Locked.Concat(Limits.Keys))
         {
-            if (RuleDescriptor.Named(name) is null) throw new InvalidDataException($"There's no setting called {name}. They're named as in a saved world, such as noFoundingPopulation.");
+            if (Settings.Named(name) is null) throw new InvalidDataException($"There's no setting called {name}. They're named as in a saved world, such as noFoundingPopulation.");
         }
 
         if (Limits.FirstOrDefault(limit => limit.Value.Length != 2) is { Key: { } wrong }) throw new InvalidDataException($"The limits of {wrong} should be [least, most].");

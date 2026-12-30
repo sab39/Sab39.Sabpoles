@@ -30,6 +30,10 @@ public abstract class MutationBase<TOrgan>(MutationOrigin origin)
     [JsonIgnore]
     public float HueShift => Origin.HueShift;
 
+    /// <inheritdoc cref="IMutation.DistanceFactor"/>
+    [JsonIgnore]
+    public float DistanceFactor => Origin.DistanceFactor;
+
     /// <inheritdoc cref="IMutation.Sequence"/>
     [JsonIgnore]
     public int Sequence => Origin.Sequence;

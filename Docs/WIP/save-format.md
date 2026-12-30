@@ -29,10 +29,10 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 10, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 11, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
-- `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet.
+- `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
 
 ## Mutations
 
@@ -40,13 +40,13 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 10,
+  "format": 11,
   "mutations": [
     { "type": "Founder" },
     {
       "type": "GainConnection",
       "connection": { "target": "eat", "weight": 0.08 },
-      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "organ": "plants" }
+      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "distanceFactor": 0.93, "organ": "plants" }
     }
   ],
   "types": ["FormAddingNeuron", "GainConnection", "..."]
@@ -68,7 +68,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 10,
+  "format": 11,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
@@ -90,7 +90,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 10,
+  "format": 11,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -99,15 +99,15 @@ What a sabpole was born as. Shortened too.
   "spentPerArea": 0.41,
   "radius": 3.6,
   "energy": 28.4,
-  "foodOverlap": 0.2,
-  "cooldowns": { "fathering": 0, "mothering": 0.4 },
-  "matingFeeling": -0.3,
-  "senses": { "bump": 0.2, "advance": 0, "eating": 0.9, "reachingFood": 0.1, "birth": 0 },
+  "organs": {
+    "body": { "advance": 0, "bump": 0.2, "eatingSpeed": 0.9, "fatheringCooldown": 0, "foodOverlap": 0.2, "matingFeeling": -0.3, "...": 0 },
+    "abcdefgh": { "average": 0.4 }
+  },
   "pregnancy": { "elapsed": 4.2, "distance": 0.06, "child": { "...": "a whole genome" }, "grown": 0.7 },
   "brain": {
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
-    "neurons":     { "energy": { "output": 0.3 }, "eat": { "output": 0.63 } },
+    "outputs":     { "energy": 0.3, "eat": 0.63 },
     "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 }
@@ -115,11 +115,11 @@ What a sabpole was born as. Shortened too.
 ```
 
 - Place and motion can be changed when importing into a different world.
-- `neurons` is every receptor and effector, since they all have a last output. A change neuron has its
-  `average` too.
+- `outputs` is what every receptor and effector last output.
+- `organs` has whatever changes about each organ during life, by organ and then by name: every property marked `[State]`. That includes how long it is until it can mate again, and what it's noticed or felt lately. **Renaming one of those properties changes the format.**
+  Anything missing stays as it was at birth.
 - `spentPerArea` is what aging goes by.
 - `grown` is how much of its growing a child has done, from 0 to 1.
-- `senses` is what it's noticed or felt lately, each from 0 to 1. Anything missing from it is 0.
 - `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
@@ -128,7 +128,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 10,
+  "format": 11,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -151,7 +151,7 @@ What a sabpole was born as. Shortened too.
 - Everything but `format` can be left out, which gives a new, empty world. That's all a genesis is: see
   `Docs/how-it-works.md`. Without `random`, the random numbers start from the seed, and without `seed`,
   from one picked at random.
-- `rules` holds every settable rule in `WorldRules` and `FixedForNow` together. Any left out has its
+- `rules` holds every rule in `Settings.All`. Any left out has its
   default. If one becomes a gene later, an older save's sabpoles can get their value for it from here.
 - `thinkingCost`, from before a brain cost by how much there is of it, is read as `neuronCost` and `connectionCost`: a sixteenth and a fifty-third of it, as in `lively`.
   `learningCost` and `infertilityPerAverageDifference` are ignored.
@@ -172,7 +172,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 10,
+  "format": 11,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

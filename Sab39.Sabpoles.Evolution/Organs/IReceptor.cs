@@ -9,4 +9,9 @@ public interface IReceptor : IOrgan
     /// The ID of what this was before it was ever split, or its own if it never was. So it's the same for both halves of anything.
     /// </summary>
     OrganId Unsplit => Id;
+
+    /// <summary>
+    /// What its signal always is, or null if it changes.
+    /// </summary>
+    float? Constant => null;
 }

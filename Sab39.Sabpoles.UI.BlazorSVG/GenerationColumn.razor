@@ -11,11 +11,11 @@
 <svg class="sabpoles-generation-column" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @Width @Height" preserveAspectRatio="xMidYMid meet">
     @if (Space is not null)
     {
-        foreach (var sabpole in Space.GameObjects.OfType<Sabpole>())
+        foreach (var sabpole in Space.Sabpoles)
         {
             <g @key="sabpole" transform="@MarkerTransform(sabpole)">
                 <circle class="sabpole-marker" cx="0" cy="0" r="@MarkerRadius" style="@SabpoleColours.FillStyle(sabpole)" />
-                <text class="sabpole-marker-generation" x="0" y="0">@sabpole.Anatomy.Generation</text>
+                <text class="sabpole-marker-generation" x="0" y="0">@sabpole.Phenotype.Generation</text>
             </g>
         }
     }

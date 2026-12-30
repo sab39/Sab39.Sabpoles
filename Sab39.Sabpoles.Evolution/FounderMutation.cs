@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;

@@ -6,7 +6,7 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// <summary>
 /// An eye, which sees by the <see cref="RodsOrgan"/> and <see cref="ConeOrgan"/> that are part of it.
 /// </summary>
-[Organ]
+[Organ<EyeOrganType>]
 public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EyeOrgan>
 {
     public static string Name => "eye";
@@ -28,6 +28,17 @@ public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(cont
     /// </summary>
     [Gene(Min = 5, Max = 100, DriftSize = 2)]
     public Gene Range { get; private init; }
+
+    /// <summary>
+    /// How many eyes a sabpole has, of those that have any.
+    /// </summary>
+    public static OrganMeasure Count { get; } = new("eyes", "Eyes", body => body.GetOrgans<EyeOrgan>().Count() is > 0 and var count ? count : null)
+    {
+        IsWhole = true,
+        Note = "How many each has, of those with any.",
+    };
+
+    public static IReadOnlyList<OrganMeasure> Measures => [Count];
 
     public static EyeOrgan Create(OrganContext context) => new(context);
 }

@@ -15,5 +15,7 @@ public sealed class EatEffector(OrganContext context) : OrganBase<SabpoleBody>(c
     /// </summary>
     public static OrganId UniqueId { get; } = "eat";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static EatEffector Create(OrganContext context) => new(context);
 }

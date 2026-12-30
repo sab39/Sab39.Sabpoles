@@ -13,6 +13,8 @@ public sealed class GainFinsMutation(MutationOrigin origin) : MutationBase<Sabpo
 
     public static float Likelihood => 0.04f;
 
+    public static float DistanceWeight => 3;
+
     public static GainFinsMutation? Create(MutationContext context)
         => context.Sabpole.Body.GetOrgan(FinsOrgan.UniqueId) is not null ? null : new(context.CreateOrigin());
 

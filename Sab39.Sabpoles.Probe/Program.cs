@@ -2,8 +2,13 @@ using System.Globalization;
 using System.Text.Json;
 
 using Sab39.Sabpoles.Engine;
-using Sab39.Sabpoles.Evolution.Genes;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Vision;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Probe.Searching;
 
 // Runs the simulation headlessly from a seed, ticked exactly as the browser's clock ticks it, and
@@ -13,7 +18,7 @@ using Sab39.Sabpoles.Probe.Searching;
 //
 // --genesis NAME: what the world starts from, one of Genesis.Names, or a saved world's file to carry on
 // from, with --seed replacing its seed if given. Seconds count from when the world began.
-// --list-rules: every settable rule in WorldRules and FixedForNow and its value, as JSON, then stop.
+// --list-rules: every rule and its value, as JSON, then stop.
 // --set Name=Value: changes a rule before the run starts; as many as wanted.
 // --result FILE: when the run ends, appends what came of it to FILE as one line of JSON, with the
 // rules it changed and every rule's value as the run had it.
@@ -25,7 +30,7 @@ using Sab39.Sabpoles.Probe.Searching;
 // --snapshot S: how often that records the living population by generation (default 30 s).
 // --stop-on-refounding: ends the run as soon as founding starts again after the population was
 // first established, the population having fallen below WorldRules.RefoundingPopulation. Where founding fades
-// instead of stopping, as in gentle, being established is only having had enough sabpoles for no founders.
+// instead of stopping, as in lively, being established is only having had enough sabpoles for no founders.
 // --established-at N: that it only counts as established once there have been this many sabpoles, however long ago, even before a
 // world that's carried on from was saved.
 //
@@ -36,11 +41,11 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 
 if (SearchCommand.Run(args)) return;
 
-var rules = RuleDescriptor.All.ToDictionary(rule => rule.Name);
+var rules = Settings.All.ToDictionary(rule => rule.Name);
 
 if (args.Contains("--list-rules"))
 {
-    Console.WriteLine(JsonSerializer.Serialize(ruleValues(new())));
+    Console.WriteLine(JsonSerializer.Serialize(ruleValues(Settings.CreateWorld())));
     return;
 }
 
@@ -66,7 +71,7 @@ var establishedPopulation = option("--established-at", 0);
 
 const long tickMillis = 4;
 
-var genesis = textOption("--genesis") ?? Genesis.Classic;
+var genesis = textOption("--genesis") ?? Genesis.Default;
 var newRules = changedRules.ToDictionary(pair => rules[pair.Key].FileName, pair => pair.Value);
 
 SabpolesSession session;
@@ -95,9 +100,9 @@ space.Died += (_, sabpole) => deaths.Add(sabpole.Age);
 if (args.Contains("--deaths"))
 {
     space.Died += (_, sabpole) => Console.WriteLine(
-        $"  died t {session.TotalMillis / 1000f:F1} s: generation {sabpole.Anatomy.Generation}, age {sabpole.Age:F1} s, radius {sabpole.Radius:F2} of {sabpole.Anatomy.AdultRadius:F2}, "
-        + $"fertility underfoot {space.Fertility(sabpole.Position):F2}, {(sabpole.Pregnancy is null ? "not pregnant" : "pregnant")}; started with {sabpole.StartingEnergy:F1}, ate {sabpole.Eaten:F1}, spent "
-        + string.Join(", ", Enum.GetValues<Sabpole.EnergyUse>().Where(use => sabpole.Spent(use) >= 0.05f).Select(use => $"{use} {sabpole.Spent(use):F1}")));
+        $"  died t {session.TotalMillis / 1000f:F1} s: generation {sabpole.Phenotype.Generation}, age {sabpole.Age:F1} s, radius {sabpole.Radius:F2} of {sabpole.Body.AdultRadius.Value:F2}, "
+        + $"fertility underfoot {space.Fertility(sabpole.Position):F2}, {(sabpole.Body.Pregnancy is null ? "not pregnant" : "pregnant")}; started with {sabpole.StartingEnergy:F1}, ate {sabpole.Eaten:F1}, spent "
+        + string.Join(", ", EnergyUses.All.Where(use => sabpole.GetSpent(use) >= 0.05f).Select(use => $"{use} {sabpole.GetSpent(use):F1}")));
 }
 
 Console.WriteLine($"{genesis}, seed {seed}, {seconds} s, reporting every {every} s");
@@ -299,27 +304,27 @@ string? textOption(string name)
 // starts those counts afresh.
 static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration, Dictionary<Mating.Outcome, int> collisions, ref int deaths)
 {
-    var sabpoles = space.GameObjects.OfType<Sabpole>().ToList();
+    var sabpoles = space.Sabpoles.ToList();
     var generations = sabpoles
-        .GroupBy(sabpole => sabpole.Anatomy.Generation)
+        .GroupBy(sabpole => sabpole.Phenotype.Generation)
         .OrderBy(group => group.Key)
         .ToDictionary(group => $"{group.Key}", group => group.Count());
 
-    if (sabpoles.Count > 0) maxGeneration = int.Max(maxGeneration, sabpoles.Max(sabpole => sabpole.Anatomy.Generation));
+    if (sabpoles.Count > 0) maxGeneration = int.Max(maxGeneration, sabpoles.Max(sabpole => sabpole.Phenotype.Generation));
 
     // Centre to centre, the short way round the world.
     List<float> nearest =
     [
         .. sabpoles.Select(sabpole => sabpoles
             .Where(other => other != sabpole)
-            .Select(other => SabpolesSpace.Offset(sabpole.Position, other.Position).Length())
+            .Select(other => Torus.Offset(sabpole.Position, other.Position).Length())
             .DefaultIfEmpty(float.PositiveInfinity)
             .Min()),
     ];
     var finite = nearest.Where(float.IsFinite).Order().ToList();
 
-    // How far classic founders see.
-    const float sightRange = 40;
+    // How far a newly evolved eye sees.
+    var sightRange = space.World.Get<VisionSettings>().NewEyeRange;
 
     var snapshot = new
     {
@@ -331,10 +336,10 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
         foundersSpawned = space.FoundersSpawned,
         generations,
         meanEnergy = sabpoles.Count > 0 ? sabpoles.Average(sabpole => sabpole.EnergyFraction) : 0,
-        adults = sabpoles.Count(sabpole => sabpole.IsAdult),
+        adults = sabpoles.Count(sabpole => sabpole.Body.IsAdult),
         // How many would try on average, if all of them bumped into somebody now.
-        readyToFather = sabpoles.Sum(sabpole => sabpole.ReadinessToFather),
-        readyToMother = sabpoles.Sum(sabpole => sabpole.ReadinessToMother),
+        readyToFather = sabpoles.Sum(sabpole => sabpole.Body.ReadinessToFather),
+        readyToMother = sabpoles.Sum(sabpole => sabpole.Body.ReadinessToMother),
         meanNearest = finite.Count > 0 ? finite.Average() : (float?)null,
         medianNearest = finite.Count > 0 ? finite[finite.Count / 2] : (float?)null,
         withinSight = nearest.Count(distance => distance < sightRange),
@@ -350,7 +355,7 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
 
 static void report(SabpolesSpace space, SabpolesSession session, CollisionTally tally, List<float> deaths)
 {
-    var sabpoles = space.GameObjects.OfType<Sabpole>().ToList();
+    var sabpoles = space.Sabpoles.ToList();
     var plants = allPlants(space);
 
     Console.WriteLine();
@@ -365,14 +370,14 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
     // How fertile the ground under them is, on average.
     Console.WriteLine($"fertility underfoot mean {sabpoles.Average(sabpole => space.Fertility(sabpole.Position)):F2}");
 
-    var generations = sabpoles.Select(sabpole => sabpole.Anatomy.Generation).ToList();
+    var generations = sabpoles.Select(sabpole => sabpole.Phenotype.Generation).ToList();
     Console.WriteLine($"generation min {generations.Min()} mean {generations.Average():F1} max {generations.Max()}; age mean {sabpoles.Average(sabpole => sabpole.Age):F0} s");
 
-    Console.WriteLine($"mutations mean {sabpoles.Average(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations.Length):F1} max {sabpoles.Max(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations.Length)}");
+    Console.WriteLine($"mutations mean {sabpoles.Average(sabpole => sabpole.Phenotype.Mutations.Mutations.Length):F1} max {sabpoles.Max(sabpole => sabpole.Phenotype.Mutations.Mutations.Length)}");
 
-    var eyeCounts = sabpoles.Select(sabpole => sabpole.Anatomy.Eyes.Length).ToList();
-    var hiddenCounts = sabpoles.Select(sabpole => sabpole.Anatomy.NeuronCount).ToList();
-    var connectionCounts = sabpoles.Select(sabpole => sabpole.Anatomy.ConnectionCount).ToList();
+    var eyeCounts = sabpoles.Select(sabpole => sabpole.Body.GetOrgans<EyeOrgan>().Count()).ToList();
+    var hiddenCounts = sabpoles.Select(sabpole => (int)NeuronBase.Count.GetValue(sabpole.Body)!).ToList();
+    var connectionCounts = sabpoles.Select(sabpole => (int)ConnectionOrgan.Count.GetValue(sabpole.Body)!).ToList();
     Console.WriteLine(
         $"eyes min {eyeCounts.Min()} mean {eyeCounts.Average():F2} max {eyeCounts.Max()}; "
         + $"hidden neurons min {hiddenCounts.Min()} mean {hiddenCounts.Average():F2} max {hiddenCounts.Max()}; "
@@ -380,7 +385,7 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
 
     // Every organ of each type counts, however many a sabpole has.
     var genes = from sabpole in sabpoles
-                let phenotype = sabpole.Anatomy.Phenotype
+                let phenotype = sabpole.Phenotype
                 let values = phenotype.Genome.Genes
                 from organ in phenotype.Body.GetOrgans<IOrgan>().Prepend(phenotype.Body)
                 from type in organ.Type.Genes
@@ -419,12 +424,12 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
         {
             pairs++;
 
-            var (a, b) = (sabpoles[i].Anatomy, sabpoles[j].Anatomy);
-            var distance = a.DistanceTo(b, space.World);
+            var (a, b) = (sabpoles[i].Phenotype, sabpoles[j].Phenotype);
+            var distance = GeneticDistance.Between(a, b, space.World);
             total.Add(distance);
 
             // Whichever would do better as the mother.
-            infertility.Add(float.Min(Mating.Infertility(a, distance), Mating.Infertility(b, distance)));
+            infertility.Add(float.Min(Mating.GetInfertility(a.Body, distance), Mating.GetInfertility(b.Body, distance)));
         }
     }
 

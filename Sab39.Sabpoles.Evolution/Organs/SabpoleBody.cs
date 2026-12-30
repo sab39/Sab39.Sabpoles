@@ -1,11 +1,7 @@
 using System.Collections.Immutable;
 
-using Sab39.Sabpoles.Evolution.Brain;
-using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
-using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
-using Sab39.Sabpoles.Evolution.Reproduction;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -14,9 +10,39 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 /// </summary>
 /// <remarks>
 /// Every sabpole has one, without any mutation adding it, so its type isn't registered with the rest.
+///
+/// Eating and reproduction are part of the body itself for now, rather than being organs of their own. They're in files of their own beside those receptors
+/// and effectors. So are what feels good and bad, which goes by those.
 /// </remarks>
-public sealed class SabpoleBody : IOrgan
+public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
 {
+    /// <summary>
+    /// Whose body it is, once that's been born.
+    /// </summary>
+    private Sabpole sabpole
+    {
+        get => field ?? throw new InvalidOperationException("It hasn't been born yet.");
+        set;
+    }
+
+    /// <summary>
+    /// Makes it the body of a sabpole that's just been born, which it only ever is of one.
+    /// </summary>
+    internal void ComeAlive(Sabpole sabpole)
+    {
+        if (this.isAlive) throw new InvalidOperationException("It's somebody's body already.");
+
+        (this.isAlive, this.sabpole) = (true, sabpole);
+    }
+
+    private bool isAlive;
+
+    void IActiveOrgan.Act(Sabpole sabpole, float seconds)
+    {
+        CarryOn(seconds);
+        Eat(seconds);
+    }
+
     private readonly List<IOrgan> children = [];
 
     /// <summary>
@@ -50,27 +76,8 @@ public sealed class SabpoleBody : IOrgan
     /// <summary>
     /// The organs that every body has from the start, without any mutation adding them. They can't be removed.
     /// </summary>
-    /// <remarks>
-    /// Eating and reproduction are part of the body itself for now, so what goes with them is here.
-    /// </remarks>
-    internal static ImmutableArray<(IOrganType Type, OrganId Id)> BuiltIn { get; } =
-    [
-        (OrganType<AlwaysOnReceptor>.Instance, AlwaysOnReceptor.UniqueId),
-        (OrganType<AlwaysOffReceptor>.Instance, AlwaysOffReceptor.UniqueId),
-        (OrganType<SpeedReceptor>.Instance, SpeedReceptor.UniqueId),
-        (OrganType<TurningSpeedReceptor>.Instance, TurningSpeedReceptor.UniqueId),
-        (OrganType<EnergyReceptor>.Instance, EnergyReceptor.UniqueId),
-        (OrganType<PlantsReceptor>.Instance, PlantsReceptor.UniqueId),
-        (OrganType<NourishmentReceptor>.Instance, NourishmentReceptor.UniqueId),
-        (OrganType<EatingReceptor>.Instance, EatingReceptor.UniqueId),
-        (OrganType<EatEffector>.Instance, EatEffector.UniqueId),
-        (OrganType<MatingReceptor>.Instance, MatingReceptor.UniqueId),
-        (OrganType<PregnancyReceptor>.Instance, PregnancyReceptor.UniqueId),
-        (OrganType<BumpReceptor>.Instance, BumpReceptor.UniqueId),
-        (OrganType<AdvanceReceptor>.Instance, AdvanceReceptor.UniqueId),
-        (OrganType<MotherEffector>.Instance, MotherEffector.UniqueId),
-        (OrganType<FatherEffector>.Instance, FatherEffector.UniqueId),
-    ];
+    internal static ImmutableArray<(IOrganType Type, OrganId Id)> BuiltIn { get; }
+        = [.. OrganTypes.All.Where(type => type.BuiltInId is not null).Select(type => (type, type.BuiltInId!.Value))];
 
     /// <summary>
     /// The size growth heads towards, in world units of radius.
@@ -89,6 +96,11 @@ public sealed class SabpoleBody : IOrgan
     /// </summary>
     [Gene(Min = 0.1f, Max = 0.95f, DriftSize = 0.02f)]
     public Gene BirthSize { get; private init; }
+
+    /// <summary>
+    /// How big it's born, by radius.
+    /// </summary>
+    public float BirthRadius => BirthSize.Value * AdultRadius.Value;
 
     /// <summary>
     /// How much plant it eats per second while eating, in units of plant area.
@@ -122,7 +134,7 @@ public sealed class SabpoleBody : IOrgan
     /// What a body's genes start as, by name, since no mutation adds it to say.
     /// </summary>
     /// <remarks>
-    /// About what the engine's <c>gentle</c> founders have. See also <see cref="Founders"/>.
+    /// See also <see cref="Founders"/>.
     /// </remarks>
     public static ImmutableDictionary<string, Gene> StartingGenes { get; } = ImmutableDictionary<string, Gene>.Empty
         .Add(nameof(AdultRadius), new(1))

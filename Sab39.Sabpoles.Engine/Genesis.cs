@@ -7,28 +7,19 @@ namespace Sab39.Sabpoles.Engine;
 /// </summary>
 /// <remarks>
 /// Just a saved world that hasn't got anything in it yet, so any saved file without sabpoles does as
-/// one too. The ones here are built in, from the folders in Genesis. What a founder is in each of them is there too, but nothing reads that:
-/// for now they're all the same, from <see cref="Evolution.Founders"/>.
+/// one too. The ones here are built in, from the folders in Genesis.
 /// </remarks>
 public static class Genesis
 {
     /// <summary>
-    /// The one whose rules are the defaults.
-    /// </summary>
-    public const string Classic = "classic";
-
-    /// <summary>
-    /// The one that's used unless another is asked for.
+    /// The one that's used unless another is asked for, whose rules are all just the defaults.
     /// </summary>
     public const string Default = "lively";
 
     /// <summary>
-    /// The built-in ones, the default first: <c>gentle</c> has frequent drops of nourishment that are
-    /// all different, and founders one at a time wherever there's food; <c>lively</c> is like it, but
-    /// calmer water, with cheap growing, swimming and thinking, dearer resting, and aging by time as well; and
-    /// <c>classic</c> has the same drop every time and founders five at a time well away from any other sabpole.
+    /// The built-in ones, the default first.
     /// </summary>
-    public static IReadOnlyList<string> Names { get; } = [Default, "gentle", Classic];
+    public static IReadOnlyList<string> Names { get; } = [Default];
 
     internal static SavedWorld Read(string name, IReadOnlyDictionary<string, float>? rules)
         => Names.Contains(name)

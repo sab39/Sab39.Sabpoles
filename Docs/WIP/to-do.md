@@ -8,16 +8,12 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- First: mutations with identity, a big refactoring of how evolution and mutation work, including what it means for the save format, with a general
-  abstraction for organs, inputs, outputs, mutations and genes: `mutations.md`. The next things to do are:
-  - Turning the constants that evolution goes by back into settings.
-  - Founders from files again.
-  - Working out genetic distance properly, instead of the stand-in there is now.
+- First, what's left of a big refactoring of how evolution and mutation work: `mutations.md`.
+  - Eating and reproduction as organs of their own.
   - Optimizing it, which it's expected to need. Later, that includes exploring whether a child's body can be made from its parents' bodies.
-- Also part of that:
   - Ideally, source-generating how mutations are saved: `save-format.md`.
-  - A child always getting at least one of two mutations that add the same organ.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
+- Dropped for now, but to come back: satisfaction that evolves (`brains.md`), and founders from files, with more than one genesis (`mutations.md`).
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
@@ -55,7 +51,7 @@ In `sabpoles.md`:
 
 In `brains.md`:
 
-- Satisfaction evolving again, rather than being hardcoded.
+- Satisfaction evolving again, rather than being the same for all of them.
 - Learning that amounts to something, and how it's inherited.
 - More operator neurons.
 - To revisit: how splits are defined, so that neurons that take the highest or lowest don't need a special case for halves.

@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 using Sab39.Sabric.UI;
 using Sab39.Sabric.UI.BlazorSVG;
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
@@ -70,7 +71,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         this.camera = new(Frames)
         {
             Extent = ArenaLayout.Extent,
-            Position = SabpolesSpace.WorldSize / 2,
+            Position = Torus.Size / 2,
             Zoom = ArenaLayout.MinZoom,
         };
 
@@ -294,7 +295,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     /// does.
     /// </summary>
     private static Vector2 Wrapped(Vector2 position)
-        => new(Wrapped(position.X, SabpolesSpace.WorldSize.X), Wrapped(position.Y, SabpolesSpace.WorldSize.Y));
+        => new(Wrapped(position.X, Torus.Size.X), Wrapped(position.Y, Torus.Size.Y));
 
     // Modulo that comes out non-negative, since C#'s % takes the sign of the dividend.
     private static float Wrapped(float value, float size) => ((value % size) + size) % size;

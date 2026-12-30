@@ -4,6 +4,7 @@ using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine.Saving;
 
@@ -48,8 +49,9 @@ internal static class GenomeFiles
     private static Gene FromFile(GeneFile file) => new(file.Value, file.Dimorphism ?? GeneFile.UsualDimorphism);
 
     /// <param name="file">The file.</param>
+    /// <param name="world">The world it's in.</param>
     /// <param name="mutations">Every mutation it could have, by ID.</param>
-    public static Phenotype FromFile(GenomeFile file, IReadOnlyDictionary<MutationId, IMutation> mutations)
+    public static Phenotype FromFile(GenomeFile file, World world, IReadOnlyDictionary<MutationId, IMutation> mutations)
     {
         Files.CheckFormat(file.Format);
 
@@ -72,7 +74,7 @@ internal static class GenomeFiles
             return new InheritedGene(new(gene.Organ, type.Name), organType, type, FromFile(gene.Gene), [.. gene.AddedBy.Select(id => new MutationId(id))]);
         });
 
-        Phenotype phenotype = new(new(new(file.Mutations.Select(id => mutations[id])), genes, dormant, file.Generation), file.HueShift);
+        Phenotype phenotype = new(new(new(file.Mutations.Select(id => mutations[id])), genes, dormant, file.Generation), world, file.HueShift);
         CheckGenes(phenotype, genes);
 
         return phenotype;
@@ -111,14 +113,14 @@ internal static class GenomeFiles
     public static MutationsFile MutationsOf(World world, IEnumerable<Sabpole> sabpoles)
     {
         var mutations = from sabpole in sabpoles
-                        from anatomy in sabpole.Pregnancy is { } pregnancy ? [sabpole.Anatomy, pregnancy.Child] : new[] { sabpole.Anatomy }
-                        from mutation in anatomy.Phenotype.Mutations.Mutations
+                        from phenotype in sabpole.Body.Pregnancy is { } pregnancy ? [sabpole.Phenotype, pregnancy.Child] : new[] { sabpole.Phenotype }
+                        from mutation in phenotype.Mutations.Mutations
                         select mutation;
 
         return new(
             Files.Format,
             [.. mutations.DistinctBy(mutation => mutation.Id).OrderBy(mutation => mutation.Id.Value, StringComparer.Ordinal)],
-            [.. world.MutationTypes.Select(type => type.Identifier)]);
+            [.. world.Get<MutationSettings>().Types.Select(type => type.Identifier)]);
     }
 
     public static void Write(Stream stream, MutationsFile file) => JsonSerializer.Serialize(stream, file, MutationTypes.SerializerOptions);

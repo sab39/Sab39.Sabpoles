@@ -1,6 +1,7 @@
 using Sab39.Core.Entities;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -78,6 +79,41 @@ public interface IOrgan<TSelf> : IOrgan, IEntity<TSelf, IOrgan, IOrganType>
     /// Makes a new organ of this type.
     /// </summary>
     static abstract TSelf Create(OrganContext context);
+
+    /// <inheritdoc cref="IOrganType.BuiltInId"/>
+    static virtual OrganId? BuiltInId => null;
+
+    /// <inheritdoc cref="IOrganType.Measures"/>
+    static virtual IReadOnlyList<OrganMeasure> Measures => [];
+
+    /// <inheritdoc cref="IOrganType.GetDriftSize"/>
+    static virtual float GetDriftSize(World world, GeneType gene) => gene.DriftSize;
+
+    // What they cost. A base class can say for everything that derives from it.
+
+    /// <inheritdoc cref="IOrganType.CostGroup"/>
+    static virtual Type CostGroup => typeof(TSelf);
+
+    /// <inheritdoc cref="IOrganType.UpkeepUse"/>
+    static virtual EnergyUse UpkeepUse => EnergyUse.Upkeep;
+
+    /// <inheritdoc cref="IOrganType.GetUpkeep"/>
+    static virtual OrganUpkeep GetUpkeep(OrganCostContext context) => default;
+
+    /// <inheritdoc cref="IOrganType.ExertionUse"/>
+    static virtual EnergyUse ExertionUse => EnergyUse.Upkeep;
+
+    /// <inheritdoc cref="IOrganType.GetExertion"/>
+    static virtual float GetExertion(OrganCostContext context) => 0;
+
+    /// <inheritdoc cref="IOrganType.GetFullExertion"/>
+    static virtual float GetFullExertion(OrganCostContext context) => 0;
+
+    /// <inheritdoc cref="IOrganType.GetComplexity"/>
+    static virtual float GetComplexity(OrganCostContext context) => 0;
+
+    /// <inheritdoc cref="IOrganType.GetExtraWeight"/>
+    static virtual float GetExtraWeight(OrganCostContext context) => 0;
 
     static IOrganType IEntity<TSelf, IOrgan, IOrganType>.CreateDefaultType() => new OrganType<TSelf>();
 }

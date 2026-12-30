@@ -15,5 +15,7 @@ public sealed class MotherEffector(OrganContext context) : OrganBase<SabpoleBody
     /// </summary>
     public static OrganId UniqueId { get; } = "mother";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static MotherEffector Create(OrganContext context) => new(context);
 }

@@ -1,6 +1,8 @@
 using System.Globalization;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution.Organs;
+
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
@@ -26,11 +28,9 @@ public abstract record Graph(string Id, string Title)
         .. OfSpread("age", "Ages", new(Spread.Age, IsWhole: false, step => Time(AgeScale.SecondsAt(step))) { EndsAtPeak = true }),
         .. OfSpread("energy", "How full of energy", new(Spread.Energy, IsWhole: false, Percent) { Most = 20 }),
         .. OfSpread("bodySize", "Body sizes", new(Spread.BodySize, IsWhole: false, Tenths), "The radius each grows to."),
-        .. OfSpread("finSize", "Fin sizes", new(Spread.FinSize, IsWhole: false, Tenths), "How strong the muscles are, of those that have any."),
-        .. OfSpread("tailLength", "Tail lengths", new(Spread.TailLength, IsWhole: false, Tenths), "Of those that have one."),
-        .. OfSpread("neurons", "Hidden neurons", new(Spread.Neurons, IsWhole: true, Whole)),
-        .. OfSpread("connections", "Brain connections", new(Spread.Connections, IsWhole: true, Whole)),
-        .. OfSpread("eyes", "Eyes", new(Spread.Eyes, IsWhole: true, Whole), "How many each has, of those with any."),
+        .. OrganMeasure.All.SelectMany(measure => OfSpread(measure.Name, measure.Title, new(Spread.Of(measure), measure.IsWhole, measure.IsWhole ? Whole : Tenths), measure.Note)),
+        new HuesOverTimeGraph("hueOverTime", "Hues over time") { Note = "How many sabpoles there have been of each hue, in that hue." },
+        new HuesNowGraph("hueNow", "Hues now") { Note = "How many sabpoles there are of each hue, in that hue." },
         .. OfSpread("pregnancy", "Pregnancy lengths", new(Spread.PregnancyLength, IsWhole: false, seconds => Time(seconds)), "How long each one under way takes, if it doesn't have to wait for food."),
         new SeriesGraph(
             "comingAndGoing",
@@ -84,15 +84,7 @@ public abstract record Graph(string Id, string Title)
         new SeriesGraph(
             "energySpent",
             "What energy is spent on",
-            [
-                new("being alive", Blue, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Upkeep)),
-                new("swimming and stopping", Orange, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Swimming)),
-                new("turning", Aqua, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Turning)),
-                new("having a brain", Yellow, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Brain)),
-                new("growing", Magenta, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Growth)),
-                new("mating", Green, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Mating)),
-                new("pregnancy and birth", Violet, (from, to) => ShareSpent(from, to, Sabpole.EnergyUse.Pregnancy, Sabpole.EnergyUse.Birth)),
-            ])
+            [.. EnergyUses.All.GroupBy(use => use.Label).Select((same, i) => new Series(same.Key, palette[i % palette.Length], (from, to) => ShareSpent(from, to, [.. same])))])
         {
             IsStacked = true,
             Most = 100,
@@ -147,6 +139,11 @@ public abstract record Graph(string Id, string Title)
     private const string Green = "#0aac23";
     private const string Violet = "#9887ef";
 
+    /// <summary>
+    /// All of them, for things there could be any number of.
+    /// </summary>
+    private static string[] palette => [Blue, Orange, Aqua, Yellow, Magenta, Green, Violet];
+
     // Working things out between two samples. Null where there's nothing to go by.
 
     private static float? PerMinute(Sample from, Sample to, Total total)
@@ -155,11 +152,11 @@ public abstract record Graph(string Id, string Title)
     private static float? AtDeath(Sample from, Sample to, Total total)
         => to[Total.Died] > from[Total.Died] ? (float)((to[total] - from[total]) / (to[Total.Died] - from[Total.Died])) : null;
 
-    private static float? ShareSpent(Sample from, Sample to, params Sabpole.EnergyUse[] uses)
+    private static float? ShareSpent(Sample from, Sample to, params EnergyUse[] uses)
     {
-        double spent(IEnumerable<Sabpole.EnergyUse> on) => on.Sum(use => to.Spent(use) - from.Spent(use));
+        double spent(IEnumerable<EnergyUse> on) => on.Sum(use => to.Spent(use) - from.Spent(use));
 
-        var all = spent(Enum.GetValues<Sabpole.EnergyUse>());
+        var all = spent(EnergyUses.All);
         return all > 0 ? (float)(100 * spent(uses) / all) : null;
     }
 
@@ -211,6 +208,16 @@ public abstract record Graph(string Id, string Title)
 /// How many sabpoles there have been, in bands of age.
 /// </summary>
 public sealed record AgeBandsGraph(string Id, string Title) : Graph(Id, Title);
+
+/// <summary>
+/// How many sabpoles there have been of each hue, in bands of that hue.
+/// </summary>
+public sealed record HuesOverTimeGraph(string Id, string Title) : Graph(Id, Title);
+
+/// <summary>
+/// How many sabpoles there are of each hue, in bars of that hue.
+/// </summary>
+public sealed record HuesNowGraph(string Id, string Title) : Graph(Id, Title);
 
 /// <summary>
 /// How many sabpoles there have been at each step of something, shaded by how many, with the median.

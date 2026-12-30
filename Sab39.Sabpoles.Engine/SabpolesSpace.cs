@@ -3,62 +3,35 @@ using System.Numerics;
 using Sab39.Sabric.Engine;
 using Sab39.Sabpoles.Engine.Saving;
 using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
-/// The arena: a pacman-unbounded topological donut, where leaving through any edge brings you back
-/// in through the opposite one.
+/// What runs a world: has everything in it live, bump into each other and die, grows its plants, and founds it.
 /// </summary>
 /// <remarks>
-/// Its own physics, such as it is: sabpoles swim against the water's drag and bounce off each other
-/// as circles, measured the short way round the world. Everything that needs finding by where it
-/// is goes through <see cref="Grid"/>.
+/// What sabpoles do is up to them, in the Evolution project, and what there is in the world besides them is all in its <see cref="World"/>.
 /// </remarks>
 public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<SabpolesObjectBase>(session)
 {
     /// <summary>
-    /// How big the arena is, with (0,0) at its top left corner and Y increasing downwards.
-    /// </summary>
-    /// <remarks>
-    /// Much bigger than a screen. The UI looks at it through a camera that pans and zooms.
-    /// </remarks>
-    public static Vector2 WorldSize => new(900, 600);
-
-    /// <summary>
-    /// The way from one point to another, the short way round the wrapping world on each axis.
-    /// </summary>
-    public static Vector2 Offset(Vector2 from, Vector2 to)
-    {
-        var offset = to - from;
-
-        return new(
-            float.Ieee754Remainder(offset.X, WorldSize.X),
-            float.Ieee754Remainder(offset.Y, WorldSize.Y));
-    }
-
-    public static Vector2 Wrap(Vector2 position)
-        => new(Wrap(position.X, WorldSize.X), Wrap(position.Y, WorldSize.Y));
-
-    // Modulo that comes out non-negative, since C#'s % takes the sign of the dividend.
-    private static float Wrap(float value, float size) => ((value % size) + size) % size;
-
-    /// <summary>
-    /// The world's squares: its plants, where its sabpoles are, and its nourishment.
-    /// </summary>
-    public WorldGrid Grid { get; } = new(session.World);
-
-    /// <summary>
-    /// How the water is moving.
-    /// </summary>
-    public Currents Currents => field ??= new(World, Grid, this.seed);
-
-    private readonly int seed = session.Seed;
-
-    /// <summary>
-    /// What everything here has in common: its rules and random numbers.
+    /// What everything here has in common: its rules and random numbers, and what there is in it besides sabpoles.
     /// </summary>
     public World World { get; } = session.World;
+
+    /// <inheritdoc cref="World.Grid"/>
+    public WorldGrid Grid => World.Grid;
+
+    private Currents currents => World.Currents;
+
+    /// <summary>
+    /// The living sabpoles, in the order they came into the world.
+    /// </summary>
+    public IEnumerable<Sabpole> Sabpoles => GameObjects.OfType<SabpoleObject>().Select(each => each.Sabpole);
 
     // Saving.
 
@@ -68,7 +41,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     internal SavedWorld ToSaved()
     {
-        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
+        var sabpoles = Sabpoles.ToList();
         var ids = sabpoles.ToDictionary(sabpole => sabpole.Serial, sabpole => sabpole.Id);
 
         // A pair can still be down as touching if one has just died, but then they never touch again.
@@ -76,20 +49,20 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         WorldFile world = new(
             Files.Format,
-            this.seed,
+            World.Seed,
             new(SeededRandom.Algorithm, World.Randomness.State),
             Session.Ticks,
             Session.TotalMillis,
-            Files.FromVector(WorldSize),
+            Files.FromVector(Torus.Size),
             World.RuleValues,
             this.nextSerial,
             new(IsDropping, IsFounding, this.sinceBatch, this.untilDrop),
             new(this.plantStepDue, this.spawnAttemptsDue),
             [.. Grid.Squares.Select(square => square.Nourishment)],
-            [.. Grid.Squares.SelectMany(square => square.Plants).Select(plant => plant.ToFile())],
+            [.. Grid.Squares.SelectMany(square => square.Plants).Select(PlantFile.From)],
             [.. sabpoles.Select(sabpole => sabpole.Id)],
             [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })],
-            World.Balancing.ToFile());
+            BalancingFile.From(World.Balancing));
 
         return new(world, World, sabpoles);
     }
@@ -107,12 +80,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var world = saved.File;
 
         foreach (var (i, nourishment) in (world.Nourishment ?? []).Index()) Grid.Squares[i].Nourishment = nourishment;
-        foreach (var plant in world.Plants ?? []) Grid.AddPlant(Plant.FromFile(World, plant));
+        foreach (var plant in world.Plants ?? []) Grid.AddPlant(plant.ToPlant(World));
 
         foreach (var sabpole in saved.Sabpoles)
         {
             sabpole.Serial = this.nextSerial++;
-            Add(sabpole);
+            Add(new SabpoleObject(sabpole));
             Population++;
         }
 
@@ -132,7 +105,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             (this.sinceBatch, this.untilDrop) = (founding.SinceBatch, founding.UntilDrop);
         }
 
-        if (world.Balancing is { } balancing) World.Balancing.Restore(balancing);
+        if (world.Balancing is { } balancing) World.Balancing.Restore(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed);
         if (world.Due is { } due) (this.plantStepDue, this.spawnAttemptsDue) = (due.PlantStep, due.Seedlings);
     }
 
@@ -144,70 +117,29 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var seconds = delta / 1000f;
 
-        Currents.Update(Session.TotalMillis);
+        currents.Update(Session.TotalMillis);
 
         // Snapshotted, because births and deaths change the list it came from.
-        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
+        var objects = GameObjects.OfType<SabpoleObject>().ToList();
+        var sabpoles = objects.Select(each => each.Sabpole).ToList();
 
-        Grid.FileSabpoles(sabpoles);
-        foreach (var sabpole in sabpoles) Swim(sabpole, seconds);
+        Grid.FileThings(sabpoles);
+        foreach (var sabpole in sabpoles)
+        {
+            sabpole.Think(seconds);
+            sabpole.Move(seconds);
+        }
 
-        Grid.FileSabpoles(sabpoles);
+        Grid.FileThings(sabpoles);
         Collide(sabpoles);
 
-        foreach (var sabpole in sabpoles) Live(sabpole, seconds);
+        foreach (var each in objects) Live(each, seconds);
 
         StepPlants(seconds);
         if (countsCompatibility) CountCompatibility(seconds);
 
+        foreach (var each in objects) each.CatchUp();
         Grid.AnnounceChanges();
-    }
-
-    // Swimming.
-
-    /// <summary>
-    /// Thinks, if a brain step is due, then swims: thrust along the way it faces and turning push
-    /// it, the tail swings it to face the way it's moving through the water, and the water drags
-    /// against both, taking it along with the current unless it's holding still.
-    /// </summary>
-    /// <remarks>
-    /// Drag as Box2D and Aether apply it, dividing by one plus drag times the step, so movement
-    /// feels as it did when Aether ran it.
-    /// </remarks>
-    private void Swim(Sabpole sabpole, float seconds)
-    {
-        sabpole.Think(seconds, Grid);
-
-        var facing = Heading(sabpole.Rotation);
-
-        var drift = Currents.Drift(sabpole.Position, sabpole.Mass);
-
-        var velocity = sabpole.Velocity + (((facing * sabpole.SwimAcceleration) + (drift * World.Rules.WaterDrag)) * seconds);
-        sabpole.Velocity = sabpole.Hold(velocity / (1 + (seconds * World.Rules.WaterDrag)), seconds);
-
-        var turning = sabpole.PushTurning(sabpole.AngularVelocity) + (sabpole.TailStability * SidewaysSpeed(facing, sabpole.Velocity - drift));
-        sabpole.AngularVelocity = (sabpole.AngularVelocity + (turning * seconds)) / (1 + (seconds * World.Rules.TurnDrag));
-
-        sabpole.Position = Wrap(sabpole.Position + (sabpole.Velocity * seconds));
-        sabpole.Rotation = float.Ieee754Remainder(sabpole.Rotation + (sabpole.AngularVelocity * seconds), float.Tau);
-    }
-
-    /// <summary>
-    /// How fast it is moving sideways, signed by which side: what the tail dragging behind works
-    /// on to swing the head round to face the way it is moving.
-    /// </summary>
-    /// <remarks>
-    /// The cross product of facing and velocity, so the tail turns it towards the motion, harder
-    /// the faster and the further off-line it is, and not at all when it's already facing the way
-    /// it's going.
-    /// </remarks>
-    private static float SidewaysSpeed(Vector2 facing, Vector2 velocity)
-        => (facing.X * velocity.Y) - (facing.Y * velocity.X);
-
-    private static Vector2 Heading(float angle)
-    {
-        var (sin, cos) = float.SinCos(angle);
-        return new(cos, sin);
     }
 
     // Bumping into each other.
@@ -229,11 +161,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         foreach (var first in sabpoles)
         {
-            foreach (var second in Grid.SabpolesNear(first.Position, first.Radius + Grid.LargestSabpoleRadius))
+            foreach (var second in Grid.ThingsNear(first.Position, first.Radius + Grid.LargestThingRadius).OfType<Sabpole>())
             {
                 if (second.Serial <= first.Serial) continue;
 
-                var offset = Offset(first.Position, second.Position);
+                var offset = Torus.Offset(first.Position, second.Position);
                 var distance = offset.Length();
                 var reach = first.Radius + second.Radius;
                 if (distance >= reach) continue;
@@ -242,8 +174,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
                 var (firstShare, secondShare) = Shares(first, second);
 
                 var overlap = reach - distance;
-                first.Position = Wrap(first.Position - (normal * overlap * firstShare));
-                second.Position = Wrap(second.Position + (normal * overlap * secondShare));
+                first.Position = Torus.Wrap(first.Position - (normal * overlap * firstShare));
+                second.Position = Torus.Wrap(second.Position + (normal * overlap * secondShare));
 
                 var closing = Vector2.Dot(second.Velocity - first.Velocity, normal);
                 if (closing < 0)
@@ -283,16 +215,17 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </remarks>
     private void Meet(Sabpole first, Sabpole second)
     {
-        first.NoteBump();
-        second.NoteBump();
+        first.Touch(second);
+        second.Touch(first);
 
         var (outcome, firstState, secondState) = Mating.Attempt(first, second);
 
+        var rules = World.Get<ReproductionSettings>();
         var push = outcome switch
         {
             Mating.Outcome.NeitherTried => 0,
-            Mating.Outcome.Conceived => World.Rules.MatingPush,
-            _ => World.Rules.FailedMatingPush,
+            Mating.Outcome.Conceived => rules.MatingPush,
+            _ => rules.FailedMatingPush,
         };
         if (push > 0) PushApart(first, second, push);
 
@@ -304,7 +237,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private static void PushApart(Sabpole first, Sabpole second, float speed)
     {
-        var offset = Offset(first.Position, second.Position);
+        var offset = Torus.Offset(first.Position, second.Position);
         var normal = offset == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(offset);
         var (firstShare, secondShare) = Shares(first, second);
 
@@ -326,26 +259,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     // Living.
 
-    private void Live(Sabpole sabpole, float seconds)
+    private void Live(SabpoleObject living, float seconds)
     {
+        var sabpole = living.Sabpole;
         sabpole.Live(seconds);
 
-        var touched = TouchingPlants(sabpole);
-        var eaten = sabpole.Feed(touched, seconds);
-        Grid.Enrich(sabpole.Position, (World.Rules.EatenNourishmentPerArea * eaten) + (World.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds));
-
-        if (eaten > 0)
+        if (sabpole.Body.IsDueToGiveBirth)
         {
-            foreach (var plant in touched)
-            {
-                Grid.NoteEaten(plant);
-                if (plant.IsGone) Grid.RemovePlant(plant);
-            }
-        }
-
-        if (sabpole.IsDueToGiveBirth)
-        {
-            var (child, lost) = sabpole.GiveBirth();
+            var (child, lost) = sabpole.Body.GiveBirth();
             AddSabpole(Born(sabpole, child));
             Births++;
 
@@ -356,7 +277,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         if (!sabpole.IsDead) return;
 
         Grid.Enrich(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
-        Remove(sabpole);
+        Remove(living);
         Population--;
         Deaths++;
         Died?.Invoke(this, sabpole);
@@ -390,16 +311,10 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private void AddSabpole(Sabpole sabpole)
     {
         sabpole.Serial = this.nextSerial++;
-        sabpole.Id = SabpoleIds.Create(this.seed, sabpole.Serial);
-        Add(sabpole);
+        sabpole.Id = SabpoleIds.Create(World.Seed, sabpole.Serial);
+        Add(new SabpoleObject(sabpole));
         Population++;
     }
-
-    /// <summary>
-    /// The plants a sabpole is touching now, the short way round the wrapping world.
-    /// </summary>
-    private List<Plant> TouchingPlants(Sabpole sabpole)
-        => [.. Grid.PlantsNear(sabpole.Position, sabpole.Radius + Grid.LargestPlantRadius).Where(plant => Offset(sabpole.Position, plant.Position).Length() < sabpole.Radius + plant.Radius)];
 
     /// <summary>
     /// Places a newborn just behind its mother, swimming off within a quarter turn of the way she
@@ -407,7 +322,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private Sabpole Born(Sabpole mother, Sabpole child)
     {
-        child.Position = Wrap(mother.Position - (Heading(mother.Rotation) * (mother.Radius + child.Radius)));
+        child.Position = Torus.Wrap(mother.Position - (Sabpole.GetHeading(mother.Rotation) * (mother.Radius + child.Radius)));
         return Swimming(child, mother.Rotation);
     }
 
@@ -421,7 +336,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var heading = towards + World.Randomness.NextBetween(-float.Pi / 2, float.Pi / 2);
 
         sabpole.Rotation = heading;
-        sabpole.Velocity = Heading(heading) * World.Rules.StartingSwimSpeed;
+        sabpole.Velocity = Sabpole.GetHeading(heading) * World.Get<MovementSettings>().StartingSwimSpeed;
 
         return sabpole;
     }
@@ -462,7 +377,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         foreach (var plant in gone) Grid.RemovePlant(plant);
 
         Grid.UpdateLargestPlantRadius();
-        Grid.CarryNourishment(Currents, step);
+        Grid.CarryNourishment(currents, step);
         Grid.StepNourishment(step);
         SpawnSeedlings(step);
         Found(step);
@@ -521,7 +436,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         foreach (var other in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius))
         {
-            if (other != self) room = float.Min(room, Offset(position, other.Position).Length() - other.Radius);
+            if (other != self) room = float.Min(room, Torus.Offset(position, other.Position).Length() - other.Radius);
         }
 
         return room;
@@ -579,7 +494,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private float Uncrowded(Vector2 position)
     {
         var crowdingReach = World.Rules.CrowdingReach * World.Rules.CrowdingReach;
-        var crowding = Grid.PlantsNear(position, World.Rules.CrowdingReach).Count(plant => Offset(position, plant.Position).LengthSquared() <= crowdingReach);
+        var crowding = Grid.PlantsNear(position, World.Rules.CrowdingReach).Count(plant => Torus.Offset(position, plant.Position).LengthSquared() <= crowdingReach);
         var room = 1 - float.Min(1, crowding / World.Rules.FullyCrowdedNeighbours);
 
         return room * room;
@@ -645,7 +560,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             this.untilDrop -= seconds * droppingRate;
             if (this.untilDrop <= 0)
             {
-                DropNourishment(new Vector2(World.Randomness.NextSingle(), World.Randomness.NextSingle()) * WorldSize);
+                DropNourishment(new Vector2(World.Randomness.NextSingle(), World.Randomness.NextSingle()) * Torus.Size);
                 this.untilDrop = World.Randomness.NextBetween(World.Rules.NourishmentDropMinInterval, World.Rules.NourishmentDropMaxInterval);
             }
         }
@@ -674,7 +589,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         foreach (var square in Grid.Near(centre, 3 * spread))
         {
             var middle = square.Corner + new Vector2(Grid.SquareSize / 2);
-            var distance = Offset(centre, middle).Length();
+            var distance = Torus.Offset(centre, middle).Length();
 
             square.Nourishment += peak * float.Exp(-(distance * distance) / (2 * spread * spread));
         }
@@ -698,7 +613,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             var middle = square.Corner + new Vector2(Grid.SquareSize / 2);
             var reach = World.Rules.ThicketReach * World.Rules.ThicketReach;
             var area = Grid.PlantsNear(middle, World.Rules.ThicketReach)
-                .Where(plant => Offset(middle, plant.Position).LengthSquared() <= reach)
+                .Where(plant => Torus.Offset(middle, plant.Position).LengthSquared() <= reach)
                 .Sum(plant => plant.FreshArea);
 
             if (area < World.Rules.ThicketArea) continue;
@@ -722,7 +637,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private bool IsClearOfSabpoles(Vector2 position)
     {
         var clearance = World.Rules.FounderClearance * World.Rules.FounderClearance;
-        return !Grid.SabpolesNear(position, World.Rules.FounderClearance).Any(sabpole => Offset(position, sabpole.Position).LengthSquared() < clearance);
+        return !Grid.ThingsNear(position, World.Rules.FounderClearance).Any(thing => Torus.Offset(position, thing.Position).LengthSquared() < clearance);
     }
 
     /// <summary>
@@ -732,14 +647,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// </summary>
     private Sabpole NewFounder(Vector2 thicket)
     {
-        Anatomy anatomy = new(Founders.Create(World.Randomness.AsRandom));
+        var founder = Founders.Create(World, World.Randomness.AsRandom);
 
         // The same size as one of its own children would be born.
-        var radius = anatomy.BirthRadius;
-        var energy = World.Rules.NewbornEnergyFraction * World.Rules.EnergyPerArea * anatomy.EnergyStorage * Growth.Area(radius);
+        var radius = founder.Body.BirthRadius;
+        var energy = World.Get<ReproductionSettings>().NewbornEnergyFraction * World.Get<BodySettings>().EnergyPerArea * founder.Body.EnergyStorage.Value * Circle.Area(radius);
         var scatter = new Vector2(World.Randomness.NextGaussian(), World.Randomness.NextGaussian()) * (World.Rules.ThicketReach / 3);
 
-        return Swimming(new(World, anatomy, radius, energy) { Position = Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
+        return Swimming(new(World, founder, radius, energy) { Position = Torus.Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);
     }
 
     // Compatibility counts.
@@ -775,18 +690,18 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         this.sinceCompatibilityCounted = 0;
 
-        var sabpoles = GameObjects.OfType<Sabpole>().ToList();
+        var sabpoles = GameObjects.OfType<SabpoleObject>().ToList();
         var counts = new int[sabpoles.Count];
 
         for (var i = 0; i < sabpoles.Count; i++)
         {
             for (var j = i + 1; j < sabpoles.Count; j++)
             {
-                var (first, second) = (sabpoles[i].Anatomy, sabpoles[j].Anatomy);
+                var (first, second) = (sabpoles[i].Sabpole.Phenotype, sabpoles[j].Sabpole.Phenotype);
 
                 // Whichever would do better as the mother.
-                var distance = first.DistanceTo(second, World);
-                if (float.Min(Mating.Infertility(first, distance), Mating.Infertility(second, distance)) < 0.5f) continue;
+                var distance = GeneticDistance.Between(first, second, World);
+                if (float.Min(Mating.GetInfertility(first.Body, distance), Mating.GetInfertility(second.Body, distance)) < 0.5f) continue;
 
                 counts[i]++;
                 counts[j]++;

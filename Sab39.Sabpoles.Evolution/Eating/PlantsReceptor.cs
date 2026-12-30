@@ -6,7 +6,7 @@ namespace Sab39.Sabpoles.Evolution.Eating;
 /// How much plant a sabpole is overlapping: -1 for none, 0 for half its own area, 1 for all of it or more.
 /// </summary>
 [Organ]
-public sealed class PlantsReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<PlantsReceptor>, IReceptor
+public sealed class PlantsReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<PlantsReceptor>, ISense
 {
     public static string Name => "plants";
 
@@ -15,5 +15,9 @@ public sealed class PlantsReceptor(OrganContext context) : OrganBase<SabpoleBody
     /// </summary>
     public static OrganId UniqueId { get; } = "plants";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static PlantsReceptor Create(OrganContext context) => new(context);
+
+    public float Read(Sabpole sabpole) => (2 * Parent.FoodOverlap) - 1;
 }

@@ -6,7 +6,7 @@ namespace Sab39.Sabpoles.Evolution.Eating;
 /// How full of energy a sabpole is: -1 empty, 0 half full, 1 full.
 /// </summary>
 [Organ]
-public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EnergyReceptor>, IReceptor
+public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EnergyReceptor>, ISense
 {
     public static string Name => "energy";
 
@@ -15,5 +15,9 @@ public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody
     /// </summary>
     public static OrganId UniqueId { get; } = "energy";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static EnergyReceptor Create(OrganContext context) => new(context);
+
+    public float Read(Sabpole sabpole) => (2 * sabpole.EnergyFraction) - 1;
 }

@@ -18,10 +18,14 @@ public sealed record InheritedGene(GeneId Id, IOrganType OrganType, GeneType Typ
     /// <summary>
     /// What a child gets from two parents that both have this.
     /// </summary>
-    public static InheritedGene Blend(InheritedGene mother, InheritedGene father, Random random)
+    /// <param name="mother">The mother's.</param>
+    /// <param name="father">The father's.</param>
+    /// <param name="dimorphismSpread">See <see cref="InheritanceSettings.DimorphismSpread"/>.</param>
+    /// <param name="random">Where every bit of chance comes from.</param>
+    public static InheritedGene Blend(InheritedGene mother, InheritedGene father, float dimorphismSpread, Random random)
         => mother with
         {
-            Gene = mother.Type.Blend(mother.Gene, father.Gene, random),
+            Gene = mother.Type.Blend(mother.Gene, father.Gene, dimorphismSpread, random),
             AddedBy = [.. mother.AddedBy.Union(father.AddedBy)],
         };
 }

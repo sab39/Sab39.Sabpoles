@@ -2,6 +2,10 @@ using System.Diagnostics;
 using System.Text.Json.Serialization;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Vision;
 
 namespace Sab39.Sabpoles.Probe.Searching;
 
@@ -96,9 +100,9 @@ internal sealed class BenefitTally
 
     public void Add(Sabpole sabpole)
     {
-        (sabpole.Anatomy.MuscleStrength > 0 ? WithFins : WithoutFins).Add(sabpole);
-        (sabpole.Anatomy.TailLength > 0 ? WithTail : WithoutTail).Add(sabpole);
-        (sabpole.Anatomy.Eyes.Length > 0 ? WithEyes : WithoutEyes).Add(sabpole);
+        (sabpole.Body.GetOrgan<FinsOrgan>() is not null ? WithFins : WithoutFins).Add(sabpole);
+        (sabpole.Body.GetOrgan<TailOrgan>() is not null ? WithTail : WithoutTail).Add(sabpole);
+        (sabpole.Body.GetOrgans<EyeOrgan>().Any() ? WithEyes : WithoutEyes).Add(sabpole);
     }
 }
 

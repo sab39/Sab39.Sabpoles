@@ -21,7 +21,7 @@ public sealed class MovementMutationTests
         where TOrgan : class, IOrgan<TOrgan>
     {
         Random random = new FixedRandom(0);
-        Phenotype without = new(new(new([])));
+        Phenotype without = new(new(new([])), TestWorld.Default);
 
         var gained = mutate<TGain>(without, without.Body);
         var organ = gained.Body.GetOrgan<TOrgan>();
@@ -41,7 +41,7 @@ public sealed class MovementMutationTests
             where TMutation : class, IMutation<TMutation>
         {
             var type = MutationType<TMutation>.Instance;
-            return type.GetMutationFor(new(type, sabpole, target, random));
+            return type.GetMutationFor(new(type, TestWorld.Default, sabpole, target, random));
         }
 
         Phenotype mutate<TMutation>(Phenotype sabpole, IOrgan target)

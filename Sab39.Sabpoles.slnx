@@ -22,6 +22,7 @@
   <Project Path="Sab39.Sabpoles.Evolution.Tests/Sab39.Sabpoles.Evolution.Tests.csproj" />
   <Project Path="Sab39.Sabpoles.Evolution/Sab39.Sabpoles.Evolution.csproj" />
   <Project Path="Sab39.Sabpoles.Probe/Sab39.Sabpoles.Probe.csproj" />
+  <Project Path="Sab39.Sabpoles.Universe/Sab39.Sabpoles.Universe.csproj" />
   <Project Path="Sab39.Sabpoles.UI.BlazorSVG.Web.Client/Sab39.Sabpoles.UI.BlazorSVG.Web.Client.csproj" />
   <Project Path="Sab39.Sabpoles.UI.BlazorSVG.Web/Sab39.Sabpoles.UI.BlazorSVG.Web.csproj" />
   <Project Path="Sab39.Sabpoles.UI.BlazorSVG/Sab39.Sabpoles.UI.BlazorSVG.csproj" />

@@ -1,6 +1,10 @@
 using System.Text;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Probe.Searching;
 
@@ -97,7 +101,7 @@ internal sealed class Report
         if (candidate.Changes.Count == 0) return;
 
         var changes = candidate.Changes
-            .Select(change => (Rule: RuleDescriptor.Named(change.Key)!, change.Value))
+            .Select(change => (Rule: Settings.Named(change.Key)!, change.Value))
             .Select(change => (change.Rule, Was: this.batch.Inventor.Original(change.Rule), change.Value))
             .OrderByDescending(change => SizeOf(change.Was, change.Value))
             .ToList();

@@ -9,7 +9,7 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Every sabpole has this from the start.
 /// </remarks>
 [Organ]
-public sealed class SpeedReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<SpeedReceptor>, IReceptor
+public sealed class SpeedReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<SpeedReceptor>, ISense
 {
     public static string Name => "speed";
 
@@ -18,5 +18,9 @@ public sealed class SpeedReceptor(OrganContext context) : OrganBase<SabpoleBody>
     /// </summary>
     public static OrganId UniqueId { get; } = "speed";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static SpeedReceptor Create(OrganContext context) => new(context);
+
+    public float Read(Sabpole sabpole) => 1 - float.Exp(-sabpole.Velocity.Length() / sabpole.World.Get<MovementSettings>().NoticeableSpeed);
 }

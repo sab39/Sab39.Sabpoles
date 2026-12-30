@@ -15,5 +15,7 @@ public sealed class FatherEffector(OrganContext context) : OrganBase<SabpoleBody
     /// </summary>
     public static OrganId UniqueId { get; } = "father";
 
+    public static OrganId? BuiltInId => UniqueId;
+
     public static FatherEffector Create(OrganContext context) => new(context);
 }

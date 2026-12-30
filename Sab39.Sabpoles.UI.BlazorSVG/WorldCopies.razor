@@ -44,7 +44,7 @@
     /// </remarks>
     private IEnumerable<(float X, float Y)> Offsets()
     {
-        var size = SabpolesSpace.WorldSize;
+        var size = Torus.Size;
         var half = VisibleExtent / (2 * Camera.Zoom);
 
         var across = Sides(Camera.Position.X, half.X, size.X);

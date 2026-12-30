@@ -84,12 +84,12 @@ public sealed class TypeTests
         Assert.IsInstanceOfType<CustomOrganType>(OrganType<CustomOrgan>.Instance);
     }
 
-    private static readonly Phenotype sabpole = new(new(new([TestMutation.Adding("mutation", "organ")])));
+    private static readonly Phenotype sabpole = new(new(new([TestMutation.Adding("mutation", "organ")])), TestWorld.Default);
 
     private static IMutation? GetCustomMutation(IOrgan organ, Random random)
     {
         var type = MutationType<CustomMutation>.Instance;
-        return type.GetMutationFor(new(type, sabpole, organ, random));
+        return type.GetMutationFor(new(type, TestWorld.Default, sabpole, organ, random));
     }
 
     [TestMethod]
@@ -122,9 +122,9 @@ public sealed class TypeTests
         var type = MutationType<CustomMutation>.Instance;
         Random random = new(1);
 
-        var first = new MutationContext(type, sabpole, organ, random).CreateOrigin();
-        var second = new MutationContext(type, sabpole, organ, random).CreateOrigin();
-        var repeated = new MutationContext(type, sabpole, organ, new Random(1)).CreateOrigin();
+        var first = new MutationContext(type, TestWorld.Default, sabpole, organ, random).CreateOrigin();
+        var second = new MutationContext(type, TestWorld.Default, sabpole, organ, random).CreateOrigin();
+        var repeated = new MutationContext(type, TestWorld.Default, sabpole, organ, new Random(1)).CreateOrigin();
 
         Assert.AreNotEqual(first.Id, second.Id);
         Assert.AreNotEqual(first.HueShift, second.HueShift);

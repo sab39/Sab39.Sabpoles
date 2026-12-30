@@ -4,17 +4,25 @@ What's built now. What's planned is in `WIP/`, starting from `WIP/sabpoles.md`, 
 `WIP/to-do.md`.
 
 An evolution sim in the vein of Bibites, built on Sabric with physics of its own. Repo layout
-follows SabbyBird's: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
-`.Web.Client` host pair, with no `.Core` or plain `.UI`. `.Evolution` is what the engine is built on, and those two have MSTest projects, `.Evolution.Tests` and
+follows SabbyBird's, with two more projects under the engine: `Sab39.Sabpoles.Engine`, `.UI.BlazorSVG`, and the `.UI.BlazorSVG.Web` /
+`.Web.Client` host pair, with no `.Core` or plain `.UI`. `.Evolution` and the engine have MSTest projects, `.Evolution.Tests` and
 `.Engine.Tests`. `.Probe` runs worlds without a UI.
 
 What runs so far: sabpoles bounce off each other, graze on growing plants, grow, age, mate, give
 birth and starve. What each inherits is a set of mutations, which make its body and the organs in it, and values for its genes. Its brain is
 fed by its senses and any eyes it has, with satisfaction-driven learning of its weights, though what satisfies them is the same for all of them for
-now. A world's tunable numbers are in `WorldRules` and `FixedForNow`.
+now.
 
-**`Sab39.Sabpoles.Evolution` is what sabpoles are and how they evolve**, and the engine is the world they live in. How evolution works in more detail,
-and what's still to come, is in `WIP/mutations.md`.
+**What's where**, each building on the ones before:
+
+- **`Sab39.Sabpoles.Universe`** is the world that everything exists in, and knows nothing about sabpoles: its rules and random numbers, the grid with its plants and nourishment,
+  currents and balancing. Anything that moves is only an `IThing` to it: somewhere, so big, and some colour.
+- **`Sab39.Sabpoles.Evolution`** is what sabpoles are, how they evolve and everything they can do. A `Sabpole` is a living one. How evolution works in more detail,
+  and what's still to come, is in `WIP/mutations.md`.
+- **`Sab39.Sabpoles.Engine`** runs a world: ticks, collisions, plants growing, founding, saving, and the history of the population. It's the only one of the three that knows about Sabric. A `SabpoleObject` is a
+  game object that just follows a `Sabpole`, for a UI to show.
+
+**What a sabpole can sense and do, and what that costs, is up to its organs**, so most new abilities take only new classes for organs and the mutations that add them: see "Organs".
 
 ## Repeatable runs and the probe
 
@@ -49,9 +57,11 @@ with another seed in place of its own, for a different run from the same start. 
 **Each world has its own rules and random numbers**, in a `World` that everything in it shares. So any number of runs can go at once
 in the same process, on one thread or several, each with different settings and each repeatable.
 
-The rules are settable properties of `WorldRules` and `FixedForNow`; a rule defined from another follows it rather than being
-settable. `RuleDescriptor` lists them all. Each has a `[Rule]` attribute with its group and its limits, and what it does is
-read from the comments on it, so adding a property with both is all it takes to add a setting.
+The rules are settable properties of classes marked `[Settings]`: `WorldRules` in the Universe project for the world itself, and in the Evolution project one for each theme, such as `MovementSettings`.
+`world.Get<MovementSettings>()` gives a world's own. A rule defined from another follows it rather than being
+settable. `Settings.All` lists them all. Each has a `[Rule]` attribute with its group and its limits, and what it does is
+read from the comments on it, so adding a property with both is all it takes to add a setting. A new class of them only has to have a name ending in `Settings`. Every type of
+mutation gets a setting for how likely it is by itself.
 
 **The settings screen** comes between choosing a world, new or saved, and it running, with a button to start it. The same settings open over the left of a
 running world with the Settings button, and close with it or with the × in their corner. A change takes effect straight away, running or not, except that the size
@@ -61,8 +71,6 @@ with a button to put them back.
 **Saving and loading only the settings**, from either place. Saving them makes a saved world
 with nothing in it yet and no seed, so the file does as a genesis too. They can be loaded from any saved world, however old, leaving everything else in it
 behind. That replaces every setting, with the default for any the file doesn't mention, except that a world that's already laid out keeps its grid.
-
-**Settings in the group "Does nothing for now"** are ones that evolution used to go by. They're constants in the Evolution project instead, until they're connected up again.
 
 ## Speed
 
@@ -95,7 +103,8 @@ all it takes for it to be offered. These are there to start with:
 These can be added:
 
 - **over time and now, like generations:** ages, energy, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
-  much of each sabpole's drift is learning;
+  much of each sabpole's drift is learning. Any type of organ can add more of these, with an `OrganMeasure`;
+- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
@@ -117,7 +126,7 @@ on from, `--set Name=Value` changes a rule before the run, `--list-rules` lists
 them, and `--result FILE` appends what came of the run as a line of JSON: outcome, when the
 population was established and when founding first started again, how many founders there have been, and every `--snapshot` seconds
 the living population by generation, mean energy, how many are ready to mate, how far each is from
-its nearest neighbour, and collisions by outcome and deaths since the snapshot before. In `gentle`, where founding fades rather
+its nearest neighbour, and collisions by outcome and deaths since the snapshot before. In `lively`, where founding fades rather
 than stopping, being established only means having reached the population where no founders come, and founding starts again
 whenever it drops below that. `--save FILE` saves
 the world as the run ends, to load or carry on from, and `--save-every S` saves it every S simulated seconds
@@ -173,8 +182,7 @@ our hands and prevents some behaviour we want.
 ## Fixed now, maybe a gene later
 
 Many parameters could reasonably be either fixed or genetic. Where that's hard to decide, it's
-fixed, and goes on a list of things that might become genes later: `FixedForNow`, a class whose
-only job is to hold those values. Those to do with mutation are constants in the Evolution project for now.
+fixed, and goes on this list of things that might become genes later. Most are settings.
 
 Currently on the list:
 
@@ -224,9 +232,9 @@ where it's fertile, and whenever there's a thicket - enough fresh plant area rou
 sabpole within a set distance - a batch of founders is spawned into it as babies, at
 least some seconds apart. Once the population has reached the starting number, drops and founding
 stop and the world is left to itself. If it falls well short again, drops start again, and if it
-falls further, founding does too, each until it's back to the starting number. That's `classic`: in `gentle` and `lively`, drops and
-founders fade out as the population grows instead, and back in as it shrinks. In `gentle`, founders come at their full rate up to 20
-sabpoles, slowing evenly to none at 80, and drops at theirs up to 30, slowing to none at 120. What that does to worlds is in
+falls further, founding does too, each until it's back to the starting number. But if `FoundingFades`, as in `lively`, drops and
+founders fade out as the population grows instead, and back in as it shrinks. In `lively`, founders come at their full rate up to 20
+sabpoles, slowing evenly to none at 175, and drops at theirs up to 10, slowing to none at 80. What that does to worlds is in
 `WIP/ecosystem-stability.md`.
 
 How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
@@ -238,25 +246,14 @@ the water's own speed up to a set mass, and in inverse proportion to mass past t
 Plants block it: the water loses as much of its speed as the fraction of the ground they cover there, square by square, times
 `PlantBlocking`. So sabpoles aren't swept off food as easily, and nourishment lingers there too.
 The tail turns a sabpole to face the way it's moving through the water, not over the ground. The
-pattern, apart from the plants, comes from the seed and the time alone. `classic` has no currents.
+pattern, apart from the plants, comes from the seed and the time alone.
 
-**A genesis** is what a new world starts from: its rules. It's only a saved
-world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
-JSON files in `Sab39.Sabpoles.Engine/Genesis`:
+**A genesis** is what a new world starts from: its rules. It's only a saved world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
+JSON files in `Sab39.Sabpoles.Engine/Genesis`. For now there's only `lively`, whose rules are just the defaults, which Stuart arrived at by playing with it. Drops of nourishment are frequent, and vary in size, intensity and how far
+apart they are. Founders come one at a time, up to every second, into any thicket picked at random, neither towards other sabpoles nor away from them, so they spread through the world on the currents. It holds the
+population in range (see "Balancing the population").
 
-- `classic`: every drop is the same, 12 seconds apart, and founders come five at a time, 15 seconds
-  apart, into the best thicket well away from any other sabpole. The probe uses this one unless told
-  otherwise.
-- `lively`, the default: `gentle` with settings Stuart arrived at by playing with it. The water is slower but changes more often, and carries big sabpoles along less, mating pushes less, sabpoles
-  hold 1.8 times as much energy, everything costs a third less (`EnergyMultiplier`), growing, swimming and brains are much cheaper and resting much dearer, drops come a little more often but stop at
-  a smaller population, founders come up to every second and don't stop until there are 175 sabpoles, they age faster, some of it by time, and plants sprout and grow a fifth faster and block the current half
-  as much again. It holds the population in range (see "Balancing the population").
-- `gentle`: drops are much more frequent, and vary in size, intensity and how far apart they
-  are. Founders come one at a time, every second or two, into any smaller thicket picked at random,
-  neither towards other sabpoles nor away from them, so they spread through the world on the currents.
-
-**Founders are the same in every world for now**, made by `Founders` and `FounderMutation` in the Evolution project. They're much like what `gentle`'s were. The
-`founder.genome.json` files are still in the Genesis folders, but nothing reads them. Founders are minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
+**Founders are the same in every world for now**, made by `Founders` and `FounderMutation` in the Evolution project. They're minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
 fins or tail. Willingness to father and to eat are at maximum, and willingness to mother
 goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
 so that they're likelier to conceive where there's food to eat for two. Currents carry them about, which is how they meet, and with nothing to exert
@@ -303,10 +300,34 @@ A sabpole is three things with different lifetimes:
 - **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
   weights, what learning is trying out on top of them, the running satisfaction average, and what each neuron last output.
 
-The Evolution project has no dependency on Sabric or the engine. The engine reads what it needs from a phenotype once, into an `Anatomy`.
+A `Sabpole` has a phenotype, and most of its state. The rest is in its organs and its brain. A body only ever belongs to one sabpole.
 
 **Genes** are properties of organs, each with a range, how much it drifts, and whether it's circular. Every gene has a dimorphism (see Reproduction), except for those of
 connections. Circular genes blend the short way round.
+
+## Organs
+
+Everything about what an organ does is in its own class, found by its `[Organ]` attribute. `Sabpole` only gets them all to do it in the right order. An organ takes part in as much of that as it implements:
+
+| | |
+|---|---|
+| `ISense` | senses something, once for each step of the brain |
+| `IMovingOrgan` | pushes its sabpole along, slows it or turns it |
+| `IBrakingOrgan` | helps with holding still, the cheapest first |
+| `IActiveOrgan` | does something of its own every tick |
+| `ITouchingOrgan` | takes notice of touching another sabpole |
+
+What's true of a whole type is in static members with defaults, and a type of its own can override any of them:
+
+- **Costs** are worked out for all of a sabpole's organs of one type together, from an `OrganCostContext`: what they cost to have, and to use as they're being used, how many parts they count as for pregnancy
+  and birth, and how much heavier they make it. That has the world and the sabpole too, so costs can go by anything about either, and help with those that go up faster than evenly. Several types can be counted as one, as
+  every kind of neuron is.
+- **State** that changes during life is any property marked `[State]`, and is saved.
+- **Built in** ones, which every body has, have a `BuiltInId`.
+
+**Eating and reproduction are part of the body itself for now**, in files of their own beside it, as is what feels good and bad.
+
+What still takes more than new classes there: drawing them, which is all in `SabpoleView`, and anything new about the world itself.
 
 ## Brains
 
@@ -348,7 +369,7 @@ doesn't mutate, and nor do its connections.
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
 
-Learning is driven by **satisfaction**. **For now that's hardcoded**, so that there are fewer things evolving at once. These add up, to no more than 1 either way,
+Learning is driven by **satisfaction**. For now what satisfies them is the same for all of them. These add up, to no more than 1 either way,
 and each has a setting for how strong it is:
 
 | Feels good | | Feels bad | |
@@ -385,7 +406,12 @@ can emerge.
 **Everything a sabpole has beyond what every body has comes from a mutation**, each with an identity of its own. Two sabpoles have the same mutation only if they both
 inherited it. A child gets every mutation both parents have, and each that only one has half the time. Mutations are never lost, only undone by others.
 
+**An organ that both parents have is always passed on**, even if they got it from different mutations: a child that would have inherited neither gets one of them. Once in a while, less than one time in a
+thousand, what other mutations do to it means it still doesn't.
+
 **New mutations.** Each organ a child has gets a chance at each type of mutation that applies to it, so the more complex it is, the more it mutates:
+
+How likely each is is a setting.
 
 | What it happens to | What can happen |
 |---|---|
@@ -546,12 +572,16 @@ worth having shows in whether it spreads.
 **Fertility.** The more different two parents are, the more likely the pairing is infertile, in proportion, up to certain at the mother's `FertileDistance` gene. The
 father's doesn't count. Founders' is 0.77.
 They still might try to mate, and still pay for trying, so there's an advantage to being
-selective about whom to try with. **How different they are is a stand-in for now**: how many mutations only one of them has, times `MutationDistance`, which is 0.01. A count above each sabpole of how many others it isn't more likely than not to be
+selective about whom to try with. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
+
+**How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail or an eye counts for 3 times that,
+rods or a cone for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Each mutation also varies a little of its own, for good. The values of genes that both have
+count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned.
 
 ## Showing sabpoles
 
-Eyes, fins and tails are drawn relative to those of the founders `classic` used to have, so that sabpoles from different worlds can be compared by eye.
+Eyes, fins and tails are drawn relative to usual sizes that are the same in every world, so that sabpoles from different worlds can be compared by eye.
 
 **Showing the eyes.** Each eye is drawn from its own genes:
 
@@ -602,8 +632,7 @@ being alive costs, two 30%, four 150%, and so on. They add to how long a child i
 
 Everything but its brain is per unit of body area. That costs a full-grown sabpole the same whatever its size, and one that's
 still growing less, in proportion to how much of its full-grown area it has. So it takes the same share of what it can hold, and wears it out as fast, all
-its life, but more for a kind with small adults than for one with big ones. It was tuned so that `classic`'s founders, when they had eyes, fins and a tail, paid about a hundredth of their
-capacity a second between them. Trying to mate, growing and
+its life, but more for a kind with small adults than for one with big ones. Trying to mate, growing and
 giving birth cost what they do on top.
 
 **Holding more energy** is a gene, `energyStorage`: how many times as much as usual it can hold for its size, from half to 4, with founders at 1. It costs nothing to have, but makes it heavier: half as heavy again
@@ -617,7 +646,7 @@ of it as a share of what a sabpole can hold is at an `EnergyMultiplier` of 1.
 
 ## Balancing the population
 
-An experiment, on in `lively` at a `BalancingStrength` of 2 and off elsewhere, where that's 0. It's for watching what a stable population turns into without having found settings that are stable by
+An experiment, on in `lively` at a `BalancingStrength` of 2, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
 themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
 multiplying `EnergyMultiplier`, so every sabpole feels it alike.
 

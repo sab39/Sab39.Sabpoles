@@ -33,9 +33,6 @@
     "brainStepsPerSecond",
     "plantHue",
 
-    // Whether satisfaction can evolve isn't up to the search.
-    "hardcodedSatisfaction",
-
     // This holds the population in range by force, so turning it on would be cheating.
     "balancingStrength",
     "balancingAwaitsBoom",

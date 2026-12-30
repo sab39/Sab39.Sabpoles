@@ -8,7 +8,7 @@ that (see "Learning and inheritance" in `brains.md`).
 
 ## Eating meat
 
-- **Hardcoded satisfaction goes by what a creature could eat**, not by plants. So getting to where it could eat meat should feel as good as getting onto a plant does to one that eats those.
+- **What feels good goes by what a creature could eat**, not by plants. So getting to where it could eat meat should feel as good as getting onto a plant does to one that eats those.
 - **Carcasses.** Dead creatures leave carcasses, which meat-eaters can eat.
 - **Meat-eating efficiency as a gene.** Today's eating efficiency becomes plant-eating efficiency, and
   eating meat has one of its own. Each makes the other less effective in some way, so that there's a cost to

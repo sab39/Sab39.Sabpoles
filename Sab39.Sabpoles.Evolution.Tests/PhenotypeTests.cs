@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
@@ -13,7 +13,7 @@ public sealed class PhenotypeTests
     /// <summary>
     /// Has one organ, <c>outer</c>, with <c>inner</c> inside it.
     /// </summary>
-    private readonly Phenotype parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])));
+    private readonly Phenotype parent = new(new(new([new TestMutation("mutation", (body, builder) => builder.AddOrgan<TestOrgan>("inner", builder.AddOrgan<TestOrgan>("outer", body)))])), TestWorld.Default);
 
     /// <summary>
     /// Whether an organ is the body itself or one of the test's, rather than one that's built in.
@@ -22,15 +22,15 @@ public sealed class PhenotypeTests
 
     [TestMethod]
     public void HueIsFromItsMutationsAndItsOwnShift()
-        => Assert.AreEqual(20, new Phenotype(new(new([new TestMutation("mutation") { HueShift = 100 }])), 10).Hue, 0.001f);
+        => Assert.AreEqual(20, new Phenotype(new(new([new TestMutation("mutation") { HueShift = 100 }])), TestWorld.Default, 10).Hue, 0.001f);
 
     [TestMethod]
     public void ChildDoesNotInheritItsParentsOwnHueShifts()
     {
-        Phenotype shifted = new(new(new([])), 50);
+        Phenotype shifted = new(new(new([])), TestWorld.Default, 50);
 
         // A roll of 0 gives the child no shift of its own.
-        Assert.AreEqual(Hues.Starting, Phenotype.ChildOf(shifted, shifted, [], new FixedRandom(0)).Hue);
+        Assert.AreEqual(Hues.Starting, Phenotype.ChildOf(shifted, shifted, TestWorld.Default, [], new FixedRandom(0)).Hue);
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public sealed class PhenotypeTests
         TestMutationType first = new(context => record("first", context));
         TestMutationType second = new(context => record("second", context));
 
-        Phenotype.ChildOf(this.parent, this.parent, [first, second], new Random(1));
+        Phenotype.ChildOf(this.parent, this.parent, TestWorld.Default, [first, second], new Random(1));
 
         CollectionAssert.AreEqual(
             new[] { "first body", "second body", "first outer", "second outer", "first inner", "second inner" },
@@ -64,7 +64,7 @@ public sealed class PhenotypeTests
             return null;
         });
 
-        var child = Phenotype.ChildOf(this.parent, this.parent, [type], random);
+        var child = Phenotype.ChildOf(this.parent, this.parent, TestWorld.Default, [type], random);
 
         Assert.HasCount(3, contexts);
         foreach (var context in contexts)
@@ -83,7 +83,7 @@ public sealed class PhenotypeTests
     {
         TestMutationType type = new(context => context.Organ is SabpoleBody ? TestMutation.Adding("new", "new") : null);
 
-        var child = Phenotype.ChildOf(this.parent, this.parent, [type], new Random(1));
+        var child = Phenotype.ChildOf(this.parent, this.parent, TestWorld.Default, [type], new Random(1));
 
         CollectionAssert.AreEqual(new MutationId[] { "mutation", "new" }, child.Mutations.Mutations.Select(mutation => mutation.Id).ToArray());
         Assert.IsNotNull(child.Body.GetOrgan("inner"));
@@ -97,12 +97,12 @@ public sealed class PhenotypeTests
         List<MutationId> applied = [];
         TestMutation create(MutationId id, int sequence) => new(id, (_, _) => applied.Add(id)) { Sequence = sequence };
 
-        Phenotype mother = new(new(new([create("a", 0), create("b", 1)])));
+        Phenotype mother = new(new(new([create("a", 0), create("b", 1)])), TestWorld.Default);
         applied.Clear();
 
         var next = 2;
         TestMutationType type = new(context => next < 5 ? create($"new{next}", next++) : null);
-        Phenotype.ChildOf(mother, mother, [type], new Random(1));
+        Phenotype.ChildOf(mother, mother, TestWorld.Default, [type], new Random(1));
 
         CollectionAssert.AreEqual(new MutationId[] { "a", "b", "new2", "new3", "new4" }, applied);
     }
@@ -119,7 +119,7 @@ public sealed class PhenotypeTests
             return null;
         });
 
-        Phenotype.ChildOf(this.parent, this.parent, [adding, watching], new Random(1));
+        Phenotype.ChildOf(this.parent, this.parent, TestWorld.Default, [adding, watching], new Random(1));
 
         CollectionAssert.AreEqual(new OrganId[] { "body", "outer", "inner" }, chances);
     }
@@ -135,7 +135,7 @@ public sealed class PhenotypeTests
             return null;
         });
 
-        var child = Phenotype.ChildOf(this.parent, this.parent, [removing, watching], new Random(1));
+        var child = Phenotype.ChildOf(this.parent, this.parent, TestWorld.Default, [removing, watching], new Random(1));
 
         CollectionAssert.AreEqual(new OrganId[] { "body" }, chances);
         Assert.IsEmpty(child.Body.GetOrgans<TestOrgan>());
@@ -162,11 +162,11 @@ public sealed class PhenotypeTests
     private static Phenotype Breed(int seed)
     {
         Random random = new(seed);
-        Phenotype[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(random))];
+        Phenotype[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(TestWorld.Default, random))];
 
         for (var generation = 0; generation < 100; generation++)
         {
-            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], MutationTypes.All, random))];
+            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], TestWorld.Default, MutationTypes.All, random))];
         }
 
         return population[0];
@@ -176,11 +176,11 @@ public sealed class PhenotypeTests
     public void EvolvedBodiesHoldTogether()
     {
         Random random = new(1);
-        Phenotype[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(random))];
+        Phenotype[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(TestWorld.Default, random))];
 
         for (var generation = 0; generation < 150; generation++)
         {
-            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], MutationTypes.All, random))];
+            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], TestWorld.Default, MutationTypes.All, random))];
         }
 
         foreach (var body in population.Select(sabpole => sabpole.Body))
@@ -195,7 +195,7 @@ public sealed class PhenotypeTests
         // Made again from its genome, each comes out the same as it was when its new mutations happened to a body it already had.
         foreach (var sabpole in population)
         {
-            Phenotype again = new(sabpole.Genome, sabpole.HueShift);
+            Phenotype again = new(sabpole.Genome, TestWorld.Default, sabpole.HueShift);
 
             CollectionAssert.AreEqual(getOrgans(sabpole), getOrgans(again));
             CollectionAssert.AreEquivalent(sabpole.Genome.Genes, again.Genome.Genes);
@@ -217,13 +217,13 @@ public sealed class PhenotypeTests
     [TestMethod]
     public void ChildIsAGenerationAfterTheLaterOfItsParents()
     {
-        var founder = Founders.Create(new Random(1));
-        var child = Phenotype.ChildOf(founder, founder, [], new Random(1));
-        var grandchild = Phenotype.ChildOf(founder, child, [], new Random(1));
+        var founder = Founders.Create(TestWorld.Default, new Random(1));
+        var child = Phenotype.ChildOf(founder, founder, TestWorld.Default, [], new Random(1));
+        var grandchild = Phenotype.ChildOf(founder, child, TestWorld.Default, [], new Random(1));
 
         Assert.AreEqual(0, founder.Generation);
         Assert.AreEqual(1, child.Generation);
         Assert.AreEqual(2, grandchild.Generation);
-        Assert.AreEqual(2, new Phenotype(grandchild.Genome).Generation);
+        Assert.AreEqual(2, new Phenotype(grandchild.Genome, TestWorld.Default).Generation);
     }
 }

@@ -39,7 +39,7 @@ else
         if (!int.TryParse(address.GetValueOrDefault("seed"), out var seed) || !Genesis.Names.Contains(genesis)) return;
 
         var session = SabpolesSession.Create(seed, genesis);
-        foreach (var rule in RuleDescriptor.All)
+        foreach (var rule in Settings.All)
         {
             if (float.TryParse(address.GetValueOrDefault(rule.FileName), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && rule.IsValid(value)) rule[session.World] = value;
         }
@@ -87,7 +87,7 @@ else
     private void PutInAddress(SabpolesSession? session, string? genesis)
     {
         Dictionary<string, object?> parameters = new() { ["seed"] = session?.Seed, ["genesis"] = genesis };
-        foreach (var rule in RuleDescriptor.All) parameters[rule.FileName] = null;
+        foreach (var rule in Settings.All) parameters[rule.FileName] = null;
         foreach (var rule in session?.World.ChangedRules ?? []) parameters[rule.FileName] = rule[session!.World].ToString(CultureInfo.InvariantCulture);
 
         var address = this.navigation.GetUriWithQueryParameters(parameters);

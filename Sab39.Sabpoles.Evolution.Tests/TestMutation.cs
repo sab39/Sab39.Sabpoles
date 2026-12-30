@@ -4,17 +4,19 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Tests;
 
 /// <summary>
-/// A mutation that does whatever a test says, to the body unless it says otherwise. It has no type.
+/// A mutation that does whatever a test says, to the body unless it says otherwise.
 /// </summary>
 public sealed class TestMutation(MutationId id, Action<IOrgan, BodyBuilder>? apply = null) : IMutation
 {
     private readonly Action<IOrgan, BodyBuilder>? apply = apply;
 
-    public IMutationType Type => throw new NotSupportedException();
+    public IMutationType Type { get; } = new TestMutationType(_ => null);
 
     public MutationId Id { get; } = id;
 
     public float HueShift { get; init; }
+
+    public float DistanceFactor { get; init; } = 1;
 
     public int Sequence { get; init; }
 

@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 
@@ -16,7 +16,7 @@ public sealed class BrainTests
     /// <summary>
     /// Has a connection from <c>energy</c> to <c>eat</c>.
     /// </summary>
-    private readonly Phenotype connected = new Phenotype(new(new([]))).Connect("connections", ("energy", "eat", 0.5f));
+    private readonly Phenotype connected = new Phenotype(new(new([])), TestWorld.Default).Connect("connections", ("energy", "eat", 0.5f));
 
     private Phenotype Form<TMutation>()
         where TMutation : class, IMutation<TMutation>
@@ -41,7 +41,7 @@ public sealed class BrainTests
     {
         this.connected.GetConnection("energy", "eat")!.PassedOnChange = 0.1f;
 
-        var child = Phenotype.ChildOf(this.connected, this.connected, [], new FixedRandom(0));
+        var child = Phenotype.ChildOf(this.connected, this.connected, TestWorld.Default, [], new FixedRandom(0));
 
         Assert.AreEqual(0.6f, child.Genome.Genes[new(energyToEat, nameof(ConnectionOrgan.Weight))].Value, Tolerance);
     }
@@ -56,16 +56,16 @@ public sealed class BrainTests
         for (var i = 1; i < count; i++) sabpole = sabpole.Mutate<GainConnectionMutation>("energy", this.random);
 
         Assert.AreEqual(count, sabpole.Body.GetOrgans<ConnectionOrgan>().Count(connection => connection.Source == "energy"));
-        Assert.IsNull(NewConnection.Pick(sabpole.Body, (IReceptor)sabpole.Body.Find("energy")!, this.random));
+        Assert.IsNull(NewConnection.Pick(TestWorld.Default, sabpole.Body, (IReceptor)sabpole.Body.Find("energy")!, this.random));
     }
 
     [TestMethod]
     public void AlwaysOffOnlyConnectsToHighestAndLowest()
     {
-        Assert.IsNull(NewConnection.Pick(this.connected.Body, (IReceptor)this.connected.Body.Find("off")!, this.random));
+        Assert.IsNull(NewConnection.Pick(TestWorld.Default, this.connected.Body, (IReceptor)this.connected.Body.Find("off")!, this.random));
 
         var highest = Form<FormHighestNeuronMutation>();
-        Assert.AreEqual(GetNeuron(highest).Id, NewConnection.Pick(highest.Body, (IReceptor)highest.Body.Find("off")!, this.random)?.Target);
+        Assert.AreEqual(GetNeuron(highest).Id, NewConnection.Pick(TestWorld.Default, highest.Body, (IReceptor)highest.Body.Find("off")!, this.random)?.Target);
     }
 
     [TestMethod]
@@ -74,9 +74,9 @@ public sealed class BrainTests
     [DataRow(0.06f, false)]
     public void OnlyWeakConnectionsAreLost(float weight, bool isLost)
     {
-        var sabpole = new Phenotype(new(new([]))).Connect("connections", ("energy", "eat", weight));
+        var sabpole = new Phenotype(new(new([])), TestWorld.Default).Connect("connections", ("energy", "eat", weight));
         var type = MutationType<LoseConnectionMutation>.Instance;
-        var mutation = type.GetMutationFor(new(type, sabpole, sabpole.Body.Find(energyToEat)!, new FixedRandom(0)));
+        var mutation = type.GetMutationFor(new(type, TestWorld.Default, sabpole, sabpole.Body.Find(energyToEat)!, new FixedRandom(0)));
 
         Assert.AreEqual(isLost, mutation is not null);
         if (mutation is not null) Assert.IsNull(sabpole.With(mutation).GetConnection("energy", "eat"));
@@ -128,7 +128,7 @@ public sealed class BrainTests
         check(Form<FormLowestNeuronMutation>(), -0.3f);
 
         static void check(Phenotype sabpole, float expected)
-            => Assert.AreEqual(expected, GetNeuron(sabpole).Combine(GetInputs(sabpole, ("energy", 0.5f), ("plants", -0.3f), ("speed", 0.2f))), Tolerance);
+            => Assert.AreEqual(expected, GetNeuron(sabpole).Combine(GetInputs(sabpole, ("energy", 0.5f), ("plants", -0.3f), ("speed", 0.2f)), TestWorld.Default), Tolerance);
     }
 
     [TestMethod]
@@ -136,7 +136,7 @@ public sealed class BrainTests
     {
         foreach (var sabpole in new[] { Form<FormAddingNeuronMutation>(), Form<FormMultiplyingNeuronMutation>(), Form<FormHighestNeuronMutation>(), Form<FormLowestNeuronMutation>(), Form<FormChangeNeuronMutation>() })
         {
-            Assert.AreEqual(0, GetNeuron(sabpole).Combine([]));
+            Assert.AreEqual(0, GetNeuron(sabpole).Combine([], TestWorld.Default));
         }
     }
 
@@ -147,11 +147,11 @@ public sealed class BrainTests
         var neuron = GetNeuron(sabpole);
         var (low, high) = (GetInputs(sabpole, ("energy", 0.2f)), GetInputs(sabpole, ("energy", 0.7f)));
 
-        Assert.AreEqual(0, neuron.Combine(low));
-        Assert.AreEqual(0.5f, neuron.Combine(high), Tolerance);
+        Assert.AreEqual(0, neuron.Combine(low, TestWorld.Default));
+        Assert.AreEqual(0.5f, neuron.Combine(high, TestWorld.Default), Tolerance);
 
-        for (var i = 0; i < 1000; i++) neuron.Combine(high);
-        Assert.AreEqual(0, neuron.Combine(high), Tolerance);
+        for (var i = 0; i < 1000; i++) neuron.Combine(high, TestWorld.Default);
+        Assert.AreEqual(0, neuron.Combine(high, TestWorld.Default), Tolerance);
     }
 
     /// <summary>
@@ -242,7 +242,7 @@ public sealed class BrainTests
         var split = whole.Mutate<SplitNeuronMutation>(GetNeuron(whole).Id, this.random);
 
         // Every value it has now is its own, rather than worked out from the neuron that split.
-        Phenotype child = new(new(split.Mutations, split.Genome.Genes));
+        Phenotype child = new(new(split.Mutations, split.Genome.Genes), TestWorld.Default);
 
         CollectionAssert.AreEquivalent(split.Genome.Genes, child.Genome.Genes);
         AssertSameOutputs(whole, child);
@@ -251,7 +251,7 @@ public sealed class BrainTests
     [TestMethod]
     public void NeuronsThatCannotDoAnythingAreUseless()
     {
-        var sabpole = new Phenotype(new(new([]))).With(new TestMutation("loop", (body, builder) =>
+        var sabpole = new Phenotype(new(new([])), TestWorld.Default).With(new TestMutation("loop", (body, builder) =>
         {
             // Nothing gets to the first two, and the third doesn't get anywhere.
             foreach (var id in new OrganId[] { "a", "b", "c", "used" }) builder.AddOrgan<AddingNeuron>(id, body);

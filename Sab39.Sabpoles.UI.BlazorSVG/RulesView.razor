@@ -18,7 +18,7 @@
         <p class="@(this.isProblem ? "problem" : null)" role="status">@this.loaded</p>
     }
 </div>
-@foreach (var group in RuleDescriptor.All.Where(IsShown).GroupBy(rule => rule.Group))
+@foreach (var group in Settings.All.Where(IsShown).GroupBy(rule => rule.Group))
 {
     <details @key="group.Key" open="@(isNarrowed ? true : null)">
         <summary>@group.Key@(ChangedIn(group.Key))</summary>

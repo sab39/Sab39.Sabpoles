@@ -1,3 +1,6 @@
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Universe;
+
 namespace Sab39.Sabpoles.Engine;
 
 /// <summary>
@@ -37,7 +40,7 @@ internal sealed class GeneticSurvey
     private const float LeastDistance = 0.05f;
 
     /// <summary>
-    /// How different any two are on average: see <see cref="Anatomy.DistanceTo"/>. 0 until it's finished once.
+    /// How different any two are on average: see <see cref="GeneticDistance"/>. 0 until it's finished once.
     /// </summary>
     public float Distance { get; set; }
 
@@ -46,7 +49,7 @@ internal sealed class GeneticSurvey
     /// </summary>
     public int Groups { get; set; }
 
-    private readonly List<Anatomy> compared = [];
+    private readonly List<Phenotype> compared = [];
     private readonly float[,] distances = new float[MostCompared, MostCompared];
 
     // The next pair to compare, the second always after the first.
@@ -68,7 +71,7 @@ internal sealed class GeneticSurvey
             // Evenly spread through the order they came into the world in. Not at random, so as not to use up any of
             // the world's random numbers.
             var count = int.Min(MostCompared, sabpoles.Count);
-            this.compared.AddRange(Enumerable.Range(0, count).Select(i => sabpoles[i * sabpoles.Count / count].Anatomy));
+            this.compared.AddRange(Enumerable.Range(0, count).Select(i => sabpoles[i * sabpoles.Count / count].Phenotype));
             this.next = (0, 1);
         }
 
@@ -76,7 +79,7 @@ internal sealed class GeneticSurvey
         {
             var (first, second) = this.next;
             var (one, other) = (this.compared[first], this.compared[second]);
-            this.distances[first, second] = this.distances[second, first] = one.DistanceTo(other, world);
+            this.distances[first, second] = this.distances[second, first] = GeneticDistance.Between(one, other, world);
 
             this.next = second + 1 < this.compared.Count ? (first, second + 1) : (first + 1, first + 2);
             if (this.next.Second < this.compared.Count) continue;

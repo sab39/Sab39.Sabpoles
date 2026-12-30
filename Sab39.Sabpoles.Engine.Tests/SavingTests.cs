@@ -1,6 +1,13 @@
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
+
 namespace Sab39.Sabpoles.Engine.Tests;
 
 [TestClass]
@@ -87,10 +94,24 @@ public sealed class SavingTests
         AssertSame(expected, actual);
 
         // Or this wouldn't be testing much.
-        var sabpoles = original.CurrentSpace.GameObjects.OfType<Sabpole>().ToList();
-        Assert.IsGreaterThan(1, sabpoles.Max(sabpole => sabpole.Anatomy.Generation));
-        Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Anatomy.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
-        Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Pregnancy is not null));
+        var sabpoles = original.CurrentSpace.Sabpoles.ToList();
+        Assert.IsGreaterThan(1, sabpoles.Max(sabpole => sabpole.Phenotype.Generation));
+        Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
+        Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Body.Pregnancy is not null));
+    }
+
+    [TestMethod]
+    public void HistoryCountsHuesAndEveryMeasureOfOrgans()
+    {
+        var session = Start();
+        Run(session, 0, 20);
+
+        var now = session.History.Latest!;
+        Assert.IsGreaterThan(0, now.Population);
+        Assert.AreEqual(now.Population, now[Spread.Hue].Total);
+        Assert.IsLessThan(Spread.HueSteps, now[Spread.Hue].Highest);
+        Assert.AreEqual(now.Population, now[Spread.Connections].Total);
+        foreach (var measure in OrganMeasure.All) Assert.Contains(Spread.Of(measure), Spread.All);
     }
 
     /// <summary>
@@ -129,7 +150,7 @@ public sealed class SavingTests
 
         const string moved = "sabpoles/zzzzzzzz";
         const string mutation = """
-            { "type": "GainConnection", "connection": { "target": "eat", "weight": 0.5 }, "origin": { "id": "abcdefgh", "sequence": 99, "hueShift": 1, "organ": "bump" } }
+            { "type": "GainConnection", "connection": { "target": "eat", "weight": 0.5 }, "origin": { "id": "abcdefgh", "sequence": 99, "hueShift": 1, "distanceFactor": 1.1, "organ": "bump" } }
             """;
         var newGenome = genome.Value.Replace("\"founder\"", "\"founder\", \"abcdefgh\"")
             .Replace("\"genes\": {", "\"genes\": { \"bump->eat\": { \"weight\": { \"value\": 0.5 }, \"plasticity\": { \"value\": 0.1 } },");
@@ -141,11 +162,11 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 10, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 11, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
-        var sabpole = loaded.CurrentSpace.GameObjects.OfType<Sabpole>().Single(each => each.Id == "zzzzzzzz");
-        Assert.IsTrue(sabpole.Anatomy.Phenotype.Mutations.Mutations.Any(each => each.Id == "abcdefgh"));
+        var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");
+        Assert.IsTrue(sabpole.Phenotype.Mutations.Mutations.Any(each => each.Id == "abcdefgh"));
 
         // From then on it's one of the world's own.
         StringAssert.Contains(GetFiles(Save(loaded))["mutations.json"], "abcdefgh");
@@ -174,8 +195,8 @@ public sealed class SavingTests
 
         var loaded = SabpolesSession.Load(WithFiles(saved, ("mutations.json", Regex.Replace(mutations, @"""GainFins"",\s*", ""))));
 
-        Assert.HasCount(session.World.MutationTypes.Length - 1, loaded.World.MutationTypes);
-        Assert.IsFalse(loaded.World.MutationTypes.Any(type => type.Identifier == "GainFins"));
+        Assert.HasCount(session.World.Get<MutationSettings>().Types.Length - 1, loaded.World.Get<MutationSettings>().Types);
+        Assert.IsFalse(loaded.World.Get<MutationSettings>().Types.Any(type => type.Identifier == "GainFins"));
     }
 
     [TestMethod]
@@ -185,7 +206,7 @@ public sealed class SavingTests
         using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
-            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3 } }""");
+            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3, "gainChance": 0.5, "thinkingCost": 1.6 } }""");
         }
 
         var session = SabpolesSession.Create(1);
@@ -198,13 +219,13 @@ public sealed class SavingTests
     [TestMethod]
     public void SettingsRoundTrip()
     {
-        var session = SabpolesSession.Create(1, "gentle", rules);
+        var session = SabpolesSession.Create(1, rules: rules);
         MemoryStream stream = new();
         session.SaveSettings(stream);
 
         var other = SabpolesSession.Create(1, "lively");
         other.LoadSettings(new MemoryStream(stream.ToArray()));
 
-        foreach (var rule in RuleDescriptor.All) Assert.AreEqual(rule[session.World], rule[other.World], rule.Name);
+        foreach (var rule in Settings.All) Assert.AreEqual(rule[session.World], rule[other.World], rule.Name);
     }
 }

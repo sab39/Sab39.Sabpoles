@@ -8,11 +8,13 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// Loses an eye, with everything in it.
 /// </summary>
 [Mutation]
-public sealed class LoseEyeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<EyeOrgan>(origin), IMutation<LoseEyeMutation>
+public sealed class LoseEyeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<EyeOrgan>(origin), IMutation<LoseEyeMutation>, IUndoingMutation
 {
     public static string Name => "lose an eye";
 
     public static float Likelihood => 0.01f;
+
+    public static float DistanceWeight => 3;
 
     public static LoseEyeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 

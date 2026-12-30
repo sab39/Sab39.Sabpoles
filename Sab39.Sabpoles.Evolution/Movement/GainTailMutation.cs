@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
@@ -17,6 +17,8 @@ public sealed class GainTailMutation(MutationOrigin origin) : MutationBase<Sabpo
     public static string Name => "gain a tail";
 
     public static float Likelihood => 0.04f;
+
+    public static float DistanceWeight => 3;
 
     public static GainTailMutation? Create(MutationContext context)
         => context.Sabpole.Body.GetOrgan(TailOrgan.UniqueId) is not null ? null : new(context.CreateOrigin());

@@ -2,7 +2,11 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine.Saving;
 
@@ -52,8 +56,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
 
         foreach (var sabpole in Sabpoles)
         {
-            write($"{SabpolesFolder}{sabpole.Id}{GenomeSuffix}", GenomeFiles.ToFile(sabpole.Anatomy.Phenotype), FilesContext.Default.GenomeFile);
-            write($"{SabpolesFolder}{sabpole.Id}{StateSuffix}", sabpole.ToFile(), FilesContext.Default.StateFile);
+            write($"{SabpolesFolder}{sabpole.Id}{GenomeSuffix}", GenomeFiles.ToFile(sabpole.Phenotype), FilesContext.Default.GenomeFile);
+            write($"{SabpolesFolder}{sabpole.Id}{StateSuffix}", StateFiles.ToFile(sabpole), FilesContext.Default.StateFile);
         }
     }
 
@@ -88,13 +92,13 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         var founder = ReadFounderSize(open);
         var (file, world) = Read(open, WorldName, FilesContext.Default.WorldFile, file =>
         {
-            World world = new(CurrentRules(file, founder));
+            var world = Settings.CreateWorld(GetCurrentRules(file, founder));
             if (rules is not null) world.Change(rules);
 
             CheckWorld(file, world);
             if (present.Count > 0 && file.Format < Files.Format)
             {
-                throw new InvalidDataException("Its sabpoles are from before they evolved by the mutations they do now. Its settings can still be loaded on their own.");
+                throw new InvalidDataException("Its sabpoles are from an older version. Its settings can still be loaded on their own.");
             }
 
             return (file, world);
@@ -104,7 +108,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         if (ReadMutations(open, MutationsName) is { } shared)
         {
             AddMutations(mutations, shared);
-            if (shared.Types is { } types) world.MutationTypes = [.. types.Select(FindMutationType)];
+            if (shared.Types is { } types) world.Get<MutationSettings>().Types = [.. types.Select(FindMutationType)];
         }
 
         List<Sabpole> sabpoles = [];
@@ -117,8 +121,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
                 AddMutations(known, own);
             }
 
-            var phenotype = Read(open, $"{SabpolesFolder}{id}{GenomeSuffix}", FilesContext.Default.GenomeFile, genome => GenomeFiles.FromFile(genome, known));
-            sabpoles.Add(Read(open, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, state => Sabpole.FromFile(world, id, new(phenotype), state, known)));
+            var phenotype = Read(open, $"{SabpolesFolder}{id}{GenomeSuffix}", FilesContext.Default.GenomeFile, genome => GenomeFiles.FromFile(genome, world, known));
+            sabpoles.Add(Read(open, $"{SabpolesFolder}{id}{StateSuffix}", FilesContext.Default.StateFile, state => StateFiles.FromFile(world, id, phenotype, state, known)));
         }
 
         return new(file, world, sabpoles) { History = ReadHistory(open) };
@@ -166,14 +170,37 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         return Read(open, WorldName, FilesContext.Default.WorldFile, file =>
         {
             Files.CheckFormat(file.Format, Files.OldestSettingsFormat);
-            return new World(CurrentRules(file, founder));
+            return Settings.CreateWorld(GetCurrentRules(file, founder));
         }, Files.OldestSettingsFormat);
     }
 
     /// <summary>
     /// Rules there used to be, with nothing in their place that goes by the same thing.
     /// </summary>
-    private static readonly string[] gone = ["learningCost", "learningCostPerArea", "infertilityPerAverageDifference", "balancingLongestWait"];
+    private static readonly string[] gone =
+    [
+        "learningCost",
+        "learningCostPerArea",
+        "infertilityPerAverageDifference",
+        "balancingLongestWait",
+        "hardcodedSatisfaction",
+        "complexityGrowth",
+        "structuralDifference",
+        "neuronSplitChance",
+        "eyeSplitChance",
+        "coneSplitChance",
+        "neuronLossChance",
+        "neuronFormChance",
+        "newNeuronMultiplyChance",
+        "newNeuronChangeChance",
+        "newNeuronHighestChance",
+        "newNeuronLowestChance",
+        "addConnectionChance",
+        "dropConnectionChance",
+        "gainChance",
+        "firstEyeChance",
+        "lossChance",
+    ];
 
     /// <summary>
     /// The rules in a file as they are now, whenever it was saved.
@@ -184,38 +211,38 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     /// fraction of what its size came to in how long it's carried and what giving birth to it costs, so each becomes what that was for
     /// one of the founders as it's born.
     /// </remarks>
-    private static OrderedDictionary<string, float> CurrentRules(WorldFile file, (float AdultRadius, float BirthSize) founder)
+    private static OrderedDictionary<string, float> GetCurrentRules(WorldFile file, (float AdultRadius, float BirthSize) founder)
     {
         var rules = file.Rules ?? [];
         OrderedDictionary<string, float> current = [with(rules)];
 
-        var area = Growth.Area(founder.AdultRadius);
+        var area = Circle.Area(founder.AdultRadius);
 
         foreach (var name in gone) current.Remove(name);
 
         if (current.Remove("thinkingCostPerArea", out var perArea)) current["thinkingCost"] = perArea * area;
         if (current.Remove("thinkingCost", out var thinking))
         {
-            current[Files.Name(nameof(WorldRules.NeuronCost))] = thinking / 16;
-            current[Files.Name(nameof(WorldRules.ConnectionCost))] = thinking / 53;
+            current[Files.Name(nameof(BrainSettings.NeuronCost))] = thinking / 16;
+            current[Files.Name(nameof(BrainSettings.ConnectionCost))] = thinking / 53;
         }
 
         if (current.Remove("complexityPerPart", out var perPart))
         {
-            var birthArea = Growth.Area(founder.AdultRadius * founder.BirthSize);
-            WorldRules defaults = new();
+            var birthArea = Circle.Area(founder.AdultRadius * founder.BirthSize);
+            ReproductionSettings defaults = new();
 
-            current[Files.Name(nameof(WorldRules.PregnancySecondsPerPart))]
-                = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(WorldRules.PregnancySecondsPerArea)), defaults.PregnancySecondsPerArea);
-            current[Files.Name(nameof(WorldRules.BirthCostPerPart))]
-                = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(WorldRules.BirthCostPerArea)), defaults.BirthCostPerArea);
+            current[Files.Name(nameof(ReproductionSettings.PregnancySecondsPerPart))]
+                = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.PregnancySecondsPerArea)), defaults.PregnancySecondsPerArea);
+            current[Files.Name(nameof(ReproductionSettings.BirthCostPerPart))]
+                = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.BirthCostPerArea)), defaults.BirthCostPerArea);
         }
 
         return current;
     }
 
     /// <summary>
-    /// How big founders were in a world from when that was saved with it, for <see cref="CurrentRules"/>, or what <c>classic</c>'s were if it doesn't
+    /// How big founders were in a world from when that was saved with it, for <see cref="GetCurrentRules"/>, or how big they mostly were before that if it doesn't
     /// say.
     /// </summary>
     private static (float AdultRadius, float BirthSize) ReadFounderSize(Func<string, Stream?> open)
@@ -268,7 +295,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     {
         Files.CheckFormat(file.Format, Files.OldestSettingsFormat);
 
-        var size = SabpolesSpace.WorldSize;
+        var size = Torus.Size;
         if (file.Size is { } saved && Files.ToVector(saved) != size) throw new InvalidDataException($"The world has to be {size.X} by {size.Y}.");
 
         if (file.Random is { } random && (random.Algorithm != SeededRandom.Algorithm || SeededRandom.FromState(random.State) is null))

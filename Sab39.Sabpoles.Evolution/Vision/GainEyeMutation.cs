@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 
@@ -14,30 +14,23 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewCone? cone, NewConnection connection)
     : MutationBase<SabpoleBody>(origin), IMutation<GainEyeMutation>
 {
-    private const float StartingFieldOfView = 90;
-    private const float StartingRange = 40;
-
-    /// <summary>
-    /// How closely it keeps to looking straight ahead. At 3, half are within 23 degrees.
-    /// </summary>
-    private const float DirectionFocus = 3;
-
-    private const float RodsChance = 1f / 3;
-
     public static string Name => "gain an eye";
 
     public static float Likelihood => 0.02f;
+
+    public static float DistanceWeight => 3;
 
     public static float GetLikelihoodFactor(MutationContext context) => EyeRarity.GetFactor(context);
 
     public static GainEyeMutation? Create(MutationContext context)
     {
         var random = context.Random;
-        if (NewConnection.Pick(context.Sabpole.Body, random) is not { } connection) return null;
+        var rules = context.World.Get<VisionSettings>();
+        if (NewConnection.Pick(context.World, context.Sabpole.Body, random) is not { } connection) return null;
 
         var side = random.NextSingle() < 0.5f ? 1 : -1;
-        var direction = side * float.Pow(random.NextSingle(), DirectionFocus) * 180;
-        var cone = random.NextSingle() < RodsChance ? null : NewCone.Pick(context.Sabpole.Mutations.Hue, random);
+        var direction = side * float.Pow(random.NextSingle(), rules.NewEyeFocus) * 180;
+        var cone = random.NextSingle() < rules.NewSensorRodsChance ? null : NewCone.Pick(context.World, context.Sabpole.Mutations.Hue, random);
 
         return new(context.CreateOrigin(), direction, cone, connection);
     }
@@ -56,12 +49,13 @@ public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewC
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
     {
+        var settings = builder.World.Get<VisionSettings>();
         var eye = builder.AddOrgan<EyeOrgan>(
             Id.GetOrganId(),
             body,
-            (nameof(EyeOrgan.Direction), new(Direction)),
-            (nameof(EyeOrgan.FieldOfView), new(StartingFieldOfView)),
-            (nameof(EyeOrgan.Range), new(StartingRange)));
+            settings.GetStartingGene(nameof(EyeOrgan.Direction), _ => Direction),
+            settings.GetStartingGene(nameof(EyeOrgan.FieldOfView), rules => rules.NewEyeFieldOfView),
+            settings.GetStartingGene(nameof(EyeOrgan.Range), rules => rules.NewEyeRange));
 
         SensorBase sensor = Cone is null ? RodsOrgan.AddTo(eye, builder) : ConeOrgan.AddTo(eye, Id.GetOrganId("cone"), Cone, builder);
         builder.Connect(sensor.Id, Connection.Target, Connection.Weight);

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Sab39.Sabric\Sab39.Sabric.Engine\Sab39.Sabric.Engine.csproj" />
     <ProjectReference Include="..\Sab39.Sabpoles.Evolution\Sab39.Sabpoles.Evolution.csproj" />
+    <ProjectReference Include="..\Sab39.Sabpoles.Universe\Sab39.Sabpoles.Universe.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -14,11 +15,6 @@
   <!-- What new worlds can start from, each a folder laid out as a saved world is: see Genesis.cs. -->
   <ItemGroup>
     <EmbeddedResource Include="Genesis\**\*.json" LogicalName="Genesis/%(RecursiveDir)%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <!-- For what the comments in them say about each rule: see RuleDescriptor.cs. -->
-  <ItemGroup>
-    <EmbeddedResource Include="WorldRules.cs;FixedForNow.cs" LogicalName="Rules/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

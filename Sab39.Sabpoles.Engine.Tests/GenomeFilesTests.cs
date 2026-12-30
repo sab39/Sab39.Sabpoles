@@ -18,11 +18,12 @@ public sealed class GenomeFilesTests
     private static Phenotype[] Evolve()
     {
         Random random = new(1);
-        Phenotype[] population = [.. Enumerable.Range(0, 30).Select(_ => Founders.Create(random))];
+        var world = Settings.CreateWorld();
+        Phenotype[] population = [.. Enumerable.Range(0, 30).Select(_ => Founders.Create(world, random))];
 
         for (var generation = 0; generation < 100; generation++)
         {
-            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], MutationTypes.All, random))];
+            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], world, MutationTypes.All, random))];
         }
 
         return population;
@@ -71,7 +72,7 @@ public sealed class GenomeFilesTests
         foreach (var phenotype in population)
         {
             var text = JsonSerializer.Serialize(GenomeFiles.ToFile(phenotype), FilesContext.Default.GenomeFile);
-            var loaded = GenomeFiles.FromFile(JsonSerializer.Deserialize(text, FilesContext.Default.GenomeFile)!, mutations);
+            var loaded = GenomeFiles.FromFile(JsonSerializer.Deserialize(text, FilesContext.Default.GenomeFile)!, Settings.CreateWorld(), mutations);
 
             // In the same order too, since that decides which random number each organ gets.
             CollectionAssert.AreEqual(getOrgans(phenotype), getOrgans(loaded));
@@ -90,18 +91,18 @@ public sealed class GenomeFilesTests
     [TestMethod]
     public void MissingMutationsAreNamed()
     {
-        var file = GenomeFiles.ToFile(Founders.Create(new Random(1))) with { Mutations = ["founder", "abcdefgh"] };
+        var file = GenomeFiles.ToFile(Founders.Create(Settings.CreateWorld(), new Random(1))) with { Mutations = ["founder", "abcdefgh"] };
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => GenomeFiles.FromFile(file, new Dictionary<MutationId, IMutation> { ["founder"] = FounderMutation.Instance }));
+        var problem = Assert.ThrowsExactly<InvalidDataException>(() => GenomeFiles.FromFile(file, Settings.CreateWorld(), new Dictionary<MutationId, IMutation> { ["founder"] = FounderMutation.Instance }));
         StringAssert.Contains(problem.Message, "abcdefgh");
     }
 
     [TestMethod]
     public void GenesHaveToBeInRange()
     {
-        var file = GenomeFiles.ToFile(Founders.Create(new Random(1)));
+        var file = GenomeFiles.ToFile(Founders.Create(Settings.CreateWorld(), new Random(1)));
         file.Genes["body"]["adultRadius"] = new(1000);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => GenomeFiles.FromFile(file, new Dictionary<MutationId, IMutation> { ["founder"] = FounderMutation.Instance }));
+        Assert.ThrowsExactly<InvalidDataException>(() => GenomeFiles.FromFile(file, Settings.CreateWorld(), new Dictionary<MutationId, IMutation> { ["founder"] = FounderMutation.Instance }));
     }
 }

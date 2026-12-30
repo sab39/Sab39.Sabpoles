@@ -1,4 +1,8 @@
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Probe.Searching;
 
@@ -114,8 +118,8 @@ internal sealed class Inventor
         this.settings = settings;
 
         var world = settings.Create(seed: 0, new Dictionary<string, float>()).World;
-        this.original = RuleDescriptor.All.ToDictionary(rule => rule, rule => rule[world]);
-        this.changeable = [.. RuleDescriptor.All.Where(settings.CanChange)];
+        this.original = Settings.All.ToDictionary(rule => rule, rule => rule[world]);
+        this.changeable = [.. Settings.All.Where(settings.CanChange)];
     }
 
     public float Original(RuleDescriptor rule) => this.original[rule];

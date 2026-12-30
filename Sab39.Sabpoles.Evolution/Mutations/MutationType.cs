@@ -20,15 +20,15 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
 
     public Type MutationClass => typeof(TMutation);
 
-    /// <summary>
-    /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child.
-    /// </summary>
+    /// <inheritdoc cref="IMutationType.Likelihood"/>
     public virtual float Likelihood => TMutation.Likelihood;
+
+    public virtual float DistanceWeight => TMutation.DistanceWeight;
 
     /// <summary>
     /// The chance of this type of mutation happening to one organ in particular, which is less the lower <see cref="SabpoleBody.Mutability"/> is.
     /// </summary>
-    public virtual float GetLikelihood(MutationContext context) => Likelihood * TMutation.GetLikelihoodFactor(context) * context.Sabpole.Body.Mutability.Value;
+    public virtual float GetLikelihood(MutationContext context) => context.World.Get<MutationSettings>().GetChance(this) * TMutation.GetLikelihoodFactor(context) * context.Sabpole.Body.Mutability.Value;
 
     /// <summary>
     /// Whether this type of mutation is for organs like <paramref name="organ"/>.

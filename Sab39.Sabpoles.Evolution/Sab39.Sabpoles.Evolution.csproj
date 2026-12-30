@@ -7,6 +7,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Sab39.Sabpoles.Universe\Sab39.Sabpoles.Universe.csproj" />
+  </ItemGroup>
+
+  <!-- For what the comments in them say about each rule: see RuleCatalog.cs. Any class of settings is found by being named like the rest. -->
+  <ItemGroup>
+    <EmbeddedResource Include="**\*Settings.cs" Exclude="bin\**;obj\**" LogicalName="Rules/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sab39.Sabpoles.Engine" />
     <InternalsVisibleTo Include="Sab39.Sabpoles.Evolution.Tests" />
   </ItemGroup>
 

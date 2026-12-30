@@ -1,4 +1,4 @@
-using Sab39.Sabpoles.Evolution.Brain;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 
@@ -12,7 +12,7 @@ public sealed class FounderTests
     [TestMethod]
     public void FoundersShareTheirMutationButNotTheirGenes()
     {
-        var (first, second) = (Founders.Create(this.random), Founders.Create(this.random));
+        var (first, second) = (Founders.Create(TestWorld.Default, this.random), Founders.Create(TestWorld.Default, this.random));
 
         CollectionAssert.AreEqual(first.Mutations.Mutations, second.Mutations.Mutations);
         Assert.AreNotEqual(first.Body.AdultRadius, second.Body.AdultRadius);
@@ -21,7 +21,7 @@ public sealed class FounderTests
     [TestMethod]
     public void FoundersMotherMoreReadilyOnAPlant()
     {
-        var founder = Founders.Create(this.random);
+        var founder = Founders.Create(TestWorld.Default, this.random);
 
         // About a third of the time off one, and over 90% when it's half covered, once it's a chance from 0 to 1.
         Assert.AreEqual(0.35f, (founder.GetOutput("mother", ("plants", -1)) + 1) / 2, 0.01f);
@@ -33,7 +33,7 @@ public sealed class FounderTests
     [TestMethod]
     public void FinsAndTailComeWiredUp()
     {
-        var founder = Founders.Create(this.random);
+        var founder = Founders.Create(TestWorld.Default, this.random);
         Assert.IsNull(founder.Body.GetOrgan<ThrustEffector>());
 
         var finned = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
@@ -50,7 +50,7 @@ public sealed class FounderTests
     [TestMethod]
     public void ThrustStaysAsLongAsThereIsSomethingToUseIt()
     {
-        var both = Founders.Create(this.random).Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random).Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
+        var both = Founders.Create(TestWorld.Default, this.random).Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random).Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
 
         var tailed = both.Mutate<LoseFinsMutation>(FinsOrgan.UniqueId, this.random);
         Assert.IsNotNull(tailed.GetConnection("plants", "thrust"));
@@ -69,9 +69,9 @@ public sealed class FounderTests
     [TestMethod]
     public void LowMutabilityMakesMutationsLessLikely()
     {
-        Phenotype sabpole = new(new(new([]), new Dictionary<Genes.GeneId, Genes.Gene> { [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(0.5f) }));
+        Phenotype sabpole = new(new(new([]), new Dictionary<Genes.GeneId, Genes.Gene> { [new(SabpoleBody.UniqueId, nameof(SabpoleBody.Mutability))] = new(0.5f) }), TestWorld.Default);
         var type = (Mutations.MutationType<GainFinsMutation>)Mutations.MutationType<GainFinsMutation>.Instance;
 
-        Assert.AreEqual(0.02f, type.GetLikelihood(new(type, sabpole, sabpole.Body, this.random)), 0.0001f);
+        Assert.AreEqual(0.02f, type.GetLikelihood(new(type, TestWorld.Default, sabpole, sabpole.Body, this.random)), 0.0001f);
     }
 }

@@ -1,5 +1,8 @@
+using System.Reflection;
+
 using Sab39.Core.Entities;
 using Sab39.Sabpoles.Evolution.Genes;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -16,7 +19,10 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
     /// <summary>
     /// For <see cref="IOrgan{TSelf}"/> and derived classes. Anything else wants the one that's already there.
     /// </summary>
-    protected internal OrganType() { }
+    protected internal OrganType()
+    {
+        this.hasCosts = new(FindCosts);
+    }
 
     private readonly GeneProperties<TOrgan> genes = new();
 
@@ -30,6 +36,42 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
 
         return organ;
     }
+
+    public virtual float GetDriftSize(World world, GeneType gene) => TOrgan.GetDriftSize(world, gene);
+
+    public IReadOnlyList<OrganState> State { get; } = OrganState.FindAll(typeof(TOrgan));
+
+    public virtual OrganId? BuiltInId => TOrgan.BuiltInId;
+
+    public virtual IReadOnlyList<OrganMeasure> Measures => TOrgan.Measures;
+
+    /// <remarks>
+    /// Most types cost nothing, so it's worth knowing which do. It's any that says anything about it, or that has a type of its own that might.
+    /// </remarks>
+    public bool HasCosts => this.hasCosts.Value;
+
+    private readonly Lazy<bool> hasCosts;
+
+    private bool FindCosts()
+        => GetType() != typeof(OrganType<TOrgan>) || costMembers.Any(name => typeof(TOrgan).GetMethod(name, BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy) is not null);
+
+    private static readonly string[] costMembers = [nameof(GetUpkeep), nameof(GetExertion), nameof(GetFullExertion), nameof(GetComplexity), nameof(GetExtraWeight)];
+
+    public virtual Type CostGroup => TOrgan.CostGroup;
+
+    public virtual EnergyUse UpkeepUse => TOrgan.UpkeepUse;
+
+    public virtual OrganUpkeep GetUpkeep(OrganCostContext context) => TOrgan.GetUpkeep(context);
+
+    public virtual EnergyUse ExertionUse => TOrgan.ExertionUse;
+
+    public virtual float GetExertion(OrganCostContext context) => TOrgan.GetExertion(context);
+
+    public virtual float GetFullExertion(OrganCostContext context) => TOrgan.GetFullExertion(context);
+
+    public virtual float GetComplexity(OrganCostContext context) => TOrgan.GetComplexity(context);
+
+    public virtual float GetExtraWeight(OrganCostContext context) => TOrgan.GetExtraWeight(context);
 
     void IOrganType.SetGenes(IOrgan organ, IReadOnlyDictionary<GeneId, Gene> genes) => this.genes.Set((TOrgan)organ, genes);
 

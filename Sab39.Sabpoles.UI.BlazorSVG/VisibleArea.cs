@@ -2,6 +2,7 @@ using System.Numerics;
 
 using Sab39.Sabric.UI;
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
@@ -32,7 +33,7 @@ public sealed class VisibleArea
     public bool Shows(Camera camera, Vector2 position, float margin)
     {
         var reach = (Extent / (2 * camera.Zoom)) + new Vector2(margin);
-        var offset = SabpolesSpace.Offset(camera.Position, position);
+        var offset = Torus.Offset(camera.Position, position);
 
         return float.Abs(offset.X) <= reach.X && float.Abs(offset.Y) <= reach.Y;
     }

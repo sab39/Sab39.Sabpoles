@@ -20,6 +20,12 @@ public interface IMutation : IEntity<IMutation, IMutationType>
     float HueShift => 0;
 
     /// <summary>
+    /// How many times as much as usual for its type this counts towards how genetically different two sabpoles are if only one of them has it: see
+    /// <see cref="GeneticDistance"/>.
+    /// </summary>
+    float DistanceFactor => 1;
+
+    /// <summary>
     /// Where this comes in the order mutations are applied in: after every other mutation that the sabpole it first happened to had already.
     /// </summary>
     /// <remarks>
@@ -52,9 +58,12 @@ public interface IMutation<TSelf> : IMutation, IEntity<TSelf, IMutation, IMutati
     where TSelf : class, IMutation<TSelf>
 {
     /// <summary>
-    /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child.
+    /// The chance, from 0 to 1, of this type of mutation happening to any one organ it applies to in a new child, unless a world says otherwise.
     /// </summary>
     static abstract float Likelihood { get; }
+
+    /// <inheritdoc cref="IMutationType.DistanceWeight"/>
+    static virtual float DistanceWeight => 1;
 
     /// <summary>
     /// What to multiply <see cref="Likelihood"/> by for one organ in particular.

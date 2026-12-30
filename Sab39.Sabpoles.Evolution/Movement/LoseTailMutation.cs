@@ -12,11 +12,13 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// The neuron that came with the tail stays, but it's useless unless it's come to be connected to something else.
 /// </remarks>
 [Mutation]
-public sealed class LoseTailMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<TailOrgan>(origin), IMutation<LoseTailMutation>
+public sealed class LoseTailMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<TailOrgan>(origin), IMutation<LoseTailMutation>, IUndoingMutation
 {
     public static string Name => "lose its tail";
 
     public static float Likelihood => 0.01f;
+
+    public static float DistanceWeight => 3;
 
     public static LoseTailMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
