@@ -46,6 +46,11 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     /// </summary>
     internal void ForgetPlantCover() => PlantCover = float.NaN;
 
+    /// <summary>
+    /// How much plants cover the ground here and round about, as of the last <see cref="WorldGrid.WorkOutPlantDensity"/>.
+    /// </summary>
+    public float PlantDensity { get; internal set; }
+
     internal List<IThing> ThingList { get; } = [];
 
     /// <summary>
@@ -206,6 +211,35 @@ public sealed class WorldGrid
         }
     }
 
+    /// <summary>
+    /// Averages how much plants cover each square with those within <see cref="WorldRules.PlantSmoothing"/>, the nearest counting most, so that a gap
+    /// between plants is still among them.
+    /// </summary>
+    internal void WorkOutPlantDensity()
+    {
+        var reach = this.world.Rules.PlantSmoothing;
+        var span = (int)float.Floor(reach / SquareSize);
+
+        List<(int Across, int Down, float Weight)> near = [];
+        for (var down = -span; down <= span; down++)
+        {
+            for (var across = -span; across <= span; across++)
+            {
+                var distance = new Vector2(across, down).Length() * SquareSize;
+                if (distance <= reach) near.Add((across, down, 1 - (distance / (reach + SquareSize))));
+            }
+        }
+
+        var total = near.Sum(square => square.Weight);
+        foreach (var square in this.squares)
+        {
+            var cover = 0f;
+            foreach (var (across, down, weight) in near) cover += weight * this[square.Column + across, square.Row + down].PlantCover;
+
+            square.PlantDensity = cover / total;
+        }
+    }
+
     // Things: refiled every tick, since they move.
 
     /// <summary>
@@ -357,6 +391,11 @@ public sealed class WorldGrid
     /// four nearest square centres so there are no steps at square edges.
     /// </summary>
     public float FertilityAt(Vector2 position) => Blended(position, square => square.Fertility);
+
+    /// <summary>
+    /// How dense plants are at <paramref name="position"/>, blended the same way: see <see cref="GridSquare.PlantDensity"/>.
+    /// </summary>
+    public float PlantDensityAt(Vector2 position) => Blended(position, square => square.PlantDensity);
 
     /// <summary>
     /// Which way the ground round <paramref name="position"/> gets more nourished fastest, and how

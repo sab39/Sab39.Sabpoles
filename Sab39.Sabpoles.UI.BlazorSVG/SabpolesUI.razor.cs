@@ -162,6 +162,12 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         RenderAgain();
     }
 
+    private void ToggleCurrents()
+    {
+        this.drawing.ShowsCurrents = !this.drawing.ShowsCurrents;
+        RenderAgain();
+    }
+
     protected override void OnParametersSet() => ApplySpeed();
 
     private void ApplySpeed()

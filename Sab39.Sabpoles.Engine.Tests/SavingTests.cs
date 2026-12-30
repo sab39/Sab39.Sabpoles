@@ -20,7 +20,7 @@ public sealed class SavingTests
     /// </summary>
     private static readonly Dictionary<string, float> rules = new()
     {
-        ["founderBatch"] = 12,
+        ["founderBatch"] = 24,
         ["founderBatchInterval"] = 5,
         ["thicketArea"] = 1,
         ["energyMultiplier"] = 20,
@@ -98,6 +98,7 @@ public sealed class SavingTests
         Assert.IsGreaterThan(1, sabpoles.Max(sabpole => sabpole.Phenotype.Generation));
         Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
         Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Body.Pregnancy is not null));
+        Assert.IsNotEmpty(original.World.Currents.Eddies.All);
     }
 
     [TestMethod]
@@ -206,7 +207,7 @@ public sealed class SavingTests
         using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
-            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3, "gainChance": 0.5, "thinkingCost": 1.6 } }""");
+            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3, "gainChance": 0.5, "plantBlocking": 1.5, "thinkingCost": 1.6 } }""");
         }
 
         var session = SabpolesSession.Create(1);

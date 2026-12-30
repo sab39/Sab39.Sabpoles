@@ -1,0 +1,205 @@
+@using System.Globalization
+@using System.Numerics
+@using System.Text
+@inherits SubscribingViewBase<WorldDrawing>
+
+@* How the water is moving, over the plants: an arrow in the middle of every square of the world in the given range, longer the
+   faster it's going there, and a line along each eddy the way it flows, as strong as the eddy is just then. The range is counted on past
+   the world's edges, so the squares there are the other side's. All the arrows are one path, since there can be thousands. Redrawn a few
+   times a second, since eddies don't last long, and whenever the range moves. *@
+@if (Space is not null)
+{
+    <path class="sabpoles-current-arrows" d="@Arrows(Space)" />
+    @foreach (var (path, strength) in EddyLines(Space))
+    {
+        <path class="sabpoles-eddy" d="@path" stroke-opacity="@Number(strength)" />
+    }
+}
+
+@code {
+    [Parameter]
+    public WorldDrawing? Drawing { get; set; }
+
+    [Parameter]
+    public SabpolesSpace? Space { get; set; }
+
+    // The squares to draw, counted on past the world's edges.
+    [Parameter]
+    public int FirstColumn { get; set; }
+
+    [Parameter]
+    public int LastColumn { get; set; }
+
+    [Parameter]
+    public int FirstRow { get; set; }
+
+    [Parameter]
+    public int LastRow { get; set; }
+
+    private (int, int, int, int) drawnRange;
+
+    /// <remarks>
+    /// Straight away when there are different squares to draw, since they shouldn't lag behind the rest of the world as it's dragged.
+    /// </remarks>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        var range = (FirstColumn, LastColumn, FirstRow, LastRow);
+        if (range == this.drawnRange) return;
+
+        this.drawnRange = range;
+        Invalidate();
+    }
+
+    protected override WorldDrawing? Source => Drawing;
+
+    protected override void Subscribe(WorldDrawing source) => source.Drawn += HandleDrawn;
+    protected override void Unsubscribe(WorldDrawing source) => source.Drawn -= HandleDrawn;
+
+    private void HandleDrawn(object? sender, EventArgs args)
+    {
+        this.framesSinceDrawn++;
+        if (this.framesSinceDrawn < FramesPerRedraw && Drawing is not { IsSlow: true }) return;
+
+        this.framesSinceDrawn = 0;
+        Invalidate();
+    }
+
+    private int framesSinceDrawn;
+
+    /// <summary>
+    /// How many frames go by between redraws: about four times a second.
+    /// </summary>
+    private const int FramesPerRedraw = 15;
+
+    // Arrows.
+
+    /// <summary>
+    /// How long an arrow is for each world unit per second, in world units, up to most of the width of a square.
+    /// </summary>
+    private const float ArrowLengthPerSpeed = 1.5f;
+
+    private const float MostArrowLength = 0.9f;
+
+    /// <summary>
+    /// How fast the water has to be going for there to be an arrow at all.
+    /// </summary>
+    private const float VisibleSpeed = 0.1f;
+
+    private string Arrows(SabpolesSpace space)
+    {
+        var size = space.Grid.SquareSize;
+        StringBuilder path = new();
+
+        for (var row = FirstRow; row <= LastRow; row++)
+        {
+            for (var column = FirstColumn; column <= LastColumn; column++)
+            {
+                var flow = space.World.Currents[column, row];
+                var speed = flow.Length();
+                if (speed < VisibleSpeed) continue;
+
+                var direction = flow / speed;
+                var along = direction * float.Min(speed * ArrowLengthPerSpeed, size * MostArrowLength);
+                var middle = new Vector2(column + 0.5f, row + 0.5f) * size;
+
+                Move(path, 'M', middle - (along / 2));
+                Move(path, 'L', middle + (along / 2));
+                AddHead(path, middle + (along / 2), direction, along.Length() / 3);
+            }
+        }
+
+        return $"{path}";
+    }
+
+    private static void Move(StringBuilder path, char command, Vector2 to)
+        => path.Append(CultureInfo.InvariantCulture, $"{command}{to.X:F1} {to.Y:F1}");
+
+    private static void AddHead(StringBuilder path, Vector2 tip, Vector2 direction, float length)
+    {
+        var back = direction * length;
+        Vector2 aside = new(-back.Y, back.X);
+
+        Move(path, 'M', tip - back + (aside / 2));
+        Move(path, 'L', tip);
+        Move(path, 'L', tip - back - (aside / 2));
+    }
+
+    // Eddies.
+
+    /// <summary>
+    /// How far round the line for an eddy that's a whole circle goes, in radians, so that it shows as a spiral.
+    /// </summary>
+    private const float WholeSweep = 1.75f * float.Tau;
+
+    /// <summary>
+    /// How far apart the points along a line are, in radians.
+    /// </summary>
+    private const float LineStep = float.Pi / 18;
+
+    /// <summary>
+    /// How much of the way from its circle to its edges an eddy's line can get, since the water hardly moves right at them.
+    /// </summary>
+    private const float TowardsEdge = 0.7f;
+
+    private const float EddyHeadLength = 3;
+
+    /// <summary>
+    /// The line for each eddy in the range, once for each place it shows, and how strong it is.
+    /// </summary>
+    private IEnumerable<(string Path, float Strength)> EddyLines(SabpolesSpace space)
+    {
+        var size = space.Grid.SquareSize;
+        var least = new Vector2(FirstColumn, FirstRow) * size;
+        var most = new Vector2(LastColumn + 1, LastRow + 1) * size;
+
+        foreach (var eddy in space.World.Currents.Eddies.All)
+        {
+            var strength = eddy.StrengthAt(space.Session.TotalMillis);
+            var reach = eddy.Radius * Eddy.OuterEdge(space.World.Rules);
+
+            for (var down = -1; down <= 1; down++)
+            {
+                for (var across = -1; across <= 1; across++)
+                {
+                    var centre = eddy.Centre + (new Vector2(across, down) * Torus.Size);
+                    if (centre.X + reach < least.X || centre.Y + reach < least.Y || centre.X - reach > most.X || centre.Y - reach > most.Y) continue;
+
+                    yield return (EddyLine(eddy, centre, space.World.Rules), strength);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A line the way the water flows: along the circle, from a bit outside it to a bit inside, or spiralling in towards the centre of a whole one.
+    /// </summary>
+    private static string EddyLine(Eddy eddy, Vector2 centre, WorldRules rules)
+    {
+        StringBuilder path = new();
+        var sweep = eddy.IsWhole ? WholeSweep : eddy.Sweep;
+        var innermost = float.Max(0.1f, 1 - ((1 - eddy.InnerEdge(rules)) * TowardsEdge));
+        var outermost = 1 + (rules.EddyBreadth * TowardsEdge);
+        var first = eddy.IsWhole ? 1 : float.Exp(rules.EddyInflow * sweep / 2);
+        var steps = int.Max(2, (int)float.Ceiling(sweep / LineStep));
+
+        var (angle, position) = (0f, Vector2.Zero);
+        for (var i = 0; i <= steps; i++)
+        {
+            var turned = sweep * i / steps;
+            angle = eddy.Start + (turned * eddy.Sense);
+
+            var (sin, cos) = float.SinCos(angle);
+            var distance = float.Clamp(first * float.Exp(-rules.EddyInflow * turned), innermost, outermost);
+            position = centre + (new Vector2(cos, sin) * eddy.Radius * distance);
+
+            Move(path, i == 0 ? 'M' : 'L', position);
+        }
+
+        AddHead(path, position, Eddy.DirectionAt(angle, eddy.Sense, rules), float.Min(EddyHeadLength, eddy.Radius / 2));
+        return $"{path}";
+    }
+
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:F2}");
+}

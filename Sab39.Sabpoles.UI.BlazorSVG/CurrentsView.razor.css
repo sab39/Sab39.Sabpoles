@@ -1,0 +1,18 @@
+/* Pale against the plants and the water, with eddies standing out from the arrows. */
+.sabpoles-current-arrows,
+.sabpoles-eddy {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.sabpoles-current-arrows {
+    stroke: rgb(200 235 255 / 0.55);
+    stroke-width: 0.5;
+}
+
+.sabpoles-eddy {
+    stroke: #ff9df0;
+    stroke-width: 0.9;
+}

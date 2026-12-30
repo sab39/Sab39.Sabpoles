@@ -138,7 +138,15 @@ What a sabpole was born as. Shortened too.
   "born": 214,
   "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
-  "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9, "hasBoomed": true },
+  "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9, "hasBoomed": true, "uncounted": 1 },
+  "currents": {
+    "second": 359,
+    "steadyCover": [0, 0.12, "..."],
+    "varyingCover": [0, 0.31, "..."],
+    "eddies": [
+      { "centre": [210.4, 87.1], "radius": 14.2, "isClockwise": true, "start": 1.2, "sweep": 2.6, "isWhole": false, "vigour": 1.1, "began": 352000, "life": 11.8 }
+    ]
+  },
   "nourishment": [0, 0.3, "..."],
   "plants": [
     { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 }
@@ -159,12 +167,16 @@ What a sabpole was born as. Shortened too.
   what each came to for one of the world's own founders as it's born.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `balancing` is how fast the population has been growing, as a fraction a second, how many times as plentiful as usual balancing is making energy,
-  how much of that has built up, and whether it's had its first boom. Without the last, it counts as having had it.
+  how much of that has built up, and whether it's had its first boom. Without that, it counts as having had it.
+  `uncounted` is how many more have been born than died since it was last worked out.
+- `currents` is only what depends on where plants were: when the currents were last worked out, in whole seconds, how much of the ground upstream of each grid square was thicket then, for the steady and varying parts, and the
+  eddies there are. Angles are in radians, `began` is in milliseconds and `life` in seconds. Without it, they're worked out afresh.
+- `plantBlocking`, from when plants blocked all currents alike and only where they grew, is ignored.
 - `nourishment` has a number for each grid square, row by row.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
-- Carcasses and currents would be new sections here.
+- Carcasses would be a new section here.
 
 ## History
 

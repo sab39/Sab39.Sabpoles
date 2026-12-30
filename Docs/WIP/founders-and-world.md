@@ -37,42 +37,21 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 ## Currents
 
-How they work now is under "World" in `Docs/how-it-works.md`.
+How they work, and what they're meant to do, is under "World" in `Docs/how-it-works.md`. Stuart is happy with how eddies
+are now. Other settings need tuning to suit them: see "Tuning, now that there are eddies" in `ecosystem-stability.md`.
 
-**The idea is that plants make the water more turbulent, rather than reducing how much it moves.** They largely block what sweeps sabpoles away into open
-water, in favour of currents that swirl them around inside the plants, so that founders still bump into each other regularly. Blocking alone reduces how much
-they meet, which is why `PlantBlocking` had to be turned down, and why the varying part of the current is on a longer timescale than Stuart really wanted.
+**Provisional choices.** That there are eddies, how they behave, and that plants block both parts by how many are upstream, the steady part most, are Stuart's. These are
+Claude's:
 
-**It's also meant to keep clusters of plants more self-contained**, until sabpoles evolve to survive longer journeys. For now, those swept out of their
-thickets follow the same paths across open water, and die there for lack of plants. That makes the paths fertile, so plants grow along them, until all the areas
-with plants are connected. With less swept out, less nourishment should spread into open water.
+- the exact default for every setting about currents and eddies, though Stuart is happy with what they come to. That what counts as thicket should be about what it takes for founders to come is his;
+- how arcs are made to curve inwards, which Stuart wanted: where on its circle each can start and end, and finding the middle of the thicket by averaging what's nearby;
+- a new eddy taking over from one that's fading out, however much they overlap;
+- each eddy being anything from half to one and a half times the usual strength and length of life;
+- an eddy fading out early when its plants go, and needing thicket for only half `EddyMargin` round it once it's begun.
 
-All of this is to be built in one go and tried out together. **The mechanism comes first, and tuning after**, so how much plants block each kind of current, and
-everything about eddies, should be settings to play with.
-
-- **Plants block the steady current much more than now**, and shelter what's behind them from it. How much slower it is anywhere should be in proportion to how
-  dense the plants are in a rough cone upstream of there, which would have blocked the flow. That should also leave fairly still pools to leeward of
-  clusters of plants.
-- **They probably block the varying part more than now too**, once there are eddies, but less than they block the steady part. For now they block both
-  equally.
-- **Eddies**, a new kind of current that only happens where plants are dense. (The varying part of the current is called eddies in places now, but
-  isn't what this means.)
-  - By default they're on a much shorter timescale than the varying part, and fairly strong but
-    fleeting: each fades in, fades out and is gone.
-  - Each is roughly an arc of a circle centred somewhere in the dense plants. The water flows round the circle, spiralling slightly in towards the centre.
-  - A small circle that's entirely among the plants is a whole one, and reaches all the way in to its centre. One that's bigger, or partly outside the plants,
-    is a shorter arc, and only near its perimeter.
-  - **They're always within dense plants, and always point towards dense plants.** The arc always stops well before it would start pushing anything out
-    into open water.
-  - They can go clockwise or anticlockwise, but are likelier to go the same way as others nearby.
-- **Seeing the currents.** An option to draw the eddies, and to draw an arrow in every grid square for which way the current is going, to see what currents do over
-  time.
-- **Tuning, once it's all in.** Stuart expects a fair amount to need it:
-  - the varying part of the current significantly weaker and on a shorter timescale, and the steady part stronger;
-  - probably considerably less nourishment from what sabpoles do and from their deaths. He thinks it's as high as it is mainly because it got spread out, and
-    because those swept away needed enough plants to survive.
+**How much eddies overlap is a trade-off.** Fewer overlapping means less mixing: with the same speed and amount, limiting overlap to a quarter cut how often sabpoles bumped into each other to a fifth or less. Making the ones there are reach further either side of their circles more than makes up for it, and so does making them faster.
 
 ## World
 
 - **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
-  them, and so far those living apart are barely more different than those living together.
+  them, and those living apart were barely more different than those living together. That was before eddies, which keep sabpoles in their thickets.

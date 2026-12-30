@@ -239,18 +239,36 @@ sabpoles, slowing evenly to none at 175, and drops at theirs up to 10, slowing t
 
 How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
 
-**Currents.** The water can move: a steady flow, plus a pattern of eddies that changes over time and
-wraps with the world. It isn't only swirls, so there are places where the water comes together and
-what drifts in it gathers. It carries nourishment from square to square, and sabpoles along with it: at
+**Currents.** The water can move: a steady flow, plus a varying part, a pattern that changes over time and
+wraps with the world, plus eddies among the plants. The varying part isn't only swirls, so there are places where the water comes together and
+what drifts in it gathers. Its pattern comes from the seed and the time alone. Currents carry nourishment from square to square, and sabpoles along with it: at
 the water's own speed up to a set mass, and in inverse proportion to mass past that. Plants stay put.
-Plants block it: the water loses as much of its speed as the fraction of the ground they cover there, square by square, times
-`PlantBlocking`. So sabpoles aren't swept off food as easily, and nourishment lingers there too.
-The tail turns a sabpole to face the way it's moving through the water, not over the ground. The
-pattern, apart from the plants, comes from the seed and the time alone.
+The tail turns a sabpole to face the way it's moving through the water, not over the ground.
+
+**Plants make the water more turbulent, rather than reducing how much it moves.** They block what would sweep sabpoles away into open water, and eddies swirl
+them around inside the plants instead, so that founders still bump into each other. It's also meant to keep clusters of plants self-contained until sabpoles
+evolve to survive longer journeys: those swept out die in open water, which makes it fertile, and then plants grow there and connect the clusters.
+
+- **The steady and varying parts** each lose speed in proportion to how much of a rough cone upstream is thicket, the nearest counting most, up to `SteadyBlocking` and
+  `VariationBlocking` of it. So there are fairly still pools behind clusters of plants. Upstream is wherever that part is coming from there just then, which for the varying part is different from place to
+  place and over time. `ShelterReach` and `ShelterSpread` are how long and wide the cone is.
+- **What counts as thicket** is anywhere plants cover at least `BlockingPlantCover` of the ground, for blocking, or `EddyPlantCover`, for eddies. Both are about what it takes for founders to
+  come. Thinner plants block in proportion. It goes by an average over everything within `PlantSmoothing`, so gaps between plants don't matter.
+- **Eddies** come and go wherever there's thicket, each fading in, fading out and gone in about `EddyDuration`. The water in one flows round
+  a circle centred among the plants, spiralling in a little. A small circle with dense plants all round is whole, all the way in to its centre. Any other
+  is an arc of its circle. The water moves for some way either side of the circle too, `EddyBreadth` of its radius, nearly as fast for most of that. They tend to go the same way round as others nearby.
+- **Arcs curve in towards the middle of the thicket**, so that they bring sabpoles back from its edge rather than sweeping them out to it. Each starts near where its circle is furthest out,
+  and turns inwards from there. The middle goes by the thicket within `EddyInwardReach`, and `EddyInwardness` is how many of them have to do this.
+- **Eddies only overlap so much**, up to `EddyOverlap`, though a new one can take over from one that's fading out.
+- **Eddies never push anything out into open water.** There has to be thicket everywhere one flows, and for `EddyMargin` all round. That's
+  checked again every second, and if the plants have gone it fades out early.
+
+The Currents button along the top draws all this over the world: an arrow in every grid square, longer the faster the water is going there, and a line along each eddy, as
+strong as the eddy is.
 
 **A genesis** is what a new world starts from: its rules. It's only a saved world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
 JSON files in `Sab39.Sabpoles.Engine/Genesis`. For now there's only `lively`, whose rules are just the defaults, which Stuart arrived at by playing with it. Drops of nourishment are frequent, and vary in size, intensity and how far
-apart they are. Founders come one at a time, up to every second, into any thicket picked at random, neither towards other sabpoles nor away from them, so they spread through the world on the currents. It holds the
+apart they are. Founders come one at a time, up to every second, into any thicket picked at random, neither towards other sabpoles nor away from them. Eddies mostly keep them in their thickets and move them around there. It holds the
 population in range (see "Balancing the population").
 
 **Founders are the same in every world for now**, made by `Founders` and `FounderMutation` in the Evolution project. They're minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,

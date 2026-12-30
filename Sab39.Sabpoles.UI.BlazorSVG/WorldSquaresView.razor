@@ -2,9 +2,9 @@
 
 @* The ground the camera can see, square by square, with a margin all round so that anything
    overhanging a square's edge is drawn too: first the tint of fertile ground, then each square's
-   plants. Squares past the world's edges are the squares from the other side, drawn where they'd
+   plants, and then how the water is moving, if that's to be shown. Squares past the world's edges are the squares from the other side, drawn where they'd
    be if the world went on, so the wrapping world looks like it wraps. Re-renders only when the
-   camera moves; each square redraws its own plants when they change, except that while the world is only
+   camera moves or currents are turned on or off; each square redraws its own plants when they change, except that while the world is only
    drawn once a second they all wait for that. *@
 @{
     var (firstColumn, lastColumn, firstRow, lastRow) = ArenaLayout.VisibleSquares(Space.Grid, Camera, VisibleExtent, Margin);
@@ -16,6 +16,10 @@
     {
         <SquarePlantsView @key="(column, row)" Square="Space.Grid[column, row]" Offset="ArenaLayout.CopyOffset(Space.Grid, column, row)" CatchUp="this.catchUps" />
     }
+}
+@if (Drawing is { ShowsCurrents: true })
+{
+    <CurrentsView Drawing="Drawing" Space="Space" FirstColumn="firstColumn" LastColumn="lastColumn" FirstRow="firstRow" LastRow="lastRow" />
 }
 
 @code {
@@ -42,14 +46,25 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        if (Drawing is not null) Drawing.CaughtUp += HandleCaughtUp;
+        if (Drawing is null) return;
+
+        Drawing.CaughtUp += HandleCaughtUp;
+        Drawing.ShowsCurrentsChanged += HandleShowsCurrentsChanged;
     }
 
     protected override void OnDisposing()
     {
         base.OnDisposing();
-        if (Drawing is not null) Drawing.CaughtUp -= HandleCaughtUp;
+        if (Drawing is null) return;
+
+        Drawing.CaughtUp -= HandleCaughtUp;
+        Drawing.ShowsCurrentsChanged -= HandleShowsCurrentsChanged;
     }
+
+    /// <remarks>
+    /// Nothing the camera's layer is given gets as far as this until the camera moves, so it can't just be a parameter.
+    /// </remarks>
+    private void HandleShowsCurrentsChanged(object? sender, EventArgs args) => Invalidate();
 
     /// <summary>
     /// How many times everything here has caught up, handed to each square so that it does too.

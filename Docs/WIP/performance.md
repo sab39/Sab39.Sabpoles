@@ -5,9 +5,23 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 Why big populations run slowly on screen, and ideas for running them faster. What's already done to draw less is in
 `Docs/how-it-works.md` (see "Drawing less").
 
-## What's known
+## The simulation has to get faster first
 
-- **It's the drawing, not the simulation.** With 112 sabpoles and about 2,600 plants, a debug build
+Stuart wants it optimized before tuning goes on (`ecosystem-stability.md`). Evolution has been refactored since the simulation's speed was last measured, and he expects it to perform very differently now,
+so the numbers under "What's known" may not hold any more.
+
+What there is since then is from tuning trials, not profiling, with up to 21 worlds running at once in a process each. A simulated minute took about 10 seconds with 200 sabpoles, and 45 to 58 with around 500 or more. So each sabpole costs more
+in a bigger, further evolved population.
+
+What we'd like to know:
+
+- where the time in a tick goes;
+- how much of what a sabpole costs is from crowding, and how much from what's evolved in its brain and body;
+- how much currents and eddies cost;
+- how fast one world runs by itself.
+
+## What's known
+- **It was the drawing, not the simulation**, before evolution was refactored. With 112 sabpoles and about 2,600 plants, a debug build
   needs about a quarter of real time for its ticks, and a release build about a tenth. With four times as
   many the simulation counts for more: the probe, a release build, needs over a quarter of real time for
   400-460 sabpoles and about half for 880.

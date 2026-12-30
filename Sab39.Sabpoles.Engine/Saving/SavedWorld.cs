@@ -200,6 +200,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         "gainChance",
         "firstEyeChance",
         "lossChance",
+        "plantBlocking",
+        "eddyArcDepth",
     ];
 
     /// <summary>
@@ -306,6 +308,12 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         var (columns, rows) = WorldGrid.SizeWith(world.Rules.GridSquareSize);
         var squares = columns * rows;
         if (file.Nourishment is { } nourishment && nourishment.Length != squares) throw new InvalidDataException($"It has to have nourishment for {squares} squares, not {nourishment.Length}.");
+
+        if (file.Currents is { } currents)
+        {
+            if (currents.SteadyCover.Length != squares || currents.VaryingCover.Length != squares) throw new InvalidDataException($"It has to have currents for {squares} squares.");
+            foreach (var eddy in currents.Eddies) Files.ToVector(eddy.Centre);
+        }
 
         foreach (var plant in file.Plants ?? []) Files.ToVector(plant.Position);
         if ((file.Touching ?? []).Any(pair => pair.Length != 2)) throw new InvalidDataException("Touching has to be pairs.");

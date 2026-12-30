@@ -380,7 +380,7 @@ public sealed class WorldRules
     /// How fast the steady part of the current flows, the same everywhere, in world units per second.
     /// </summary>
     [Rule("Currents")]
-    public float CurrentSpeed { get; set; } = 1;
+    public float CurrentSpeed { get; set; } = 1.5f;
 
     /// <summary>
     /// Which way the steady part of the current flows, in degrees clockwise from the right of the
@@ -394,13 +394,13 @@ public sealed class WorldRules
     /// average, in world units per second.
     /// </summary>
     [Rule("Currents")]
-    public float CurrentVariation { get; set; } = 2.5f;
+    public float CurrentVariation { get; set; } = 1.25f;
 
     /// <summary>
     /// About how long the varying part of the current takes to change completely, in seconds.
     /// </summary>
     [Rule("Currents", Min = 0.01f)]
-    public float CurrentPeriod { get; set; } = 220;
+    public float CurrentPeriod { get; set; } = 90;
 
     /// <summary>
     /// The most mass, which is to say body area, that the current carries along at its full speed.
@@ -410,15 +410,172 @@ public sealed class WorldRules
     public float CurrentMass { get; set; } = 2;
 
     /// <summary>
-    /// How much plants block the current where they grow: the fraction of its speed it loses is this times the fraction of
-    /// the ground they cover there. At 1, water over ground that's a quarter covered is a quarter slower. At 0, they don't
-    /// block it at all.
+    /// How much plants block the steady part of the current, where they grow and for some way downstream: the fraction of its speed it loses
+    /// is this times how much of a cone upstream is thicket. At 1, it stops altogether where all of it is. At 0, they don't block it at all.
     /// </summary>
     /// <remarks>
-    /// So sabpoles aren't swept off food as easily.
+    /// So sabpoles aren't swept off food as easily, and there are fairly still pools behind plants.
     /// </remarks>
-    [Rule("Currents")]
-    public float PlantBlocking { get; set; } = 1.5f;
+    [Rule("Currents", Max = 1)]
+    public float SteadyBlocking { get; set; } = 0.95f;
+
+    /// <summary>
+    /// How much of the ground plants have to cover to block currents fully, as a fraction. Any less, and they block that much less. The default
+    /// is about as dense as it takes for founders to come.
+    /// </summary>
+    [Rule("Currents", Min = 0.001f, Max = 1)]
+    public float BlockingPlantCover { get; set; } = 0.015f;
+
+    /// <summary>
+    /// How far upstream plants shelter somewhere from either part of the current, in world units. Nearer ones count for more. At 0,
+    /// only those right there do.
+    /// </summary>
+    [Rule("Currents", Max = 300)]
+    public float ShelterReach { get; set; } = 40;
+
+    /// <summary>
+    /// How quickly the cone upstream that plants shelter somewhere in widens, in degrees either side.
+    /// </summary>
+    [Rule("Currents", Max = 80)]
+    public float ShelterSpread { get; set; } = 20;
+
+    /// <summary>
+    /// How much plants block the varying part of the current, the same way as <see cref="SteadyBlocking"/>, but upstream is wherever the varying
+    /// part is coming from there just then. At 0, they don't block it at all.
+    /// </summary>
+    [Rule("Currents", Max = 1)]
+    public float VariationBlocking { get; set; } = 0.8f;
+
+    /// <summary>
+    /// How far round about plants count towards how dense they are somewhere, for blocking currents and for eddies, in world units, so that
+    /// gaps between them don't matter. Nearer ones count for more. At 0, it's only those in the same grid square.
+    /// </summary>
+    [Rule("Currents", Max = 100)]
+    public float PlantSmoothing { get; set; } = 15;
+
+    /// <summary>
+    /// How fast the water in an eddy flows where it's fastest, when it's at its strongest, in world units per second. Each is anything from
+    /// half to one and a half times that. At 0, there are no eddies.
+    /// </summary>
+    [Rule("Eddies")]
+    public float EddySpeed { get; set; } = 7;
+
+    /// <summary>
+    /// How strongly the water in an eddy spirals in towards the centre: how fast it goes inwards, as a fraction of how fast it goes round.
+    /// </summary>
+    [Rule("Eddies")]
+    public float EddyInflow { get; set; } = 0.2f;
+
+    /// <summary>
+    /// How long an eddy lasts on average, fading in and out included, in seconds. Each is anything from half to one and a half times that.
+    /// </summary>
+    [Rule("Eddies", Min = 1)]
+    public float EddyDuration { get; set; } = 12;
+
+    /// <summary>
+    /// How many eddies there would be at once for every 1,000 square units of ground where plants are dense, if there were always room for them. There
+    /// are usually fewer, since they have to fit among the plants and not overlap each other too much.
+    /// </summary>
+    [Rule("Eddies", Max = 20)]
+    public float EddyAmount { get; set; } = 4;
+
+    /// <summary>
+    /// How much of the ground plants have to cover to be dense enough for eddies, as a fraction. The default is about as dense as it takes for
+    /// founders to come.
+    /// </summary>
+    [Rule("Eddies", Min = 0.001f, Max = 1)]
+    public float EddyPlantCover { get; set; } = 0.015f;
+
+    /// <summary>
+    /// How far all round the water in an eddy there have to be dense plants, in world units, so that it stops well before it would push
+    /// anything out into open water.
+    /// </summary>
+    [Rule("Eddies", Max = 100)]
+    public float EddyMargin { get; set; } = 10;
+
+    /// <summary>
+    /// The least radius the circle an eddy follows can have, in world units.
+    /// </summary>
+    [Rule("Eddies", Min = 1, Max = 200)]
+    public float EddyMinRadius { get; set; } = 7;
+
+    /// <summary>
+    /// The most radius the circle an eddy follows can have, in world units.
+    /// </summary>
+    [Rule("Eddies", Min = 1, Max = 200)]
+    public float EddyMaxRadius { get; set; } = 30;
+
+    /// <summary>
+    /// The most radius an eddy can have and be a whole circle, all the way in to its centre, if it's entirely among dense plants. Any other
+    /// is only an arc of its circle.
+    /// </summary>
+    [Rule("Eddies", Max = 200)]
+    public float EddyWholeRadius { get; set; } = 12;
+
+    /// <summary>
+    /// How far either side of its circle the water in an eddy moves, as a fraction of the radius. A whole one reaches all the way in to its centre
+    /// whatever this is.
+    /// </summary>
+    [Rule("Eddies", Min = 0.05f, Max = 1)]
+    public float EddyBreadth { get; set; } = 0.7f;
+
+    /// <summary>
+    /// The least an eddy can be of a circle, in degrees. Where there isn't room for that among the plants, there's no eddy.
+    /// </summary>
+    [Rule("Eddies", Min = 1, Max = 360)]
+    public float EddyShortestArc { get; set; } = 45;
+
+    /// <summary>
+    /// The most an eddy that isn't a whole circle can be of one, in degrees.
+    /// </summary>
+    [Rule("Eddies", Min = 1, Max = 360)]
+    public float EddyLongestArc { get; set; } = 270;
+
+    /// <summary>
+    /// How much of the way into each other the circles of two eddies can be, as a fraction: at 0, they can only just touch, and at 1, they can be
+    /// anywhere. One that's fading out doesn't stop another taking over from it.
+    /// </summary>
+    [Rule("Eddies", Max = 1)]
+    public float EddyOverlap { get; set; } = 0.4f;
+
+    /// <summary>
+    /// How many of the eddies that aren't whole circles have to curve in towards the middle of the thicket, as a fraction. The rest curve any
+    /// way there's room to.
+    /// </summary>
+    [Rule("Eddies", Max = 1)]
+    public float EddyInwardness { get; set; } = 1;
+
+    /// <summary>
+    /// How far away plants count towards where the middle of the thicket is, for eddies to curve in towards, in world units.
+    /// </summary>
+    [Rule("Eddies", Min = 1, Max = 300)]
+    public float EddyInwardReach { get; set; } = 80;
+
+    /// <summary>
+    /// How far before the place furthest out from the middle of the thicket an eddy that curves inwards can start, in degrees round its circle.
+    /// Until it gets there, it's heading outwards.
+    /// </summary>
+    [Rule("Eddies", Max = 180)]
+    public float EddyOutwardStart { get; set; } = 30;
+
+    /// <summary>
+    /// The furthest past that place it can go, in degrees. At 90 it ends heading straight inwards, and past 180 it would be heading out again.
+    /// </summary>
+    [Rule("Eddies", Min = 60, Max = 180)]
+    public float EddyInwardTurn { get; set; } = 135;
+
+    /// <summary>
+    /// How strongly eddies tend to go the same way round as others nearby: at 1, always if those all go the same way, and at 0, either way
+    /// is as likely.
+    /// </summary>
+    [Rule("Eddies", Max = 1)]
+    public float EddyAgreement { get; set; } = 0.8f;
+
+    /// <summary>
+    /// How far away other eddies can be and still count as nearby, in world units. Nearer ones count for more.
+    /// </summary>
+    [Rule("Eddies", Min = 1)]
+    public float EddyAgreementReach { get; set; } = 60;
 
     /// <summary>
     /// The least time, in seconds, from one drop of nourishment landing somewhere at random to the

@@ -30,7 +30,8 @@ internal sealed record WorldFile(
     PlantFile[]? Plants = null,
     string[]? Sabpoles = null,
     string[][]? Touching = null,
-    BalancingFile? Balancing = null);
+    BalancingFile? Balancing = null,
+    CurrentsFile? Currents = null);
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
@@ -42,9 +43,31 @@ internal sealed record DueFile(float PlantStep, float Seedlings);
 /// <param name="Plenty">See <see cref="Balancing.Plenty"/>.</param>
 /// <param name="Standing">See <see cref="Balancing.Standing"/>.</param>
 /// <param name="HasBoomed">See <see cref="Balancing.HasBoomed"/>. True for a world from before balancing waited for that, so that it carries on.</param>
-internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1, bool HasBoomed = true)
+/// <param name="Uncounted">How many more have been born than died since the population was last balanced.</param>
+internal sealed record BalancingFile(float Growth, float Plenty, float Standing = 1, bool HasBoomed = true, int Uncounted = 0)
 {
-    public static BalancingFile From(Balancing balancing) => new(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed);
+    public static BalancingFile From(Balancing balancing, int uncounted) => new(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed, uncounted);
+}
+
+/// <param name="Second">When the currents were last worked out: see <see cref="Universe.Currents.State"/>.</param>
+/// <param name="SteadyCover">How much of the ground upstream of each grid square was thicket then, the way the steady part flows.</param>
+/// <param name="VaryingCover">The same, the way the varying part flowed.</param>
+/// <param name="Eddies">The eddies there are.</param>
+internal sealed record CurrentsFile(long Second, float[] SteadyCover, float[] VaryingCover, EddyFile[] Eddies)
+{
+    public static CurrentsFile From(Currents currents)
+        => new(currents.State.Second, [.. currents.State.SteadyCover], [.. currents.State.VaryingCover], [.. currents.Eddies.All.Select(EddyFile.From)]);
+}
+
+/// <summary>
+/// An <see cref="Eddy"/>.
+/// </summary>
+internal sealed record EddyFile(float[] Centre, float Radius, bool IsClockwise, float Start, float Sweep, bool IsWhole, float Vigour, long Began, float Life)
+{
+    public static EddyFile From(Eddy eddy)
+        => new(Files.FromVector(eddy.Centre), eddy.Radius, eddy.IsClockwise, eddy.Start, eddy.Sweep, eddy.IsWhole, eddy.Vigour, eddy.Began, eddy.Life);
+
+    public Eddy ToEddy() => new(Files.ToVector(Centre), Radius, IsClockwise, Start, Sweep, IsWhole, Vigour, Began, Life);
 }
 
 internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing)

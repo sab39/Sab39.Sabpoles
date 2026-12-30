@@ -46,6 +46,38 @@ gets steeper further out of range, and its not building up while founders are co
 agrees with the quick push, and ease off over five minutes when it doesn't, is Stuart's, as is the range starting at 250.
 So is leaving a new world alone, and looking further ahead. That it's until the first boom, and that it's ten minutes, are Claude's.
 
+## Tuning, now that there are eddies
+
+**Waiting for the simulation to be faster** (`performance.md`), since trials take too long.
+
+**Worlds take off too fast now, and overshoot.** Stuart's diagnosis: the currents and eddies are right now, and it's other settings that are overtuned. They had been
+turned way up to make up for founders constantly being swept away from their food. So eddies and founder arrivals stay as they are, and what gets tuned down is to do with plants, nourishment and
+energy.
+
+**What it's for:** mainly to get worlds back to where balancing can keep them in range, since it adapts how plentiful energy is by itself. It doesn't have to match how worlds used to grow.
+**Evolution being faster is good**, since evolution is the goal of the whole thing.
+
+What was turned up, on 26 December: `EnergyMultiplier` from 1 to 1.5, `PlantGrowthPerSecond` from 0.15 to 0.18 and `SeedlingsPerFertileArea` from 0.005 to 0.006. Stuart also expects nourishment from what sabpoles
+do and from their deaths to need turning down considerably. He thinks it's as high as it is mainly because it got spread out, and because those swept away needed enough plants to survive.
+
+**What's known.** Averages of the same six seeds with `lively`'s settings, just before plants sheltered anything or there were eddies, and with them:
+
+| | 5 min | 10 min | 20 min | 30 min | Median generation at 30 min | How full at 30 min |
+|---|---|---|---|---|---|---|
+| Sabpoles before | 161 | 229 | 390 | 467 (182 to 639) | 13 | 70% |
+| Sabpoles now | 242 | 462 | 680 | 735 (725 to 764) | 31 | 81% |
+
+- **Plants aren't what's different:** there are about 2,500 at 30 minutes either way.
+- **Turning everything down a lot isn't enough by itself.** With `EnergyMultiplier` at 0.6, plants back to what they were, and nourishment from deaths, eating and presence at 0.3 to 0.4 of what it is, two worlds had 504 and
+  556 at 30 minutes and were levelling off. The median generation was still 28 and 29. Balancing was making energy a quarter to a third as plentiful by then.
+
+**What we'd like to know:**
+
+- how much each of energy, plants and nourishment does by itself, and which of them let balancing bring a world back into range and hold it there;
+- how hard balancing is working with the settings as they are, and whether it gets anywhere near its limits;
+- what happens after 30 minutes, once a boom is over;
+- how fast generations go by once a population is in range, and that it isn't only from sabpoles dying young.
+
 ## A world that nearly lasted
 
 Seed 696339334, saved as `sabpoles-696339334-1616383.sabpoles`. Its settings are the ones `lively` was based on before plants blocked
@@ -69,8 +101,8 @@ In the hour or two after that it mostly stayed at founding levels, with a few sh
 
 - **How soon a world takes off depends mostly on the seed.** Founders stopped coming at 80 sabpoles (now 175, so that there are enough of them to meet), and most worlds sat there for some minutes,
   since there were only about 15 conceptions in the first five.
-- **Founders have to meet.** They can't swim, so they only do by drifting. With plants blocking currents at 2.5 there were virtually no
-  births, so it's at 1.5, where worlds still had anything from 5 to 72 births in their first 7 minutes.
+- **Founders have to meet.** They can't swim, so they only do by drifting. When plants blocked all currents alike and there were no eddies, blocking of 2.5 left virtually no
+  births, and at 1.5 worlds still had anything from 5 to 72 births in their first 7 minutes.
 - **Pregnancies waiting for food didn't stop childbirth killing mothers.** It was 131 of 168 deaths in the first 13 minutes of one world, before learning
   changed.
 - **Without balancing, there's hardly any middle.** In 640 variations on `lively`, and in `lively` itself, most worlds either never got to 200 sabpoles in 45 minutes or
@@ -123,7 +155,7 @@ How each works is in `Docs/how-it-works.md`:
 - hungry sabpoles grow more slowly;
 - pregnancies wait for the mother to have enough energy to survive the birth, though not for ever;
 - genetic distance is an average, so evolving doesn't make a population infertile;
-- plants slow the current where they grow, so sabpoles aren't swept off food as easily.
+- plants block the currents that would sweep sabpoles off food, and eddies move them around among the plants instead.
 
 ## What might come next
 

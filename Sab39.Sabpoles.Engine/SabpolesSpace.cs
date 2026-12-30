@@ -62,7 +62,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             [.. Grid.Squares.SelectMany(square => square.Plants).Select(PlantFile.From)],
             [.. sabpoles.Select(sabpole => sabpole.Id)],
             [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })],
-            BalancingFile.From(World.Balancing));
+            BalancingFile.From(World.Balancing, uncounted),
+            CurrentsFile.From(currents));
 
         return new(world, World, sabpoles);
     }
@@ -105,7 +106,15 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             (this.sinceBatch, this.untilDrop) = (founding.SinceBatch, founding.UntilDrop);
         }
 
-        if (world.Balancing is { } balancing) World.Balancing.Restore(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed);
+        if (world.Balancing is { } balancing)
+        {
+            World.Balancing.Restore(balancing.Growth, balancing.Plenty, balancing.Standing, balancing.HasBoomed);
+
+            // Births and deaths are counted from zero again, so this makes it as many since the last time as there were.
+            this.birthsBalanced = -balancing.Uncounted;
+        }
+
+        if (world.Currents is { } flowing) currents.Restore((flowing.Second, flowing.SteadyCover, flowing.VaryingCover), flowing.Eddies.Select(eddy => eddy.ToEddy()), world.Millis);
         if (world.Due is { } due) (this.plantStepDue, this.spawnAttemptsDue) = (due.PlantStep, due.Seedlings);
     }
 
@@ -388,9 +397,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private int birthsBalanced;
     private int deathsBalanced;
 
+    /// <summary>
+    /// How many more have been born than died since then.
+    /// </summary>
+    private int uncounted => Births - this.birthsBalanced - (Deaths - this.deathsBalanced);
+
     private void Balance(float seconds)
     {
-        World.Balancing.Update(World.Rules, Population, Births - this.birthsBalanced - (Deaths - this.deathsBalanced), IsFounding, seconds);
+        World.Balancing.Update(World.Rules, Population, uncounted, IsFounding, seconds);
         (this.birthsBalanced, this.deathsBalanced) = (Births, Deaths);
     }
 

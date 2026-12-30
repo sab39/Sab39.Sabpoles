@@ -65,6 +65,26 @@ public sealed class WorldDrawing : IDisposable
     public event EventHandler? CaughtUp;
 
     /// <summary>
+    /// Whether how the water is moving is drawn over the world.
+    /// </summary>
+    public bool ShowsCurrents
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+
+            field = value;
+            ShowsCurrentsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Raised when <see cref="ShowsCurrents"/> changes.
+    /// </summary>
+    public event EventHandler? ShowsCurrentsChanged;
+
+    /// <summary>
     /// Draws the world if it's only being drawn once a second and it's been that long.
     /// </summary>
     public void DrawIfDue()
