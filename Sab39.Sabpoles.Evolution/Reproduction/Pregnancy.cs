@@ -55,7 +55,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
 
     /// <summary>
     /// What giving birth costs the mother apart from filling the child with energy, if it were born at the size
-    /// it is now, before aging and <see cref="WorldRules.EnergyMultiplier"/>: so much for its size, and so much again for how complex it is, neither making
+    /// it is now, before aging: so much for its size, and so much again for how complex it is, neither making
     /// the other count for more.
     /// </summary>
     /// <remarks>
@@ -78,7 +78,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
     /// How much more energy the mother can hold for carrying the child, so that she can eat for two: some of
     /// what giving birth to it would cost her now, so it grows as the child does.
     /// </summary>
-    public float ExtraCapacity => rules.PregnantCapacityFraction * ((DeliveryCost / this.world.EnergyMultiplier) + ChildCapacity);
+    public float ExtraCapacity => rules.PregnantCapacityFraction * (DeliveryCost + ChildCapacity);
 
     /// <summary>
     /// How fast the child grows, from 0 for not at all to 1 for full speed, for a mother with this much
@@ -107,7 +107,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
 
     /// <summary>
     /// Carries the child for <paramref name="seconds"/>, returning what that costs its mother, before
-    /// aging and <see cref="WorldRules.EnergyMultiplier"/>.
+    /// aging.
     /// </summary>
     /// <remarks>
     /// That's all of its growth, from nothing, and carrying it: what it would cost it just to be alive at the
@@ -115,7 +115,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
     /// different the child is from its mother. So waiting isn't free, since she's still carrying it.
     /// </remarks>
     /// <param name="energy">How much energy its mother has.</param>
-    /// <param name="costFactor">How many times what something costs she really pays, by her age and how plentiful energy is.</param>
+    /// <param name="costFactor">How many times what something costs she really pays, by her age.</param>
     public float Advance(float seconds, float energy, float costFactor)
     {
         var from = FetusRadius;

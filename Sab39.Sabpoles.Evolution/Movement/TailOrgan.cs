@@ -38,14 +38,17 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     public static IReadOnlyList<OrganMeasure> Measures => [Size];
 
     /// <summary>
-    /// How hard it last pushed its sabpole's turning on purpose, in radians per second squared. What turning is charged on is this and how heavy that is for its size.
+    /// How hard it's pushed its sabpole's turning on purpose since that last paid for it, in radians per second squared, times how heavy that is for its size and how long
+    /// for: what turning is charged on.
     /// </summary>
-    private float push;
+    [State]
+    private float unpaidTurning { get; set; }
 
     void IMovingOrgan.Steer(Sabpole sabpole, Motion motion)
     {
-        this.push = GetPush(sabpole);
-        motion.AngularAcceleration += this.push + GetSwing(sabpole.World, motion);
+        var push = GetPush(sabpole);
+        motion.AngularAcceleration += push + GetSwing(sabpole.World, motion);
+        unpaidTurning += float.Abs(push) * sabpole.Density * motion.Seconds;
     }
 
     /// <summary>
@@ -112,12 +115,14 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
 
     public static EnergyUse ExertionUse => Turning;
 
-    public static float GetExertion(OrganCostContext context)
+    public static float TakeExertion(OrganCostContext context)
     {
         var tail = (TailOrgan)context.Organs[0];
         var rules = context.World.Get<MovementSettings>();
+        var turning = tail.unpaidTurning;
+        tail.unpaidTurning = 0;
 
-        return rules.TurnCostPerArea * tail.GetCostFactor(context.World) * (float.Abs(tail.push) * context.Sabpole!.Density / rules.MaxTurnAcceleration);
+        return rules.TurnCostPerArea * tail.GetCostFactor(context.World) * turning / rules.MaxTurnAcceleration;
     }
 
     public static float GetFullExertion(OrganCostContext context) => context.World.Get<MovementSettings>().TurnCostPerArea * GetAmount(context);

@@ -228,6 +228,56 @@ public sealed class CurrentsTests
     }
 
     [TestMethod]
+    public void WaterMovesAsAllTheEddiesBetweenThemSayEverywhere()
+    {
+        var world = Create(rules => (rules.EddySpeed, rules.EddyAmount) = (5, 20));
+
+        // Two of them over the world's edges.
+        Plant(world, 20, 20, 12, 12, 0.3f);
+        Plant(world, 85, 30, 10, 10, 0.3f);
+        Plant(world, 50, 55, 10, 10, 0.3f);
+
+        var moving = 0;
+        HashSet<bool> kinds = [];
+        for (var second = 0; second < 20; second++)
+        {
+            // Partway through a second too, since they're only put in their squares once in each.
+            foreach (var millis in new[] { second * 1000, (second * 1000) + 700 })
+            {
+                world.Currents.Update(millis);
+                kinds.UnionWith(world.Currents.Eddies.All.Select(eddy => eddy.IsWhole));
+
+                for (var i = 0; i < 3000; i++)
+                {
+                    var position = i < 1500
+                        ? new Vector2(world.Randomness.NextBetween(190, 330), world.Randomness.NextBetween(190, 330))
+                        : Torus.Wrap(new(world.Randomness.NextBetween(500, 960), world.Randomness.NextBetween(290, 660)));
+                    var expected = world.Currents.Eddies.All.Aggregate(Vector2.Zero, (total, eddy) => total + eddy.FlowAt(position, millis, world.Rules));
+
+                    Assert.IsLessThan(0.0001f, Vector2.Distance(expected, world.Currents.At(position)), $"{position} at {millis}");
+                    if (expected != Vector2.Zero) moving++;
+                }
+            }
+        }
+
+        Assert.IsGreaterThan(10_000, moving);
+        Assert.HasCount(2, kinds);
+    }
+
+    [TestMethod]
+    public void ChangingHowMuchPlantsBlockShowsStraightAway()
+    {
+        var world = Create(rules => (rules.CurrentSpeed, rules.SteadyBlocking) = (1, 0));
+        Plant(world, 20, 20, 5, 5, 0.3f);
+        world.Currents.Update(0);
+        Assert.AreEqual(1, world.Currents[22, 22].X, 0.001f);
+
+        world.Rules.SteadyBlocking = 1;
+        world.Currents.Update(4);
+        Assert.IsLessThan(0.5f, world.Currents[22, 22].X);
+    }
+
+    [TestMethod]
     public void EddiesMoveWhatIsNearThemOnEitherSide()
     {
         WorldRules rules = new();

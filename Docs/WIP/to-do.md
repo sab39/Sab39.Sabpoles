@@ -10,14 +10,14 @@ enjoys or whatever unblocks something he does.
 
 - First, what's left of a big refactoring of how evolution and mutation work: `mutations.md`.
   - Eating and reproduction as organs of their own.
-  - Optimizing it, which is needed before tuning can go on: `performance.md`. Later, that includes exploring whether a child's body can be made from its parents' bodies.
+  - Exploring whether a child's body can be made from its parents' bodies, to make it faster.
   - Ideally, source-generating how mutations are saved: `save-format.md`.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Dropped for now, but to come back: satisfaction that evolves (`brains.md`), and founders from files, with more than one genesis (`mutations.md`).
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
-- Tuning plants, nourishment and energy down now that there are eddies, once the simulation is faster: `ecosystem-stability.md`.
+- Tuning plants, nourishment and energy now that there are eddies, with plants living off what dies: `ecosystem-stability.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
@@ -89,7 +89,7 @@ Elsewhere:
 
 - Showing how complex a sabpole is: `brains.md`.
 - Maybe live values in the brain drawing: `sabpoles.md`.
-- Maybe making the simulation itself faster, for bigger populations: `performance.md`.
+- Making the simulation itself faster still, and maybe brains on a faster clock than eating and costs: `performance.md`.
 - Finding out what makes big populations stall on screen, drawing apart from the simulation, and maybe running parts of it
   at the same time: `performance.md`.
 

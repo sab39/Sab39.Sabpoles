@@ -5,27 +5,29 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 Why big populations run slowly on screen, and ideas for running them faster. What's already done to draw less is in
 `Docs/how-it-works.md` (see "Drawing less").
 
-## The simulation has to get faster first
+## Where a tick's time goes
 
-Stuart wants it optimized before tuning goes on (`ecosystem-stability.md`). Evolution has been refactored since the simulation's speed was last measured, and he expects it to perform very differently now,
-so the numbers under "What's known" may not hold any more.
+One world by itself, a release build, without drawing. With about 270 sabpoles it runs at 20 times real time, and with about 1,200 at 4 times. How a tick's time is shared out:
 
-What there is since then is from tuning trials, not profiling, with up to 21 worlds running at once in a process each. A simulated minute took about 10 seconds with 200 sabpoles, and 45 to 58 with around 500 or more. So each sabpole costs more
-in a bigger, further evolved population.
+| | 270 sabpoles | 1,200 sabpoles |
+|---|---|---|
+| How the water's moving where each sabpole is, mostly eddies | 20% | 21% |
+| The rest of moving | 8% | 14% |
+| Between ticks, which should be `PopulationHistory` taking stock once a simulated second | 11% | 10% |
+| Learning | 10% | 10% |
+| Eyes | 5% | 9% |
+| Energy costs | 3% | 8% |
+| Bumping into each other | 4% | 5% |
+| Plants growing and withering | 9% | 1% |
 
-What we'd like to know:
-
-- where the time in a tick goes;
-- how much of what a sabpole costs is from crowding, and how much from what's evolved in its brain and body;
-- how much currents and eddies cost;
-- how fast one world runs by itself.
+- **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
+- **Learning goes through every connection**, so it costs more as brains grow.
+- **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.
+- **Measuring it:** short runs overstate whatever happens rarely, since .NET hasn't optimized it yet, so let a world run for a minute or so first. And .NET's sampling profiler gets the shares wrong, because it can only
+  sample at certain points. Timing each phase with a stopwatch works.
 
 ## What's known
-- **It was the drawing, not the simulation**, before evolution was refactored. With 112 sabpoles and about 2,600 plants, a debug build
-  needs about a quarter of real time for its ticks, and a release build about a tenth. With four times as
-  many the simulation counts for more: the probe, a release build, needs over a quarter of real time for
-  400-460 sabpoles and about half for 880.
-- **The simulation waits for the drawing.** Ticks only run when the browser asks for a frame, on the same
+- **It was the drawing, not the simulation**, that made big populations slow on screen, when that was last looked into. That was before evolution was refactored.- **The simulation waits for the drawing.** Ticks only run when the browser asks for a frame, on the same
   thread as everything that's drawn. In server mode that thread is the page's own on the server, and asking
   is a message from the browser.
 - **The simulation can keep up at a low frame rate**, since a frame runs as many ticks as it was worth.
@@ -34,9 +36,8 @@ What we'd like to know:
   From how the clock behaves, that takes several very late frames in a row, not just one.
 - **In server mode, what costs is what changes.** Every attribute that comes out different from last
   time is sent to the browser, so a number that changes invisibly costs as much as one that shows.
-
-- **Worlds in the same process hold each other up.** One with about 400 sabpoles ran at 4.3 times real time alone. With 24 at once, each ran at
-  0.7 times in one process, and 2.3 times in a process each. Each allocates about half a gigabyte a second.
+- **Worlds in the same process hold each other up**, mostly over memory. With 24 at once, each ran three times slower in one process than in a process each, when each allocated about half a gigabyte a
+  second. Now it's about 0.2.
 
 ## Bigger populations
 
@@ -65,9 +66,17 @@ Nobody has measured which of the rest matter. They come from reading the code:
 - **Brains are laid out afresh on every redraw**, though where the points go never changes during a
   life.
 
+## Separate clocks
+
+Living (paying running costs, growing and eating) happens just before each brain step: see "Living" in `Docs/how-it-works.md`. Stuart is semi-inclined to have brains step on a faster clock than that,
+and maybe sensing too. Nothing is decided.
+
+What would have to change for that: how hard it swims, turns and holds still is added up every tick, but how willing it is to eat, father and mother is only read when it pays and eats. With a brain that
+steps in between, well-timed pulses of those could be free.
+
 ## Ideas for running things at the same time
 
-Nothing here is decided or measured, and what takes the time in a tick hasn't been profiled. Server mode and
+Nothing here is decided or measured. Server mode and
 the probe are ordinary .NET, so they can use every core. WebAssembly normally has only one thread.
 
 - **Drawing apart from the simulation.** Stuart thinks this is a good idea. A slow redraw would make the

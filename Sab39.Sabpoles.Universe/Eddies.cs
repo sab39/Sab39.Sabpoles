@@ -18,9 +18,30 @@ public sealed class Eddies(World world, WorldGrid grid)
     public IReadOnlyList<Eddy> All => this.all;
 
     /// <summary>
-    /// The eddies that reach into each square, for finding those that move the water somewhere without going through them all.
+    /// The eddies that could move the water somewhere in each square, for finding those that do without going through them all.
     /// </summary>
-    private readonly List<Eddy>[] bySquare = [.. grid.Squares.Select(_ => new List<Eddy>())];
+    private readonly List<FiledEddy>[] bySquare = [.. grid.Squares.Select(_ => new List<FiledEddy>())];
+
+    /// <summary>
+    /// An eddy, with how strong it is kept for as long as that's the same, since many places in it are asked about each tick.
+    /// </summary>
+    private sealed class FiledEddy(Eddy eddy)
+    {
+        private readonly Eddy eddy = eddy;
+
+        private float strength;
+        private long strengthAt = -1;
+
+        public Vector2 FlowAt(Vector2 position, long millis, WorldRules rules)
+        {
+            var flow = this.eddy.FullFlowAt(position, rules);
+            if (flow == Vector2.Zero) return flow;
+
+            if (this.strengthAt != millis) (this.strength, this.strengthAt) = (this.eddy.StrengthAt(millis), millis);
+
+            return flow * this.strength;
+        }
+    }
 
     private long millis;
 
@@ -58,7 +79,11 @@ public sealed class Eddies(World world, WorldGrid grid)
 
         foreach (var eddy in this.all)
         {
-            foreach (var square in this.grid.Near(eddy.Centre, eddy.Radius * Eddy.OuterEdge(this.world.Rules))) this.bySquare[IndexOf(square)].Add(eddy);
+            FiledEddy filed = new(eddy);
+            foreach (var square in this.grid.Near(eddy.Centre, eddy.Radius * Eddy.OuterEdge(this.world.Rules)))
+            {
+                if (eddy.CouldReach(square.Corner, this.grid.SquareSize, this.world.Rules)) this.bySquare[IndexOf(square)].Add(filed);
+            }
         }
     }
 

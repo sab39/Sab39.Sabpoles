@@ -76,9 +76,14 @@ public interface IOrganType : IEntityType<IOrgan, IOrganType>
     EnergyUse ExertionUse => EnergyUse.Upkeep;
 
     /// <summary>
-    /// What it costs a second to be using them as they're being used now, for each unit of body area. Being willing to mate makes this a little dearer. Only for one that's been born.
+    /// What it's cost to use them since the last time this was asked, for each unit of body area, and starts again from nothing. Being willing to mate makes this
+    /// a little dearer. Only for one that's been born.
     /// </summary>
-    float GetExertion(OrganCostContext context) => 0;
+    /// <remarks>
+    /// It's only asked several times a second, so how much they're used has to be added up every tick as it happens, and kept as state: see
+    /// <see cref="StateAttribute"/>. Going by how they're being used at the time would make anything they did in between free.
+    /// </remarks>
+    float TakeExertion(OrganCostContext context) => 0;
 
     /// <summary>
     /// What it would cost to use them as hard as can be. Only for what carrying a child costs its mother.

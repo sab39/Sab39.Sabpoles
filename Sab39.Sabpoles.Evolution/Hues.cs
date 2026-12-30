@@ -27,7 +27,7 @@ public static class Hues
     /// <summary>
     /// Brings a hue back round into range.
     /// </summary>
-    public static float Normalize(float hue) => ((hue % 360) + 360) % 360;
+    public static float Normalize(float hue) => hue is >= 0 and < 360 ? hue : ((hue % 360) + 360) % 360;
 
     /// <summary>
     /// How far it is from one hue to another, the short way round: from -180 to 180.

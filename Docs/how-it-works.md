@@ -215,7 +215,7 @@ The standard setup for this kind of sim:
 - Creatures reproduce with slight mutations.
 
 The world is 900 by 600, much bigger than a screen, and is a **grid of 10-unit squares**. Each
-square holds the plants growing in it, the sabpoles whose centres are in it (refiled every tick, as
+square holds the plants growing in it, the sabpoles whose centres are in it (moved to another when they leave it, as
 they move), and how nourished its ground is. Anything that needs finding by where it is goes
 through the grid, and lookups take a distance rather than assuming everything is within a square's
 neighbours, so bigger sabpoles or longer sight just look at more squares. Sabpoles are game objects;
@@ -267,7 +267,7 @@ The Currents button along the top draws all this over the world: an arrow in eve
 strong as the eddy is.
 
 **A genesis** is what a new world starts from: its rules. It's only a saved world with nothing in it yet, so any saved file with no sabpoles does as one too. The built-in ones are
-JSON files in `Sab39.Sabpoles.Engine/Genesis`. For now there's only `lively`, whose rules are just the defaults, which Stuart arrived at by playing with it. Drops of nourishment are frequent, and vary in size, intensity and how far
+JSON files in `Sab39.Sabpoles.Engine/Genesis`. For now there's only `lively`, whose rules are just the defaults, most of which Stuart arrived at by playing with it. Drops of nourishment are frequent, and vary in size, intensity and how far
 apart they are. Founders come one at a time, up to every second, into any thicket picked at random, neither towards other sabpoles nor away from them. Eddies mostly keep them in their thickets and move them around there. It holds the
 population in range (see "Balancing the population").
 
@@ -287,7 +287,8 @@ and stops at it.
 
 **Fertility comes from nourishment.** Each square's nourishment gets a quarter of a unit for every unit of plant
 area eaten there, a trickle from every sabpole just for being there, a lot from every one that dies
-there, and some back from plants dying there; seedlings and growth use it up. Ten times a second
+there, and some back from plants dying there; seedlings and growth use it up. Plants give back less than they need to keep themselves going, so they depend on
+sabpoles dying (`DyingNourishmentPerArea` and `DeathNourishmentPerArea`). Ten times a second
 every square loses a fraction of it and blends towards its neighbours, so what's left in one place
 smooths out into a wide hill, and it's read blended between square centres so there are no edges.
 Fertility rises with nourishment and levels off towards full. The view shows fertile ground as a
@@ -332,7 +333,7 @@ Everything about what an organ does is in its own class, found by its `[Organ]` 
 | `ISense` | senses something, once for each step of the brain |
 | `IMovingOrgan` | pushes its sabpole along, slows it or turns it |
 | `IBrakingOrgan` | helps with holding still, the cheapest first |
-| `IActiveOrgan` | does something of its own every tick |
+| `IActiveOrgan` | does something of its own whenever its sabpole lives: see "Living" |
 | `ITouchingOrgan` | takes notice of touching another sabpole |
 
 What's true of a whole type is in static members with defaults, and a type of its own can override any of them:
@@ -379,6 +380,10 @@ included. There are no biases: a connection from what's always 1 does the same j
 Recurrence and short-term memory come free, and nothing needs ordering into
 layers. The brain steps at a fixed rate, 20 times a second, less often than the 4 ms engine tick.
 Each sabpole looks just before its brain steps, and swims by its outputs every tick.
+
+**Living.** A sabpole ages, pays for everything but events, grows, carries any child and eats just before each step of its brain rather than every tick, or ten times a second if its
+brain is slower than that. A brain's outputs only change when it steps, so what it's willing and trying to do has been the same for all the time it's paying for. How hard it swims, turns and
+holds still is added up every tick, so nothing is free for being timed well. Mating and giving birth are paid for when they happen.
 
 A neuron that can't be reached from any receptor but the one that's always 0, or can't reach any effector, is useless: it's still there, but does nothing, costs nothing and
 doesn't mutate, and nor do its connections.
@@ -656,22 +661,19 @@ giving birth cost what they do on top.
 **Holding more energy** is a gene, `energyStorage`: how many times as much as usual it can hold for its size, from half to 4, with founders at 1. It costs nothing to have, but makes it heavier: half as heavy again
 for twice the storage (`StorageMass`). That makes it slower to get moving, stop and turn, and harder to push around. And its mother has more to fill when it's born.
 
-**`EnergyMultiplier`** is one setting for how plentiful energy is. Every cost is divided by it, which comes to the same as plants and what a
-sabpole can hold both being worth that many times more. What costs more than what stays the same, and so does how fast anything ages, since that
-goes by what things cost before dividing. `BalancingStrength` can make it more or less for a while: see
-"Balancing the population". Filling a newborn isn't a cost but energy handed over, so it isn't divided. Mating is divided too, so what's said
-of it as a share of what a sabpole can hold is at an `EnergyMultiplier` of 1.
+**`EnergyMultiplier`** is one setting for how plentiful energy is: eating gives that many times as much. It makes no difference to what anything costs, to how much a sabpole can hold,
+or to what a mother gives her newborn. `BalancingStrength` can make it more or less for a while: see "Balancing the population".
 
 ## Balancing the population
 
 An experiment, on in `lively` at a `BalancingStrength` of 2, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
 themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
-multiplying `EnergyMultiplier`, so every sabpole feels it alike.
+multiplying `EnergyMultiplier`, so what every sabpole eats is worth more or less, and what anything costs stays the same.
 
 **It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in ten minutes, if births and deaths
 went on as they have over the last two or so. As long as that's from 250 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
-900 is left alone if it's already falling fast enough. Outside that, costs are straight away multiplied by how many times too many or too few it's heading for, to the
-power of the strength, and never by more than ten either way. So heading for 800, they're doubled at a strength of 1 and quadrupled at 2. Founders don't count as growth,
+900 is left alone if it's already falling fast enough. Outside that, what eating gives is straight away divided by how many times too many it's heading for, or multiplied by how many times too few, to the
+power of the strength, and never by more than ten either way. So heading for 800, it's halved at a strength of 1 and quartered at 2. Founders don't count as growth,
 since a new world would seem to be booming.
 
 **It leaves a new world alone until its first boom** (`BalancingAwaitsBoom`): nothing happens until the population is first heading for more than 400, not counting while founders are coming. From then on it works both
@@ -679,7 +681,7 @@ ways. What holds a new world back is mostly sabpoles not meeting, which more ene
 
 **A slower push builds up** on top of that for as long as the population is heading out of range, and stays as it is while it isn't. Without it, a world that needs a
 constant push settles just outside the range, where the quick one is enough. With it, the quick one lets go once the world has settled, and what's left is
-how plentiful energy has to be for that world to be stable. It takes `BalancingBuildUpTime`, 25 minutes, to double costs while it's heading for twice too many.
+how plentiful energy has to be for that world to be stable. It takes `BalancingBuildUpTime`, 25 minutes, to halve what eating gives while it's heading for twice too many.
 It doesn't build up while founders are coming, since a world can wait a long time to take off for want of other things than energy, and would boom when it did.
 
 **The two can pull opposite ways**, which most likely means that things have changed, and a boom or a crash has started. So as long as they do, the slower push eases off five times as fast as it
@@ -712,7 +714,7 @@ turning works against that. A tail is more body to keep, so its length adds to t
 alive, and turning costs energy in proportion to how hard it pushes, so turning steadily costs only
 what holding the turn takes.
 
-**Eating.** Every tick a sabpole touches plants and isn't full, it eats. Eating takes plant area at the rate its
+**Eating.** Whenever a sabpole lives (see "Living"), it eats if it's touching plants and isn't full. Eating takes plant area at the rate its
 eating-efficiency gene sets times its willingness to eat, so at full speed when it's fully willing and half when it's average,
 from the plants it touches in turn, never more than it has room for, shrinking them; a plant eaten
 down to almost nothing goes. A dying plant gives energy in proportion to how fresh it still is.

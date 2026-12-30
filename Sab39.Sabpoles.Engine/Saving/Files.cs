@@ -119,6 +119,7 @@ internal sealed record MutationsFile(int Format, IMutation[] Mutations, string[]
 
 /// <param name="Format">See <see cref="Files.Format"/>.</param>
 /// <param name="Organs">Whatever changes about each of its organs, by organ and then by name: see <see cref="Evolution.Organs.StateAttribute"/>. Only those that have any.</param>
+/// <param name="LivingDue">See <see cref="Evolution.Sabpole.LivingDue"/>.</param>
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -132,7 +133,8 @@ internal sealed record StateFile(
     OrderedDictionary<string, OrderedDictionary<string, float?>> Organs,
     BrainFile Brain,
     HistoryFile History,
-    PregnancyFile? Pregnancy = null);
+    PregnancyFile? Pregnancy = null,
+    float LivingDue = 0);
 
 internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown, GenomeFile Child);
 

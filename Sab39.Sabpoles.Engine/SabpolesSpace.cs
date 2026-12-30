@@ -86,8 +86,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         foreach (var sabpole in saved.Sabpoles)
         {
             sabpole.Serial = this.nextSerial++;
-            Add(new SabpoleObject(sabpole));
-            Population++;
+            AddLiving(new(sabpole));
         }
 
         this.nextSerial = long.Max(this.nextSerial, world.Born);
@@ -119,7 +118,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <remarks>
-    /// In order: think and swim, bump into each other, live, eat, give birth and die; then, ten times
+    /// In order: think and swim, bump into each other, live and eat if it's time to, give birth and die; then, ten times
     /// a second, grow, wither and sprout plants, fade and spread nourishment, found, and balance the population.
     /// </remarks>
     protected override void OnAdvance(long delta)
@@ -128,19 +127,20 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         currents.Update(Session.TotalMillis);
 
-        // Snapshotted, because births and deaths change the list it came from.
-        var objects = GameObjects.OfType<SabpoleObject>().ToList();
-        var sabpoles = objects.Select(each => each.Sabpole).ToList();
+        // Births and deaths make new lists rather than changing these.
+        var (objects, sabpoles) = this.living ??= ListLiving();
 
-        Grid.FileThings(sabpoles);
+        var largest = 0f;
         foreach (var sabpole in sabpoles)
         {
             sabpole.Think(seconds);
             sabpole.Move(seconds);
+            Grid.Refile(sabpole);
+            largest = float.Max(largest, sabpole.Radius);
         }
 
-        Grid.FileThings(sabpoles);
-        Collide(sabpoles);
+        Grid.LargestThingRadius = largest;
+        Collide();
 
         foreach (var each in objects) Live(each, seconds);
 
@@ -160,52 +160,109 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private HashSet<(long, long)> stillTouching = [];
 
     /// <summary>
-    /// Pushes every overlapping pair of sabpoles apart and bounces them off each other, perfectly
-    /// elastically and without friction, so a glancing blow doesn't spin either. A pair that has
+    /// Those pushed out of the way of others, who might be in another square now.
+    /// </summary>
+    private readonly List<Sabpole> pushed = [];
+
+    /// <summary>
+    /// The pairs that have only just started touching, in the order they were found.
+    /// </summary>
+    private readonly List<(Sabpole, Sabpole)> met = [];
+
+    /// <summary>
+    /// Pushes every overlapping pair of sabpoles apart and bounces them off each other. A pair that has
     /// only just started touching gets its chance to mate.
     /// </summary>
-    private void Collide(List<Sabpole> sabpoles)
+    /// <remarks>
+    /// By going through the squares, and comparing those in each only with each other and with those in the squares after it, so that each pair only comes up once.
+    /// </remarks>
+    private void Collide()
     {
-        List<(Sabpole, Sabpole)> met = [];
+        var largest = Grid.LargestThingRadius;
 
-        foreach (var first in sabpoles)
+        foreach (var square in Grid.OccupiedSquares)
         {
-            foreach (var second in Grid.ThingsNear(first.Position, first.Radius + Grid.LargestThingRadius).OfType<Sabpole>())
+            var here = square.ThingList;
+            for (var i = 0; i < here.Count; i++)
             {
-                if (second.Serial <= first.Serial) continue;
+                for (var j = i + 1; j < here.Count; j++) Bump((Sabpole)here[i], (Sabpole)here[j]);
+            }
 
-                var offset = Torus.Offset(first.Position, second.Position);
-                var distance = offset.Length();
-                var reach = first.Radius + second.Radius;
-                if (distance >= reach) continue;
+            foreach (var (other, offset) in Grid.SquaresAfter(square, 2 * largest))
+            {
+                var there = other.ThingList;
+                if (there.Count == 0) continue;
 
-                var normal = distance > 0 ? offset / distance : Vector2.UnitX;
-                var (firstShare, secondShare) = Shares(first, second);
-
-                var overlap = reach - distance;
-                first.Position = Torus.Wrap(first.Position - (normal * overlap * firstShare));
-                second.Position = Torus.Wrap(second.Position + (normal * overlap * secondShare));
-
-                var closing = Vector2.Dot(second.Velocity - first.Velocity, normal);
-                if (closing < 0)
+                foreach (Sabpole first in here)
                 {
-                    // Elastic: each takes back twice its share of the closing speed.
-                    first.Velocity += normal * (2 * closing * firstShare);
-                    second.Velocity -= normal * (2 * closing * secondShare);
-                }
+                    // Most aren't near enough to that side of their square to touch anything in the other one.
+                    if (!IsInReach(first.Position - square.Corner, offset, first.Radius + largest)) continue;
 
-                var pair = (first.Serial, second.Serial);
-                this.stillTouching.Add(pair);
-                if (!this.touching.Contains(pair)) met.Add((first, second));
+                    foreach (Sabpole second in there) Bump(first, second);
+                }
             }
         }
+
+        // Not until now, since going through a square can't have anything come or go.
+        foreach (var sabpole in this.pushed) Grid.Refile(sabpole);
+        this.pushed.Clear();
 
         (this.touching, this.stillTouching) = (this.stillTouching, this.touching);
         this.stillTouching.Clear();
 
-        foreach (var (first, second) in met) Meet(first, second);
+        foreach (var (first, second) in this.met) Meet(first, second);
+        this.met.Clear();
     }
 
+    /// <summary>
+    /// Whether any of a square is within a distance of somewhere.
+    /// </summary>
+    /// <param name="position">Where, from the top left corner of the square that's in.</param>
+    /// <param name="offset">The way from that corner to the other square's.</param>
+    /// <param name="distance">The distance.</param>
+    private bool IsInReach(Vector2 position, Vector2 offset, float distance)
+    {
+        var toCorner = offset - position;
+        var nearest = Vector2.Clamp(Vector2.Zero, toCorner, toCorner + new Vector2(Grid.SquareSize));
+
+        return nearest.LengthSquared() < distance * distance;
+    }
+
+    /// <summary>
+    /// Pushes two sabpoles apart if they overlap, and bounces them off each other, perfectly
+    /// elastically and without friction, so a glancing blow doesn't spin either.
+    /// </summary>
+    private void Bump(Sabpole one, Sabpole other)
+    {
+        var reach = one.Radius + other.Radius;
+        if (Torus.Offset(one.Position, other.Position).LengthSquared() >= reach * reach) return;
+
+        // Whichever came into the world first, whichever square each is in.
+        var (first, second) = one.Serial < other.Serial ? (one, other) : (other, one);
+        var offset = Torus.Offset(first.Position, second.Position);
+        var distance = offset.Length();
+        var normal = distance > 0 ? offset / distance : Vector2.UnitX;
+        var (firstShare, secondShare) = Shares(first, second);
+
+        var overlap = reach - distance;
+        first.Position = Torus.Wrap(first.Position - (normal * overlap * firstShare));
+        second.Position = Torus.Wrap(second.Position + (normal * overlap * secondShare));
+
+        this.pushed.Add(first);
+        this.pushed.Add(second);
+
+        var closing = Vector2.Dot(second.Velocity - first.Velocity, normal);
+        if (closing < 0)
+        {
+            // Elastic: each takes back twice its share of the closing speed.
+            first.Velocity += normal * (2 * closing * firstShare);
+            second.Velocity -= normal * (2 * closing * secondShare);
+        }
+
+        var pair = (first.Serial, second.Serial);
+        this.stillTouching.Add(pair);
+        if (!this.touching.Contains(pair)) this.met.Add((first, second));
+    }
     /// <summary>
     /// How much of a push between two sabpoles each takes: the lighter the more.
     /// </summary>
@@ -271,9 +328,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private void Live(SabpoleObject living, float seconds)
     {
         var sabpole = living.Sabpole;
-        sabpole.Live(seconds);
-
-        if (sabpole.Body.IsDueToGiveBirth)
+        if (sabpole.Live(seconds) && sabpole.Body.IsDueToGiveBirth)
         {
             var (child, lost) = sabpole.Body.GiveBirth();
             AddSabpole(Born(sabpole, child));
@@ -286,8 +341,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         if (!sabpole.IsDead) return;
 
         Grid.Enrich(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
-        Remove(living);
-        Population--;
+        RemoveLiving(living);
         Deaths++;
         Died?.Invoke(this, sabpole);
     }
@@ -317,12 +371,37 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     private long nextSerial;
 
-    private void AddSabpole(Sabpole sabpole)
+    /// <summary>
+    /// The living sabpoles as objects and as themselves, for going through every tick. Null when somebody's been born or died since they were last wanted.
+    /// </summary>
+    private (List<SabpoleObject> Objects, List<Sabpole> Sabpoles)? living;
+
+    private (List<SabpoleObject> Objects, List<Sabpole> Sabpoles) ListLiving()
     {
+        var objects = GameObjects.OfType<SabpoleObject>().ToList();
+        return (objects, [.. objects.Select(each => each.Sabpole)]);
+    }
+
+    private void AddLiving(SabpoleObject living)
+    {
+        Add(living);
+        Grid.AddThing(living.Sabpole);
+        Population++;
+        this.living = null;
+    }
+
+    private void RemoveLiving(SabpoleObject living)
+    {
+        Remove(living);
+        Grid.RemoveThing(living.Sabpole);
+        Population--;
+        this.living = null;
+    }
+
+    private void AddSabpole(Sabpole sabpole)    {
         sabpole.Serial = this.nextSerial++;
         sabpole.Id = SabpoleIds.Create(World.Seed, sabpole.Serial);
-        Add(new SabpoleObject(sabpole));
-        Population++;
+        AddLiving(new(sabpole));
     }
 
     /// <summary>
@@ -373,6 +452,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var step = this.plantStepDue;
         this.plantStepDue = 0;
 
+        FindRoom(step);
+
         List<Plant> gone = [];
         foreach (var square in Grid.Squares)
         {
@@ -409,14 +490,68 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
+    /// Works out how much room every growing plant has, as far as it could grow this step.
+    /// </summary>
+    /// <remarks>
+    /// Finding each pair once, in the same way as <see cref="Collide"/>, before any of them grow. So two growing towards each other can overlap by as much as they
+    /// grow in one step, before both stop.
+    /// </remarks>
+    private void FindRoom(float seconds)
+    {
+        var (largest, most) = (0f, 0f);
+        foreach (var square in Grid.Squares)
+        {
+            foreach (var plant in square.PlantList)
+            {
+                plant.Room = plant.IsGrowing ? plant.RadiusAfterGrowing(seconds) + 1 : 0;
+                (largest, most) = (float.Max(largest, plant.Radius), float.Max(most, plant.Room));
+            }
+        }
+
+        foreach (var square in Grid.Squares)
+        {
+            var here = square.PlantList;
+            if (here.Count == 0) continue;
+
+            for (var i = 0; i < here.Count; i++)
+            {
+                for (var j = i + 1; j < here.Count; j++) ShareRoom(here[i], here[j], here[j].PositionInSquare - here[i].PositionInSquare);
+            }
+
+            foreach (var (other, offset) in Grid.SquaresAfter(square, largest + most))
+            {
+                var there = other.PlantList;
+                if (there.Count == 0) continue;
+
+                foreach (var first in here)
+                {
+                    if (!IsInReach(first.PositionInSquare, offset, float.Max(first.Room + largest, first.Radius + most))) continue;
+
+                    foreach (var second in there) ShareRoom(first, second, offset + second.PositionInSquare - first.PositionInSquare);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Leaves each of two plants only as much room as there is before it would touch the other.
+    /// </summary>
+    private static void ShareRoom(Plant first, Plant second, Vector2 offset)
+    {
+        if (!first.IsGrowing && !second.IsGrowing) return;
+
+        var distance = offset.Length();
+        first.Room = float.Min(first.Room, distance - second.Radius);
+        second.Room = float.Min(second.Room, distance - first.Radius);
+    }
+
+    /// <summary>
     /// Grows a plant as far as it has room to, and pays the ground under it for the growth: dearer
     /// the bigger it already is. Ground that can't pay stops it growing for good.
     /// </summary>
     private void Grow(Plant plant, float seconds)
     {
-        // Room only matters as far as it could grow this step, so that's as far as to look.
-        var room = Room(plant.Position, plant.RadiusAfterGrowing(seconds) + 1, plant);
-        var gained = plant.Grow(seconds, room);
+        var gained = plant.Grow(seconds, plant.Room);
         if (gained <= 0) return;
 
         Grid.NotePlantGrowth(plant);
@@ -440,18 +575,14 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// How big a plant at <paramref name="position"/> could be before it touched any plant other
-    /// than <paramref name="self"/>, up to <paramref name="limit"/>: zero or less if it is already
+    /// How big a new plant at <paramref name="position"/> could be before it touched any other, up to <paramref name="limit"/>: zero or less if it is already
     /// inside one.
     /// </summary>
-    private float Room(Vector2 position, float limit, Plant? self = null)
+    private float Room(Vector2 position, float limit)
     {
         var room = limit;
 
-        foreach (var other in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius))
-        {
-            if (other != self) room = float.Min(room, Torus.Offset(position, other.Position).Length() - other.Radius);
-        }
+        foreach (var (other, offset) in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius)) room = float.Min(room, offset.Length() - other.Radius);
 
         return room;
     }
@@ -508,7 +639,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private float Uncrowded(Vector2 position)
     {
         var crowdingReach = World.Rules.CrowdingReach * World.Rules.CrowdingReach;
-        var crowding = Grid.PlantsNear(position, World.Rules.CrowdingReach).Count(plant => Torus.Offset(position, plant.Position).LengthSquared() <= crowdingReach);
+        var crowding = 0;
+        foreach (var (_, offset) in Grid.PlantsNear(position, World.Rules.CrowdingReach))
+        {
+            if (offset.LengthSquared() <= crowdingReach) crowding++;
+        }
+
         var room = 1 - float.Min(1, crowding / World.Rules.FullyCrowdedNeighbours);
 
         return room * room;
@@ -626,9 +762,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
             var middle = square.Corner + new Vector2(Grid.SquareSize / 2);
             var reach = World.Rules.ThicketReach * World.Rules.ThicketReach;
-            var area = Grid.PlantsNear(middle, World.Rules.ThicketReach)
-                .Where(plant => Torus.Offset(middle, plant.Position).LengthSquared() <= reach)
-                .Sum(plant => plant.FreshArea);
+            var area = 0f;
+            foreach (var (plant, offset) in Grid.PlantsNear(middle, World.Rules.ThicketReach))
+            {
+                if (offset.LengthSquared() <= reach) area += plant.FreshArea;
+            }
 
             if (area < World.Rules.ThicketArea) continue;
             if (World.Rules.FoundersPickBestThicket && area <= best) continue;
@@ -651,7 +789,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private bool IsClearOfSabpoles(Vector2 position)
     {
         var clearance = World.Rules.FounderClearance * World.Rules.FounderClearance;
-        return !Grid.ThingsNear(position, World.Rules.FounderClearance).Any(thing => Torus.Offset(position, thing.Position).LengthSquared() < clearance);
+        foreach (var thing in Grid.ThingsNear(position, World.Rules.FounderClearance))
+        {
+            if (Torus.Offset(position, thing.Position).LengthSquared() < clearance) return false;
+        }
+
+        return true;
     }
 
     /// <summary>

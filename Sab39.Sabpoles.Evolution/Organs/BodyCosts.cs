@@ -52,9 +52,9 @@ public sealed class BodyCosts(World world, SabpoleBody body, Sabpole? sabpole)
     }
 
     /// <summary>
-    /// Has a sabpole pay for having its body, and for what it's doing with it.
+    /// Has a sabpole pay for having its body for so long, and for whatever it's done with it since it last paid.
     /// </summary>
-    /// <returns>What it's exerting itself cost, before aging and how plentiful energy is.</returns>
+    /// <returns>What it's exerting itself cost, before aging.</returns>
     public float Charge(Sabpole sabpole, float seconds)
     {
         var perAreaSecond = sabpole.Area * seconds;
@@ -70,7 +70,7 @@ public sealed class BodyCosts(World world, SabpoleBody body, Sabpole? sabpole)
         var exertion = 0f;
         foreach (var (type, context) in this.groups)
         {
-            var cost = type.GetExertion(context) * perAreaSecond;
+            var cost = type.TakeExertion(context) * sabpole.Area;
             if (cost == 0) continue;
 
             sabpole.Pay(type.ExertionUse, cost);

@@ -30,6 +30,11 @@ public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(cont
     public Gene Range { get; private init; }
 
     /// <summary>
+    /// Its rods and cones. Only for once it's been born, since they can't change after that.
+    /// </summary>
+    internal SensorBase[] Sensors => field ??= [.. Children.Cast<SensorBase>()];
+
+    /// <summary>
     /// How many eyes a sabpole has, of those that have any.
     /// </summary>
     public static OrganMeasure Count { get; } = new("eyes", "Eyes", body => body.GetOrgans<EyeOrgan>().Count() is > 0 and var count ? count : null)

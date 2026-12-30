@@ -8,7 +8,7 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// What a sabpole swims with, and a dearer way than a tail of holding still.
 /// </summary>
 [Organ]
-public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<FinsOrgan>, IMovingOrgan, IBrakingOrgan, IActiveOrgan
+public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<FinsOrgan>, IMovingOrgan, IBrakingOrgan
 {
     public static string Name => "fins";
 
@@ -38,8 +38,20 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     /// Pushes it forward, as hard as its thrust says times how strong they are, weakened by age, and less the heavier it is for its size.
     /// </summary>
     void IMovingOrgan.Push(Sabpole sabpole, Motion motion)
-        => motion.Acceleration += motion.Facing
-            * (sabpole.Thrust * Strength.Value * sabpole.World.Get<MovementSettings>().MaxSwimAcceleration * sabpole.Effectiveness / sabpole.Density);
+    {
+        var thrust = sabpole.Thrust;
+        if (thrust <= 0) return;
+
+        motion.Acceleration += motion.Facing * (thrust * Strength.Value * sabpole.World.Get<MovementSettings>().MaxSwimAcceleration * sabpole.Effectiveness / sabpole.Density);
+        unpaidThrust += thrust * motion.Seconds;
+        Phase = (Phase + (float.Tau * BeatsPerSecond * thrust * motion.Seconds)) % float.Tau;
+    }
+
+    /// <summary>
+    /// How hard it's thrust since it last paid for that, times how long for.
+    /// </summary>
+    [State]
+    private float unpaidThrust { get; set; }
 
     BrakingPower IBrakingOrgan.GetBrakingPower(World world) => new(Strength.Value * world.Get<MovementSettings>().FinStopping, 1, GetCostFactor(world));
 
@@ -51,10 +63,13 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     /// <summary>
     /// Swimming, by how hard that is times how strong they are. What they cost for holding still goes with <see cref="ThrustEffector"/>.
     /// </summary>
-    public static float GetExertion(OrganCostContext context)
+    public static float TakeExertion(OrganCostContext context)
     {
         var fins = (FinsOrgan)context.Organs[0];
-        return context.World.Get<MovementSettings>().SwimmingCostPerArea * context.Sabpole!.Thrust * fins.Strength.Value * fins.GetCostFactor(context.World);
+        var thrust = fins.unpaidThrust;
+        fins.unpaidThrust = 0;
+
+        return thrust > 0 ? context.World.Get<MovementSettings>().SwimmingCostPerArea * thrust * fins.Strength.Value * fins.GetCostFactor(context.World) : 0;
     }
 
     public static float GetFullExertion(OrganCostContext context)
@@ -77,6 +92,4 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     /// How many times a second they beat at full thrust.
     /// </summary>
     private const float BeatsPerSecond = 3;
-
-    void IActiveOrgan.Act(Sabpole sabpole, float seconds) => Phase = (Phase + (float.Tau * BeatsPerSecond * sabpole.Thrust * seconds)) % float.Tau;
 }

@@ -46,7 +46,8 @@ effort even in calm water, is Stuart's. Sharing that strength evenly between the
 being a tenth are Claude's.
 
 That there should be one setting for how plentiful energy is, and that `lively` should have it above 1, is Stuart's.
-Doing it by dividing costs, leaving how fast things age alone, and 1.5 for how plentiful are Claude's.
+So is that it goes by how much energy they get from eating, and never by what anything costs. That above 1 was from before there were eddies, when sabpoles were dying of hunger. It's 0.5 now, which is Claude's,
+from trials: see "Tuning, now that there are eddies" in `ecosystem-stability.md`.
 
 That a brain should cost by how many neurons and connections it has, super-linearly, and not by how much it thinks or feels, is Stuart's. How much each
 costs, where each cost gets steep, and leaving body size out of it since costs already go by area, are Claude's.

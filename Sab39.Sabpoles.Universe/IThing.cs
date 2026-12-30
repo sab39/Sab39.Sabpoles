@@ -21,3 +21,19 @@ public interface IThing
     /// </summary>
     float Saturation { get; }
 }
+
+/// <summary>
+/// A thing that can move from one square of the grid to another: see <see cref="WorldGrid.Refile"/>.
+/// </summary>
+public interface IMover : IThing
+{
+    /// <summary>
+    /// Its place in the order things came into the world, which is the order those in the same square are gone through in. So that doesn't depend on when each got there.
+    /// </summary>
+    long Serial { get; }
+
+    /// <summary>
+    /// The square it was in when it was last filed, or null if it isn't in the world. Only for <see cref="WorldGrid"/> to set.
+    /// </summary>
+    GridSquare? Square { get; set; }
+}

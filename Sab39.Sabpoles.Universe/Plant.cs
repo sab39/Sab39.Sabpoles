@@ -35,6 +35,25 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
 
     public Vector2 Position { get; } = position;
 
+    /// <summary>
+    /// The square it's in, once it's in the world.
+    /// </summary>
+    internal GridSquare Square
+    {
+        get => field ?? throw new InvalidOperationException("It isn't in the world yet.");
+        private set;
+    }
+
+    /// <summary>
+    /// Where it is in its square, from the square's top left corner.
+    /// </summary>
+    internal Vector2 PositionInSquare { get; private set; }
+
+    /// <summary>
+    /// Says which square it's in. Only for <see cref="WorldGrid"/>.
+    /// </summary>
+    internal void PlaceIn(GridSquare square) => (Square, PositionInSquare) = (square, Position - square.Corner);
+
     public float Radius { get; private set; } = radius;
 
     public float Area => Circle.Area(Radius);
@@ -51,6 +70,11 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     public float Freshness { get; private set; } = 1;
 
     float IThing.Saturation => Freshness;
+
+    /// <summary>
+    /// How big it could be before it touched any other plant, as far as that matters for how much it could grow this step. Only for working that out.
+    /// </summary>
+    internal float Room { get; set; }
 
     /// <summary>
     /// Whether it is still growing. Once it stops it never starts again: it starts dying instead.

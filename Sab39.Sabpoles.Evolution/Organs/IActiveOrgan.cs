@@ -6,7 +6,8 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 public interface IActiveOrgan : IOrgan
 {
     /// <summary>
-    /// Does it for this long. Every tick, once the sabpole has moved, bumped into anything it's going to, paid for having and using its organs, and grown.
+    /// Does it for this long: however long it's been since the last time. That's several times a second rather than every tick, once the sabpole has moved, bumped
+    /// into anything it's going to, paid for having and using its organs, and grown: see <see cref="Sabpole.Live"/>.
     /// </summary>
     void Act(Sabpole sabpole, float seconds);
 }

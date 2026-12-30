@@ -65,8 +65,14 @@ public sealed record Eddy(Vector2 Centre, float Radius, bool IsClockwise, float 
     public static Vector2 DirectionAt(float angle, int sense, WorldRules rules)
     {
         var (sin, cos) = float.SinCos(angle);
-        return Vector2.Normalize((new Vector2(-sin, cos) * sense) - (new Vector2(cos, sin) * rules.EddyInflow));
+        return DirectionAt(new Vector2(cos, sin), sense, rules);
     }
+
+    /// <summary>
+    /// The same for this way out from the centre, as a unit vector.
+    /// </summary>
+    private static Vector2 DirectionAt(Vector2 outwards, int sense, WorldRules rules)
+        => Vector2.Normalize((new Vector2(-outwards.Y, outwards.X) * sense) - (outwards * rules.EddyInflow));
 
     /// <summary>
     /// How fast it moves the water at <paramref name="position"/>, in world units per second.
@@ -75,7 +81,12 @@ public sealed record Eddy(Vector2 Centre, float Radius, bool IsClockwise, float 
     /// Nearly as fast for most of the way from the circle out to its edges, and none at them. Inside a whole one it's slower towards the centre, as
     /// if it all turned together. An arc eases in and out at its ends too.
     /// </remarks>
-    public Vector2 FlowAt(Vector2 position, long millis, WorldRules rules)
+    public Vector2 FlowAt(Vector2 position, long millis, WorldRules rules) => FullFlowAt(position, rules) * StrengthAt(millis);
+
+    /// <summary>
+    /// How fast it moves the water at <paramref name="position"/> when it's at its strongest: see <see cref="FlowAt"/>.
+    /// </summary>
+    internal Vector2 FullFlowAt(Vector2 position, WorldRules rules)
     {
         var offset = Torus.Offset(Centre, position);
         var distance = offset.Length();
@@ -86,18 +97,53 @@ public sealed record Eddy(Vector2 Centre, float Radius, bool IsClockwise, float 
         var isInside = IsWhole && fromCircle < 0;
         if (aside >= 1 && !isInside) return Vector2.Zero;
 
-        var angle = float.Atan2(offset.Y, offset.X);
-        var speed = rules.EddySpeed * Vigour * StrengthAt(millis) * (isInside ? distance / Radius : 1 - (aside * aside * aside * aside));
+        var speed = rules.EddySpeed * Vigour * (isInside ? distance / Radius : 1 - (aside * aside * aside * aside));
 
         if (!IsWhole)
         {
+            var angle = float.Atan2(offset.Y, offset.X);
             var along = Turned((angle - Start) * Sense) / Sweep;
             if (along >= 1) return Vector2.Zero;
 
             speed *= float.Min(1, 4 * float.Min(along, 1 - along));
         }
 
-        return DirectionAt(angle, Sense, rules) * speed;
+        return DirectionAt(offset / distance, Sense, rules) * speed;
+    }
+
+    /// <summary>
+    /// Whether it could move the water anywhere in a square, going by how near its centre the square comes and, for an arc, which way it is from there.
+    /// </summary>
+    /// <remarks>
+    /// It might say so of one that it only nearly reaches, but never misses any that it does.
+    /// </remarks>
+    /// <param name="corner">The square's top left corner.</param>
+    /// <param name="size">How big the square is.</param>
+    /// <param name="rules">The world's rules.</param>
+    internal bool CouldReach(Vector2 corner, float size, WorldRules rules)
+    {
+        // Something at the very edge of a square shouldn't be missed because of rounding.
+        const float leeway = 0.01f;
+
+        Vector2 half = new((size / 2) + leeway);
+        var offset = Torus.Offset(Centre, corner + new Vector2(size / 2));
+        var aside = Vector2.Abs(offset);
+
+        var nearest = Vector2.Max(Vector2.Zero, aside - half).Length();
+        if (nearest >= Radius * OuterEdge(rules)) return false;
+        if (IsWhole) return true;
+
+        var furthest = (aside + half).Length();
+        if (furthest <= Radius * InnerEdge(rules)) return false;
+
+        // How far either side of its middle the square can be, as seen from the centre: as if it were a circle round its corners.
+        var (distance, around) = (offset.Length(), half.Length());
+        if (distance <= around) return true;
+
+        var spread = float.Asin(around / distance);
+        var along = Turned((float.Atan2(offset.Y, offset.X) - Start) * Sense);
+
+        return along - spread <= Sweep || along + spread >= float.Tau;
     }
 
     /// <summary>

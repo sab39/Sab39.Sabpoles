@@ -33,15 +33,13 @@ public sealed class WorldRules
     public float TurnDrag { get; set; } = 5;
 
     /// <summary>
-    /// How plentiful energy is: everything that costs energy costs this many times less. That's the same as plants,
-    /// and what a sabpole can hold, being worth this many times more. It makes no difference to how fast anything ages.
+    /// How plentiful energy is: eating a plant gives this many times as much. It makes no difference to what anything costs, or to how much a sabpole can hold.
     /// </summary>
     /// <remarks>
-    /// One knob for how easy it is to live, without changing what costs more than what. It's done by costs so that
-    /// changing it in a running world doesn't change how full anything already is.
+    /// One knob for how easy it is to live. What balancing does multiplies it: see <see cref="BalancingStrength"/>.
     /// </remarks>
     [Rule("Energy and aging", Min = 0.001f)]
-    public float EnergyMultiplier { get; set; } = 1.5f;
+    public float EnergyMultiplier { get; set; } = 0.5f;
 
     /// <summary>
     /// How big each square of the world's grid is, in world units. Everything that needs finding by
@@ -132,11 +130,11 @@ public sealed class WorldRules
     /// How much nourishment a sabpole leaves where it dies, per unit of its body area.
     /// </summary>
     /// <remarks>
-    /// A lot: a dead adult with a radius of 4 leaves fifty or so, enough to make the ground round it thoroughly
-    /// fertile for a while, so a die-off seeds the regrowth that comes after it.
+    /// A lot, so a die-off seeds the regrowth that comes after it. Plants depend on it, unless they give back enough to keep
+    /// themselves going: see <see cref="DyingNourishmentPerArea"/>.
     /// </remarks>
     [Rule("Nourishment")]
-    public float DeathNourishmentPerArea { get; set; } = 1;
+    public float DeathNourishmentPerArea { get; set; } = 5;
 
     /// <summary>
     /// How much nourishment a seedling uses up from the square it takes root in.
@@ -182,8 +180,12 @@ public sealed class WorldRules
     /// How much nourishment a plant gives back to the square under it as it dies, per unit of its
     /// area, spread over its dying.
     /// </summary>
+    /// <remarks>
+    /// At 1, plants give back more than they use up by growing, so they spread by themselves until there are nearly <see cref="PlantCap"/>. At this, they die out unless
+    /// something else nourishes the ground, which is mostly sabpoles dying: see <see cref="DeathNourishmentPerArea"/>.
+    /// </remarks>
     [Rule("Nourishment")]
-    public float DyingNourishmentPerArea { get; set; } = 1;
+    public float DyingNourishmentPerArea { get; set; } = 0.75f;
 
     /// <summary>
     /// How near a plant has to be, centre to centre, to crowd the ground and make it less fertile.
@@ -348,7 +350,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How long a slower push takes to build up while the population goes on heading out of range, in seconds: the time it
-    /// takes to double what everything costs while it's heading for twice too many sabpoles, or halve it for half as many as
+    /// takes to halve what eating gives while it's heading for twice too many sabpoles, or double it for half as many as
     /// there should be. It stays as it is while the population is heading for somewhere in range, and while founders are coming.
     /// If it was making energy scarcer and the population is heading for too few, or more plentiful and it's heading for too many, it eases off
     /// instead: see <see cref="BalancingEasingOffTime"/>. At 0, there isn't one.
@@ -361,7 +363,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How long that slower push takes to ease off, in seconds, when it's pulling the opposite way from the push that's made straight away. It's
-    /// measured as <see cref="BalancingBuildUpTime"/> is: the time it takes to double or halve what everything costs while the population is heading
+    /// measured as <see cref="BalancingBuildUpTime"/> is: the time it takes to halve or double what eating gives while the population is heading
     /// for twice too many or half as many as there should be.
     /// </summary>
     /// <remarks>
@@ -371,7 +373,7 @@ public sealed class WorldRules
     public float BalancingEasingOffTime { get; set; } = 300;
 
     /// <summary>
-    /// The most that balancing can do: how many times scarcer or more plentiful it can make energy.
+    /// The most that balancing can do: how many times less or more energy it can make eating give.
     /// </summary>
     [Rule("Balancing the population", Min = 1)]
     public float BalancingLimit { get; set; } = 10;

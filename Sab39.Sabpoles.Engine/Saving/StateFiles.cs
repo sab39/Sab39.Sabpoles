@@ -38,7 +38,8 @@ internal static class StateFiles
                 [with(EnergyUses.All.Select(use => KeyValuePair.Create(Files.Name(use.Name), sabpole.GetSpent(use))))],
                 sabpole.Mothered,
                 sabpole.Fathered),
-            sabpole.Body.Pregnancy is { } pregnancy ? new(pregnancy.Elapsed, pregnancy.Distance, pregnancy.Grown, GenomeFiles.ToFile(pregnancy.Child)) : null);
+            sabpole.Body.Pregnancy is { } pregnancy ? new(pregnancy.Elapsed, pregnancy.Distance, pregnancy.Grown, GenomeFiles.ToFile(pregnancy.Child)) : null,
+            sabpole.LivingDue);
 
     private static IEnumerable<IOrgan> GetOrgans(SabpoleBody body) => body.GetOrgans<IOrgan>().Prepend(body);
 
@@ -76,6 +77,7 @@ internal static class StateFiles
             file.Age,
             file.SpentPerArea,
             file.Brain.ThinkingDue,
+            file.LivingDue,
             file.History.StartingEnergy,
             file.History.Eaten,
             use => file.History.Spent.GetValueOrDefault(Files.Name(use.Name)));

@@ -1,7 +1,10 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Vision;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
 
@@ -109,6 +112,58 @@ public sealed class VisionTests
         var child = Enumerable.Range(0, 100).Select(seed => Phenotype.ChildOf(shifted, this.seeing, TestWorld.Default, [], new SteadyRandom(seed))).First(child => child.Mutations.Mutations.Length == 1);
 
         Assert.AreEqual(100, child.Body.GetOrgan<ConeOrgan>()!.Hue.Value, Tolerance);
+    }
+
+    [TestMethod]
+    [DataRow(5f)]
+    [DataRow(60f)]
+    [DataRow(180f)]
+    [DataRow(270f)]
+    [DataRow(359.9f)]
+    [DataRow(360f)]
+    public void EyesSeeEverythingInViewAndNothingElse(float fieldOfView)
+    {
+        var world = Settings.CreateWorld();
+        for (var i = 0; i < 3000; i++) world.Grid.AddPlant(new(world, somewhere(), 1));
+
+        Sabpole create(Vector2 position, float direction, float range)
+        {
+            var phenotype = new Phenotype(new(new([])), TestWorld.Default).With(new TestMutation("eye", (body, builder) =>
+            {
+                var eye = builder.AddOrgan<EyeOrgan>("eye", body, (nameof(EyeOrgan.Direction), new(direction)), (nameof(EyeOrgan.FieldOfView), new(fieldOfView)), (nameof(EyeOrgan.Range), new(range)));
+                RodsOrgan.AddTo(eye, builder);
+            }));
+
+            return new(world, phenotype, 1, 1) { Position = position, Rotation = this.random.NextSingle() * float.Tau };
+        }
+
+        // Near the edges and corners as well, where the world wraps.
+        List<Sabpole> sabpoles = [.. Enumerable.Range(0, 400).Select(i => create(i % 4 == 0 ? Torus.Wrap(somewhere() / 20) : somewhere(), (this.random.NextSingle() * 360) - 180, 5 + (this.random.NextSingle() * 95)))];
+        foreach (var sabpole in sabpoles) world.Grid.AddThing(sabpole);
+        List<IThing> things = [.. world.Grid.Squares.SelectMany(square => square.Plants), .. sabpoles];
+
+        var seeing = 0;
+        foreach (var sabpole in sabpoles)
+        {
+            var eye = sabpole.Body.GetOrgan<EyeOrgan>()!;
+            var rods = eye.GetOrgans<RodsOrgan>().Single();
+            var expected = 0f;
+            foreach (var thing in things)
+            {
+                var offset = Torus.Offset(sabpole.Position, thing.Position);
+                var angle = float.RadiansToDegrees(float.Atan2(offset.Y, offset.X) - sabpole.Rotation);
+                var centrality = 1 - (float.Abs(Hues.GetOffset(eye.Direction.Value, angle)) / (fieldOfView / 2));
+                if (thing != sabpole && offset.Length() < eye.Range.Value && centrality > 0) expected += (1 - (offset.Length() / eye.Range.Value)) * centrality * rods.Strength.Value;
+            }
+
+            ((EyeOrganType)eye.Type).Sense(sabpole, [eye]);
+            Assert.AreEqual(expected, rods.Seen, 0.001f + (expected * 0.0001f), $"From {sabpole.Position}");
+            if (expected > 0) seeing++;
+        }
+
+        Assert.IsGreaterThan(100, seeing);
+
+        Vector2 somewhere() => new Vector2(this.random.NextSingle(), this.random.NextSingle()) * Torus.Size;
     }
 
     /// <summary>

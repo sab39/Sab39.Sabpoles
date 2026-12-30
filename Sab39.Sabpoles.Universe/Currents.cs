@@ -69,7 +69,7 @@ public sealed class Currents
     /// <summary>
     /// The rules it was last worked out by, so that changing any of them shows straight away.
     /// </summary>
-    private (float Speed, float Direction, float Variation, float Period, float Reach, float Spread, float Smoothing, float Cover) workedOutBy;
+    private (float Speed, float Direction, float Variation, float Period, float Reach, float Spread, float Smoothing, float Cover, float SteadyBlocking, float VariationBlocking) workedOutBy;
 
     public Currents(World world, WorldGrid grid, int seed)
     {
@@ -78,6 +78,7 @@ public sealed class Currents
         this.varying = new Vector2[grid.Squares.Count];
         this.steadyCover = new float[grid.Squares.Count];
         this.varyingCover = new float[grid.Squares.Count];
+        this.apartFromEddies = new Vector2?[grid.Squares.Count];
         this.eddyFlows = new Vector2[grid.Squares.Count];
         Eddies = new(world, grid);
 
@@ -136,12 +137,13 @@ public sealed class Currents
         WorkOutCoverUpstream();
     }
 
-    private (float, float, float, float, float, float, float, float) rulesNow
+    private (float, float, float, float, float, float, float, float, float, float) rulesNow
     {
         get
         {
             var rules = this.world.Rules;
-            return (rules.CurrentSpeed, rules.CurrentDirection, rules.CurrentVariation, rules.CurrentPeriod, rules.ShelterReach, rules.ShelterSpread, rules.PlantSmoothing, rules.BlockingPlantCover);
+            return (rules.CurrentSpeed, rules.CurrentDirection, rules.CurrentVariation, rules.CurrentPeriod, rules.ShelterReach, rules.ShelterSpread, rules.PlantSmoothing, rules.BlockingPlantCover, rules.SteadyBlocking,
+                rules.VariationBlocking);
         }
     }
 
@@ -166,6 +168,7 @@ public sealed class Currents
     private void WorkOutFlows()
     {
         this.workedOutBy = rulesNow;
+        Array.Clear(this.apartFromEddies);
         this.steady = steadyDirection * this.world.Rules.CurrentSpeed;
 
         // So that the variation's average size, as a root mean square, is what the rule says.
@@ -214,7 +217,7 @@ public sealed class Currents
             this.steadyCover[i] = CoverIn(steadyCone, square);
 
             var turns = float.Atan2(this.varying[i].Y, this.varying[i].X) / float.Tau;
-            var nearest = Wrap((int)float.Round(turns * ConeDirections), ConeDirections);
+            var nearest = WorldGrid.Wrap((int)float.Round(turns * ConeDirections), ConeDirections);
             var (sin, cos) = float.SinCos(nearest * float.Tau / ConeDirections);
             this.varyingCover[i] = CoverIn(varyingCones[nearest] ??= ConeUpstream(new(cos, sin)), square);
         }
@@ -306,14 +309,21 @@ public sealed class Currents
     /// How fast the steady and varying parts are between them in the middle of a square: slower the more plants block them, as
     /// <see cref="WorldRules.SteadyBlocking"/> and <see cref="WorldRules.VariationBlocking"/> say.
     /// </summary>
-    private Vector2 ApartFromEddies(int index)
+    /// <remarks>
+    /// Kept once it's been wanted, until either part is next worked out.
+    /// </remarks>
+    private Vector2 ApartFromEddies(int index) => this.apartFromEddies[index] ??= WorkOutApartFromEddies(index);
+
+    private readonly Vector2?[] apartFromEddies;
+
+    private Vector2 WorkOutApartFromEddies(int index)
     {
         var rules = this.world.Rules;
         return (this.steady * float.Max(0, 1 - (rules.SteadyBlocking * this.steadyCover[index])))
             + (this.varying[index] * float.Max(0, 1 - (rules.VariationBlocking * this.varyingCover[index])));
     }
 
-    private int IndexOf(int column, int row) => (Wrap(row, this.grid.Rows) * this.grid.Columns) + Wrap(column, this.grid.Columns);
+    private int IndexOf(int column, int row) => (WorldGrid.Wrap(row, this.grid.Rows) * this.grid.Columns) + WorldGrid.Wrap(column, this.grid.Columns);
 
     /// <summary>
     /// How fast the water is moving at <paramref name="position"/>, in world units per second.
@@ -344,6 +354,4 @@ public sealed class Currents
     /// proportion to its mass.
     /// </summary>
     public Vector2 Drift(Vector2 position, float mass) => At(position) * float.Min(1, this.world.Rules.CurrentMass / mass);
-
-    private static int Wrap(int value, int size) => ((value % size) + size) % size;
 }

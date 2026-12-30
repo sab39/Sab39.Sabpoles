@@ -51,11 +51,10 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     /// </summary>
     public float PlantDensity { get; internal set; }
 
-    internal List<IThing> ThingList { get; } = [];
+    internal List<IMover> ThingList { get; } = [];
 
     /// <summary>
-    /// The things whose centres were in this square when they were last filed, at the start of
-    /// this tick's collisions.
+    /// The things whose centres were in this square when they were last filed, in the order they came into the world.
     /// </summary>
     public IReadOnlyList<IThing> Things => ThingList;
 
@@ -107,6 +106,7 @@ public sealed class WorldGrid
         this.squares = [.. Enumerable.Range(0, Columns * Rows).Select(i => new GridSquare(world, SquareSize, i % Columns, i / Columns))];
         this.nextNourishment = new float[this.squares.Length];
         this.fertilityUpTo = new float[this.squares.Length];
+        this.occupied = new ulong[(this.squares.Length + 63) / 64];
     }
 
     private readonly World world;
@@ -143,27 +143,28 @@ public sealed class WorldGrid
     /// Every square that anything within <paramref name="distance"/> of <paramref name="position"/>
     /// might be in, the short way round the wrapping world, each once.
     /// </summary>
-    public IEnumerable<GridSquare> Near(Vector2 position, float distance)
-    {
-        var span = (int)float.Ceiling(distance / SquareSize);
-        var column = ColumnOf(position.X);
-        var row = RowOf(position.Y);
+    public NearbySquares Near(Vector2 position, float distance) => new(this, position, distance);
 
-        // Never more squares across than the world has, so a long reach doesn't visit any twice.
-        var width = int.Min((2 * span) + 1, Columns);
-        var height = int.Min((2 * span) + 1, Rows);
+    /// <summary>
+    /// Every plant in the squares <see cref="Near"/> somewhere, and the way to each from there.
+    /// </summary>
+    /// <remarks>
+    /// No plants can come or go while going through them.
+    /// </remarks>
+    public NearbyPlants PlantsNear(Vector2 position, float distance) => new(Near(position, distance));
 
-        for (var down = 0; down < height; down++)
-        {
-            for (var across = 0; across < width; across++) yield return this[column - span + across, row - span + down];
-        }
-    }
+    /// <summary>
+    /// The same, but only those in squares that might have some of this in them, centred there. It can't reach any further than <paramref name="distance"/>.
+    /// </summary>
+    public NearbyPlants PlantsNear(Vector2 position, float distance, Sector within) => new(new(this, position, distance, within));
 
-    public IEnumerable<Plant> PlantsNear(Vector2 position, float distance)
-        => Near(position, distance).SelectMany(square => square.PlantList);
+    /// <summary>
+    /// Everything filed in the squares <see cref="Near"/> somewhere.
+    /// </summary>
+    public NearbyThings ThingsNear(Vector2 position, float distance) => new(Near(position, distance));
 
-    public IEnumerable<IThing> ThingsNear(Vector2 position, float distance)
-        => Near(position, distance).SelectMany(square => square.ThingList);
+    /// <inheritdoc cref="PlantsNear(Vector2, float, Sector)"/>
+    public NearbyThings ThingsNear(Vector2 position, float distance, Sector within) => new(new(this, position, distance, within));
 
     // Plants.
 
@@ -181,6 +182,7 @@ public sealed class WorldGrid
     public void AddPlant(Plant plant)
     {
         var square = At(plant.Position);
+        plant.PlaceIn(square);
         square.PlantList.Add(plant);
         PlantCount++;
 
@@ -190,7 +192,7 @@ public sealed class WorldGrid
 
     public void RemovePlant(Plant plant)
     {
-        var square = At(plant.Position);
+        var square = plant.Square;
         if (!square.PlantList.Remove(plant)) return;
 
         PlantCount--;
@@ -240,32 +242,76 @@ public sealed class WorldGrid
         }
     }
 
-    // Things: refiled every tick, since they move.
+    // Things, which move.
 
     /// <summary>
-    /// The biggest radius of any thing as last filed.
+    /// The biggest radius of any thing, as last worked out by whatever moves them.
     /// </summary>
-    public float LargestThingRadius { get; private set; }
+    public float LargestThingRadius { get; internal set; }
 
-    public void FileThings(IEnumerable<IThing> things)
+    /// <summary>
+    /// Which squares have any things in them, one bit for each.
+    /// </summary>
+    private readonly ulong[] occupied;
+
+    /// <inheritdoc cref="Universe.OccupiedSquares"/>
+    /// <remarks>
+    /// Nothing can be filed anywhere else while going through them.
+    /// </remarks>
+    public OccupiedSquares OccupiedSquares => new(this, this.occupied);
+
+    /// <inheritdoc cref="Universe.SquaresAfter"/>
+    public SquaresAfter SquaresAfter(GridSquare square, float distance) => new(this, square, distance);
+
+    /// <summary>
+    /// Puts something that's just come into the world in the square it's in.
+    /// </summary>
+    public void AddThing(IMover thing) => FileIn(At(thing.Position), thing);
+
+    public void RemoveThing(IMover thing)
     {
-        // Only the squares that had any, rather than every square in the world.
-        foreach (var square in this.occupied) square.ThingList.Clear();
-        this.occupied.Clear();
-
-        LargestThingRadius = 0;
-        foreach (var thing in things)
-        {
-            var square = At(thing.Position);
-            if (square.ThingList.Count == 0) this.occupied.Add(square);
-
-            square.ThingList.Add(thing);
-            LargestThingRadius = float.Max(LargestThingRadius, thing.Radius);
-        }
+        if (thing.Square is { } square) TakeOut(square, thing);
+        thing.Square = null;
     }
 
-    private readonly List<GridSquare> occupied = [];
+    /// <summary>
+    /// Moves something to the square it's in now, if that isn't the one it was in. For whenever it's moved.
+    /// </summary>
+    public void Refile(IMover thing)
+    {
+        var position = thing.Position;
+        if (thing.Square is { } square)
+        {
+            if (square.Column == ColumnOf(position.X) && square.Row == RowOf(position.Y)) return;
 
+            TakeOut(square, thing);
+        }
+
+        FileIn(At(position), thing);
+    }
+
+    private void TakeOut(GridSquare square, IMover thing)
+    {
+        square.ThingList.Remove(thing);
+        if (square.ThingList.Count > 0) return;
+
+        var index = (square.Row * Columns) + square.Column;
+        this.occupied[index / 64] &= ~(1UL << (index % 64));
+    }
+
+    private void FileIn(GridSquare square, IMover thing)
+    {
+        // There are only ever a few, and it's usually one of the last.
+        var things = square.ThingList;
+        var index = things.Count;
+        while (index > 0 && things[index - 1].Serial > thing.Serial) index--;
+
+        things.Insert(index, thing);
+        thing.Square = square;
+
+        var place = (square.Row * Columns) + square.Column;
+        this.occupied[place / 64] |= 1UL << (place % 64);
+    }
     // Nourishment.
 
     /// <summary>
@@ -447,7 +493,7 @@ public sealed class WorldGrid
         this.changed.Add(square);
     }
 
-    public void NoteChanged(Plant plant) => NoteChanged(At(plant.Position));
+    public void NoteChanged(Plant plant) => NoteChanged(plant.Square);
 
     /// <summary>
     /// Takes note that a plant has been eaten, to be announced by the plant itself at the end of the
@@ -455,7 +501,7 @@ public sealed class WorldGrid
     /// </summary>
     public void NoteEaten(Plant plant)
     {
-        At(plant.Position).ForgetPlantCover();
+        plant.Square.ForgetPlantCover();
         if (plant.IsDirty) return;
 
         plant.IsDirty = true;
@@ -474,8 +520,9 @@ public sealed class WorldGrid
         this.eaten.Clear();
     }
 
-    private int ColumnOf(float x) => (int)float.Floor(x / SquareSize);
-    private int RowOf(float y) => (int)float.Floor(y / SquareSize);
+    internal int ColumnOf(float x) => (int)float.Floor(x / SquareSize);
+    internal int RowOf(float y) => (int)float.Floor(y / SquareSize);
 
-    private static int Wrap(int value, int size) => ((value % size) + size) % size;
+    // Dividing is slow, and hardly anything's past an edge.
+    internal static int Wrap(int value, int size) => value >= 0 && value < size ? value : ((value % size) + size) % size;
 }

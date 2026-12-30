@@ -8,6 +8,9 @@ so many births killing the mother, and are about `gentle` worlds, from when that
 Left to themselves, worlds boom and then crash, and evolution doesn't survive the crash. In `lively`, balancing now holds the population steady by force instead,
 which lets evolution go on. This is what's known about both.
 
+**Unless it says otherwise, every number here about balancing or `EnergyMultiplier` is from when they made everything cost more or less**, birth included, rather than changing what eating gives. They're also
+from when plants kept themselves going: see "Tuning, now that there are eddies".
+
 ## Holding it steady by force
 
 `BalancingStrength` tips the scales by making energy scarcer or more plentiful: see "Balancing the population" in `Docs/how-it-works.md`.
@@ -19,7 +22,7 @@ every feature working as he wants, without constantly fighting the numbers to ge
 A bump is likelier to lead to a child in a sparse world, but there are too few of them. One that fell to about 95 stayed there, with energy ten times as plentiful as usual. How closely they cluster seems to matter
 as well as how many there are.
 
-**Holding a population down makes it eat more**, since scarcer energy makes everything cost more. One world with about 670 sabpoles and energy at a quarter of usual ate nearly every plant within half an hour, and crashed.
+**Holding a population down makes it eat more**, since scarcer energy made everything cost more. One world with about 670 sabpoles and energy at a quarter of usual ate nearly every plant within half an hour, and crashed.
 
 **What a world held steady turns into.** With the range from 200, and the slower push only ever easing off as slowly as it builds up: seed 316428088, with `lively`'s settings unchanged, saved at 1:40. After half an hour at founding levels it took off,
 peaked at about 650, and then came down slowly:
@@ -48,35 +51,46 @@ So is leaving a new world alone, and looking further ahead. That it's until the 
 
 ## Tuning, now that there are eddies
 
-**Waiting for the simulation to be faster** (`performance.md`), since trials take too long.
+**Worlds took off too fast and overshot** once there were eddies. Stuart's diagnosis: the currents and eddies are right, and other settings had been turned way up to make up for founders constantly being swept away
+from their food. So eddies and founder arrivals stay as they are, and what gets tuned is to do with plants, nourishment and energy.
 
-**Worlds take off too fast now, and overshoot.** Stuart's diagnosis: the currents and eddies are right now, and it's other settings that are overtuned. They had been
-turned way up to make up for founders constantly being swept away from their food. So eddies and founder arrivals stay as they are, and what gets tuned down is to do with plants, nourishment and
-energy.
-
-**What it's for:** mainly to get worlds back to where balancing can keep them in range, since it adapts how plentiful energy is by itself. It doesn't have to match how worlds used to grow.
+**What it's for:** mainly to get worlds to where balancing can keep them in range. It doesn't have to match how worlds used to grow.
 **Evolution being faster is good**, since evolution is the goal of the whole thing.
 
-What was turned up, on 26 December: `EnergyMultiplier` from 1 to 1.5, `PlantGrowthPerSecond` from 0.15 to 0.18 and `SeedlingsPerFertileArea` from 0.005 to 0.006. Stuart also expects nourishment from what sabpoles
-do and from their deaths to need turning down considerably. He thinks it's as high as it is mainly because it got spread out, and because those swept away needed enough plants to survive.
+**Plants feeding on what dies.** Stuart's idea: dying plants give back less nourishment, and dying sabpoles more, so that colonies might be both self-regulating and self-sustaining. If nobody dies there's no food, so more of them starve,
+which makes more food, which the survivors can eat.
 
-**What's known.** Averages of the same six seeds with `lively`'s settings, just before plants sheltered anything or there were eddies, and with them:
+- **Plants used to keep themselves going.** At a `DyingNourishmentPerArea` of 1 they give back more than growing uses up, so they spread until there are nearly `PlantCap`, whatever else changes. In colonies
+  whose middles were stripped bare, about 80% of the nourishment came from dying plants, and the ground was 80 to 90% fertile.
+- **There's no middle by that setting alone.** At 0.75 or less, every plant died within about 20 minutes. At 0.85 and 0.9 it only took longer.
+- **`DeathNourishmentPerArea` works like a dial**, with dying plants at 0.75. With balancing on, four worlds each: at 3, most fell back to 150 to 230 sabpoles after an hour, though one was growing past 490. At 5, all four levelled off at 560 to
+  660 after half an hour, with 300 to 470 plants, and balancing near its limit.
+- **It isn't enough by itself.** With balancing off, worlds passed 2,800 sabpoles, most of them within 15 minutes, and were still growing when they were stopped.
+- **Lowering `EnergyMultiplier` cuts the overshoot**, by giving balancing less to undo. With deaths at 4, worlds peaked at about 610 at 1.5, 550 at 1 and 450 at 0.5. But the lower it is, the more likely a world is to run short of plants
+  before it's established, and fall back to about 150 sabpoles and founders: one in four did at 1 and at 0.5.
+- **With deaths at 5 and energy at 0.5**, which are the defaults now, all eight worlds peaked at 460 to 510 and were at about 470 after most of an hour, with balancing well within its limit by then. That's still above its range of 250 to 400.
+- **Others near that**, four worlds each for most of an hour:
 
-| | 5 min | 10 min | 20 min | 30 min | Median generation at 30 min | How full at 30 min |
-|---|---|---|---|---|---|---|
-| Sabpoles before | 161 | 229 | 390 | 467 (182 to 639) | 13 | 70% |
-| Sabpoles now | 242 | 462 | 680 | 735 (725 to 764) | 31 | 81% |
+  | Deaths | Energy | Peak | Towards the end of the hour | Fell back to founders |
+  |---|---|---|---|---|
+  | 5 | 0.4 | 460 to 490 | 375 to 465 | none |
+  | 5 | 0.3 | 400 to 425 | 305 to 380 | one |
+  | 6 | 0.4 | 470 to 520 | 455 to 500 | none |
+  | 6 | 0.3 | 445 to 460 | 420 to 455 | none |
+- **These defaults are Claude's**, picked from those trials: 5, 0.5, and 0.75 for dying plants.
 
-- **Plants aren't what's different:** there are about 2,500 at 30 minutes either way.
-- **Turning everything down a lot isn't enough by itself.** With `EnergyMultiplier` at 0.6, plants back to what they were, and nourishment from deaths, eating and presence at 0.3 to 0.4 of what it is, two worlds had 504 and
-  556 at 30 minutes and were levelling off. The median generation was still 28 and 29. Balancing was making energy a quarter to a third as plentiful by then.
+**What does little by itself:** slower plants and seedlings, less nourishment from what sabpoles do, or a third of the `PlantCap`. Each lowered the peak by less than a fifth. That was with balancing raising costs.
+
+**Since balancing changes what eating gives rather than what things cost**, it has less grip: with what were the settings before this, worlds got to about 1,500 in 20 minutes with it at its limit all the way, compared with 640.
+
+**Letting balancing go to a factor of 100 instead of 10** (`BalancingLimit`), which was Stuart's idea, made no difference with deaths at 4 or 5, since it hardly needed to go past 10. It did with the settings before this: they peaked at 840 to 900 instead of
+1,400 or more. One of those then crashed, and energy went to 100 times as plentiful. The default is still 10.
 
 **What we'd like to know:**
 
-- how much each of energy, plants and nourishment does by itself, and which of them let balancing bring a world back into range and hold it there;
-- how hard balancing is working with the settings as they are, and whether it gets anywhere near its limits;
-- what happens after 30 minutes, once a boom is over;
-- how fast generations go by once a population is in range, and that it isn't only from sabpoles dying young.
+- whether single colonies live off their own dead, or boom and starve at different times, which totals for the whole world would hide;
+- why childbirth is the biggest cause of death, up to 97% of it in a world's first five minutes. It isn't balancing making birth dearer, since it doesn't any more;
+- how fast generations go by once a population is in range, and that it isn't only from sabpoles dying young. They reach about 45 in the first hour with the defaults.
 
 ## A world that nearly lasted
 

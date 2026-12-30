@@ -21,9 +21,11 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
     public static ThrustEffector Create(OrganContext context) => new(context);
 
     /// <summary>
-    /// How hard it last worked to hold still: what it's charged on, as swimming is on how hard that is times how strong its fins are.
+    /// How hard it's worked to hold still since it last paid for that, times how long for: what it's charged on, as swimming is on how hard that is times how strong
+    /// its fins are.
     /// </summary>
-    private float holdingEffort;
+    [State]
+    private float unpaidHolding { get; set; }
 
     private IBrakingOrgan[]? brakes;
 
@@ -38,8 +40,6 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
     /// </remarks>
     void IMovingOrgan.Brake(Sabpole sabpole, Motion motion)
     {
-        this.holdingEffort = 0;
-
         var holding = sabpole.Holding;
         if (holding <= 0) return;
 
@@ -57,12 +57,15 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
         var slowed = float.Min(speed, trying * weakened);
 
         var left = float.Max(slowed / weakened, trying * rules.LeastStoppingEffort);
+        var effort = 0f;
         foreach (var power in powers)
         {
             var push = float.Min(left, power.Strength);
             left -= push;
-            this.holdingEffort += push * power.Cost * power.CostFactor / rules.MaxSwimAcceleration;
+            effort += push * power.Cost * power.CostFactor / rules.MaxSwimAcceleration;
         }
+
+        unpaidHolding += effort * motion.Seconds;
 
         if (speed > 0) motion.Velocity *= 1 - (slowed / speed);
     }
@@ -77,6 +80,12 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
     /// <summary>
     /// Holding still, whichever organs did it.
     /// </summary>
-    public static float GetExertion(OrganCostContext context)
-        => context.World.Get<MovementSettings>().SwimmingCostPerArea * ((ThrustEffector)context.Organs[0]).holdingEffort;
+    public static float TakeExertion(OrganCostContext context)
+    {
+        var effector = (ThrustEffector)context.Organs[0];
+        var holding = effector.unpaidHolding;
+        effector.unpaidHolding = 0;
+
+        return context.World.Get<MovementSettings>().SwimmingCostPerArea * holding;
+    }
 }

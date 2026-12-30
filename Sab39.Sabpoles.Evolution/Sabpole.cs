@@ -16,7 +16,7 @@ namespace Sab39.Sabpoles.Evolution;
 /// What it can sense and do is up to its organs. This has what they all need, and gets them to do it in the right order: see <see cref="ISense"/>,
 /// <see cref="IMovingOrgan"/>, <see cref="IActiveOrgan"/>, <see cref="ITouchingOrgan"/> and, for what they cost, <see cref="IOrganType"/>.
 /// </remarks>
-public sealed class Sabpole : IThing
+public sealed class Sabpole : IMover
 {
     /// <param name="world">The world it's in.</param>
     /// <param name="phenotype">What it's born as. That can't be anybody else as well.</param>
@@ -86,6 +86,8 @@ public sealed class Sabpole : IThing
 
     public Vector2 Position { get; set; }
 
+    GridSquare? IMover.Square { get; set; }
+
     /// <summary>
     /// Which way it's facing, in radians.
     /// </summary>
@@ -114,7 +116,7 @@ public sealed class Sabpole : IThing
     public float GrownFraction => Area / Circle.Area(Body.AdultRadius.Value);
 
     /// <summary>
-    /// How many times as heavy as usual it is for its size, which is how many times harder it is to get moving, stop and turn. As of when it last moved.
+    /// How many times as heavy as usual it is for its size, which is how many times harder it is to get moving, stop and turn. As of when it last lived: see <see cref="Live"/>.
     /// </summary>
     public float Density { get; private set; }
 
@@ -175,10 +177,9 @@ public sealed class Sabpole : IThing
     internal float SpentPerArea { get; private set; }
 
     /// <summary>
-    /// How many times what something costs it really pays: more as it ages, and less the more plentiful energy is
-    /// (<see cref="World.EnergyMultiplier"/>).
+    /// How many times what something costs it really pays: more as it ages. How plentiful energy is makes no difference, since that's only what eating gives.
     /// </summary>
-    public float CostFactor => Aging / World.EnergyMultiplier;
+    public float CostFactor => Aging;
 
     /// <summary>
     /// How effective what it does is, after aging: 1 at birth, falling towards 0.
@@ -186,7 +187,7 @@ public sealed class Sabpole : IThing
     public float Effectiveness => 1 / Aging;
 
     /// <summary>
-    /// Pays a cost, made dearer by aging and cheaper by how plentiful energy is, and notes what it was for. Only the
+    /// Pays a cost, made dearer by aging, and notes what it was for. Only the
     /// cost itself counts towards aging.
     /// </summary>
     public void Pay(EnergyUse use, float cost)
@@ -227,13 +228,16 @@ public sealed class Sabpole : IThing
     internal float ThinkingDue { get; private set; }
 
     /// <summary>
+    /// How long there is between brain steps, in seconds.
+    /// </summary>
+    private float stepLength => 1 / World.Get<BrainSettings>().BrainStepsPerSecond;
+
+    /// <summary>
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
     /// thinking rate, sensing before each step and learning after it.
     /// </summary>
     public void Think(float seconds)
     {
-        var stepLength = 1 / World.Get<BrainSettings>().BrainStepsPerSecond;
-
         ThinkingDue += seconds;
         while (ThinkingDue >= stepLength)
         {
@@ -260,8 +264,6 @@ public sealed class Sabpole : IThing
     /// </remarks>
     public void Move(float seconds)
     {
-        Density = this.costs.Density;
-
         var rules = World.Rules;
         var motion = this.motion;
         motion.Start(seconds, GetHeading(Rotation), World.Currents.Drift(Position, Mass));
@@ -296,10 +298,24 @@ public sealed class Sabpole : IThing
     // Living.
 
     /// <summary>
-    /// Lives for <paramref name="seconds"/>: ages, pays for staying alive and for whatever it's doing,
-    /// grows, and does whatever else its organs do.
+    /// Time it hasn't lived yet, in seconds: see <see cref="Live"/>.
+    /// </summary>
+    internal float LivingDue { get; private set; }
+
+    /// <summary>
+    /// The longest it goes without living, in seconds, for a brain that steps less often than that.
+    /// </summary>
+    private const float LongestBetweenLiving = 0.1f;
+
+    /// <summary>
+    /// Lives for <paramref name="seconds"/>, or lets that add up until it's time to: ages, pays for staying alive and for whatever it's done,
+    /// grows, and does whatever else its organs do, eating included.
     /// </summary>
     /// <remarks>
+    /// That's just before each step of its brain, since doing it every tick takes a lot of working out. So it's been willing to do, and trying to do, the same
+    /// things for all the time it's paying for, and what it senses is up to date. What it does that varies from tick to tick is added up as it happens: see
+    /// <see cref="IOrganType.TakeExertion"/>. So nothing's free for being timed well.
+    ///
     /// Growth slows in proportion to how full of energy it is, so a hungry sabpole grows slowly until it eats
     /// rather than spending the last of its energy on getting bigger.
     ///
@@ -308,9 +324,24 @@ public sealed class Sabpole : IThing
     ///
     /// Every cost is multiplied by <see cref="Aging"/>, and adds to it.
     /// </remarks>
-    public void Live(float seconds)
+    /// <returns>Whether it was time to.</returns>
+    public bool Live(float seconds)
+    {
+        LivingDue += seconds;
+
+        // If it won't think in the next tick, there's no hurry.
+        if (ThinkingDue + seconds < stepLength && LivingDue < LongestBetweenLiving) return false;
+
+        LiveFor(LivingDue);
+        LivingDue = 0;
+
+        return true;
+    }
+
+    private void LiveFor(float seconds)
     {
         Age += seconds;
+        Density = this.costs.Density;
 
         var exertion = this.costs.Charge(this, seconds);
         if (exertion != 0) Pay(EnergyUse.Mating, Body.WillingnessCost * exertion);
@@ -363,9 +394,9 @@ public sealed class Sabpole : IThing
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float age, float spentPerArea, float thinkingDue, float startingEnergy, float eaten, Func<EnergyUse, float> spent)
+    internal void Restore(float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Func<EnergyUse, float> spent)
     {
-        (Age, SpentPerArea, ThinkingDue, StartingEnergy, Eaten) = (age, spentPerArea, thinkingDue, startingEnergy, eaten);
+        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }
 }

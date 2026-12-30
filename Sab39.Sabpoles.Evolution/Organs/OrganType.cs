@@ -55,7 +55,7 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
     private bool FindCosts()
         => GetType() != typeof(OrganType<TOrgan>) || costMembers.Any(name => typeof(TOrgan).GetMethod(name, BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy) is not null);
 
-    private static readonly string[] costMembers = [nameof(GetUpkeep), nameof(GetExertion), nameof(GetFullExertion), nameof(GetComplexity), nameof(GetExtraWeight)];
+    private static readonly string[] costMembers = [nameof(GetUpkeep), nameof(TakeExertion), nameof(GetFullExertion), nameof(GetComplexity), nameof(GetExtraWeight)];
 
     public virtual Type CostGroup => TOrgan.CostGroup;
 
@@ -65,7 +65,7 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
 
     public virtual EnergyUse ExertionUse => TOrgan.ExertionUse;
 
-    public virtual float GetExertion(OrganCostContext context) => TOrgan.GetExertion(context);
+    public virtual float TakeExertion(OrganCostContext context) => TOrgan.TakeExertion(context);
 
     public virtual float GetFullExertion(OrganCostContext context) => TOrgan.GetFullExertion(context);
 

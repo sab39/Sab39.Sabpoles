@@ -103,8 +103,8 @@ public interface IOrgan<TSelf> : IOrgan, IEntity<TSelf, IOrgan, IOrganType>
     /// <inheritdoc cref="IOrganType.ExertionUse"/>
     static virtual EnergyUse ExertionUse => EnergyUse.Upkeep;
 
-    /// <inheritdoc cref="IOrganType.GetExertion"/>
-    static virtual float GetExertion(OrganCostContext context) => 0;
+    /// <inheritdoc cref="IOrganType.TakeExertion"/>
+    static virtual float TakeExertion(OrganCostContext context) => 0;
 
     /// <inheritdoc cref="IOrganType.GetFullExertion"/>
     static virtual float GetFullExertion(OrganCostContext context) => 0;

@@ -38,17 +38,18 @@ public sealed partial class SabpoleBody
         var world = sabpole.World;
         var grid = world.Grid;
 
-        List<Plant> touched =
-        [
-            .. grid.PlantsNear(sabpole.Position, sabpole.Radius + grid.LargestPlantRadius)
-                .Where(plant => Torus.Offset(sabpole.Position, plant.Position).Length() < sabpole.Radius + plant.Radius),
-        ];
+        List<(Plant Plant, float Distance)> touched = [];
+        foreach (var (plant, offset) in grid.PlantsNear(sabpole.Position, sabpole.Radius + grid.LargestPlantRadius))
+        {
+            var reach = sabpole.Radius + plant.Radius;
+            if (offset.LengthSquared() < reach * reach) touched.Add((plant, offset.Length()));
+        }
 
         var eaten = Eat(touched, seconds);
         grid.Enrich(sabpole.Position, (world.Get<EatingSettings>().EatenNourishmentPerArea * eaten) + (world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds));
         if (eaten <= 0) return;
 
-        foreach (var plant in touched)
+        foreach (var (plant, _) in touched)
         {
             grid.NoteEaten(plant);
             if (plant.IsGone) grid.RemovePlant(plant);
@@ -61,23 +62,27 @@ public sealed partial class SabpoleBody
     /// less, taken from the plants in turn. It never takes more than it has room for.
     ///
     /// A dying plant is worth less, in proportion to how fresh it still is, though it takes as long
-    /// to eat.
+    /// to eat. Any plant gives more or less energy by how plentiful that is: see <see cref="World.EnergyMultiplier"/>.
     /// </remarks>
     /// <returns>How much plant area it ate.</returns>
-    private float Eat(List<Plant> touched, float seconds)
+    private float Eat(List<(Plant Plant, float Distance)> touched, float seconds)
     {
         var couldEat = canEat;
-        FoodOverlap = float.Min(1, touched.Sum(plant => GetOverlap(plant) * plant.Freshness) / sabpole.Area);
+
+        var overlap = 0f;
+        foreach (var (plant, distance) in touched) overlap += GetOverlap(plant, distance) * plant.Freshness;
+
+        FoodOverlap = float.Min(1, overlap / sabpole.Area);
         if (canEat && !couldEat) reachingFood = 1;
 
         EatingSpeed = 0;
         if (touched.Count == 0) return 0;
 
-        var plantEnergy = sabpole.World.Rules.PlantEnergyPerArea;
+        var plantEnergy = sabpole.World.Rules.PlantEnergyPerArea * sabpole.World.EnergyMultiplier;
         var appetite = EatingEfficiency.Value * WillingnessToEat * sabpole.Effectiveness * seconds;
         var total = 0f;
 
-        foreach (var plant in touched)
+        foreach (var (plant, _) in touched)
         {
             var room = (sabpole.Capacity - sabpole.Energy) / (plantEnergy * plant.Freshness);
             var eaten = plant.Shrink(float.Min(appetite, room));
@@ -95,11 +100,10 @@ public sealed partial class SabpoleBody
     }
 
     /// <summary>
-    /// The area this sabpole's circle and a plant's have in common.
+    /// The area this sabpole's circle and a plant's have in common, with their middles this far apart.
     /// </summary>
-    private float GetOverlap(Plant plant)
+    private float GetOverlap(Plant plant, float distance)
     {
-        var distance = Torus.Offset(sabpole.Position, plant.Position).Length();
         var (r, p) = (sabpole.Radius, plant.Radius);
 
         if (distance >= r + p) return 0;

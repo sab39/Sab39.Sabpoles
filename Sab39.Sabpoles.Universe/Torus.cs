@@ -23,14 +23,23 @@ public static class Torus
     {
         var offset = to - from;
 
-        return new(
-            float.Ieee754Remainder(offset.X, Size.X),
-            float.Ieee754Remainder(offset.Y, Size.Y));
+        return new(Shortest(offset.X, Size.X), Shortest(offset.Y, Size.Y));
+    }
+
+    /// <remarks>
+    /// The same as <see cref="float.Ieee754Remainder"/>, which is slow, but only using it for what's further than any two places in the world can be.
+    /// </remarks>
+    private static float Shortest(float offset, float size)
+    {
+        var distance = float.Abs(offset);
+        if (distance <= size / 2) return offset;
+
+        return distance < size * 1.5f ? offset - float.CopySign(size, offset) : float.Ieee754Remainder(offset, size);
     }
 
     public static Vector2 Wrap(Vector2 position)
         => new(Wrap(position.X, Size.X), Wrap(position.Y, Size.Y));
 
     // Modulo that comes out non-negative, since C#'s % takes the sign of the dividend.
-    private static float Wrap(float value, float size) => ((value % size) + size) % size;
+    private static float Wrap(float value, float size) => value >= 0 && value < size ? value : ((value % size) + size) % size;
 }

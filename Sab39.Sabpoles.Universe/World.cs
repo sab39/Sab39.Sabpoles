@@ -134,7 +134,7 @@ public sealed class World
     public Currents Currents => field ??= new(this, Grid, Seed);
 
     /// <summary>
-    /// How many times less everything costs just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
+    /// How many times as much energy eating gives just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
     /// <see cref="Balancing"/> makes of it.
     /// </summary>
     public float EnergyMultiplier => Rules.EnergyMultiplier * Balancing.Plenty;

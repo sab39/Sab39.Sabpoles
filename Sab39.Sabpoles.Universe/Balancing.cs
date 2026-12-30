@@ -33,7 +33,7 @@ public sealed class Balancing
     public float Standing { get; private set; } = 1;
 
     /// <summary>
-    /// How many times as plentiful as usual energy is, both parts together. 1 if <see cref="WorldRules.BalancingStrength"/> is 0.
+    /// How many times as much energy as usual eating gives, both parts together. 1 if <see cref="WorldRules.BalancingStrength"/> is 0.
     /// </summary>
     public float Plenty { get; private set; } = 1;
 

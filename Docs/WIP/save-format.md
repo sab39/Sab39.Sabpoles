@@ -110,7 +110,8 @@ What a sabpole was born as. Shortened too.
     "outputs":     { "energy": 0.3, "eat": 0.63 },
     "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
   },
-  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 }
+  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 },
+  "livingDue": 0.012
 }
 ```
 
@@ -119,6 +120,7 @@ What a sabpole was born as. Shortened too.
 - `organs` has whatever changes about each organ during life, by organ and then by name: every property marked `[State]`. That includes how long it is until it can mate again, and what it's noticed or felt lately. **Renaming one of those properties changes the format.**
   Anything missing stays as it was at birth.
 - `spentPerArea` is what aging goes by.
+- `livingDue` is how long it's been since it last paid for being alive, grew and ate. Without it, that's 0.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't

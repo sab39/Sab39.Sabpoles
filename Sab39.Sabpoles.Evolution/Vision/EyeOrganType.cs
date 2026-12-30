@@ -1,10 +1,12 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Vision;
 
 /// <summary>
-/// The type of organ that an <see cref="EyeOrgan"/> is, which looks through all of a sabpole's eyes at once, since they have much the same things in view.
+/// The type of organ that an <see cref="EyeOrgan"/> is, which looks through each of a sabpole's eyes just before its brain steps.
 /// </summary>
 /// <remarks>
 /// Each eye has its own field of view, pointing its own way, and its own range. Everything in view of an eye adds its proximity times its centrality:
@@ -20,45 +22,40 @@ public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
 {
     public void Sense(Sabpole sabpole, IReadOnlyList<IOrgan> organs)
     {
-        var reach = 0f;
-        foreach (EyeOrgan eye in organs)
-        {
-            foreach (SensorBase sensor in eye.Children) sensor.Seen = 0;
-            reach = float.Max(reach, eye.Range.Value);
-        }
+        // Counting rather than using foreach, which would allocate something each time for going through an interface.
+        for (var i = 0; i < organs.Count; i++) Look(sabpole, (EyeOrgan)organs[i]);
+    }
 
-        foreach (var square in sabpole.World.Grid.Near(sabpole.Position, reach))
-        {
-            foreach (var plant in square.Plants) See(sabpole, plant, organs, reach);
+    private static void Look(Sabpole sabpole, EyeOrgan eye)
+    {
+        foreach (var sensor in eye.Sensors) sensor.Seen = 0;
 
-            foreach (var thing in square.Things)
-            {
-                if (thing != sabpole) See(sabpole, thing, organs, reach);
-            }
+        var grid = sabpole.World.Grid;
+        var (position, range) = (sabpole.Position, eye.Range.Value);
+        Sector view = new(sabpole.Rotation + float.DegreesToRadians(eye.Direction.Value), float.DegreesToRadians(eye.FieldOfView.Value / 2), range);
+
+        foreach (var (plant, offset) in grid.PlantsNear(position, range, view)) See(sabpole, eye, view, plant, offset);
+
+        foreach (var thing in grid.ThingsNear(position, range, view))
+        {
+            if (thing != sabpole) See(sabpole, eye, view, thing, Torus.Offset(position, thing.Position));
         }
     }
 
-    private static void See(Sabpole viewer, IThing thing, IReadOnlyList<IOrgan> eyes, float reach)
+    private static void See(Sabpole viewer, EyeOrgan eye, in Sector view, IThing thing, Vector2 offset)
     {
-        var offset = Torus.Offset(viewer.Position, thing.Position);
+        // Most of what's near isn't in view, so that's ruled out before working out any angles.
         var distance = offset.Length();
-        if (distance >= reach) return;
+        if (!view.MightContain(offset, distance)) return;
 
         // Negative angles are to the left, since positive is clockwise on screen.
         var angle = float.RadiansToDegrees(float.Atan2(offset.Y, offset.X) - viewer.Rotation);
+        var centrality = GetCentrality(float.Abs(Hues.GetOffset(eye.Direction.Value, angle)), eye.FieldOfView.Value);
+        if (centrality <= 0) return;
 
-        foreach (EyeOrgan eye in eyes)
-        {
-            if (distance >= eye.Range.Value) continue;
-
-            var centrality = GetCentrality(float.Abs(Hues.GetOffset(eye.Direction.Value, angle)), eye.FieldOfView.Value);
-            if (centrality <= 0) continue;
-
-            var seen = (1 - (distance / eye.Range.Value)) * centrality;
-            foreach (SensorBase sensor in eye.Children) sensor.Seen += sensor.GetResponse(seen, thing);
-        }
+        var seen = (1 - (distance / eye.Range.Value)) * centrality;
+        foreach (var sensor in eye.Sensors) sensor.Seen += sensor.GetResponse(seen, thing);
     }
-
     /// <summary>
     /// How near the middle of an eye's field something is, from 1 in the middle to 0 at the edge
     /// and beyond, given how far off the middle it is and how wide the field is, both in degrees.
