@@ -74,7 +74,7 @@ In `founders-and-world.md`:
 
 - Founders not spawning near sabpoles they couldn't breed with.
 - Founders that come back later probably spawning in clusters, so that they might start a second species.
-- Plants sheltering what's behind them from the steady part of the current, and no longer slowing the varying part.
+- Plants blocking the steady part of the current much more, sheltering what's behind them, and probably the varying part more too, but less so.
 - Eddies: short-lived swirls among dense plants, that never push anything out into open water.
 - An option to draw eddies, and arrows for the current in every grid square.
 - Populations in different places staying apart for long enough to become different.

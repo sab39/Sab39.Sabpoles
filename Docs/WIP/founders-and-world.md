@@ -39,10 +39,15 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 How they work now is under "World" in `Docs/how-it-works.md`.
 
-- **Plants shelter what's behind them from the steady current.** Plants should slow only the steady part of the current, not the part that varies as
-  they do now. How much slower it is anywhere should be in proportion to how dense the plants are in a rough cone upstream of there, which would have
-  blocked the flow. The aims are that founders don't get swept out of the plants they spawn in as much, and that there are fairly still pools to leeward of clusters
-  of plants.
+**The idea is that plants make the water more turbulent, rather than reducing how much it moves.** They largely block what sweeps sabpoles away into open
+water, in favour of currents that swirl them around inside the plants, so that founders still bump into each other regularly. Blocking alone reduces how much
+they meet, which is why `PlantBlocking` had to be turned down, and why the varying part of the current is on a longer timescale than Stuart really wanted.
+
+- **Plants block the steady current much more than now**, and shelter what's behind them from it. How much slower it is anywhere should be in proportion to how
+  dense the plants are in a rough cone upstream of there, which would have blocked the flow. That should also leave fairly still pools to leeward of
+  clusters of plants.
+- **They probably block the varying part more than now too**, once there are eddies, but less than they block the steady part. For now they block both
+  equally.
 - **Eddies**, a new kind of current that only happens where plants are dense. (The varying part of the current is called eddies in places now, but
   isn't what this means.)
   - They have settings like the other currents' do. By default they're on a much shorter timescale than the varying part, and fairly strong but
