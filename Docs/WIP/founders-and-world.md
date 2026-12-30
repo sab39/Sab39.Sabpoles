@@ -35,6 +35,27 @@ Stuart's ideas, not yet built, in no particular order within each group.
   probably spawn in clusters, to have each other to breed with, even if the original founders don't. Or, if predators have evolved
   (`carnivores-and-health.md`), they might be a convenient source of food.
 
+## Currents
+
+How they work now is under "World" in `Docs/how-it-works.md`.
+
+- **Plants shelter what's behind them from the steady current.** Plants should slow only the steady part of the current, not the part that varies as
+  they do now. How much slower it is anywhere should be in proportion to how dense the plants are in a rough cone upstream of there, which would have
+  blocked the flow. The aims are that founders don't get swept out of the plants they spawn in as much, and that there are fairly still pools to leeward of clusters
+  of plants.
+- **Eddies**, a new kind of current that only happens where plants are dense. (The varying part of the current is called eddies in places now, but
+  isn't what this means.)
+  - They have settings like the other currents' do. By default they're on a much shorter timescale than the varying part, and fairly strong but
+    fleeting: each fades in, fades out and is gone.
+  - Each is roughly an arc of a circle centred somewhere in the dense plants. The water flows round the circle, spiralling slightly in towards the centre.
+  - A small circle that's entirely among the plants is a whole one, and reaches all the way in to its centre. One that's bigger, or partly outside the plants,
+    is a shorter arc, and only near its perimeter.
+  - **They're always within dense plants, and always point towards dense plants.** The arc always stops well before it would start pushing anything out
+    into open water.
+  - They can go clockwise or anticlockwise, but are likelier to go the same way as others nearby.
+- **Seeing the currents.** An option to draw the eddies, and to draw an arrow in every grid square for which way the current is going, to see what currents do over
+  time.
+
 ## World
 
 - **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
