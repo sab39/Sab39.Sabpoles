@@ -351,6 +351,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         }
 
         foreach (var plant in file.Plants ?? []) Files.ToVector(plant.Position);
+        foreach (var corpse in file.Corpses ?? []) Files.ToVector(corpse.Position);
         if ((file.Touching ?? []).Any(pair => pair.Length != 2)) throw new InvalidDataException("Touching has to be pairs.");
     }
 }

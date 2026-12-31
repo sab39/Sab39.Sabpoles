@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Healing;
 using Sab39.Sabpoles.Evolution.Movement;
@@ -188,7 +189,7 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// How much energy it can hold when it isn't pregnant.
     /// </summary>
-    public float UsualCapacity => World.Get<BodySettings>().EnergyPerArea * Body.EnergyStorage.Value * Area;
+    public float UsualCapacity => Body.GetStorage(World) * Area;
 
     /// <summary>
     /// Energy as a fraction of capacity, from 0 to 1.
@@ -333,6 +334,27 @@ public sealed class Sabpole : IMover
         var gained = float.Min(Capacity - Energy, energy);
         Energy += gained;
         Eaten += gained;
+    }
+
+    /// <summary>
+    /// The same, for what it's got by digesting meat.
+    /// </summary>
+    internal void GainFromMeat(float energy)
+    {
+        var before = Eaten;
+        Gain(energy);
+        EatenAsMeat += Eaten - before;
+    }
+
+    /// <summary>
+    /// What's left of it now that it's dead: more for how much energy it still had, and for how much it could hold when it wasn't pregnant. What's in its stomach doesn't count.
+    /// </summary>
+    public Corpse LeaveCorpse()
+    {
+        var rules = World.Get<MeatSettings>();
+        var sustenance = (rules.CorpseSustenance * UsualCapacity) + (rules.CorpseEnergySustenance * float.Max(0, Energy));
+
+        return new(World, Position, Radius, sustenance / Area);
     }
 
     /// <summary>
@@ -533,6 +555,11 @@ public sealed class Sabpole : IMover
     public float Eaten { get; private set; }
 
     /// <summary>
+    /// How much of that was from meat.
+    /// </summary>
+    public float EatenAsMeat { get; private set; }
+
+    /// <summary>
     /// How many children it's given birth to.
     /// </summary>
     public int Mothered { get; internal set; }
@@ -555,10 +582,10 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Vector2? drift, Func<EnergyUse, float> spent)
+    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, Func<EnergyUse, float> spent)
     {
         HealthBesidesAge = health;
-        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, Drift) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, drift);
+        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }
 }

@@ -37,7 +37,8 @@ internal static class StateFiles
                 sabpole.Eaten,
                 [with(EnergyUses.All.Select(use => KeyValuePair.Create(Files.Name(use.Name), sabpole.GetSpent(use))))],
                 sabpole.Mothered,
-                sabpole.Fathered),
+                sabpole.Fathered,
+                sabpole.EatenAsMeat),
             sabpole.Body.Pregnancy is { } pregnancy ? new(pregnancy.Elapsed, pregnancy.Distance, pregnancy.Grown, GenomeFiles.ToFile(pregnancy.Child)) : null,
             sabpole.LivingDue,
             sabpole.Drift is { } drift ? Files.FromVector(drift) : null,
@@ -84,6 +85,7 @@ internal static class StateFiles
             file.LivingDue,
             file.History.StartingEnergy,
             file.History.Eaten,
+            file.History.EatenAsMeat,
             file.Drift is { } drift ? Files.ToVector(drift) : null,
             use => file.History.Spent.GetValueOrDefault(Files.Name(use.Name)));
 

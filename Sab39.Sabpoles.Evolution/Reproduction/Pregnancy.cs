@@ -85,7 +85,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
     /// <summary>
     /// How much energy it takes to fill the child up at the size it is now.
     /// </summary>
-    public float ChildCapacity => rules.NewbornEnergyFraction * this.world.Get<BodySettings>().EnergyPerArea * Child.Body.EnergyStorage.Value * Circle.Area(FetusRadius);
+    public float ChildCapacity => rules.NewbornEnergyFraction * Child.Body.GetStorage(this.world) * Circle.Area(FetusRadius);
 
     /// <summary>
     /// How much of the energy its mother gives it the child gets, from 0 to 1: less the more different they are.

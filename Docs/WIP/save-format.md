@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 14, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 15, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
@@ -40,13 +40,13 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 14,
+  "format": 15,
   "mutations": [
     { "type": "Founder" },
     {
       "type": "GainConnection",
       "connection": { "target": "eat", "weight": 0.08 },
-      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "distanceFactor": 0.93, "organ": "plants" }
+      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "distanceFactor": 0.93, "organ": "food" }
     }
   ],
   "types": ["FormAddingNeuron", "GainConnection", "..."]
@@ -68,13 +68,13 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 14,
+  "format": 15,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
   "genes": {
     "body": { "adultRadius": { "value": 1.02 }, "birthSize": { "value": 0.81, "dimorphism": 0.52 } },
-    "plants->eat": { "plasticity": { "value": 0.07 }, "weight": { "value": 0.11 } }
+    "food->eat": { "plasticity": { "value": 0.07 }, "weight": { "value": 0.11 } }
   },
   "dormantGenes": [
     { "organ": "qhvtkzra/rods", "organType": "Rods", "name": "strength", "gene": { "value": 0.9 }, "addedBy": ["qhvtkzra"] }
@@ -90,7 +90,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 14,
+  "format": 15,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -108,10 +108,10 @@ What a sabpole was born as. Shortened too.
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
     "outputs":     { "energy": 0.3, "eat": 0.63 },
-    "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "push": 0.02 } },
+    "connections": { "food->eat": { "weight": 1.04, "nudge": -0.007, "push": 0.02 } },
     "learning": { "chance": 0.004, "nudgeDue": 0.1, "trying": [{ "seed": 12345, "size": 0.02, "age": 2.4, "left": 0.6, "kept": 0.3 }] }
   },
-  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 },
+  "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2, "eatenAsMeat": 3.2 },
   "livingDue": 0.012,
   "drift": [0.4, -0.2],
   "health": 0.83
@@ -137,7 +137,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 14,
+  "format": 15,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -161,6 +161,7 @@ What a sabpole was born as. Shortened too.
     { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 },
     { "position": [104.2, 91.7], "radius": 0, "freshness": 0, "isGrowing": false, "areaAfterGrowing": 0, "trunkRadius": 0.9, "bareFor": 3.2 }
   ],
+  "corpses": [{ "position": [88.1, 90.4], "radius": 0.7, "startingRadius": 1.02, "richness": 3.6 }],
   "sabpoles": ["mwpxjdlu", "qhvtkzra"],
   "touching": [["mwpxjdlu", "qhvtkzra"]]
 }
@@ -194,7 +195,7 @@ What a sabpole was born as. Shortened too.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
-- Carcasses would be a new section here.
+- `corpses` have what they were to begin with as well as what they are, since how fast they decay goes by that, and their `richness`: how much there is to get out of each unit of area.
 
 ## History
 
@@ -202,7 +203,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 14,
+  "format": 15,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

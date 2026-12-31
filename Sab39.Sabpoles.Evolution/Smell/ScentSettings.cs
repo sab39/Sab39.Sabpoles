@@ -21,6 +21,18 @@ public sealed class ScentSettings
     public float PheromoneReach { get; set; } = 25;
 
     /// <summary>
+    /// How far away the strongest smell of meat there can be reaches, in world units. A weaker one reaches less far, in proportion.
+    /// </summary>
+    [Rule("Corpses and meat", Min = 1)]
+    public float MeatScentReach { get; set; } = 40;
+
+    /// <summary>
+    /// How much there has to be to get out of a corpse for it to smell half as strong as anything can. Twice as much smells three quarters as strong.
+    /// </summary>
+    [Rule("Corpses and meat", Min = 0.01f)]
+    public float HalfMeatScent { get; set; } = 10;
+
+    /// <summary>
     /// How strongly a sabpole that isn't willing to mate at all smells, as a fraction of how strongly one that couldn't be more willing does.
     /// </summary>
     [Rule("Mating", Max = 1)]

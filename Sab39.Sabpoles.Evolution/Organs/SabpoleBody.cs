@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -34,6 +36,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         if (this.isAlive) throw new InvalidOperationException("It's somebody's body already.");
 
         (this.isAlive, this.sabpole) = (true, sabpole);
+        Stomach = FindStomach();
     }
 
     private bool isAlive;
@@ -107,13 +110,33 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     /// How much plant it eats per second while eating, in units of plant area.
     /// </summary>
     [Gene(Min = 0.1f, Max = 40, DriftSize = 0.2f)]
-    public Gene EatingEfficiency { get; private init; }
+    public Gene PlantEatingEfficiency { get; private init; }
 
     /// <summary>
     /// How much energy it can hold for its size, as a multiple of the usual.
     /// </summary>
     [Gene(Min = 0.5f, Max = 4, DriftSize = 0.05f)]
     public Gene EnergyStorage { get; private init; }
+
+    /// <summary>
+    /// What it eats meat with, or null if it can't.
+    /// </summary>
+    /// <remarks>
+    /// Its organs don't change once it's alive, so it doesn't have to be looked for again.
+    /// </remarks>
+    public StomachOrgan? Stomach
+    {
+        get => this.isAlive ? field : FindStomach();
+        private set;
+    }
+
+    private StomachOrgan? FindStomach() => (StomachOrgan?)Find(StomachOrgan.UniqueId);
+
+    /// <summary>
+    /// How much energy it can hold for each unit of body area when it isn't pregnant. A stomach leaves less room for it.
+    /// </summary>
+    public float GetStorage(World world)
+        => world.Get<BodySettings>().EnergyPerArea * EnergyStorage.Value * (Stomach is { } stomach ? 1 - (world.Get<MeatSettings>().StomachStorageShare * stomach.Size.Value) : 1);
 
     /// <summary>
     /// How genetically different from it a father has to be for them to be fertile only half the time. See <see cref="Mating.GetInfertility"/>.
@@ -144,7 +167,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         .Add(nameof(AdultRadius), new(1))
         .Add(nameof(GrowthRate), new(0.5f))
         .Add(nameof(BirthSize), new(0.825f))
-        .Add(nameof(EatingEfficiency), new(2))
+        .Add(nameof(PlantEatingEfficiency), new(2))
         .Add(nameof(EnergyStorage), new(1))
         .Add(nameof(HalfFertileDistance), new(0.38f))
         .Add(nameof(Mutability), new(1));

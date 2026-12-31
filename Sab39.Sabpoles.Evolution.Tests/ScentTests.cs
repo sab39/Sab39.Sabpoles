@@ -151,6 +151,7 @@ public sealed class ScentTests
         check<GainNourishmentScentMutation, NourishmentScentOrgan>();
         check<GainFatherScentMutation, FatherScentOrgan>();
         check<GainMotherScentMutation, MotherScentOrgan>();
+        check<GainMeatScentMutation, MeatScentOrgan>();
     }
 
     [TestMethod]

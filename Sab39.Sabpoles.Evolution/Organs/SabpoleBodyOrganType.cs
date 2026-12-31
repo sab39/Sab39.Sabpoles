@@ -44,7 +44,7 @@ public sealed class SabpoleBodyOrganType : IOrganType
     {
         var rules = context.World.Get<EatingSettings>();
         var willingness = context.Sabpole is null ? 0 : context.Body.WillingnessToEat;
-        var eating = rules.EatingUpkeep * SuperLinear.Of(context.Body.EatingEfficiency.Value, rules.SteepEating) * float.Lerp(rules.LeastEatingUpkeep, 1, willingness);
+        var eating = rules.GetUpkeep(context.Body.PlantEatingEfficiency.Value, willingness);
 
         return new(context.World.Get<BodySettings>().RestingCostPerArea * (1 + eating));
     }

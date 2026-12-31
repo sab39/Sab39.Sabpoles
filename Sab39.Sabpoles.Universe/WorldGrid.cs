@@ -51,6 +51,9 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     /// </summary>
     public float PlantDensity { get; internal set; }
 
+    internal List<Corpse> CorpseList { get; } = [];
+    public IReadOnlyList<Corpse> Corpses => CorpseList;
+
     internal List<IMover> ThingList { get; } = [];
 
     /// <summary>
@@ -80,7 +83,7 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     public float Fertility => 1 - float.Exp(-Nourishment / this.world.Rules.FertileNourishment);
 
     /// <summary>
-    /// Raised at the end of a tick in which any of its plants grew, died a little, came or went, for
+    /// Raised at the end of a tick in which any of its plants grew, died a little, came or went, or any of its corpses changed at all, for
     /// redrawing them. Not for a plant being eaten, which the plant announces itself, nor for changes
     /// in nourishment, which change every step everywhere.
     /// </summary>
@@ -264,6 +267,100 @@ public sealed class WorldGrid
             foreach (var (across, down, weight) in near) cover += weight * this[square.Column + across, square.Row + down].PlantCover;
 
             square.PlantDensity = cover / total;
+        }
+    }
+
+    // Corpses.
+
+    /// <summary>
+    /// How many corpses there are.
+    /// </summary>
+    public int CorpseCount { get; private set; }
+
+    /// <summary>
+    /// The radius of the biggest corpse, or more if that's shrunk since they last decayed.
+    /// </summary>
+    public float LargestCorpseRadius { get; private set; }
+
+    /// <summary>
+    /// Every corpse in the squares <see cref="Near"/> somewhere, and the way to each from there.
+    /// </summary>
+    /// <remarks>
+    /// No corpses can come or go while going through them.
+    /// </remarks>
+    public NearbyCorpses CorpsesNear(Vector2 position, float distance) => new(Near(position, distance));
+
+    /// <inheritdoc cref="PlantsNear(Vector2, float, Sector)"/>
+    public NearbyCorpses CorpsesNear(Vector2 position, float distance, Sector within) => new(new(this, position, distance, within));
+
+    public void AddCorpse(Corpse corpse)
+    {
+        PutIn(At(corpse.Position), corpse);
+        CorpseCount++;
+        LargestCorpseRadius = float.Max(LargestCorpseRadius, corpse.Radius);
+    }
+
+    public void RemoveCorpse(Corpse corpse)
+    {
+        if (corpse.Square is not { } square) return;
+
+        TakeOut(square, corpse);
+        CorpseCount--;
+    }
+
+    private void PutIn(GridSquare square, Corpse corpse)
+    {
+        corpse.Square = square;
+        square.CorpseList.Add(corpse);
+        NoteCorpsesChanged(square);
+    }
+
+    private void TakeOut(GridSquare square, Corpse corpse)
+    {
+        square.CorpseList.Remove(corpse);
+        corpse.Square = null;
+        NoteCorpsesChanged(square);
+    }
+
+    /// <summary>
+    /// Takes note that somebody's eaten some of a corpse, which might be the end of it.
+    /// </summary>
+    public void NoteEaten(Corpse corpse)
+    {
+        if (corpse.IsGone) RemoveCorpse(corpse); else if (corpse.Square is { } square) NoteCorpsesChanged(square);
+    }
+
+    /// <summary>
+    /// Has every corpse drift and decay for <paramref name="seconds"/>, leaving nourishment as it does.
+    /// </summary>
+    public void StepCorpses(Currents currents, float seconds)
+    {
+        LargestCorpseRadius = 0;
+        if (CorpseCount == 0) return;
+
+        List<Corpse> corpses = [.. this.squares.SelectMany(square => square.CorpseList)];
+        foreach (var corpse in corpses)
+        {
+            corpse.Drift(currents, seconds);
+            EnrichByDying(corpse.Position, this.world.Rules.DeathNourishmentPerArea * corpse.Decay(seconds));
+
+            if (corpse.IsGone)
+            {
+                RemoveCorpse(corpse);
+                continue;
+            }
+
+            LargestCorpseRadius = float.Max(LargestCorpseRadius, corpse.Radius);
+
+            var (from, to) = (corpse.Square!, At(corpse.Position));
+            if (from == to)
+            {
+                NoteCorpsesChanged(from);
+                continue;
+            }
+
+            TakeOut(from, corpse);
+            PutIn(to, corpse);
         }
     }
 
@@ -546,6 +643,13 @@ public sealed class WorldGrid
     public void NoteChanged(GridSquare square)
     {
         square.ForgetPlantCover();
+        MarkChanged(square);
+    }
+
+    private void NoteCorpsesChanged(GridSquare square) => MarkChanged(square);
+
+    private void MarkChanged(GridSquare square)
+    {
         if (square.IsDirty) return;
 
         square.IsDirty = true;

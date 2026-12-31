@@ -42,6 +42,11 @@ public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
             See(sabpole, eye, view, plant, offset, plant.IsBare ? plant.TrunkRadius * sabpole.World.Rules.TrunkApparentSize : plant.Radius);
         }
 
+        if (grid.CorpseCount > 0)
+        {
+            foreach (var (corpse, offset) in grid.CorpsesNear(position, range, view)) See(sabpole, eye, view, corpse, offset, corpse.Radius);
+        }
+
         foreach (var thing in grid.ThingsNear(position, range, view))
         {
             if (thing != sabpole) See(sabpole, eye, view, thing, Torus.Offset(position, thing.Position), thing.Radius);

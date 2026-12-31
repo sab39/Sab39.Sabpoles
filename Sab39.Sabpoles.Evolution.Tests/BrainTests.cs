@@ -128,7 +128,7 @@ public sealed class BrainTests
         check(Form<FormLowestNeuronMutation>(), -0.3f);
 
         static void check(Phenotype sabpole, float expected)
-            => Assert.AreEqual(expected, GetNeuron(sabpole).Combine(GetInputs(sabpole, ("energy", 0.5f), ("plants", -0.3f), ("speed", 0.2f)), TestWorld.Default), Tolerance);
+            => Assert.AreEqual(expected, GetNeuron(sabpole).Combine(GetInputs(sabpole, ("energy", 0.5f), ("food", -0.3f), ("speed", 0.2f)), TestWorld.Default), Tolerance);
     }
 
     [TestMethod]
@@ -163,10 +163,10 @@ public sealed class BrainTests
         var formed = Form<TMutation>();
         var neuron = GetNeuron(formed).Id;
 
-        return formed.Connect("tangle", ("plants", neuron, -0.7f), (neuron, neuron, 0.3f), (neuron, "father", -0.6f), (neuron, "mother", 0.4f), ("mother", neuron, 0.2f));
+        return formed.Connect("tangle", ("food", neuron, -0.7f), (neuron, neuron, 0.3f), (neuron, "father", -0.6f), (neuron, "mother", 0.4f), ("mother", neuron, 0.2f));
     }
 
-    private static readonly (OrganId, float)[] inputs = [("energy", 0.8f), ("plants", 0.5f)];
+    private static readonly (OrganId, float)[] inputs = [("energy", 0.8f), ("food", 0.5f)];
 
     private static void AssertSameOutputs(Phenotype expected, Phenotype actual)
     {
@@ -219,7 +219,7 @@ public sealed class BrainTests
             var source = GetNeuron(first).Id;
             var whole = first.Mutate<TMutation>(ConnectionOrgan.GetId(source, "eat"), this.random);
             var neuron = whole.Body.GetOrgans<NeuronBase>().First(neuron => neuron.Id != source).Id;
-            whole = whole.Connect("others", ("plants", neuron, 0.6f));
+            whole = whole.Connect("others", ("food", neuron, 0.6f));
 
             AssertSameOutputs(whole, whole.Mutate<SplitNeuronMutation>(source, this.random));
         }

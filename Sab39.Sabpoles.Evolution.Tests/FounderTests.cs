@@ -25,7 +25,7 @@ public sealed class FounderTests
 
         // Half the time when it's half full, once it's a chance from 0 to 1, and being on a plant makes no difference.
         Assert.AreEqual(0.5f, (founder.GetOutput("mother", ("energy", 0)) + 1) / 2, 0.01f);
-        Assert.AreEqual(0.5f, (founder.GetOutput("mother", ("energy", 0), ("plants", 1)) + 1) / 2, 0.01f);
+        Assert.AreEqual(0.5f, (founder.GetOutput("mother", ("energy", 0), ("food", 1)) + 1) / 2, 0.01f);
         Assert.IsGreaterThan(0.95f, (founder.GetOutput("mother", ("energy", 1)) + 1) / 2);
         Assert.IsLessThan(0.05f, (founder.GetOutput("mother", ("energy", -1)) + 1) / 2);
         Assert.IsGreaterThan(0.99f, founder.GetOutput("father"));
@@ -39,10 +39,10 @@ public sealed class FounderTests
         Assert.IsNull(founder.Body.GetOrgan<ThrustEffector>());
 
         var finned = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.AreEqual(0, finned.GetOutput("thrust", ("plants", -1), ("energy", 1)));
+        Assert.AreEqual(0, finned.GetOutput("thrust", ("food", -1), ("energy", 1)));
 
         var tailed = finned.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.AreEqual(0, tailed.GetOutput("turn", ("plants", -1), ("energy", 1)));
+        Assert.AreEqual(0, tailed.GetOutput("turn", ("food", -1), ("energy", 1)));
         Assert.IsEmpty(tailed.Body.GetOrgans<NeuronBase>());
         Assert.ContainsSingle(tailed.Body.GetOrgans<ThrustEffector>());
     }

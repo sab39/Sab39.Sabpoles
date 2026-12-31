@@ -110,6 +110,12 @@ public abstract record Graph(string Id, string Title)
         {
             Note = "How many plants have trunks, and how many of those have nothing else left, having been eaten or died back.",
         },
+        new SeriesGraph("corpses", "Corpses", [new("corpses", Orange, (_, to) => to[Level.Corpses])]),
+        new SeriesGraph("meat", "Eating meat", [new("have a stomach", Blue, (_, to) => 100 * to[Level.HaveStomach]), new("energy from meat", Orange, (_, to) => 100 * to[Level.MeatShare])])
+        {
+            Format = value => $"{Number(value)}%",
+            Note = "How many have a stomach, and how much of all the energy that those alive have got from eating in their lives was from meat.",
+        },
         new SeriesGraph(
             "haveEverything",
             "Fins, tail and brain",

@@ -1,6 +1,7 @@
 @using System.Globalization
 @using System.Numerics
 @using Sab39.Sabpoles.Evolution.Brains
+@using Sab39.Sabpoles.Evolution.Eating
 @using Sab39.Sabpoles.Evolution.Movement
 @using Sab39.Sabpoles.Evolution.Organs
 @using Sab39.Sabpoles.Evolution.Reproduction
@@ -14,7 +15,8 @@
    looking the way its field of view points, and more saturated and contrasting the more it sees.
    Fins, tail and eyes go by the genes alone, relative to the founders', so they don't shrink with
    age. Its colour fades towards grey as it runs out of
-   energy, and a pregnancy shows in the belly, in the child's own colour.
+   energy, and to black the worse it's hurt. A pregnancy shows in the belly, in the child's own colour, and a
+   stomach as an ellipse in front of that on the other side, filled as far as a line across it.
 
    When it could try to mate - not pregnant, not cooling down - the belly shows how likely it is to: a
    small circle with an arrow (to father) and a cross (to mother), each as long as the chance that it
@@ -51,11 +53,20 @@
             </g>
         }
         <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
+        @if (ShowsCoarseDetail && sabpole.Body.Stomach is { } stomach)
+        {
+            var size = StomachHalfLength(stomach);
+            <ellipse class="sabpole-stomach" cx="@StomachX" cy="@StomachY" rx="@Number(size)" ry="@Number(size * StomachRoundness)" />
+            @if (StomachContents(size, stomach.GetFullness(sabpole)) is { } contents)
+            {
+                <path class="sabpole-stomach-contents" d="@contents" />
+            }
+        }
         @if (sabpole.Body.Pregnancy is { } pregnancy)
         {
             if (ShowsCoarseDetail)
             {
-                <circle class="sabpole-fetus" cx="-0.2" cy="0" r="@Number(FetusRadius(pregnancy))" style="fill: @FetusFill(pregnancy)" />
+                <circle class="sabpole-fetus" cx="@WombX" cy="@WombY" r="@Number(FetusRadius(pregnancy))" style="fill: @FetusFill(pregnancy)" />
             }
         }
         else if (sabpole.Body.CanTryToMate && ShowsFineDetail)
@@ -262,8 +273,44 @@
 
     private string Fill => SabpoleColours.Fill(sabpole);
 
-    // In the parent's unit coordinates, and kept inside its body however big the child grows.
-    private float FetusRadius(Pregnancy pregnancy) => float.Min(0.75f, pregnancy.FetusRadius / sabpole.Radius);
+    // The womb is towards the back on the right, and the stomach further forward on the left, so that neither covers the other up.
+    private const float WombX = -0.42f;
+    private const float WombY = 0.25f;
+
+    // In the parent's unit coordinates, a little smaller than it really is, and kept inside its body however big the child grows.
+    private float FetusRadius(Pregnancy pregnancy) => float.Min(0.55f, 0.75f * pregnancy.FetusRadius / sabpole.Radius);
+
+    private const float StomachX = 0.05f;
+    private const float StomachY = -0.5f;
+
+    /// <summary>
+    /// How wide the stomach is drawn for how long it is.
+    /// </summary>
+    private const float StomachRoundness = 0.65f;
+
+    /// <summary>
+    /// By the square root of its size, so that its area shows that.
+    /// </summary>
+    private static float StomachHalfLength(StomachOrgan stomach) => 0.42f * float.Sqrt(stomach.Size.Value);
+
+    /// <summary>
+    /// The part of the stomach that's full, from the back up to a line across it, or null if that's nothing to speak of.
+    /// </summary>
+    private static string? StomachContents(float halfLength, float fullness)
+    {
+        var along = (2 * fullness) - 1;
+        var across = float.Sqrt(float.Max(0, 1 - (along * along)));
+        var halfWidth = halfLength * StomachRoundness;
+        if (fullness < 0.01f) return null;
+
+        // An arc that ends where it starts isn't drawn at all, so it's never quite full.
+        if (fullness > 0.99f) (along, across) = (0.98f, 0.199f);
+
+        var x = StomachX + (halfLength * along);
+        var (top, bottom) = (StomachY - (halfWidth * across), StomachY + (halfWidth * across));
+
+        return $"M {Number(x)} {Number(top)} A {Number(halfLength)} {Number(halfWidth)} 0 {(along > 0 ? 1 : 0)} 0 {Number(x)} {Number(bottom)} Z";
+    }
 
     private string FetusFill(Pregnancy pregnancy)
         => string.Create(CultureInfo.InvariantCulture, $"hsl({pregnancy.Child.Hue} {FullSaturation}% 70%)");
@@ -385,7 +432,7 @@
     private const float FertilityRadius = 0.15f;
     private const float FertilityArmLength = 0.35f;
 
-    private const string FertilityTransform = "translate(-0.25 -0.1) rotate(90)";
+    private const string FertilityTransform = "translate(-0.35 0.2) rotate(90)";
 
     /// <summary>
     /// An arrow up and to the right out of the circle, before the symbol is turned, as long as it

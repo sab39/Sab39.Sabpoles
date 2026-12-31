@@ -23,7 +23,7 @@ public sealed class LivingTests
         {
             builder.AddOrgan<TailOrgan>(TailOrgan.UniqueId, body, (nameof(TailOrgan.Length), new(TailOrgan.Shortest)));
             builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, body);
-            builder.Connect("plants", ThrustEffector.UniqueId, -0.3f);
+            builder.Connect("food", ThrustEffector.UniqueId, -0.3f);
         }));
 
         return new(world, phenotype, phenotype.Body.AdultRadius.Value, energy);

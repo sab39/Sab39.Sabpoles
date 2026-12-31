@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
@@ -222,7 +223,7 @@ public sealed class PhenotypeTests
 
         // Every kind of organ turned up somewhere.
         var kinds = population.SelectMany(sabpole => sabpole.Body.GetOrgans<IOrgan>()).Select(organ => organ.GetType()).Distinct().ToList();
-        Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(NourishmentScentOrgan), typeof(FatherScentOrgan), typeof(MotherScentOrgan)];
+        Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(NourishmentScentOrgan), typeof(FatherScentOrgan), typeof(MotherScentOrgan), typeof(MeatScentOrgan), typeof(StomachOrgan)];
         Assert.IsEmpty(expected.Except(kinds));
     }
 

@@ -65,7 +65,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             BalancingFile.From(World.Balancing, uncounted),
             CurrentsFile.From(currents),
             [.. Grid.Squares.Select(square => square.LatelyFromLiving)],
-            [.. Grid.Squares.Select(square => square.LatelyFromDying)]);
+            [.. Grid.Squares.Select(square => square.LatelyFromDying)],
+            [.. Grid.Squares.SelectMany(square => square.Corpses).Select(CorpseFile.From)]);
 
         return new(world, World, sabpoles);
     }
@@ -86,6 +87,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         foreach (var (i, lately) in (world.LatelyFromLiving ?? []).Index()) Grid.Squares[i].LatelyFromLiving = lately;
         foreach (var (i, lately) in (world.LatelyFromDying ?? []).Index()) Grid.Squares[i].LatelyFromDying = lately;
         foreach (var plant in world.Plants ?? []) Grid.AddPlant(plant.ToPlant(World));
+        foreach (var corpse in world.Corpses ?? []) Grid.AddCorpse(corpse.ToCorpse(World));
 
         foreach (var sabpole in saved.Sabpoles)
         {
@@ -122,7 +124,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     /// <remarks>
     /// In order: think and swim, bump into each other, live and eat if it's time to, give birth and die; then, five times
-    /// a second, grow, wither and sprout plants, fade and spread nourishment, found, and balance the population.
+    /// a second, grow, wither and sprout plants, decay corpses, fade and spread nourishment, found, and balance the population.
     /// </remarks>
     protected override void OnAdvance(long delta)
     {
@@ -354,7 +356,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     {
         var sabpole = living.Sabpole;
 
-        Grid.EnrichByDying(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
+        Grid.AddCorpse(sabpole.LeaveCorpse());
         RemoveLiving(living);
         Deaths++;
         Died?.Invoke(this, sabpole);
@@ -495,6 +497,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         }
 
         Grid.UpdateLargestPlantRadius();
+        Grid.StepCorpses(currents, step);
         Grid.CarryNourishment(currents, step);
         Grid.StepNourishment(step);
         SpawnSeedlings(step);
@@ -883,7 +886,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         // The same size as one of its own children would be born.
         var radius = founder.Body.BirthRadius;
-        var energy = World.Get<ReproductionSettings>().NewbornEnergyFraction * World.Get<BodySettings>().EnergyPerArea * founder.Body.EnergyStorage.Value * Circle.Area(radius);
+        var energy = World.Get<ReproductionSettings>().NewbornEnergyFraction * founder.Body.GetStorage(World) * Circle.Area(radius);
         var scatter = new Vector2(World.Randomness.NextGaussian(), World.Randomness.NextGaussian()) * (World.Rules.ThicketReach / 3);
 
         return Swimming(new(World, founder, radius, energy) { Position = Torus.Wrap(thicket + scatter) }, World.Randomness.NextSingle() * float.Tau);

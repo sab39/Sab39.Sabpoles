@@ -33,7 +33,8 @@ internal sealed record WorldFile(
     BalancingFile? Balancing = null,
     CurrentsFile? Currents = null,
     float[]? LatelyFromLiving = null,
-    float[]? LatelyFromDying = null);
+    float[]? LatelyFromDying = null,
+    CorpseFile[]? Corpses = null);
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
@@ -97,6 +98,17 @@ internal sealed record PlantFile(float[] Position, float Radius, float Freshness
 
         return plant;
     }
+}
+
+/// <param name="Position">Where its middle is.</param>
+/// <param name="Radius">Its radius.</param>
+/// <param name="StartingRadius">What that was to begin with.</param>
+/// <param name="Richness">See <see cref="Corpse.Richness"/>.</param>
+internal sealed record CorpseFile(float[] Position, float Radius, float StartingRadius, float Richness)
+{
+    public static CorpseFile From(Corpse corpse) => new(Files.FromVector(corpse.Position), corpse.Radius, corpse.StartingRadius, corpse.Richness);
+
+    public Corpse ToCorpse(World world) => new(world, Files.ToVector(Position), StartingRadius, Richness) { Radius = Radius };
 }
 
 /// <summary>
@@ -182,7 +194,7 @@ internal sealed record NudgesFile(int Seed, float Size, float Age, float Left, f
 /// <param name="Push">How far learning would have moved it since birth if plasticity never held it back.</param>
 internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Push = 0);
 
-internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0);
+internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0, float EatenAsMeat = 0);
 
 /// <summary>
 /// The history of the whole population: see <see cref="PopulationHistory"/>.
@@ -247,7 +259,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 14;
+    public const int Format = 15;
 
     /// <summary>
     /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.

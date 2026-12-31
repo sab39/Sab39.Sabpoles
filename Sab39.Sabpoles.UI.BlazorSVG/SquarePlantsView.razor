@@ -2,18 +2,22 @@
 @using System.Numerics
 @inherits SubscribingViewBase<GridSquare>
 
-@* The plants growing in one square of the world, at Offset from where the square really is - which
+@* The plants growing in one square of the world, and any corpses lying in it, at Offset from where the square really is - which
    is nowhere unless it's a copy drawn past the world's edge. Each plant draws itself, and redraws
    itself straight away when it's eaten. Anything else - plants growing, dying, coming or going -
    refreshes the whole square, but no more than once a second of real time, since plants change
    slowly and in server mode every redraw has to be sent to the browser. While the whole world is only drawn
    once a second, it waits to be told to catch up along with everything else. *@
-@if (Square.Plants.Count > 0)
+@if (Square.Plants.Count > 0 || Square.Corpses.Count > 0)
 {
     <g transform="@Transform">
         @foreach (var plant in Square.Plants)
         {
             <PlantView @key="plant" Plant="plant" Refresh="this.refresh" />
+        }
+        @foreach (var corpse in Square.Corpses)
+        {
+            <circle @key="corpse" class="corpse" cx="@Rounded(corpse.Position.X)" cy="@Rounded(corpse.Position.Y)" r="@Rounded(corpse.Radius)" fill="@CorpseFill(corpse)" stroke="rgb(0 0 0 / 0.5)" stroke-width="0.1" />
         }
     </g>
 }
@@ -104,6 +108,10 @@
     protected override void OnDisposing() => this.isDisposed = true;
 
     private string? Transform => Offset == Vector2.Zero ? null : $"translate({Number(Offset.X)} {Number(Offset.Y)})";
+
+    private static string CorpseFill(Corpse corpse) => string.Create(CultureInfo.InvariantCulture, $"hsl({corpse.Hue:F0} 50% 28%)");
+
+    private static string Rounded(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
 
     private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value}");
 }

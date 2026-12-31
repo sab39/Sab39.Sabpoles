@@ -11,6 +11,18 @@
     stroke-width: 0.06;
 }
 
+.sabpole-stomach {
+    fill: rgb(0 0 0 / 0.25);
+    stroke: rgb(0 0 0 / 0.6);
+    stroke-width: 0.05;
+}
+
+.sabpole-stomach-contents {
+    fill: hsl(12 55% 35%);
+    stroke: rgb(255 255 255 / 0.7);
+    stroke-width: 0.04;
+}
+
 .sabpole-fertility {
     fill: none;
     stroke: rgb(255 255 255 / 0.8);

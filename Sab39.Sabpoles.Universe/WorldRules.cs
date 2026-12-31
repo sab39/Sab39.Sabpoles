@@ -146,7 +146,7 @@ public sealed class WorldRules
     public float PresenceNourishmentCap { get; set; } = 0.05f;
 
     /// <summary>
-    /// How much nourishment a sabpole leaves where it dies, per unit of its body area, up to <see cref="DeathNourishmentCap"/>.
+    /// How much nourishment a corpse leaves where it is as it decays, per unit of the area it loses, up to <see cref="DeathNourishmentCap"/>.
     /// </summary>
     /// <remarks>
     /// A lot, so a die-off seeds the regrowth that comes after it. But it's meant not to be quite enough to keep plants going along with
@@ -170,6 +170,24 @@ public sealed class WorldRules
     /// </summary>
     [Rule("Nourishment", Min = 1)]
     public float DeathNourishmentCapTime { get; set; } = 300;
+
+    /// <summary>
+    /// How long a corpse that nothing eats takes to decay away, in seconds. It loses as much of its area a second all along, and leaves the nourishment in that as it goes.
+    /// </summary>
+    [Rule("Corpses and meat", Min = 0.1f)]
+    public float CorpseDecayTime { get; set; } = 120;
+
+    /// <summary>
+    /// How many times heavier than a sabpole its size a corpse is, for how much the water carries it along.
+    /// </summary>
+    [Rule("Corpses and meat", Min = 1)]
+    public float CorpseWeight { get; set; } = 30;
+
+    /// <summary>
+    /// What hue corpses are, in degrees round the colour wheel.
+    /// </summary>
+    [Rule("Corpses and meat", Max = 360)]
+    public float CorpseHue { get; set; } = 12;
 
     /// <summary>
     /// How much nourishment a seedling uses up from the square it takes root in.

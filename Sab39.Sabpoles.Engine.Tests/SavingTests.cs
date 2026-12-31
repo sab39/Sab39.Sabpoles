@@ -100,6 +100,8 @@ public sealed class SavingTests
         Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
         Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Body.Pregnancy is not null));
         Assert.IsNotEmpty(original.World.Currents.Eddies.All);
+        Assert.Contains("\"corpses\": [", GetFiles(saved)["world.json"]);
+        Assert.IsGreaterThan(0, original.World.Grid.CorpseCount);
         Assert.IsTrue(original.World.Grid.Squares.Any(square => square.Plants.Any(plant => plant.IsBare)));
     }
 
@@ -165,7 +167,7 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 14, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 15, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
         var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");

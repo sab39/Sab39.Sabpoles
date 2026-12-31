@@ -111,6 +111,18 @@ public enum Level
     /// How many of those had nothing else left.
     /// </summary>
     BareTrunks,
+
+    Corpses,
+
+    /// <summary>
+    /// How much of all the energy that those alive have got from eating in their lives was from meat, from 0 to 1.
+    /// </summary>
+    MeatShare,
+
+    /// <summary>
+    /// The share of sabpoles, from 0 to 1, that had a stomach.
+    /// </summary>
+    HaveStomach,
 }
 
 /// <summary>
@@ -407,6 +419,9 @@ public sealed class PopulationHistory : IChangeNotifier
             sabpoles.Count(Spread.HasFinsTailAndBrain) / float.Max(1, sabpoles.Count),
             countPlants(plant => plant.HasTrunk),
             bareTrunks,
+            space.Grid.CorpseCount,
+            sabpoles.Sum(sabpole => sabpole.EatenAsMeat) / float.Max(0.001f, sabpoles.Sum(sabpole => sabpole.Eaten)),
+            sabpoles.Count(sabpole => sabpole.Body.Stomach is not null) / float.Max(1, sabpoles.Count),
         ];
 
         // Rounded, since there's no use in more and it all gets saved.
