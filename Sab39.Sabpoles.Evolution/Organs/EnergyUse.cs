@@ -25,6 +25,7 @@ public sealed class EnergyUse(string name, string label)
     public static EnergyUse Upkeep { get; } = new(nameof(Upkeep), "being alive");
 
     public static EnergyUse Growth { get; } = new(nameof(Growth), "growing");
+    public static EnergyUse Healing { get; } = new(nameof(Healing), "healing");
     public static EnergyUse Mating { get; } = new(nameof(Mating), "mating");
     public static EnergyUse Pregnancy { get; } = new(nameof(Pregnancy), BirthLabel);
     public static EnergyUse Birth { get; } = new(nameof(Birth), BirthLabel);
@@ -45,7 +46,7 @@ public static class EnergyUses
         .. OrganTypes.All
             .SelectMany(type => new[] { type.UpkeepUse, type.ExertionUse })
             .Prepend(EnergyUse.Upkeep)
-            .Concat([EnergyUse.Growth, EnergyUse.Mating, EnergyUse.Pregnancy, EnergyUse.Birth])
+            .Concat([EnergyUse.Growth, EnergyUse.Healing, EnergyUse.Mating, EnergyUse.Pregnancy, EnergyUse.Birth])
             .Distinct(),
     ];
 

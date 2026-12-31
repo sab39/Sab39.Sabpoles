@@ -14,7 +14,7 @@ enjoys or whatever unblocks something he does.
   - Ideally, source-generating how mutations are saved: `save-format.md`.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Dropped for now, but to come back: satisfaction that evolves (`brains.md`), and founders from files, with more than one genesis (`mutations.md`).
-- Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
+- Being able to evolve into scavengers and predators: health, then corpses and stomachs, then claws: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
@@ -94,7 +94,7 @@ Elsewhere:
 
 - Worlds that end up with separate clusters or species, the one goal that isn't met. Stuart's coming back to it after working on new mechanics: `ecosystem-stability.md`.
 - Turning balancing off by default, once worlds last without it: `ecosystem-stability.md`.
-- Cooperation: `carnivores-and-health.md`.
+- Armour, and cooperation: `carnivores-and-health.md`.
 - Someday, evolving from plants into creatures: `plants-into-creatures.md`.
 
 ## Choices to revisit

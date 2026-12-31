@@ -113,7 +113,8 @@ What a sabpole was born as. Shortened too.
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 },
   "livingDue": 0.012,
-  "drift": [0.4, -0.2]
+  "drift": [0.4, -0.2],
+  "health": 0.83
 }
 ```
 
@@ -124,6 +125,7 @@ What a sabpole was born as. Shortened too.
 - `spentPerArea` is what aging goes by.
 - `livingDue` is how long it's been since it last paid for being alive, grew and ate. Without it, that's 0.
 - `drift` is how fast the water's carrying it, as of then. Without it, that's worked out afresh.
+- `health` is how healthy it would be if it hadn't aged since it was last hurt or healed: 1 if it's never been hurt. Without it, that's 1. It's really never healthier than its age allows.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
 - `push` for each connection is how far learning would have moved it since birth if plasticity never held it back, and `chance` is how far luck alone would have, squared. Between them they decide what's passed on.

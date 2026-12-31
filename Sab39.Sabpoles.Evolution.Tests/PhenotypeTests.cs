@@ -176,12 +176,23 @@ public sealed class PhenotypeTests
     [TestMethod]
     public void EvolvedBodiesHoldTogether()
     {
-        Random random = new(1);
-        Phenotype[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(TestWorld.Default, random))];
+        // Several that have nothing to do with each other, at the same time, so that what turns up isn't down to one of them.
+        var populations = new Phenotype[4][];
+        Parallel.For(0, populations.Length, i => populations[i] = breed(i + 1));
+        Phenotype[] population = [.. populations.SelectMany(each => each)];
 
-        for (var generation = 0; generation < 150; generation++)
+        static Phenotype[] breed(int seed)
         {
-            population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], TestWorld.Default, MutationTypes.All, random))];
+            Random random = new(seed);
+            var world = Settings.CreateWorld();
+            Phenotype[] population = [.. Enumerable.Range(0, 10).Select(_ => Founders.Create(world, random))];
+
+            for (var generation = 0; generation < 150; generation++)
+            {
+                population = [.. population.Select(mother => Phenotype.ChildOf(mother, population[random.Next(population.Length)], world, MutationTypes.All, random))];
+            }
+
+            return population;
         }
 
         foreach (var body in population.Select(sabpole => sabpole.Body))

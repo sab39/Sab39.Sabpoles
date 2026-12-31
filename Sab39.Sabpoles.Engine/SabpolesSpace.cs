@@ -147,6 +147,12 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         foreach (var each in objects) Live(each, seconds);
 
+        // Only now, since any of them could have killed another.
+        foreach (var each in objects)
+        {
+            if (each.Sabpole.IsDead) Die(each);
+        }
+
         StepPlants(seconds);
         if (countsCompatibility) CountCompatibility(seconds);
 
@@ -331,6 +337,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private void Live(SabpoleObject living, float seconds)
     {
         var sabpole = living.Sabpole;
+        if (sabpole.IsDead) return;
+
         if (sabpole.Live(seconds) && sabpole.Body.IsDueToGiveBirth)
         {
             var (child, lost) = sabpole.Body.GiveBirth();
@@ -340,8 +348,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             // As much as a plant holding that much energy would leave by dying.
             Grid.Enrich(sabpole.Position, World.Rules.DyingNourishmentPerArea * lost / World.Rules.PlantEnergyPerArea);
         }
+    }
 
-        if (!sabpole.IsDead) return;
+    private void Die(SabpoleObject living)
+    {
+        var sabpole = living.Sabpole;
 
         Grid.EnrichByDying(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
         RemoveLiving(living);

@@ -109,6 +109,7 @@ public sealed partial class SabpoleBody
         Advance *= lasting;
         reachingFood *= lasting;
         birthFeeling *= lasting;
+        hurting *= lasting;
 
         Mothering?.Advance(seconds);
         FatheredBy?.Advance(seconds);

@@ -40,7 +40,8 @@ internal static class StateFiles
                 sabpole.Fathered),
             sabpole.Body.Pregnancy is { } pregnancy ? new(pregnancy.Elapsed, pregnancy.Distance, pregnancy.Grown, GenomeFiles.ToFile(pregnancy.Child)) : null,
             sabpole.LivingDue,
-            sabpole.Drift is { } drift ? Files.FromVector(drift) : null);
+            sabpole.Drift is { } drift ? Files.FromVector(drift) : null,
+            sabpole.HealthBesidesAge);
 
     private static IEnumerable<IOrgan> GetOrgans(SabpoleBody body) => body.GetOrgans<IOrgan>().Prepend(body);
 
@@ -76,6 +77,7 @@ internal static class StateFiles
         };
 
         sabpole.Restore(
+            file.Health,
             file.Age,
             file.SpentPerArea,
             file.Brain.ThinkingDue,

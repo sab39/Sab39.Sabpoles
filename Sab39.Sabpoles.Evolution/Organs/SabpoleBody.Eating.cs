@@ -61,7 +61,7 @@ public sealed partial class SabpoleBody
     }
 
     /// <remarks>
-    /// It eats whenever it touches food, wants to and isn't full. Its eating efficiency, weakened by age,
+    /// It eats whenever it touches food, wants to and isn't full. Its eating efficiency, weakened by poor health,
     /// is how much plant area it can take per second at full willingness, and proportionally less at
     /// less, taken from the plants in turn. It never takes more than it has room for.
     ///

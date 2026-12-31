@@ -174,6 +174,7 @@ internal sealed record Measures
             Deaths = new()
             {
                 ["giving birth"] = (float)(during(Total.DiedInChildbirth) / died),
+                ["injury"] = (float)(during(Total.DiedInjured) / died),
                 ["newborn"] = (float)(during(Total.DiedNewborn) / died),
                 ["old age"] = (float)(during(Total.DiedWornOut) / died),
                 ["hunger"] = (float)(during(Total.DiedHungry) / died),

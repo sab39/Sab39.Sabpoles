@@ -170,24 +170,25 @@ public sealed class Brain
     /// <see cref="BrainSettings.KeptNudgeFraction"/>.
     ///
     /// How things feel is how much better or worse than usual they are, usual being the running average of satisfaction, so that
-    /// nothing that stays the same teaches it anything.
+    /// nothing that stays the same teaches it anything, except for <paramref name="agony"/>, which it never gets used to.
     ///
     /// Past a connection's plasticity (see <see cref="ConnectionOrgan.Plasticity"/>), a change that
     /// would take its weight further from its birth value is damped exponentially in how far away it
     /// already is. A connection with no plasticity at all never changes.
     /// </remarks>
     /// <param name="satisfaction">How satisfied it is, from -1 to 1.</param>
+    /// <param name="agony">How much worse than usual things feel however long they've been like that.</param>
     /// <param name="effectiveness">
     /// How effective learning is, from 1 down towards 0 with age. What it tries out isn't affected.
     /// </param>
-    public void Learn(float satisfaction, float effectiveness)
+    public void Learn(float satisfaction, float agony, float effectiveness)
     {
         var rules = this.world.Get<BrainSettings>();
 
         // There's no usual to begin with, so how things are is it.
         if (float.IsNaN(this.satisfactionAverage)) this.satisfactionAverage = satisfaction;
 
-        var feeling = effectiveness * (satisfaction - this.satisfactionAverage);
+        var feeling = effectiveness * (satisfaction - this.satisfactionAverage - agony);
 
         var blend = float.Min(1, 1 / (rules.SatisfactionMemory * rules.BrainStepsPerSecond));
         this.satisfactionAverage = float.Lerp(this.satisfactionAverage, satisfaction, blend);

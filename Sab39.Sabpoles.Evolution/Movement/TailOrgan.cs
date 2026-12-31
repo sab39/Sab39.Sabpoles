@@ -44,7 +44,7 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     private float unpaidTurning { get; set; }
 
     /// <summary>
-    /// Turns it, as hard as <see cref="TurnEffector"/> says times how long the tail is, weakened by age, and less the heavier it is for its size.
+    /// Turns it, as hard as <see cref="TurnEffector"/> says times how long the tail is, weakened by poor health, and less the heavier it is for its size.
     /// </summary>
     /// <remarks>
     /// The water's drag settles how fast that turns it, and stops it once it isn't trying to.
@@ -65,7 +65,7 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     /// at all when it's already facing the way it's going.
     /// </summary>
     /// <remarks>
-    /// It goes by how fast it's moving sideways, signed by which side, which is the cross product of facing and velocity. Not weakened by age, since it isn't anything the sabpole does.
+    /// It goes by how fast it's moving sideways, signed by which side, which is the cross product of facing and velocity. Not weakened by poor health, since it isn't anything the sabpole does.
     /// </remarks>
     private float GetSwing(World world, Motion motion)
     {

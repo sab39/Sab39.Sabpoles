@@ -2,6 +2,7 @@ using System.Numerics;
 
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Genes;
+using Sab39.Sabpoles.Evolution.Healing;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
@@ -175,7 +176,7 @@ public sealed class Sabpole : IMover
     /// </summary>
     public float Mass => Area * Density;
 
-    // Energy and aging.
+    // Energy.
 
     public float Energy { get; private set; }
 
@@ -194,7 +195,12 @@ public sealed class Sabpole : IMover
     /// </summary>
     public float EnergyFraction => float.Clamp(Energy / Capacity, 0, 1);
 
-    public bool IsDead => Energy <= 0;
+    /// <summary>
+    /// Whether it's run out of energy or health.
+    /// </summary>
+    public bool IsDead => Energy <= 0 || Health <= 0;
+
+    // Aging and health.
 
     /// <summary>
     /// How long it has been alive, in seconds, from birth.
@@ -202,8 +208,7 @@ public sealed class Sabpole : IMover
     public float Age { get; private set; }
 
     /// <summary>
-    /// What aging has done to it so far: every cost it pays is multiplied by this, and everything it
-    /// does is divided by it.
+    /// What aging has done to it so far, as how many times less <see cref="MaxHealth"/> is than it was at birth.
     /// </summary>
     /// <remarks>
     /// 1 at birth, growing exponentially with <see cref="Wear"/>. Kept for as long as that's the same, since it's wanted several times a tick.
@@ -243,25 +248,81 @@ public sealed class Sabpole : IMover
     internal float SpentPerArea { get; private set; }
 
     /// <summary>
-    /// How many times what something costs it really pays: more as it ages. How plentiful energy is makes no difference, since that's only what eating gives.
+    /// The healthiest it can be: 1 at birth, falling towards 0 as it ages.
     /// </summary>
-    public float CostFactor => Aging;
+    public float MaxHealth => 1 / Aging;
 
     /// <summary>
-    /// How effective what it does is, after aging: 1 at birth, falling towards 0.
+    /// How healthy it is, from 1 down to 0, when it dies. Never more than <see cref="MaxHealth"/>, which is what it is unless it's been hurt.
     /// </summary>
-    public float Effectiveness => 1 / Aging;
+    public float Health => float.Min(HealthBesidesAge, MaxHealth);
 
     /// <summary>
-    /// Pays a cost, made dearer by aging, and notes what it was for. Only the
+    /// How healthy it would be if it hadn't aged since it last healed or was hurt.
+    /// </summary>
+    internal float HealthBesidesAge { get; private set; } = 1;
+
+    /// <summary>
+    /// How badly hurt it is, from 0 for as healthy as it can be at its age to 1.
+    /// </summary>
+    public float Injury => HealthBesidesAge >= MaxHealth ? 0 : 1 - (HealthBesidesAge / MaxHealth);
+
+    /// <summary>
+    /// How many times what something costs it really pays: more the less healthy it is. How plentiful energy is makes no difference, since that's only what eating gives.
+    /// </summary>
+    public float CostFactor => 1 / Health;
+
+    /// <summary>
+    /// How effective what it does is: 1 at perfect health, falling towards 0.
+    /// </summary>
+    public float Effectiveness => Health;
+
+    /// <summary>
+    /// Takes away some of its health, which it feels.
+    /// </summary>
+    public void Hurt(float damage)
+    {
+        var before = Health;
+        if (before <= 0 || damage <= 0) return;
+
+        HealthBesidesAge = float.Max(0, before - damage);
+        Body.NoteHurt((before - HealthBesidesAge) / MaxHealth);
+    }
+
+    /// <summary>
+    /// Gets back some of the health it's lost, if it has enough energy to spare.
+    /// </summary>
+    /// <remarks>
+    /// What that costs isn't any dearer for being unhealthy, or it could hardly ever recover from being badly hurt. Nor does it age it, so it can recover completely.
+    /// </remarks>
+    private void Heal(float seconds)
+    {
+        var rules = World.Get<HealthSettings>();
+        var most = seconds / rules.HealingTime;
+        var healed = EnergyFraction > rules.HealingEnergy ? float.Min(MaxHealth - Health, most) : 0;
+
+        Body.NoteHealing(healed / most);
+        if (healed <= 0) return;
+
+        HealthBesidesAge = Health + healed;
+
+        Spend(EnergyUse.Healing, rules.HealingCostPerArea * Area * healed);
+    }
+
+    /// <summary>
+    /// Pays a cost, made dearer by being unhealthy, and notes what it was for. Only the
     /// cost itself counts towards aging.
     /// </summary>
     public void Pay(EnergyUse use, float cost)
     {
-        var paid = cost * CostFactor;
+        Spend(use, cost * CostFactor);
+        SpentPerArea += cost / Area;
+    }
+
+    private void Spend(EnergyUse use, float paid)
+    {
         Energy -= paid;
         this.spent[EnergyUses.IndexOf(use)] += paid;
-        SpentPerArea += cost / Area;
     }
 
     /// <summary>
@@ -311,7 +372,9 @@ public sealed class Sabpole : IMover
 
             Brain.Sense(this);
             Brain.Step();
-            Brain.Learn(Body.Satisfaction, Effectiveness);
+
+            // Only age makes it worse at learning. Being hurt is when it has the most to learn.
+            Brain.Learn(Body.Satisfaction, Body.Agony, MaxHealth);
             ThinkingDue -= stepLength;
         }
     }
@@ -411,7 +474,7 @@ public sealed class Sabpole : IMover
     /// Only being alive costs almost nothing. The rest is for having and using its organs, which is up to each type of those. Using any of them costs a little more
     /// the more willing it is to mate, so being willing costs nothing while it isn't doing anything.
     ///
-    /// Every cost is multiplied by <see cref="Aging"/>, and adds to it.
+    /// Every cost but healing's is multiplied by <see cref="CostFactor"/>, and adds to <see cref="Aging"/>.
     /// </remarks>
     /// <returns>Whether it was time to.</returns>
     public bool Live(float seconds)
@@ -434,6 +497,8 @@ public sealed class Sabpole : IMover
 
         var exertion = this.costs.Charge(this, seconds);
         if (exertion != 0) Pay(EnergyUse.Mating, Body.WillingnessCost * exertion);
+
+        Heal(seconds);
 
         var grown = Growth.Grow(Radius, Body, seconds * EnergyFraction);
         var growthCost = Growth.Cost(World, Radius, grown);
@@ -490,8 +555,9 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Vector2? drift, Func<EnergyUse, float> spent)
+    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Vector2? drift, Func<EnergyUse, float> spent)
     {
+        HealthBesidesAge = health;
         (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, Drift) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, drift);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }

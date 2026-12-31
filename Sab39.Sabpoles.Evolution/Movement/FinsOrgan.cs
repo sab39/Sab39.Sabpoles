@@ -35,7 +35,7 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     public static IReadOnlyList<OrganMeasure> Measures => [Size];
 
     /// <summary>
-    /// Pushes it forward, as hard as its thrust says times how strong they are, weakened by age, and less the heavier it is for its size.
+    /// Pushes it forward, as hard as its thrust says times how strong they are, weakened by poor health, and less the heavier it is for its size.
     /// </summary>
     void IMovingOrgan.Push(Sabpole sabpole, Motion motion)
     {

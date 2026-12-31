@@ -26,6 +26,7 @@ public enum Total
 
     // Each death counts as the first of these that it was.
     DiedInChildbirth,
+    DiedInjured,
     DiedNewborn,
     DiedWornOut,
     DiedHungry,
@@ -299,6 +300,7 @@ public sealed class PopulationHistory : IChangeNotifier
         Add(sabpole switch
         {
             { DiedGivingBirth: true } => Total.DiedInChildbirth,
+            { Health: <= 0 } => Total.DiedInjured,
             { Age: < Newborn } => Total.DiedNewborn,
             { Wear: >= WornOut } => Total.DiedWornOut,
             _ => Total.DiedHungry,

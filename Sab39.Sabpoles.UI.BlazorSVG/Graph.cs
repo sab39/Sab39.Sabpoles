@@ -27,6 +27,7 @@ public abstract record Graph(string Id, string Title)
         .. OfSpread("generation", "Generations", new(Spread.Generation, IsWhole: true, Whole)),
         .. OfSpread("age", "Ages", new(Spread.Age, IsWhole: false, step => Time(AgeScale.SecondsAt(step))) { EndsAtPeak = true }),
         .. OfSpread("energy", "How full of energy", new(Spread.Energy, IsWhole: false, Percent) { Most = 20 }),
+        .. OfSpread("health", "How healthy", new(Spread.Health, IsWhole: false, Percent) { Most = 20 }, "The most it can be falls as they age. Any less than that is from being hurt."),
         .. OfSpread("bodySize", "Body sizes", new(Spread.BodySize, IsWhole: false, Tenths), "The radius each grows to."),
         .. OfSpread(
             NeuronBase.Count.Name,
@@ -60,10 +61,11 @@ public abstract record Graph(string Id, string Title)
                 new("newborn", Orange, (from, to) => PerMinute(from, to, Total.DiedNewborn)),
                 new("old age", Aqua, (from, to) => PerMinute(from, to, Total.DiedWornOut)),
                 new("hungry", Yellow, (from, to) => PerMinute(from, to, Total.DiedHungry)),
+                new("injured", Magenta, (from, to) => PerMinute(from, to, Total.DiedInjured)),
             ])
         {
             IsStacked = true,
-            Note = "Newborn is within a second of being born. Old age is being worn out enough that even a well-fed one starts to die of it. Hungry is any other.",
+            Note = "Newborn is within a second of being born. Old age is being worn out enough that even a well-fed one starts to die of it. Injured is running out of health rather than energy. Hungry is any other.",
         },
         new SeriesGraph(
             "mating",

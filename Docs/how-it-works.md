@@ -102,7 +102,7 @@ all it takes for it to be offered. These are there to start with:
 
 These can be added:
 
-- **over time and now, like generations:** ages, energy, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
+- **over time and now, like generations:** ages, energy, health, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
   much of what's changed in each sabpole's brain is really learned. Any type of organ can add more of these, with an `OrganMeasure`;
 - **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time, with the one that sabpoles start with in the middle. Over time, it's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
@@ -113,7 +113,7 @@ These can be added:
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
 
-Every death is from running out of energy, so its cause is the first of these that fits: giving birth, being within a second of being born,
+A death's cause is the first of these that fits: giving birth, running out of health, being within a second of being born,
 old age, which is being worn out enough that even a well-fed sabpole starts to die of it, and otherwise hunger.
 
 What they show is `PopulationHistory`, which takes stock once a simulated second at every speed. It keeps fewer samples the longer it gets, but
@@ -332,7 +332,7 @@ A sabpole is three things with different lifetimes:
 - **Genome**: its mutations and gene values. What it passes on, apart from what it's learned.
 - **Body**: made from the genome before it's born, and fixed for life. It's an organ that all the others are in: fins, a tail, eyes with rods and cones in them, everything it
   senses with and acts by, and the neurons and connections of its brain. `Phenotype` is the genome and body together.
-- **State**: everything that changes during life: energy, age, size, pregnancy, current (learned)
+- **State**: everything that changes during life: energy, health, age, size, pregnancy, current (learned)
   weights, what learning is trying out on top of them, the running satisfaction average, and what each neuron last output.
 
 A `Sabpole` has a phenotype, and most of its state. The rest is in its organs and its brain. A body only ever belongs to one sabpole.
@@ -370,7 +370,7 @@ Each creature has a simple neural network controlling its behaviour.
 
 **What there is.** Each of these has a class of its own in the Evolution project:
 
-- **Every body has receptors** for: always 1, always 0, energy, plants being touched (-1 for none, up to 1 for as much as its own area), how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
+- **Every body has receptors** for: always 1, always 0, energy, health, plants being touched (-1 for none, up to 1 for as much as its own area), how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
   at mating with it (fading), how fast it's moving and how fast it's turning. Each eye's rods, each cone, and which way what the eye sees is, are receptors too, and each sense of smell has two: see "Seeing" and "Smelling".
 - **Every body has effectors** for willingness to eat, to mother and to father. **Thrust** comes with fins or a tail, and **turning** with a tail.
 
@@ -396,7 +396,7 @@ Recurrence and short-term memory come free, and nothing needs ordering into
 layers. The brain steps at a fixed rate, 20 times a second, less often than the 4 ms engine tick.
 Each sabpole looks just before its brain steps, and swims by its outputs every tick.
 
-**Living.** A sabpole ages, pays for everything but events, grows, carries any child and eats just before each step of its brain rather than every tick, or ten times a second if its
+**Living.** A sabpole ages, pays for everything but events, heals, grows, carries any child and eats just before each step of its brain rather than every tick, or ten times a second if its
 brain is slower than that. A brain's outputs only change when it steps, so what it's willing and trying to do has been the same for all the time it's paying for. How hard it swims, turns and
 holds still is added up every tick, so nothing is free for being timed well. Mating and giving birth are paid for when they happen. How the water's moving where it is gets worked out then too, and carries it along the same way until the next time.
 
@@ -419,7 +419,8 @@ and each has a setting for how strong it is:
 | Giving birth | 1, fading | A child that can't grow for want of energy | 0.3 |
 | Eating as fast as it can | 0.3 | Mating that fails | 0.1, fading |
 | Getting to where it could eat, from where it couldn't, even if it's too full or isn't willing to | 0.2, fading | | |
-| A child growing at full speed inside | 0.2 | | |
+| A child growing at full speed inside | 0.2 | Losing health: all of it for a fifth or more of what it could have | 1, fading |
+| Healing as fast as it can | 0.1 | Being less healthy than it could be at its age: nothing at that, all of it nearly dead | 0.3 |
 
 The rule is
 weight perturbation: every `NudgeInterval`, a quarter of a second, each weight gets a little random nudge to try out, so there are always about a dozen at once. Each stays as it is for `NudgeHold`, two seconds, so that it has time to make a difference, and then fades away over `NudgeFade`, one more. As it
@@ -429,6 +430,8 @@ still drift a little at random.
 
 **How things feel** is how much better or worse than usual satisfaction is, usual being its average over the last ten seconds or so. Nothing that stays the same teaches
 anything, but a feeling that passes is followed by a weaker one the other way, as things go back to usual.
+
+**Pain is the exception.** Being hurt by more than half of the health it could have (`AgonizingInjury`) feels worse than usual for as long as it lasts, up to `AgonyDissatisfaction`, whatever usual has come to be. So it isn't something a sabpole gets used to.
 
 **Learning against chance.** Every weight learns from the same feelings, whether or not it had anything to do with them, so learning moves them all, in directions that are only luck unless what was being tried out made things feel better or worse. Each brain keeps track of how far luck alone would have pushed any of its weights
 by now, given how things have felt (`Brain.Chance`). It's squared, so that it makes no difference which way, and the same for all of them. A connection has really learned something if learning's pushed it at least `BlankKeptBeyondChance` times as far as that, before plasticity holds any of it back, and its weight has moved at least `BlankKeptWeight` the same way.
@@ -501,7 +504,7 @@ newborn's size is a gene of its own, as a fraction of its adult radius. A founde
 have it born at.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
-sabpole fades as it starves and dies when it turns grey. Pregnancy shows as a smaller circle in the
+sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, which only being old doesn't do. Pregnancy shows as a smaller circle in the
 belly. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
 with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
 father and the cross as readiness to mother, each being the chance that it tries that role on contact, certain
@@ -542,14 +545,19 @@ as little as possible does:
   places in the world to a hundredth of a unit - so that a change too small to see isn't sent.
 - **Only a brain's strongest connections** are drawn (see "Showing the brain").
 
-## Aging
+## Health and aging
 
-Exponentially, everything a creature does becomes more expensive and less effective as it wears out. It wears out by spending energy,
+A sabpole dies if it runs out of either energy or health. Health is a fraction, and **everything a creature does costs one over that as much, and is only that effective**: swimming, holding still, deliberate turning and eating.
+
+**Aging is the most health it can have**, falling exponentially as it wears out. One that's never hurt is always as healthy as it can be. It wears out by spending energy,
 per unit of its body area at the time, and, in worlds that have aging by time, by just being alive (`AgingPerHour`). The two add up. So one that hardly
-exerts itself ages more slowly, and without aging by time hardly at all. A factor of e to its wear multiplies every energy cost it pays and divides its swimming, holding still, deliberate turning, eating rate and how much it learns. Since
+exerts itself ages more slowly, and without aging by time hardly at all. At a wear of 1, it can have 1/e of the health it was born with. It never runs out altogether from that, so the old die of not getting enough energy. How much it learns goes by the most health it could have, so being hurt makes no difference to that. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
+
+**Healing** back up to the most it can have takes `HealingTime` from nearly dead, and only happens while it's more than `HealingEnergy` full of energy. It costs energy (`HealingCostPerArea`), no dearer for being unhealthy, or the badly hurt could never recover, and it doesn't wear it out. Nothing hurts sabpoles
+yet: see `WIP/carnivores-and-health.md`.
 
 ## Reproduction
 

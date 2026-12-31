@@ -28,7 +28,7 @@ public sealed class LearningTests
             for (var i = 0; i < 2400; i++)
             {
                 brain.Step();
-                brain.Learn(feel(brain, random), 1);
+                brain.Learn(feel(brain, random), 0, 1);
             }
 
             return brain;
@@ -78,7 +78,7 @@ public sealed class LearningTests
 
         Brain.State step(int i)
         {
-            brain.Learn(i % 2, 1);
+            brain.Learn(i % 2, 0, 1);
             return brain.GetState();
         }
 
@@ -111,7 +111,7 @@ public sealed class LearningTests
             List<(float, float, float)> values = [];
             for (var i = 0; i < 3; i++)
             {
-                brain.Learn(i, 1);
+                brain.Learn(i, 0, 1);
                 values.AddRange(brain.GetState().Connections.Select(each => (each.Weight, each.Nudge, each.Push)));
                 values.Add((brain.Chance, 0, 0));
             }

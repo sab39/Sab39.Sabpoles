@@ -40,6 +40,11 @@ public sealed class Spread
     public static Spread Energy { get; } = new("energy", sabpole => Sample.StepOf(sabpole.EnergyFraction));
 
     /// <summary>
+    /// How healthy, in the same steps.
+    /// </summary>
+    public static Spread Health { get; } = new("health", sabpole => Sample.StepOf(sabpole.Health));
+
+    /// <summary>
     /// In steps of <see cref="HueStep"/>.
     /// </summary>
     public static Spread Hue { get; } = new("hue", sabpole => int.Min((int)(sabpole.Hue / HueStep), HueSteps - 1));

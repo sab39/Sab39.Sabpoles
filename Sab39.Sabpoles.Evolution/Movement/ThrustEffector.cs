@@ -46,7 +46,7 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
     /// <summary>
     /// Holds still, if it's trying to: slows it over
     /// the ground, whatever set it moving, be that the current or bouncing off another, as hard as its organs
-    /// can manage between them, weakened by age.
+    /// can manage between them, weakened by poor health.
     /// </summary>
     /// <remarks>
     /// Never past stopping, and it only pays for as much as that took, or for a little of what it was trying to do
