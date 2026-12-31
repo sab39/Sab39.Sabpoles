@@ -175,6 +175,7 @@ What a sabpole was born as. Shortened too.
   what each came to for one of the world's own founders as it's born.
 - `pregnancyPatience`, from when that was in seconds, is ignored, and so is `pregnancySecondsPerArea` along with it, since they only made sense together.
 - Settings and `rootRadius` from when trunks were called roots are read as what they're called now.
+- `nudgeMemory` and `learningNoiseSize`, from when nudges were judged as soon as they were tried out, are ignored.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
 - `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.
 - `untilDrop` is how long it would be until nourishment next drops if there weren't any plants. `isDropping`, from when it could stop, is ignored.

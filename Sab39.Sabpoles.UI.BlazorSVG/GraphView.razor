@@ -1,3 +1,4 @@
+@using Sab39.Sabpoles.Evolution
 @using System.Globalization
 @using System.Text
 
@@ -30,17 +31,17 @@
         break;
 
     case HuesOverTimeGraph:
-        var (veil, _, mostOfAnyHue) = Shading(Spread.Hue, Spread.HueSteps, isVeil: true);
+        var (veil, _, mostOfAnyHue) = Shading(Spread.Hue, Spread.HueSteps, isVeil: true, firstRow: HueAt(0));
         const float hueRowHeight = (Bottom - Top) / Spread.HueSteps;
 
-        <p class="key"><span>0<i class="gradient" style="background: linear-gradient(to right, black, @HueColour(0))"></i>@mostOfAnyHue sabpoles of the same hue, the most there have been</span></p>
+        <p class="key"><span>0<i class="gradient" style="background: linear-gradient(to right, black, @HueColour(MostEverHue()))"></i>@mostOfAnyHue sabpoles of the same hue, the most there have been</span></p>
         <svg viewBox="0 0 @Width @Height">
-            @TimeAxes(Spread.HueSteps, step => $"{step * Spread.HueStep:0}°")
+            @TimeAxes(Spread.HueSteps, place => HueLabel(place))
 
             @* Every hue all the way along, a little taller than its row so that nothing shows between them, and then black over that wherever there weren't many. *@
-            @for (var step = 0; step < Spread.HueSteps; step++)
+            @for (var place = 0; place < Spread.HueSteps; place++)
             {
-                <rect x="@Left" y="@Coordinate(Y(step + 1, Spread.HueSteps))" width="@PlotWidth" height="@Coordinate(float.Min(hueRowHeight + 0.5f, Bottom - Y(step + 1, Spread.HueSteps)))" style="fill: @HueColour(step)" />
+                <rect x="@Left" y="@Coordinate(Y(place + 1, Spread.HueSteps))" width="@PlotWidth" height="@Coordinate(float.Min(hueRowHeight + 0.5f, Bottom - Y(place + 1, Spread.HueSteps)))" style="fill: @HueColour(HueAt(place))" />
             }
             <image href="@veil" x="@Left" y="@Top" width="@PlotWidth" height="@(Bottom - Top)" preserveAspectRatio="none" />
             @Hovers(sample => sample[Spread.Hue] is { Total: > 0 } hues ? $"{sample.Population} sabpoles\n{HueCounts(hues)}" : $"{sample.Population} sabpoles, hues not known")
@@ -53,12 +54,13 @@
         const float hueBarWidth = PlotWidth / Spread.HueSteps;
 
         <svg viewBox="0 0 @Width @Height">
-            @Axes(mostOfHue, Graph.Number, "0°", "360°")
+            @Axes(mostOfHue, Graph.Number, HueLabel(0), HueLabel(Spread.HueSteps))
+            <text class="middle" x="@(Left + (PlotWidth / 2))" y="@(Bottom + 18)">@HueLabel(Spread.HueSteps / 2)</text>
             @for (var i = 0; i < Spread.HueSteps; i++)
             {
-                var step = i;
+                var step = HueAt(i);
                 var barTop = Y(huesNow[step], mostOfHue);
-                <rect x="@Coordinate(Left + (step * hueBarWidth) + 1)" y="@Coordinate(barTop)" width="@Coordinate(hueBarWidth - 2)" height="@Coordinate(Bottom - barTop)" style="fill: @HueColour(step)">
+                <rect x="@Coordinate(Left + (i * hueBarWidth) + 1)" y="@Coordinate(barTop)" width="@Coordinate(hueBarWidth - 2)" height="@Coordinate(Bottom - barTop)" style="fill: @HueColour(step)">
                     <title>@HueName(step): @huesNow[step] sabpoles</title>
                 </rect>
             }
@@ -222,6 +224,22 @@
     // Hues.
 
     /// <summary>
+    /// Which step of hues is at each place along a graph of them. They go round in a circle, so they start from wherever puts the hue that sabpoles start with in the middle.
+    /// </summary>
+    private static int HueAt(int place) => ((int)(Hues.Starting / Spread.HueStep) + (Spread.HueSteps / 2) + place) % Spread.HueSteps;
+
+    /// <summary>
+    /// The hue that a place along a graph of them starts at.
+    /// </summary>
+    private static string HueLabel(float place) => $"{(Hues.Starting + 180 + (place * Spread.HueStep)) % 360:0}°";
+
+    /// <summary>
+    /// The step of hues that the most sabpoles there have ever been of any one were.
+    /// </summary>
+    private int MostEverHue()
+        => Enumerable.Range(0, Spread.HueSteps).MaxBy(step => Data.Samples.Max(sample => sample[Spread.Hue][step]));
+
+    /// <summary>
     /// The middle of a step of hues, as a sabpole that's full of energy is drawn.
     /// </summary>
     private static string HueColour(int step)
@@ -233,7 +251,7 @@
     /// How many there were of each hue there was any of, from the top of the graph down.
     /// </summary>
     private static string HueCounts(Tally hues)
-        => string.Join('\n', Enumerable.Range(0, Spread.HueSteps).Reverse().Where(step => hues[step] > 0).Select(step => $"{HueName(step)}: {hues[step]}"));
+        => string.Join('\n', Enumerable.Range(0, Spread.HueSteps).Reverse().Select(HueAt).Where(step => hues[step] > 0).Select(step => $"{HueName(step)}: {hues[step]}"));
 
     // How many there have been at each step of something.
 
@@ -259,8 +277,9 @@
     /// <param name="spread">What to show.</param>
     /// <param name="steps">How many steps there are.</param>
     /// <param name="isVeil">Whether it's to go over colours that show through where there are the most: see <see cref="ShadedImage"/>.</param>
+    /// <param name="firstRow">Which row goes at the bottom, with those before it going round to the top.</param>
     /// <returns>The picture, what step its top is at, and how many sabpoles the lightest shade is.</returns>
-    private (string Image, int Top, int Most) Shading(Spread spread, int steps, bool isVeil = false)
+    private (string Image, int Top, int Most) Shading(Spread spread, int steps, bool isVeil = false, int firstRow = 0)
     {
         var rowSize = RowSize(steps);
         var rows = ((steps - 1) / rowSize) + 1;
@@ -288,7 +307,7 @@
 
             foreach (var (row, count) in counted[index])
             {
-                if (row < rows) image[x, rows - 1 - row] = (float)count / most;
+                if (row < rows) image[x, rows - 1 - ((row - firstRow + rows) % rows)] = (float)count / most;
             }
         }
 

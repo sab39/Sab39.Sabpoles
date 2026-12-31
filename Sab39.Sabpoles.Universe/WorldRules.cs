@@ -107,7 +107,7 @@ public sealed class WorldRules
     /// Next to nothing where there's much of it. But a fraction of hardly any is even less, so without this, what spreads and drifts into open water never quite goes.
     /// </remarks>
     [Rule("Nourishment")]
-    public float NourishmentLossPerSecond { get; set; } = 0.002f;
+    public float NourishmentLossPerSecond { get; set; } = 0.005f;
 
     /// <summary>
     /// How quickly nourishment spreads out to the squares round it: the fraction of the difference
@@ -408,7 +408,7 @@ public sealed class WorldRules
     /// it's heading for twice too many, and at 2, a quarter.
     /// </summary>
     [Rule("Balancing the population", Max = 10)]
-    public float BalancingStrength { get; set; } = 0.4f;
+    public float BalancingStrength { get; set; } = 0.2f;
 
     /// <summary>
     /// Whether to leave a world alone until its population is first heading for more than <see cref="BalancingMostPopulation"/>. From then

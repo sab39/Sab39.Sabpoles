@@ -100,6 +100,11 @@ public sealed class BlankWireTests
 
         Assert.AreEqual(LoseConnectionMutation.Likelihood * this.rules.BlankLossBoost, lose.GetLikelihood(new(lose, TestWorld.Default, sabpole, blank, this.random)), 0.0001f);
 
+        // It never did anything, so not having it doesn't make a sabpole any different.
+        var lost = sabpole.Mutate<LoseConnectionMutation>(blank.Id, this.random);
+        Assert.IsNull(lost.Body.Find(blank.Id));
+        Assert.AreEqual(0, GeneticDistance.Between(sabpole, lost, TestWorld.Default), 0.0001f);
+
         var form = (MutationType<FormAddingNeuronMutation>)MutationType<FormAddingNeuronMutation>.Instance;
         var used = sabpole.Body.GetOrgans<ConnectionOrgan>().First(connection => !connection.IsBlank);
         Assert.AreEqual(

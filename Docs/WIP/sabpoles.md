@@ -14,7 +14,7 @@ uninterrupted simulation.
 **`to-do.md` lists everything still to be done or under consideration**, starting with what's next. Each area has its own doc in
 this folder, with the detail:
 
-- `ecosystem-stability.md`: what worlds are meant to turn into and what they do turn into, why clusters merge and fins don't pay, why worlds without balancing boom and crash, and what might be done about it.
+- `ecosystem-stability.md`: what worlds are meant to turn into and what they do turn into, how clusters grow apart and merge, and why worlds without balancing boom and crash.
 - `brains.md`: brain inputs and neurons, neuron names, eyes, mutation and reproduction.
 - `mutations.md`: a big refactoring of evolution, where mutations have an identity of their own, and a general abstraction for organs, inputs, outputs,
   mutations and genes.

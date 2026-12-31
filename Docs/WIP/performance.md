@@ -22,7 +22,7 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 | `PopulationHistory` taking stock once a simulated second | 2% |
 
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
-- **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since.
+- **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since, nor since nudges came four times a second rather than with every step of the brain.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.
 - **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`. It's in `Team Tools\DiagnosticsHub\Collector` in
   Visual Studio's folder. The result opens in Visual Studio, or `expandDiagSession` gets an `.etl` file out of it, which the TraceEvent library can read. Let a world run for a while before attaching, since .NET hasn't optimized everything
@@ -88,14 +88,13 @@ the probe are ordinary .NET, so they can use every core. WebAssembly normally ha
   whose results can wait:
   - thinking happens 20 times a second out of 250 ticks, so what a brain decides could take effect some ticks
     after it looked, like a reaction time;
-  - plants and nourishment step 10 times a second, but sabpoles eat plants and nourish the ground in between.
+  - plants and nourishment step 5 times a second, but sabpoles eat plants and nourish the ground in between.
 - **Splitting by sabpole.** Thinking and moving suit this best, since each sabpole mostly changes only
   itself. Bumping, eating and the ground are shared.
 
 Whatever is split, the same seed has to go on giving the same run, however many threads there are. In the way
 of that:
 
-- **Every random number comes from one sequence**, and learning takes one for nearly every connection each
-  time a brain steps, so what each gets depends on the order things happen in.
+- **Every random number comes from one sequence**, and learning takes one for each brain four times a second, to pick all its nudges from, so what each gets depends on the order things happen in.
 - **Sabpoles think and move one after another**, so each sees where the ones before it have already moved to.
 - **Anything that finishes late** has to take effect a fixed number of ticks later, not whenever it's ready.

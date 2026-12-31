@@ -59,6 +59,14 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 
 A bigger question than the rest, for a thread of its own: how learning works, and how that and the structure of brains are inherited.
 
+**What's known about it as it is now:**
+
+- **It's no better than chance in real worlds.** In every trial so far, up to four hours, 4 to 5% of connections were pushed at least twice as far as chance would, which is what luck alone gives. That was so both before and since nudges were held before being judged.
+- **It isn't passed on in any way that shows.** From before that, the same connection in different sabpoles was as likely to have been learned one way as the other: 0.1% of how much what they'd learned varied was shared by everybody with it, over 5,765 connections.
+- **It does work when a connection really matters.** With a brain where one connection decides how good things feel, and a lot of others that don't, that one was learned past chance in all of 100 brains when it took effect anything from half a second to 2.5 seconds later, and in 90 straight away. From 3 seconds on, none of it was learned.
+- **Something learned so well that nothing's left to feel can miss out.** Where feelings were capped, all 100 learned it the right way, but only 7 to 27 got past chance by enough, most likely because there was nothing more to learn from.
+- **Why it doesn't in real worlds isn't known.**
+
 **What was wrong**, in the world in `ecosystem-stability.md` at 1:40, while satisfaction still evolved:
 
 - **They were blissed out.** 88% had a satisfaction over 0.9, and it was typically only 0.01 to 0.02 from usual, which is all there was to learn from.

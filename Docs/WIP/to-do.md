@@ -8,7 +8,6 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- Seeing whether separate clusters become species, now that fertility falls off suddenly: "Next" in `ecosystem-stability.md`.
 - What's left of a big refactoring of how evolution and mutation work: `mutations.md`.
   - Eating and reproduction as organs of their own.
   - Exploring whether a child's body can be made from its parents' bodies, to make it faster.
@@ -18,7 +17,6 @@ enjoys or whatever unblocks something he does.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
-- Getting worlds to end up with separate clusters or species, which is the goal that's furthest off: `ecosystem-stability.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
@@ -94,6 +92,7 @@ Elsewhere:
 
 ## Later
 
+- Worlds that end up with separate clusters or species, the one goal that isn't met. Stuart's coming back to it after working on new mechanics: `ecosystem-stability.md`.
 - Turning balancing off by default, once worlds last without it: `ecosystem-stability.md`.
 - Cooperation: `carnivores-and-health.md`.
 - Someday, evolving from plants into creatures: `plants-into-creatures.md`.

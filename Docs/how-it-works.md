@@ -49,7 +49,7 @@ chaotic simulation is enough to diverge eventually.
 **Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
 population, every mutation its sabpoles have, and a pair of JSON files for each sabpole, one for what it was born as and one for its state. Load, on the start screen, opens a
 saved one, which carries on exactly as the original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
-state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, nor can those from when every body could smell nourishment, but their settings can. A saved world can be loaded
+state exposed. What's in the files is in `WIP/save-format.md`. Only worlds in the current format can be loaded, but settings can be from older ones too. A saved world can be loaded
 with another seed in place of its own, for a different run from the same start. Exit goes back to the start screen without saving.
 
 ## Settings
@@ -103,8 +103,8 @@ all it takes for it to be offered. These are there to start with:
 These can be added:
 
 - **over time and now, like generations:** ages, energy, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
-  much of each sabpole's drift is learning. Any type of organ can add more of these, with an `OrganMeasure`;
-- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time. Over time, it's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
+  much of what's changed in each sabpole's brain is really learned. Any type of organ can add more of these, with an `OrganMeasure`;
+- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time, with the one that sabpoles start with in the middle. Over time, it's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
@@ -486,7 +486,7 @@ absolute to relative is possible.
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail or an eye, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on.
+**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail or an eye, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection shifts it like any other, though it doesn't count towards how different sabpoles are.
 
 ## Body and appearance
 
@@ -626,7 +626,7 @@ selective about whom to try with. A count above each sabpole of how many others 
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 **How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail or an eye counts for 3 times that,
-rods, a cone or a sense of smell for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Each mutation also varies a little of its own, for good. The values of genes that both have
+rods, a cone or a sense of smell for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Losing a connection that's still blank doesn't count at all. Each mutation also varies a little of its own, for good. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
@@ -695,7 +695,7 @@ or to what a mother gives her newborn. `BalancingStrength` can make it more or l
 
 ## Balancing the population
 
-An experiment, on in `lively` at a `BalancingStrength` of 0.4, which is only a light touch, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
+An experiment, on in `lively` at a `BalancingStrength` of 0.2, which is only a light touch, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
 themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
 multiplying `EnergyMultiplier`, so what every sabpole eats is worth more or less, and what anything costs stays the same.
 

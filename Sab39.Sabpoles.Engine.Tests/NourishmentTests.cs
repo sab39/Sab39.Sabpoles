@@ -66,6 +66,6 @@ public sealed class NourishmentTests
 
         var faded = 5 * float.Pow(1 - rules.NourishmentFadePerSecond, seconds);
         Assert.IsLessThan(faded, world.Grid.At(much).Nourishment);
-        Assert.IsGreaterThan(faded * 0.95f, world.Grid.At(much).Nourishment);
+        Assert.IsGreaterThan(faded * 0.85f, world.Grid.At(much).Nourishment);
     }
 }

@@ -2,18 +2,10 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already. The tools and trial worlds are in `ecosystem-stability.local.md`.
 
-**Start with "Next" and "Where it's got to".** From "Tried before trunks" on, everything is older: from before trunks, crowds calming eddies, cheap small fins and blank wires, and from "Holding it steady by force" on, mostly from when balancing changed what everything cost. "What happens" and "Why" are from
+**Start with "Where it's got to".** Everything from "Before nothing came wired up" on is older. From "Tried before trunks" on, it's from before trunks, crowds calming eddies, cheap small fins and blank wires, and from "Holding it steady by force" on, mostly from when balancing changed what everything cost. "What happens" and "Why" are from
 before pregnancies waited for food, and are about `gentle` worlds.
 
-## Next
-
-- **Seeing whether separate clusters become species** now that fertility falls off suddenly around a distance, instead of evenly (`FertilitySteepness`, `HalfFertileDistance`). That it should is Stuart's, and the numbers are Claude's.
-  - Before that, in 80 saves, two sabpoles in the same cluster were 0.09 apart on average after an hour, 0.24 after two, 0.37 after three and 0.42 after four. In worlds with two or more clusters at three hours, it was 0.30 within them and 0.37 between, and 0.66 at the most.
-  - Two groups kept altogether apart grow apart at a steady rate for as long as it lasts, but swapping one sabpole a generation between groups of 16 stopped the difference growing much past 0.2.
-  - Things to watch for: varied clusters having too few children, and mothers evolving to be fertile with anybody.
 ## Where it's got to
-
-Everything here is from when every sabpole could smell nourishment, fins and tails came wired up to swim, hold still and steer, and a tail came with a neuron, which counted as one of the three. Neurons counted whether or not they were connected by anything but blank wires, too.
 
 ### What it's for
 
@@ -30,12 +22,37 @@ All of this is Stuart's:
 
 ### What worlds do now
 
-**Most sabpoles end up with fins, a tail and three neurons**, which is one of the goals. In six worlds for four hours, just before nourishment was capped, 63 to 93% had all three by the end, at least 68% had fins, and 79% had a tail.
+From trials with nothing wired up, fertility falling off suddenly and losing blank wires not counting as a difference. Six worlds went to four hours, three each with balancing at 0.4 and at 0.2, which is the default now.
 
-- **They usually take off between two and three hours in**, at about generation 70 to 80, but it was anywhere from under one hour to nearly four in those six. Tails mostly spread first. With nourishment capped, over half had fins after 2:10, 2:26 and 2:49 in three worlds, and only 12% after three hours in the fourth.
-- **They don't boom or crash**, with balancing at 0.4. Populations go up and down between about 200 and 600.
-- **Eyes are on 7 to 20%**, and don't go with having more children. Most of what they're connected to is willingness to eat, father or mother.
-- **There are only one or two clusters by the third or fourth hour**, and never two species. That's the goal that's furthest off.
+- **Most sabpoles end up with fins, a tail and three connected neurons:** 87 to 98% of them at four hours, in all six. At two hours it was 67 to 76% in the three at 0.2, and 10, 62 and 82% in the others.
+- **They don't boom or crash.** Most are between 250 and 550 sabpoles after the first hour.
+- **Generations** get to about 25 in the first hour, 75 by the second and 160 by the fourth.
+- **Senses of smell spread:** two or three each by four hours, out of three. Eyes are on 3 to 20%.
+- **Learning is no better than chance:** see "Learning and inheritance" in `brains.md`. So what they evolve is from mutation and selection.
+- **They're all down to one cluster by the end.** That's the goal that isn't met.
+
+### Clusters and species
+
+- **One world had a second species**, for 41 minutes on and off, from about 2:24. Hardly any pairs between a cluster of 33 to 67 and the main one of about 250 were fertile, and by the end none were. It was holding its own, with slightly more births than deaths, until the two clusters' plants grew together. It lasted about 17 minutes more among the others, and then was gone.
+- **Clusters that stay apart do become different.** At two hours, three of those six worlds still had more than one. 47 to 76% of pairs in the same cluster were fertile, and 9 to 26% of pairs in different ones.
+- **Clusters mostly go by merging, when their plants grow together.** Of those that got to 20 sabpoles in 12 worlds for two hours, 54 merged, 26 emptied and 16 were still there. Those of 20 to 49 had 9.4 births to 11.3 deaths per 100 a minute, and those of 200 or more 10.9 to 10.1.
+- **Migrants breed early on, and hardly at all later.** They were in 2 to 15% of conceptions in the first half hour, and usually 0 or 1% by the end of the second hour, when there were fewer clusters for them to come from as well.
+- **None of these kept clusters apart**, in three worlds each for two hours: letting there be up to 700 sabpoles before balancing holds them down, which only made the biggest cluster bigger; that with fewer drops; smells of others reaching 40 rather than 25; and calmer currents. Mutations counting for 1.6 times as much left almost none with fins, a tail and a brain.
+- **Why fertility falls off suddenly.** With two groups of 40 that swap one each a generation, and nothing selected but fertility, 6% of pairs between them were fertile after 160 generations. When it fell off evenly to none at 0.77 it was 46%. At three swaps a generation they never grew apart, either way. A swap there is one that's sure to get across and has the same chance to breed as anybody, which isn't so of real ones.
+- **What counts as different matters a lot.** While losing blank wires counted, it was over half of all mutations, and only 18 to 64% of pairs in the same cluster were fertile after two hours. Since then it's been 19 to 76%, and at two hours more worlds had most sabpoles with fins, a tail and a brain.
+- **Mothers haven't evolved to be fertile with anybody.** `HalfFertileDistance` stayed at 0.37 to 0.39 over four hours. It drifts slowly so that it wouldn't.
+
+That fertility should fall off exponentially, and that losing touch should be enough to make clusters into species, is Stuart's. The curve, its numbers, and losing blank wires not counting are Claude's.
+
+### Before nothing came wired up
+
+Everything from here on is older. In this part, every sabpole could smell nourishment, fins and tails came wired up to swim, hold still and steer, and a tail came with a neuron, which counted as one of the three. Neurons counted whether or not they were connected by anything but blank wires, too.
+
+**Most sabpoles ended up with fins, a tail and three neurons.** In six worlds for four hours, just before nourishment was capped, 63 to 93% had all three by the end, at least 68% had fins, and 79% had a tail.
+
+- **They usually took off between two and three hours in**, at about generation 70 to 80, but it was anywhere from under one hour to nearly four in those six. Tails mostly spread first.
+- **Eyes were on 7 to 20%**, and didn't go with having more children. Most of what they were connected to was willingness to eat, father or mother.
+- **There were only one or two clusters by the third or fourth hour**, and never two species.
 
 **What got fins and tails there:**
 
@@ -51,9 +68,7 @@ All of this is Stuart's:
 
 **Comparing how many children those with and without something have had can mislead**, since relatives share both that and their luck. Whether it spreads is a better test.
 
-### Clusters
-
-From following every cluster from minute to minute, in 16 worlds for three hours, four with each of the amounts of nourishment below:
+**Clusters then**, from following every one from minute to minute, in 16 worlds for three hours, four with each of the amounts of nourishment below:
 
 - **They merge.** Of 224 that ever got to 30 sabpoles, 152 merged into another, 50 emptied and 22 were still there. Half of those that emptied did it within five minutes of their peak, with most of their sabpoles counted in another cluster after that. Thickets join up and break apart all the time, so there
   are still 18 to 29 separate ones after four hours, with hardly anybody in all but one or two.
@@ -84,7 +99,7 @@ From following every cluster from minute to minute, in 16 worlds for three hours
 
 - **It takes very little for plants to keep themselves going** if growing costs them nothing. Seedlings pay to grow, and growing back onto a trunk costs half as much, whether or not there's enough to pay it.
 - **Plants with trunks have to give a little back when they die.** When they gave back nothing, Stuart saw clusters die off without leaving enough for trunks to grow back. At 0.1, which is the default, plants without sabpoles level off with drops, and die out without them.
-- **Open water keeps no nourishment.** Without a fixed loss, it held at about 0.03 to 0.08 a square, from one hour to four, which tinted about half the world. At 0.002 a second, which is the default, nearly everywhere more than 25 from any plant or sabpole is at none or close to it. In three worlds
+- **Open water keeps no nourishment.** Without a fixed loss, it held at about 0.03 to 0.08 a square, from one hour to four, which tinted about half the world. The default is 0.005 a second. At 0.002, nearly everywhere more than 25 from any plant or sabpole is at none or close to it. In three worlds
   for 40 minutes, it made no difference that showed to how many sabpoles, plants or clusters there were. That there should be one is Stuart's, and the amount is Claude's.
 - **Trunks starving faster on barer ground** is Stuart's, as is their dying about twice as soon as they used to where there's nothing at all. That it goes evenly by how far short the ground is of what growing back needs is Claude's.
 - **Drops hardly matter in a crowded world.** They're at their least by then, and brought about 2 units a second when deaths brought 12 to 27.
@@ -158,7 +173,7 @@ peaked at about 650, and then came down slowly:
   "Learning and inheritance" in `brains.md`.
 - **Connections grow faster and faster**, with no sign of stopping. They cost next to nothing in themselves then.
 
-What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and it being much weaker now, at 0.4 rather than 2. The 0.4 itself is Claude's.
+What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and it being much weaker now than the 2 it was. That it's 0.2 is Claude's.
 Projecting the trend, leaving founders out of it, the way it scales, and the rest of the numbers are Claude's. So is the slower push that builds up, which Stuart picked over one that
 gets steeper further out of range, and its not building up while founders are coming. That it should build up slowly while it
 agrees with the quick push, and ease off over five minutes when it doesn't, is Stuart's, as is the range starting at 250.
@@ -192,7 +207,7 @@ which makes more food, which the survivors can eat.
   | 5 | 0.3 | 400 to 425 | 305 to 380 | one |
   | 6 | 0.4 | 470 to 520 | 455 to 500 | none |
   | 6 | 0.3 | 445 to 460 | 420 to 455 | none |
-- **Two of the defaults still come from those trials**, and are Claude's: 0.5 for `EnergyMultiplier`, and 0.75 for dying plants.
+- **One of the defaults still comes from those trials**, and is Claude's: 0.75 for dying plants. `EnergyMultiplier` is 0.25 now.
 
 **What does little by itself:** slower plants and seedlings, less nourishment from what sabpoles do, or a third of the `PlantCap`. Each lowered the peak by less than a fifth. That was with balancing raising costs.
 
@@ -205,7 +220,7 @@ which makes more food, which the survivors can eat.
 
 - whether single colonies live off their own dead, or boom and starve at different times, which totals for the whole world would hide;
 - why childbirth is the biggest cause of death, up to 97% of it in a world's first five minutes. It isn't balancing making birth dearer, since it doesn't any more;
-- how fast generations go by once a population is in range, and that it isn't only from sabpoles dying young. They reach about 45 in the first hour with the defaults.
+- how fast generations go by once a population is in range, and that it isn't only from sabpoles dying young. They reach about 25 in the first hour with the defaults now.
 
 ## A world that nearly lasted
 
