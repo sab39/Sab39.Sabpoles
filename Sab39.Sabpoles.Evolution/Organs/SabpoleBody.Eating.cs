@@ -75,12 +75,12 @@ public sealed partial class SabpoleBody
     private float GetFoodOverlap(List<(Plant Plant, float Distance)> plants, List<(Corpse Corpse, float Distance)> corpses)
     {
         var plantOverlap = 0f;
-        foreach (var (plant, distance) in plants) plantOverlap += GetOverlap(plant.Radius, distance) * plant.Freshness;
+        foreach (var (plant, distance) in plants) plantOverlap += Circle.Overlap(sabpole.Radius, plant.Radius, distance) * plant.Freshness;
 
         if (Stomach is not { } stomach) return float.Min(1, plantOverlap / sabpole.Area);
 
         var meatOverlap = 0f;
-        foreach (var (corpse, distance) in corpses) meatOverlap += GetOverlap(corpse.Radius, distance);
+        foreach (var (corpse, distance) in corpses) meatOverlap += Circle.Overlap(sabpole.Radius, corpse.Radius, distance);
 
         var (forPlants, forMeat) = (PlantEatingEfficiency.Value, stomach.MeatEatingEfficiency.Value * stomach.GetDigestionEfficiency(sabpole));
         return float.Min(1, ((plantOverlap * forPlants) + (meatOverlap * forMeat)) / (float.Max(forPlants, forMeat) * sabpole.Area));
@@ -150,24 +150,5 @@ public sealed partial class SabpoleBody
         }
 
         return float.Max(0, time - (total / PlantEatingEfficiency.Value));
-    }
-    /// <summary>
-    /// The area this sabpole's circle and another have in common, with their middles this far apart.
-    /// </summary>
-    private float GetOverlap(float radius, float distance)
-    {
-        var (r, p) = (sabpole.Radius, radius);
-
-        if (distance >= r + p) return 0;
-        if (distance <= float.Abs(r - p)) return Circle.Area(float.Min(r, p));
-
-        // The two circular segments either side of the chord the circles cross at. The cosines are
-        // clamped because rounding can take them just past ±1 when the circles barely touch or one
-        // is barely inside the other, and the arccosine of that is NaN, which would poison the
-        // whole brain through the food input.
-        var rAngle = float.Acos(float.Clamp(((distance * distance) + (r * r) - (p * p)) / (2 * distance * r), -1, 1));
-        var pAngle = float.Acos(float.Clamp(((distance * distance) + (p * p) - (r * r)) / (2 * distance * p), -1, 1));
-
-        return (r * r * (rAngle - (float.Sin(2 * rAngle) / 2))) + (p * p * (pAngle - (float.Sin(2 * pAngle) / 2)));
     }
 }

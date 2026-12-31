@@ -15,7 +15,7 @@ conclusion about them, but they're possibilities:
 ## Pregnancy and birth
 
 - **What counts as complexity:** so far, how many hidden neurons, rods and cones there are, and having muscles and a
-  tail. Later, extra features such as armour, jaws and the ability to eat meat.
+  tail, stomach and claws. Later, extra features such as armour.
 
 **Provisional choices.** Stuart decided that pregnancies should last longer and cost more the bigger and more complex
 the child, that its whole body should be paid for over the pregnancy, and that size at birth should be a gene. How

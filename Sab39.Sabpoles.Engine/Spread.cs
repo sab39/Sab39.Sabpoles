@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Claws;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Vision;
@@ -106,6 +107,8 @@ public sealed class Spread
     /// Whether it has all that and an eye as well.
     /// </summary>
     internal static bool HasEverything(Sabpole sabpole) => HasFinsTailAndBrain(sabpole) && Eyes.GetStep(sabpole) is not null;
+
+    internal static bool HasClaws(Sabpole sabpole) => Of(ClawOrgan.Count).GetStep(sabpole) is not null;
 
     /// <summary>
     /// Every one there is.

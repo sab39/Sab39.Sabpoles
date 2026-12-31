@@ -8,7 +8,7 @@ follows SabbyBird's, with two more projects under the engine: `Sab39.Sabpoles.En
 `.Web.Client` host pair, with no `.Core` or plain `.UI`. `.Evolution` and the engine have MSTest projects, `.Evolution.Tests` and
 `.Engine.Tests`. `.Probe` runs worlds without a UI.
 
-What runs so far: sabpoles bounce off each other, graze on growing plants, eat meat if they've evolved a stomach, grow, age, mate, give
+What runs so far: sabpoles bounce off each other, graze on growing plants, eat meat if they've evolved a stomach, claw each other if they've evolved claws, grow, age, mate, give
 birth and starve. What each inherits is a set of mutations, which make its body and the organs in it, and values for its genes. Its brain is
 fed by its senses and any eyes it has, with satisfaction-driven learning of its weights, though what satisfies them is the same for all of them for
 now.
@@ -110,6 +110,7 @@ These can be added:
 - **what energy is spent on**, as shares;
 - **the world:** plants, their area, how many have trunks and how many are only trunks, how many separate clusters of them have at least 10 sabpoles living in them, nourishment in the ground, and how many corpses there are;
 - **eating meat:** how many have a stomach, and how much of their energy came from meat;
+- **claws:** how many have any, and how many have a stomach as well;
 - **how far weights have moved, learned or not:** on average since birth, and how much of that is in connections that have really learned something (see "Learning against chance"). Another has how many connections learning has pushed far enough past chance;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
@@ -203,7 +204,7 @@ Currently on the list:
 - How much energy it takes to age: to make everything dearer and weaker by a factor of e.
 - How much it ages in an hour whatever it spends.
 - How likely each type of mutation is, and how much rarer another eye is the more there are already.
-- What a newly evolved eye, rods, cone or stomach is like.
+- What a newly evolved eye, rods, cone, stomach or claw is like.
 - How much each mutation only one of two sabpoles has counts towards genetic distance.
 
 ## World
@@ -377,7 +378,7 @@ Each creature has a simple neural network controlling its behaviour.
 
 - **Every body has receptors** for: always 1, always 0, energy, health, food being touched (-1 for none, up to 1 for as much as its own area: see "Eating"), how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
   at mating with it (fading), how fast it's moving and how fast it's turning. Each eye's rods, each cone, and which way what the eye sees is, are receptors too, and each sense of smell has two: see "Seeing" and "Smelling". A stomach has one for how full it is.
-- **Every body has effectors** for willingness to eat, to mother and to father. **Thrust** comes with fins or a tail, and **turning** with a tail.
+- **Every body has effectors** for willingness to eat, to mother and to father. **Thrust** comes with fins or a tail, and **turning** with a tail. Each claw has one for how far it's **extended**.
 
 **Connections exist or they don't.** One that exists can have any weight, including zero, and one that
 doesn't isn't the same as one at zero. They come and go only by mutation and inheritance, never during
@@ -470,8 +471,8 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 
 | What it happens to | What can happen |
 |---|---|
-| The body | gain fins, a tail, a stomach, a sense of smell or an eye; each eye it has already makes another half as likely |
-| Fins, a tail, a stomach, a sense of smell | lose them |
+| The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws |
+| Fins, a tail, a stomach, a sense of smell, a claw | lose them |
 | Any receptor, neurons and effectors included | gain a weak connection to something |
 | A connection | form a neuron of any kind in the middle of it, or lose it if its weight is near zero |
 | A neuron | split, or be lost |
@@ -491,10 +492,12 @@ it's a cone near the plants' green whose hue is nearly absolute, and the last th
 sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
 absolute to relative is possible.
 
+**New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're half as likely as eyes to begin with.
+
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail, a stomach or an eye, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection shifts it like any other, though it doesn't count towards how different sabpoles are.
+**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail, a stomach, an eye or a claw, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection shifts it like any other, though it doesn't count towards how different sabpoles are.
 
 ## Body and appearance
 
@@ -510,7 +513,7 @@ have it born at.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
 sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, which only being old doesn't do. Pregnancy shows as a smaller circle in the
-belly, towards the back and to the right. A stomach shows as an ellipse further forward on the left, as big as its size gene says, filled from the back as far as a line across it. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
+belly, towards the back and to the right. A stomach shows as an ellipse further forward on the left, as big as its size gene says, filled from the back as far as a line across it. Claws stick out from the skin as far as they're extended, wider the stronger they are. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
 with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
 father and the cross as readiness to mother, each being the chance that it tries that role on contact, certain
 at full length. A role cooling down shows as empty.
@@ -561,8 +564,8 @@ eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
 
-**Healing** back up to the most it can have takes `HealingTime` from nearly dead, and only happens while it's more than `HealingEnergy` full of energy. It costs energy (`HealingCostPerArea`), no dearer for being unhealthy, or the badly hurt could never recover, and it doesn't wear it out. Nothing hurts sabpoles
-yet: see `WIP/carnivores-and-health.md`.
+**Healing** back up to the most it can have takes `HealingTime` from nearly dead, and only happens while it's more than `HealingEnergy` full of energy. It costs energy (`HealingCostPerArea`), no dearer for being unhealthy, or the badly hurt could never recover, and it doesn't wear it out. Only
+claws hurt sabpoles: see "Claws".
 
 ## Reproduction
 
@@ -585,7 +588,7 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, plus a set time for each part it has: each neuron, eye's rods and
-cone, and having fins, a tail and a stomach, though ones smaller than usual count for less, by the square of their size. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's about eight seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
+cone, each claw, and having fins, a tail and a stomach, though ones smaller than usual count for less, by the square of their size. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's about eight seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time, as long as its mother has the energy.
 
 **It waits for food.** It's born once it's done growing and its mother has enough energy to fill it and still be at least half full herself afterwards (`EnergyAfterBirth`), or is nearly as full as she can
@@ -638,7 +641,7 @@ They still might try to mate, and still pay for trying, so there's an advantage 
 selective about whom to try with. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
-**How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail, a stomach or an eye counts for 3 times that,
+**How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail, a stomach, an eye or a claw counts for 3 times that,
 rods, a cone or a sense of smell for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Losing a connection that's still blank doesn't count at all. Each mutation also varies a little of its own, for good. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
@@ -702,6 +705,9 @@ giving birth cost what they do on top.
 for twice the storage (`StorageMass`). That makes it slower to get moving, stop and turn, and harder to push around. And its mother has more to fill when it's born.
 
 **A stomach** costs to have by how big it is, how fast it digests, and how good it is at eating meat, which costs as much as being good at eating plants does. Each goes up faster than evenly by itself.
+
+**Claws** cost much more than eyes, by how strong they are and how far they reach, each going up faster than evenly by itself. A claw that's half extended, as they are by default, costs a bit over half what it does fully extended, and a quarter of that when it's withdrawn (`ClawUpkeep` and
+`WithdrawnClawUpkeep`). Extending or withdrawing one costs as well, by how strong it is and how far it moves.
 
 **Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
@@ -772,6 +778,16 @@ What a sabpole senses of touching food, and what feels good about getting to som
 
 Being able to eat costs a little too, all the time, whether or not there's anything to eat (`EatingUpkeep`). It goes by plant-eating efficiency, and by willingness to eat, though not being
 willing at all still costs a quarter as much.
+
+**Claws.** Each has genes for where it is on the skin, how far it reaches, as a multiple of its sabpole's radius, and how strong it is. An effector says how far it's extended, and it's half extended when nothing's telling it otherwise. It hurts any other sabpole, relatives and mates included, that's inside a
+circle that big round where it is on the skin:
+
+- **by how much of them is inside**, compared with how big they are, so it takes more to kill bigger ones;
+- **by how strong it is**, and how healthy its owner is;
+- **by the square of how far it's extended** (`ClawExtensionExponent`), as well as that making the circle bigger. So weak ones only scratch by default, and held out all the way they do much more than twice as much as half way;
+- **more while it's being extended, and less while it's being withdrawn.** Extending one all the way is worth `ClawLungeTime`, a second, of holding it there.
+
+For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do its own hurt anybody, since it's born touching its mother. There's nothing to stop claws hurting mates: keeping them in is up to evolution.
 
 **Seeing.** Each eye has its own genes: direction, field of view, range, rods, cones, cone hue
 and cone hue width, each with a dimorphism gene. How strongly it sees something goes by the angle that takes up, as its radius over how far away it is,

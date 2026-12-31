@@ -116,6 +116,11 @@ public abstract record Graph(string Id, string Title)
             Format = value => $"{Number(value)}%",
             Note = "How many have a stomach, and how much of all the energy that those alive have got from eating in their lives was from meat.",
         },
+        new SeriesGraph("haveClaws", "Having claws", [new("have claws", Blue, (_, to) => 100 * to[Level.HaveClaws]), new("and a stomach", Orange, (_, to) => 100 * to[Level.HaveStomachAndClaws])])
+        {
+            Format = value => $"{Number(value)}%",
+            Note = "How many have any claws, and how many have a stomach as well, so that they could be predators.",
+        },
         new SeriesGraph(
             "haveEverything",
             "Fins, tail and brain",
@@ -170,11 +175,13 @@ public abstract record Graph(string Id, string Title)
     private const string Magenta = "#e24d8b";
     private const string Green = "#0aac23";
     private const string Violet = "#9887ef";
+    private const string Grey = "#8b929c";
+    private const string Brown = "#a3703f";
 
     /// <summary>
     /// All of them, for things there could be any number of.
     /// </summary>
-    private static string[] palette => [Blue, Orange, Aqua, Yellow, Magenta, Green, Violet];
+    private static string[] palette => [Blue, Orange, Aqua, Yellow, Magenta, Green, Violet, Grey, Brown];
 
     // Working things out between two samples. Null where there's nothing to go by.
 

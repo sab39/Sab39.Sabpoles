@@ -123,6 +123,16 @@ public enum Level
     /// The share of sabpoles, from 0 to 1, that had a stomach.
     /// </summary>
     HaveStomach,
+
+    /// <summary>
+    /// The share that had any claws.
+    /// </summary>
+    HaveClaws,
+
+    /// <summary>
+    /// The share that had both.
+    /// </summary>
+    HaveStomachAndClaws,
 }
 
 /// <summary>
@@ -422,6 +432,8 @@ public sealed class PopulationHistory : IChangeNotifier
             space.Grid.CorpseCount,
             sabpoles.Sum(sabpole => sabpole.EatenAsMeat) / float.Max(0.001f, sabpoles.Sum(sabpole => sabpole.Eaten)),
             sabpoles.Count(sabpole => sabpole.Body.Stomach is not null) / float.Max(1, sabpoles.Count),
+            sabpoles.Count(Spread.HasClaws) / float.Max(1, sabpoles.Count),
+            sabpoles.Count(sabpole => sabpole.Body.Stomach is not null && Spread.HasClaws(sabpole)) / float.Max(1, sabpoles.Count),
         ];
 
         // Rounded, since there's no use in more and it all gets saved.

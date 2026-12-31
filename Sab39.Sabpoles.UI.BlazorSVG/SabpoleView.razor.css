@@ -11,6 +11,12 @@
     stroke-width: 0.06;
 }
 
+.sabpole-claw {
+    fill: #e8e2d0;
+    stroke: rgb(0 0 0 / 0.7);
+    stroke-width: 0.05;
+}
+
 .sabpole-stomach {
     fill: rgb(0 0 0 / 0.25);
     stroke: rgb(0 0 0 / 0.6);

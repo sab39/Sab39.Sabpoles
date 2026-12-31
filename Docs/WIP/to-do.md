@@ -14,9 +14,7 @@ enjoys or whatever unblocks something he does.
   - Ideally, source-generating how mutations are saved: `save-format.md`.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Dropped for now, but to come back: satisfaction that evolves (`brains.md`), and founders from files, with more than one genesis (`mutations.md`).
-- Being able to evolve into scavengers and predators: health, then corpses and stomachs, then claws: `carnivores-and-health.md`. Before
-  going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
-- Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
+- How learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
@@ -102,5 +100,6 @@ Elsewhere:
 Things that are built, but only provisionally. Each doc lists its own:
 
 - "Open decisions" in `brains.md` and `sabpoles.md`.
+- "Provisional choices" in `carnivores-and-health.md`.
 - "Pregnancy and birth" and "Open questions" in `willingness-and-costs.md`.
 - The details of the save format: `save-format.md`.

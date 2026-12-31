@@ -17,7 +17,7 @@ public sealed class SavingTests
     private const long TickMillis = 4;
 
     /// <summary>
-    /// Settings that get a population going and evolving fast.
+    /// Settings that get a population going and evolving fast, and eating plants down to their trunks.
     /// </summary>
     private static readonly Dictionary<string, float> rules = new()
     {
@@ -26,6 +26,7 @@ public sealed class SavingTests
         ["thicketArea"] = 1,
         ["energyMultiplier"] = 20,
         ["nourishmentDropMaxInterval"] = 1.5f,
+        ["trunkFormingRadius"] = 0.8f,
     };
 
     private static SabpolesSession Start()

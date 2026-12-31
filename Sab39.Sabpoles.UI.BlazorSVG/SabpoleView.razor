@@ -1,6 +1,7 @@
 @using System.Globalization
 @using System.Numerics
 @using Sab39.Sabpoles.Evolution.Brains
+@using Sab39.Sabpoles.Evolution.Claws
 @using Sab39.Sabpoles.Evolution.Eating
 @using Sab39.Sabpoles.Evolution.Movement
 @using Sab39.Sabpoles.Evolution.Organs
@@ -13,6 +14,7 @@
    says, swinging into the turn while it steers; a fin each side, as big as its muscles are strong,
    flapping while it thrusts; and its eyeballs on the skin, each drawn from that eye's genes,
    looking the way its field of view points, and more saturated and contrasting the more it sees.
+   Claws stick out from the skin where they are, as far as they're extended and wider the stronger they are.
    Fins, tail and eyes go by the genes alone, relative to the founders', so they don't shrink with
    age. Its colour fades towards grey as it runs out of
    energy, and to black the worse it's hurt. A pregnancy shows in the belly, in the child's own colour, and a
@@ -51,6 +53,13 @@
             <g transform="scale(1 -1)">
                 <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
             </g>
+        }
+        @if (ShowsCoarseDetail)
+        {
+            foreach (var claw in sabpole.Body.GetOrgans<ClawOrgan>())
+            {
+                <path class="sabpole-claw" d="@ClawPath(claw)" transform="@ClawTransform(claw)" />
+            }
         }
         <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
         @if (ShowsCoarseDetail && sabpole.Body.Stomach is { } stomach)
@@ -426,6 +435,28 @@
             $"rotate({MaxFinFlapDegrees * sabpole.Thrust * float.Sin((fins?.Phase ?? 0)):0.#} 0 0.8)");
 
     private const float MaxFinFlapDegrees = 25;
+
+    /// <summary>
+    /// A claw pointing along X, from just inside the skin to as far as it reaches now, curving to a point.
+    /// </summary>
+    private string ClawPath(ClawOrgan claw)
+    {
+        // A little always shows, so that it's clear there's one there.
+        var reach = float.Max(0.06f, claw.Reach.Value * claw.GetExtension(sabpole));
+        var halfWidth = 0.14f * float.Sqrt(claw.Strength.Value);
+        var middle = reach * 0.6f;
+
+        return $"M -0.2 {Number(-halfWidth)} Q {Number(middle)} {Number(-halfWidth)} {Number(reach)} 0 Q {Number(middle * 0.6f)} {Number(halfWidth * 0.2f)} -0.2 {Number(halfWidth)} Z";
+    }
+
+    /// <summary>
+    /// On the skin where it is, curving in towards the front.
+    /// </summary>
+    private static string ClawTransform(ClawOrgan claw)
+    {
+        var (sin, cos) = float.SinCos(float.DegreesToRadians(claw.Direction.Value));
+        return $"translate({Number(cos * BodyHalfLength)} {Number(sin * BodyHalfWidth)}) rotate({Number(claw.Direction.Value)}) scale(1 {(claw.Direction.Value < 0 ? 1 : -1)})";
+    }
 
     // The fertility symbol, in the belly where a fetus would be. Drawn the usual way up, with the
     // cross hanging below, and turned a quarter clockwise so the cross points at the tail.

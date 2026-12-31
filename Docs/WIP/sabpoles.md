@@ -21,7 +21,7 @@ this folder, with the detail:
 - `founders-and-world.md`: minimal founders, founding, currents and nourishment.
 - `willingness-and-costs.md`: what willingnesses do, mating attempts, pregnancy, what costs energy, and
   aging.
-- `carnivores-and-health.md`: health, corpses, eating meat and claws, which are being built, then armour and cooperation, which aren't yet.
+- `carnivores-and-health.md`: what eating meat, claws and health are meant to lead to, what's still open about them, and armour and cooperation, which aren't built.
 - `running-worlds.md`: importing sabpoles, changing what a founder is, warp, the dashboard, and searching for good settings.
 - `save-format.md`: the JSON format for saved worlds and sabpoles.
 - `performance.md`: where the time goes in the simulation, and why big populations run slowly on screen.
