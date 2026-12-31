@@ -1,7 +1,9 @@
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
 
@@ -39,7 +41,7 @@ public sealed class GeneticDistanceTests
         var plain = Create(1);
         MutationOrigin origin = new("fins", 0, 0, 1, SabpoleBody.UniqueId);
 
-        Assert.AreEqual(0.03f, GetDistance(plain, plain.With(new GainFinsMutation(origin))), Tolerance);
+        Assert.AreEqual(0.03f, GetDistance(plain, plain.With(new GainFinsMutation(origin, BlankWires.None))), Tolerance);
     }
 
     [TestMethod]
@@ -57,5 +59,19 @@ public sealed class GeneticDistanceTests
     {
         GeneType type = new("Circular", new() { Min = 0, Max = 360, DriftSize = 1, IsCircular = true });
         Assert.AreEqual(0.5f, type.GetDifference(355, 5, 1), Tolerance);
+    }
+
+    [TestMethod]
+    public void FertilityFallsOffSuddenlyAroundTheMothersHalfFertileDistance()
+    {
+        var mother = Create(1).Body;
+        var half = mother.HalfFertileDistance.Value;
+        float infertility(float distance) => Mating.GetInfertility(TestWorld.Default, mother, distance);
+
+        Assert.AreEqual(0, infertility(0));
+        Assert.AreEqual(0.5f, infertility(half), Tolerance);
+        Assert.IsLessThan(0.1f, infertility(half / 2));
+        Assert.IsGreaterThan(0.95f, infertility(half * 1.5f));
+        Assert.AreEqual(1, infertility(half * 3), Tolerance);
     }
 }

@@ -1,10 +1,12 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Vision;
 
 /// <summary>
-/// An eye, which sees by the <see cref="RodsOrgan"/> and <see cref="ConeOrgan"/> that are part of it.
+/// An eye, which sees by the <see cref="RodsOrgan"/> and <see cref="ConeOrgan"/> that are part of it, and has an <see cref="EyeDirectionReceptor"/> for where that is.
 /// </summary>
 [Organ<EyeOrganType>]
 public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EyeOrgan>
@@ -32,7 +34,12 @@ public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(cont
     /// <summary>
     /// Its rods and cones. Only for once it's been born, since they can't change after that.
     /// </summary>
-    internal SensorBase[] Sensors => field ??= [.. Children.Cast<SensorBase>()];
+    internal SensorBase[] Sensors => field ??= [.. Children.OfType<SensorBase>()];
+
+    /// <summary>
+    /// Which way what it saw the last time its sabpole looked was, in the world, however long that is, or zero if it saw nothing: see <see cref="EyeOrganType"/>.
+    /// </summary>
+    public Vector2 Source { get; internal set; }
 
     /// <summary>
     /// How many eyes a sabpole has, of those that have any.

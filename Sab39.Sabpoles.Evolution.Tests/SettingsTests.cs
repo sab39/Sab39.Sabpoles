@@ -54,9 +54,8 @@ public sealed class SettingsTests
             KeyValuePair.Create("newDimorphism", 0.25f),
             KeyValuePair.Create("newSensorRodsChance", 1f),
             KeyValuePair.Create("newSensorStrength", 1.5f),
-            KeyValuePair.Create("driftDampingFloor", 0.4f),
-            KeyValuePair.Create("newConnectionWeightSize", 0f),
-            KeyValuePair.Create("blankConnections", 0f));
+            KeyValuePair.Create("blankPlasticity", 0.4f),
+            KeyValuePair.Create("blankConnections", 1f));
         var founder = Founders.Create(world, this.random);
 
         var type = (MutationType<GainEyeMutation>)MutationType<GainEyeMutation>.Instance;

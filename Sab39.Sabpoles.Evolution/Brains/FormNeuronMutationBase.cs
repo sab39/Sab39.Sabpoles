@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Evolution.Brains;
 /// </summary>
 /// <remarks>
 /// The neuron replaces the connection, with one into it with a weight of 1, and one out of it with the weight the old one had. So to begin with it
-/// passes on much the same. It gets some <see cref="BlankWires"/> too.
+/// passes on much the same. On a blank connection that's nothing, and the one out of it is still blank. It gets some <see cref="BlankWires"/> too.
 /// </remarks>
 public abstract class FormNeuronMutationBase<TNeuron>(MutationOrigin origin, ImmutableArray<MutationId> undone, BlankWires? wires) : MutationBase<ConnectionOrgan>(origin)
     where TNeuron : NeuronBase, IOrgan<TNeuron>
@@ -20,10 +20,18 @@ public abstract class FormNeuronMutationBase<TNeuron>(MutationOrigin origin, Imm
     /// </summary>
     protected const float AnyLikelihood = 0.003f;
 
+    public static float HueShiftScale => 2;
+
     /// <summary>
-    /// Whether anything ever comes along a connection. Passing on nothing through a neuron as well is still nothing.
+    /// Likelier in a small brain, and less likely on a blank connection: see <see cref="BrainSettings.BlankNeuronChance"/>.
     /// </summary>
-    protected static bool IsUsed(MutationContext context) => GetSource(context).Constant != 0 && !((ConnectionOrgan)context.Organ).IsBlank;
+    public static float GetLikelihoodFactor(MutationContext context)
+        => SmallBrains.GetNeuronFactor(context) * (((ConnectionOrgan)context.Organ).IsBlank ? context.World.Get<BrainSettings>().BlankNeuronChance : 1);
+
+    /// <summary>
+    /// Whether anything ever comes from where a connection does. Passing on nothing through a neuron as well is still nothing.
+    /// </summary>
+    protected static bool IsUsed(MutationContext context) => GetSource(context).Constant != 0;
 
     /// <summary>
     /// What a connection comes from.

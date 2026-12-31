@@ -23,20 +23,21 @@ public sealed class VisionTests
         var eye = builder.AddOrgan<EyeOrgan>("eye", body, (nameof(EyeOrgan.Direction), new(30)), (nameof(EyeOrgan.FieldOfView), new(90)), (nameof(EyeOrgan.Range), new(40)));
         builder.Connect(RodsOrgan.AddTo(eye, builder).Id, "eat", 0.4f);
         builder.Connect(ConeOrgan.AddTo(eye, "cone", new(100, 0.25f), builder).Id, "eat", -0.9f);
+        builder.Connect(EyeDirectionReceptor.AddTo(eye, builder).Id, "eat", 0.6f);
     }));
 
-    private static readonly (OrganId, float)[] inputs = [("eye/rods", 0.7f), ("cone", 0.3f)];
+    private static readonly (OrganId, float)[] inputs = [("eye/rods", 0.7f), ("cone", 0.3f), ("eye/direction", 0.5f)];
 
     [TestMethod]
-    public void NewEyeHasOneThingToSeeByConnectedToSomewhere()
+    public void NewEyeHasOneThingToSeeBy()
     {
         for (var i = 0; i < 100; i++)
         {
             var body = Founders.Create(TestWorld.Default, this.random).Mutate<GainEyeMutation>(SabpoleBody.UniqueId, this.random).Body;
 
             var eye = Assert.ContainsSingle(body.GetOrgans<EyeOrgan>());
-            var sensor = Assert.ContainsSingle(eye.GetOrgans<SensorBase>());
-            Assert.ContainsSingle(body.GetOrgans<ConnectionOrgan>().Where(connection => connection.Source == sensor.Id && !connection.IsBlank));
+            Assert.ContainsSingle(eye.GetOrgans<SensorBase>());
+            Assert.ContainsSingle(eye.GetOrgans<EyeDirectionReceptor>());
             Assert.IsInRange(-180f, 180f, eye.Direction.Value);
         }
     }
@@ -164,6 +165,33 @@ public sealed class VisionTests
         Assert.IsGreaterThan(100, seeing);
 
         Vector2 somewhere() => new Vector2(this.random.NextSingle(), this.random.NextSingle()) * Torus.Size;
+    }
+
+    [TestMethod]
+    public void EyesTellWhichWayWhatTheySeeIs()
+    {
+        var world = Settings.CreateWorld();
+        Sabpole sabpole = new(world, this.seeing, 1, 1) { Position = new(100, 100), Rotation = 0.5f };
+        var receptor = sabpole.Body.GetOrgan<EyeDirectionReceptor>()!;
+
+        float look()
+        {
+            var eye = receptor.Parent;
+            ((EyeOrganType)eye.Type).Sense(sabpole, [eye]);
+            return receptor.Read(sabpole);
+        }
+
+        void addPlant(float degrees, float radius) => world.Grid.AddPlant(new(world, sabpole.Position + (20 * Sabpole.GetHeading(sabpole.Rotation + float.DegreesToRadians(degrees))), radius));
+
+        Assert.AreEqual(0, look());
+
+        // The eye looks 30 degrees to the right, but it's by the way the sabpole is facing.
+        addPlant(45, 2);
+        Assert.AreEqual(45f / 180, look(), 0.001f);
+
+        // As near the middle of its view the other way, but smaller, so it's nearer the first.
+        addPlant(15, 1);
+        Assert.IsInRange(31f / 180, 44f / 180, look());
     }
 
     [TestMethod]

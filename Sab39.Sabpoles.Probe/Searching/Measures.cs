@@ -30,7 +30,7 @@ internal sealed record Measures
     public float Connections { get; init; }
 
     /// <summary>
-    /// The share that have fins, a tail and at least three hidden neurons.
+    /// The share that have fins, a tail and at least three connected neurons.
     /// </summary>
     public float AbleShare { get; init; }
 

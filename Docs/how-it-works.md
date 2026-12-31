@@ -49,7 +49,7 @@ chaotic simulation is enough to diverge eventually.
 **Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
 population, every mutation its sabpoles have, and a pair of JSON files for each sabpole, one for what it was born as and one for its state. Load, on the start screen, opens a
 saved one, which carries on exactly as the original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
-state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, nor can those from when founders' willingness to mother went by plants rather than energy, but their settings can. A saved world can be loaded
+state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, nor can those from when every body could smell nourishment, but their settings can. A saved world can be loaded
 with another seed in place of its own, for a different run from the same start. Exit goes back to the start screen without saving.
 
 ## Settings
@@ -104,12 +104,12 @@ These can be added:
 
 - **over time and now, like generations:** ages, energy, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
   much of each sabpole's drift is learning. Any type of organ can add more of these, with an `OrganMeasure`;
-- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time;
+- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time. Over time, it's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
 - **the world:** plants, their area, how many have trunks and how many are only trunks, how many separate clusters of them have at least 10 sabpoles living in them, and nourishment in the ground;
-- **learning against random drift:** how far each connection's weight has been moved since birth by learning, and how far at random, on average;
+- **how far weights have moved, learned or not:** on average since birth, and how much of that is in connections that have really learned something (see "Learning against chance"). Another has how many connections learning has pushed far enough past chance;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
 
@@ -148,7 +148,7 @@ has a process of its own, since worlds in the same one hold each other up so muc
   only has to be so from two hours in range, since before that a slow start is too much of the line.
 - **Separate clusters or species:** there are at least two of one or the other by the end of each stage, as an average over the last quarter of it. A cluster is plants with no gap between them of 30 or more, with at
   least 10 sabpoles living there. Species are the genetically separate groups that the dashboard counts.
-- **Fins, a tail and a brain:** from two hours in range, more than half have fins, a tail and at least three hidden neurons, all at once. An eye as well is a strong bonus, but nothing needs one.
+- **Fins, a tail and a brain:** from two hours in range, more than half have fins, a tail and at least three connected neurons (see "Brains"), all at once. An eye as well is a strong bonus, but nothing needs one.
 - **Brains** have at least as many neurons and connections by eight hours as when it settled, give or take 5%.
 
 Settings have to get through four stages: 1 hour in range in one world, 2 in two, 4 in three and 8 in four, each world with a seed of its own
@@ -195,7 +195,7 @@ Currently on the list:
   how mating went is felt for.
 - How near adult size counts as full grown.
 - How much genes drift.
-- How big the random nudges that learning tries out are, how long they last, how much of each stays regardless, and how strongly
+- How big the random nudges that learning tries out are, how often they come, how long they last before and while they're judged, how much of each stays regardless, and how strongly
   sabpoles learn.
 - How long the running average of satisfaction remembers, and the one that change neurons compare with.
 - How long bumping, others' failed tries at mating, getting to where it could eat and giving birth are noticed for, and how fast counts as fast.
@@ -293,7 +293,7 @@ and stops at it.
 area eaten there, a trickle from every sabpole just for being there, a lot from every one that dies
 there, and some back from plants dying there; seedlings and growth use it up. Plants aren't meant to give back enough to keep themselves going, so that drops make up the rest, but
 with sabpoles living among them they are. Five times a second
-every square loses a fraction of it and blends towards its neighbours, so what's left in one place
+every square loses a fraction of it, and a very little more however much it has (`NourishmentLossPerSecond`), so that open water with nothing feeding it holds none at all. It also blends towards its neighbours, so what's left in one place
 smooths out into a wide hill, and it's read blended between square centres so there are no edges.
 Fertility rises with nourishment and levels off towards full. The view shows fertile ground as a
 faint warm tint behind the plants: a soft spot on each fertile square, fading out over its
@@ -317,7 +317,8 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 - **Growing back** takes only `RegrowthCooldown` and having `RegrowthNourishment` in the ground, much less than a seedling needs. For its area it uses up `RegrowthCost` as much as other growth does, or whatever there is if that's less, without stopping, and it's `RegrowthSpeed` times as fast as usual until it's as big as it takes to have a trunk that size.
 - **Eyes see bare trunks** in the plant's own hue, but as if they were only `TrunkApparentSize` as big as they are.
 - **On screen** they're a brown disc, with an outline of them over the plant while it has one.
-- **Trunks die** once they've been ready to grow back for `TrunkStarvingTime` without there being enough nourishment.
+- **Trunks starve** while they're ready to grow back but there isn't enough nourishment, faster the less there is: hardly at all where there's only just too little, and `TrunkStarvingSpeed` times as fast where there's none. They die once that comes to `TrunkStarvingTime`, so after 2.5 minutes on
+  completely bare ground, or 5 where there's half what they need. Growing back starts it again.
 - **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
@@ -369,9 +370,8 @@ Each creature has a simple neural network controlling its behaviour.
 
 **What there is.** Each of these has a class of its own in the Evolution project:
 
-- **Every body has receptors** for: always 1, always 0, energy, plants being touched (-1 for none, up to 1 for as much as its own area), which way the ground
-  gets more nourished fastest, how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
-  at mating with it (fading), how fast it's moving and how fast it's turning. Each eye's rods, and each cone, are receptors too.
+- **Every body has receptors** for: always 1, always 0, energy, plants being touched (-1 for none, up to 1 for as much as its own area), how fast it's eating, how its last try at mating went (fading), how far along a pregnancy is, bumping another sabpole (fading), another's failed try
+  at mating with it (fading), how fast it's moving and how fast it's turning. Each eye's rods, each cone, and which way what the eye sees is, are receptors too, and each sense of smell has two: see "Seeing" and "Smelling".
 - **Every body has effectors** for willingness to eat, to mother and to father. **Thrust** comes with fins or a tail, and **turning** with a tail.
 
 **Connections exist or they don't.** One that exists can have any weight, including zero, and one that
@@ -403,6 +403,9 @@ holds still is added up every tick, so nothing is free for being timed well. Mat
 A neuron that can't be reached from any receptor but the one that's always 0, or can't reach any effector, is useless: it's still there, but does nothing, costs nothing and
 doesn't mutate, and nor do its connections.
 
+**Connected neurons** are those with a way from a receptor and a way to an effector by connections that aren't blank (see "Blank wires"). The rest can't do anything until something's learned. It goes by what a sabpole was born with, so what it's learned only counts in
+its children. The dashboard's graphs of neurons show how many are connected beside how many there are in all.
+
 **Lifetime learning.** A creature's network learns over its life. Offspring get weights
 somewhere between what their parents had *at birth* and what they had *learned* by the time of
 reproduction.
@@ -419,13 +422,16 @@ and each has a setting for how strong it is:
 | A child growing at full speed inside | 0.2 | | |
 
 The rule is
-weight perturbation: every brain step each weight gets a little random nudge to try out, which fades away over about a second. As it
+weight perturbation: every `NudgeInterval`, a quarter of a second, each weight gets a little random nudge to try out, so there are always about a dozen at once. Each stays as it is for `NudgeHold`, two seconds, so that it has time to make a difference, and then fades away over `NudgeFade`, one more. As it
 fades, it's kept if things feel good, by however much they do, and if they feel bad the weight goes the other way instead. So what it learns is
-whatever it was trying in the second or so before things got better. A tenth of each nudge stays whatever happens, so weights
+whatever it was trying for the couple of seconds before things got better. Others start and end at other times, which tells those that made a difference from those that didn't. A tenth of each nudge stays whatever happens, so weights
 still drift a little at random.
 
 **How things feel** is how much better or worse than usual satisfaction is, usual being its average over the last ten seconds or so. Nothing that stays the same teaches
 anything, but a feeling that passes is followed by a weaker one the other way, as things go back to usual.
+
+**Learning against chance.** Every weight learns from the same feelings, whether or not it had anything to do with them, so learning moves them all, in directions that are only luck unless what was being tried out made things feel better or worse. Each brain keeps track of how far luck alone would have pushed any of its weights
+by now, given how things have felt (`Brain.Chance`). It's squared, so that it makes no difference which way, and the same for all of them. A connection has really learned something if learning's pushed it at least `BlankKeptBeyondChance` times as far as that, before plasticity holds any of it back, and its weight has moved at least `BlankKeptWeight` the same way.
 
 **Plasticity.** Each connection has a plasticity: how far its weight can drift from its birth value
 before a change that would take it further away is reduced, exponentially in how far away it already
@@ -456,34 +462,31 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 
 | What it happens to | What can happen |
 |---|---|
-| The body | gain fins, a tail or an eye; each eye it has already makes another half as likely |
-| Fins, a tail | lose them |
+| The body | gain fins, a tail, a sense of smell or an eye; each eye it has already makes another half as likely |
+| Fins, a tail, a sense of smell | lose them |
 | Any receptor, neurons and effectors included | gain a weak connection to something |
 | A connection | form a neuron of any kind in the middle of it, or lose it if its weight is near zero |
 | A neuron | split, or be lost |
 | An eye | gain rods or a cone, split, or be lost |
-| Rods, a cone | be lost, and an eye with nothing left goes too; a cone can also split |
+| Rods, a cone | be lost, and an eye with nothing left to see by goes too; a cone can also split |
 
 **Splits are behaviour-preserving.** A neuron's halves have everything that went into it, and each passes on half of what it did. An eye's or cone's halves are half as
-sensitive. Losing half of a neuron that split merges it back into one, and losing one that formed on a connection brings the connection back. A change neuron forms beside the
+sensitive, and connections from which way each half of an eye sees things are half as strong. Losing half of a neuron that split merges it back into one, and losing one that formed on a connection brings the connection back. A change neuron forms beside the
 connection rather than replacing it, since it can't pass on what that did.
 
-**Fins and a tail come wired up**, but weakly, so that they only work gently and cost little until learning or evolution makes them try harder: to swim when it's not on a plant and hold still when it's more than half on one, and for a tail, to turn towards nourishment
-when it's less than half full and away from it when it's more, harder the further from half.
-
-**Blank wires.** New fins, a new tail, and new eyes, rods and cones each come with `BlankConnections` more connections with weights of zero, to or from random places, and new neurons with `NeuronBlankConnections` into them and as many out. They do nothing
-until learning finds a use for them, and are plastic enough for it to (`BlankPlasticity`). One stays at exactly zero in children, without drifting, unless learning has taken it at least `BlankKeptWeight` from there, and then it's inherited like any other. While it's blank it's
-`BlankLossBoost` times as likely to be lost, and no neuron forms on it. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
+**Blank wires.** Nothing that evolves comes wired up to do anything in particular. Each new receptor or effector comes with `BlankConnections` connections with weights of zero, to or from random places, and each new neuron with `NeuronBlankConnections` into it and as many out, besides those it formed on. They do nothing
+until learning finds a use for them, and are plastic enough for it to (`BlankPlasticity`). One stays at exactly zero in children, without drifting, unless it's really learned something (see "Learning against chance"). Then it's inherited like any other. While it's blank it's
+`BlankLossBoost` times as likely to be lost, and a neuron is only `BlankNeuronChance` times as likely to form on it, with the connection out of it still blank. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
 
 **New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Another third,
 it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
 sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
-absolute to relative is possible. It has one weak connection to somewhere at random, besides its blank wires.
+absolute to relative is possible.
 
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, and each sabpole has a shift of its own as well that it doesn't pass on.
+**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail or an eye, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on.
 
 ## Body and appearance
 
@@ -616,15 +619,15 @@ Dimorphism itself blends, and so do connections' weights. A gene that only one p
 absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
 worth having shows in whether it spreads.
 
-**Fertility.** The more different two parents are, the more likely the pairing is infertile, in proportion, up to certain at the mother's `FertileDistance` gene. The
-father's doesn't count. Founders' is 0.77.
+**Fertility.** The more different two parents are, the more likely the pairing is infertile: hardly ever if they're much alike, half the time at the mother's `HalfFertileDistance` gene, and nearly always soon after that. How suddenly is `FertilitySteepness`. The
+father's doesn't count. Founders' is 0.38, and it drifts slowly.
 They still might try to mate, and still pay for trying, so there's an advantage to being
 selective about whom to try with. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 **How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail or an eye counts for 3 times that,
-rods or a cone for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Each mutation also varies a little of its own, for good. The values of genes that both have
-count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned.
+rods, a cone or a sense of smell for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Each mutation also varies a little of its own, for good. The values of genes that both have
+count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
 
@@ -684,6 +687,8 @@ giving birth cost what they do on top.
 
 **Holding more energy** is a gene, `energyStorage`: how many times as much as usual it can hold for its size, from half to 4, with founders at 1. It costs nothing to have, but makes it heavier: half as heavy again
 for twice the storage (`StorageMass`). That makes it slower to get moving, stop and turn, and harder to push around. And its mother has more to fill when it's born.
+
+**Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
 **`EnergyMultiplier`** is one setting for how plentiful energy is: eating gives that many times as much. It makes no difference to what anything costs, to how much a sabpole can hold,
 or to what a mother gives her newborn. `BalancingStrength` can make it more or less for a while: see "Balancing the population".
@@ -753,4 +758,16 @@ Each cone also has a gene for how far its hue is relative to the sabpole's own, 
 how it's inherited: a child's cone hue shifts by that much of the way its own hue has from its parent's. At
 1, a cone tuned to its own kind stays tuned to its own kind.
 
+**Which way what it sees is** goes to the brain as well: the average way to everything in view, by how strongly the eye's rods and cones respond to each thing between them. It's by the way the sabpole is facing, not the way the eye is: 0 straight ahead, up to
+1 clockwise and down to -1 anticlockwise for right behind. It's 0 when there's nothing to see.
+
 Range is capped at 100, since everything in range has to be looked at. How far an eye sees makes no difference to what it costs.
+
+**Smelling.** There are three senses of smell, each an organ that has to evolve. Each has a receptor for how strong the smell is, from 0 to 1, and one for which way it's coming from, in the same way as for eyes:
+
+- **nourishment:** how fertile the ground is where it is, and which way it gets more nourished fastest;
+- **fathers and mothers:** how willing other sabpoles are to father, or to mother.
+
+**What sabpoles smell of** is how willing they are, times how likely the two would be to be fertile together, so a better genetic match smells stronger. One that isn't willing at all still smells `LeastPheromone` as strongly as one that couldn't be more so. What's smelt is that
+less how far away it is as a fraction of `PheromoneReach`. So it fades evenly with distance, and how far away it can be smelt from is in proportion to how strong it is. Smells from several add up, though never to more than 1, and seem to come from the average of where they are,
+by how strongly each is smelt.

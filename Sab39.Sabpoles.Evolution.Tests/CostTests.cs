@@ -30,9 +30,9 @@ public sealed class CostTests
         var founder = CreateFounder();
         Assert.AreEqual(0, GetCosts(founder).Complexity);
 
-        // The smallest there are, which count for less than one part. A tail comes with a neuron.
+        // The smallest there are, which count for less than one part.
         Assert.AreEqual(FinsOrgan.Weakest * FinsOrgan.Weakest, GetCosts(founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random)).Complexity, 0.0001f);
-        Assert.AreEqual(1 + (TailOrgan.Shortest * TailOrgan.Shortest), GetCosts(founder.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random)).Complexity, 0.0001f);
+        Assert.AreEqual(TailOrgan.Shortest * TailOrgan.Shortest, GetCosts(founder.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random)).Complexity, 0.0001f);
     }
 
     [TestMethod]
@@ -59,18 +59,6 @@ public sealed class CostTests
         Assert.AreEqual(0.25f, MovementSettings.Raise(0.5f, rules.EffortCostExponent), 0.0001f);
         Assert.AreEqual(1, MovementSettings.Raise(1, rules.EffortCostExponent), 0.0001f);
         Assert.AreEqual(0.125f, MovementSettings.Raise(0.5f, 3), 0.0001f);
-    }
-
-    [TestMethod]
-    public void NewFinsAndTailsOnlyWorkGently()
-    {
-        var able = CreateFounder().Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random).Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
-
-        var thrust = able.GetOutput(ThrustEffector.UniqueId, [(PlantsReceptor.UniqueId, -1)]);
-        Assert.IsInRange(0.2f, 0.35f, thrust);
-
-        // As hard as it can ever be asked to turn: starving, with nourishment as far to one side as can be.
-        Assert.IsInRange(0.15f, 0.35f, able.GetOutput(TurnEffector.UniqueId, [(NourishmentReceptor.UniqueId, 1), (EnergyReceptor.UniqueId, -1)]));
     }
 
     [TestMethod]

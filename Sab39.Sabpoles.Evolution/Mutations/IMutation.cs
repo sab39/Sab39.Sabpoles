@@ -65,6 +65,9 @@ public interface IMutation<TSelf> : IMutation, IEntity<TSelf, IMutation, IMutati
     /// <inheritdoc cref="IMutationType.DistanceWeight"/>
     static virtual float DistanceWeight => 1;
 
+    /// <inheritdoc cref="IMutationType.HueShiftScale"/>
+    static virtual float HueShiftScale => 1;
+
     /// <summary>
     /// What to multiply <see cref="Likelihood"/> by for one organ in particular.
     /// </summary>

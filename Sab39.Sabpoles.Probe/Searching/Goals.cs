@@ -69,7 +69,7 @@ internal sealed record Goals
     public float StraightAfterHours { get; init; } = 2;
 
     /// <summary>
-    /// How many sabpoles there have to be more than, as a share of them all, with fins, a tail and at least three hidden neurons all at once. Eyes are a strong bonus, but nothing
+    /// How many sabpoles there have to be more than, as a share of them all, with fins, a tail and at least three connected neurons all at once. Eyes are a strong bonus, but nothing
     /// needs them, since they might turn out to be no use.
     /// </summary>
     public float AbleShare { get; init; } = 0.5f;

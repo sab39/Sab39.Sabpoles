@@ -41,7 +41,7 @@ public sealed class MutationContext(IMutationType type, World world, Phenotype s
         => new(
             MutationId.Create(Random),
             Sabpole.Mutations.NextSequence,
-            Hues.RandomShift(Random),
+            Hues.RandomShift(Random) * Type.HueShiftScale,
             float.Exp(Random.NextGaussian() * World.Get<InheritanceSettings>().MutationDistanceSpread),
             Organ.Id);
 }

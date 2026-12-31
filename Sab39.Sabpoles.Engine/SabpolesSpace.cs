@@ -465,7 +465,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             {
                 if (plant.IsBare)
                 {
-                    plant.Wait(step);
+                    plant.Wait(step, square.Nourishment);
                     if (!TryRegrow(plant) && plant.HasTrunkStarved) starved.Add(plant);
                 }
                 else
@@ -918,11 +918,11 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         {
             for (var j = i + 1; j < sabpoles.Count; j++)
             {
-                var (first, second) = (sabpoles[i].Sabpole.Phenotype, sabpoles[j].Sabpole.Phenotype);
+                var (first, second) = (sabpoles[i].Sabpole, sabpoles[j].Sabpole);
 
                 // Whichever would do better as the mother.
-                var distance = GeneticDistance.Between(first, second, World);
-                if (float.Min(Mating.GetInfertility(first.Body, distance), Mating.GetInfertility(second.Body, distance)) < 0.5f) continue;
+                var distance = first.GetGeneticDistance(second);
+                if (float.Min(Mating.GetInfertility(World, first.Body, distance), Mating.GetInfertility(World, second.Body, distance)) < 0.5f) continue;
 
                 counts[i]++;
                 counts[j]++;

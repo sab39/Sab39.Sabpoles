@@ -3,6 +3,7 @@ using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Smell;
 using Sab39.Sabpoles.Evolution.Vision;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
@@ -189,7 +190,7 @@ public sealed class PhenotypeTests
 
             Assert.HasCount(ids.Count, ids.Distinct());
             Assert.IsTrue(body.GetOrgans<IOrgan>().SelectMany(organ => organ.Needs).All(ids.Contains));
-            Assert.IsTrue(body.GetOrgans<EyeOrgan>().All(eye => eye.Children.Count > 0));
+            Assert.IsTrue(body.GetOrgans<EyeOrgan>().All(eye => eye.Children.OfType<SensorBase>().Any()));
         }
 
         // Made again from its genome, each comes out the same as it was when its new mutations happened to a body it already had.
@@ -210,7 +211,7 @@ public sealed class PhenotypeTests
 
         // Every kind of organ turned up somewhere.
         var kinds = population.SelectMany(sabpole => sabpole.Body.GetOrgans<IOrgan>()).Select(organ => organ.GetType()).Distinct().ToList();
-        Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(AddingNeuron), typeof(MultiplyingNeuron)];
+        Type[] expected = [typeof(FinsOrgan), typeof(TailOrgan), typeof(EyeOrgan), typeof(ConeOrgan), typeof(NourishmentScentOrgan), typeof(FatherScentOrgan), typeof(MotherScentOrgan)];
         Assert.IsEmpty(expected.Except(kinds));
     }
 

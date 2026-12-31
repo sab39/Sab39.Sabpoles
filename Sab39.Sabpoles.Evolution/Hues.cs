@@ -11,11 +11,11 @@ public static class Hues
     public const float Starting = 270;
 
     /// <summary>
-    /// The standard deviation of how much each mutation changes hue, in degrees, and of how much each sabpole's own hue differs from what its
+    /// The standard deviation of how much an ordinary mutation changes hue, in degrees, and of how much each sabpole's own hue differs from what its
     /// mutations make it.
     /// </summary>
     /// <remarks>
-    /// The same for both, so that a difference of only a couple of mutations generally isn't noticeable.
+    /// The same for both, so that a difference of only a couple of mutations generally isn't noticeable. Some that matter more change it by more: see <see cref="Mutations.IMutationType.HueShiftScale"/>.
     /// </remarks>
     public const float ShiftSize = 10;
 

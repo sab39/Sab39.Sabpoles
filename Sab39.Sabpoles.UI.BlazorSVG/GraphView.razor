@@ -30,17 +30,19 @@
         break;
 
     case HuesOverTimeGraph:
-        var mostOfAnyHue = RoundedUp(Data.History.MostSabpoles);
+        var (veil, _, mostOfAnyHue) = Shading(Spread.Hue, Spread.HueSteps, isVeil: true);
+        const float hueRowHeight = (Bottom - Top) / Spread.HueSteps;
 
+        <p class="key"><span>0<i class="gradient" style="background: linear-gradient(to right, black, @HueColour(0))"></i>@mostOfAnyHue sabpoles of the same hue, the most there have been</span></p>
         <svg viewBox="0 0 @Width @Height">
-            @TimeAxes(mostOfAnyHue, Graph.Number)
+            @TimeAxes(Spread.HueSteps, step => $"{step * Spread.HueStep:0}°")
 
-            @* The whole of it in the last hue, then over that all but the last, and so on. Not from before hues were recorded. *@
-            @for (var step = Spread.HueSteps - 1; step >= 0; step--)
+            @* Every hue all the way along, a little taller than its row so that nothing shows between them, and then black over that wherever there weren't many. *@
+            @for (var step = 0; step < Spread.HueSteps; step++)
             {
-                var limit = step + 1;
-                <polygon points="@Area(Data.Points.Select(sample => (sample.Seconds, sample[Spread.Hue].CountBelow(limit))), mostOfAnyHue)" style="fill: @HueColour(step)" />
+                <rect x="@Left" y="@Coordinate(Y(step + 1, Spread.HueSteps))" width="@PlotWidth" height="@Coordinate(float.Min(hueRowHeight + 0.5f, Bottom - Y(step + 1, Spread.HueSteps)))" style="fill: @HueColour(step)" />
             }
+            <image href="@veil" x="@Left" y="@Top" width="@PlotWidth" height="@(Bottom - Top)" preserveAspectRatio="none" />
             @Hovers(sample => sample[Spread.Hue] is { Total: > 0 } hues ? $"{sample.Population} sabpoles\n{HueCounts(hues)}" : $"{sample.Population} sabpoles, hues not known")
         </svg>
         break;
@@ -65,41 +67,60 @@
 
     case SpreadOverTimeGraph { Scale: var scale }:
         // One more than the highest, for the room its own row takes up.
-        var highest = Data.History.Peak(scale.Spread) + 1;
+        var highest = int.Max(Data.History.Peak(scale.Spread), scale.Beside is { } alongside ? Data.History.Peak(alongside.Spread) : 0) + 1;
         var mostSteps = scale.Most ?? (scale.EndsAtPeak ? highest : (int)RoundedUp(highest));
         var rowSize = RowSize(mostSteps);
         var (shading, top, most) = Shading(scale.Spread, mostSteps);
 
-        <p class="key"><span>1<i class="gradient" style="background: @ShadedImage.Gradient"></i>@most sabpoles@(rowSize > 1 ? $", {rowSize} to a row" : "")</span><span><i class="line-swatch"></i>median</span></p>
+        <p class="key"><span>1<i class="gradient" style="background: @ShadedImage.Gradient"></i>@most sabpoles@(rowSize > 1 ? $", {rowSize} to a row" : "")</span><span><i class="line-swatch"></i>median@(scale.Beside is null ? "" : $" {scale.Beside.MainName}")</span>@if (scale.Beside is { } other)
+            {
+                <span><i class="line-swatch" style="border-color: @other.Colour"></i>median @other.Name</span>
+            }</p>
         <svg viewBox="0 0 @Width @Height">
             @TimeAxes(mostSteps, scale.Format)
             <image href="@shading" x="@Left" y="@Coordinate(Y(top, mostSteps))" width="@PlotWidth" height="@Coordinate(Bottom - Y(top, mostSteps))" preserveAspectRatio="none" />
-            <polyline class="median" points="@Line(Data.Points.Where(sample => sample[scale.Spread].Total > 0).Select(sample => (sample.Seconds, sample[scale.Spread].Median + 0.5f)), mostSteps)" />
-            @Hovers(sample => sample[scale.Spread] is { Total: > 0 } tally ? $"from {scale.Name(tally.Lowest, tally.Highest)}, median {scale.Name(tally.Median, tally.Median)}" : "none")
+            @if (scale.Beside is { } beside)
+            {
+                <polyline class="median" points="@Medians(beside.Spread, mostSteps)" style="stroke: @beside.Colour" />
+            }
+            <polyline class="median" points="@Medians(scale.Spread, mostSteps)" />
+            @Hovers(sample => scale.Beside is { } both
+                ? $"{both.MainName}: {Describe(scale, sample[scale.Spread])}\n{both.Name}: {Describe(scale, sample[both.Spread])}"
+                : Describe(scale, sample[scale.Spread]))
         </svg>
         break;
 
     case SpreadNowGraph { Scale: var scale }:
-        var bars = Bars(Data.Now[scale.Spread]);
+        // Which of these each bar in a group is for, what to call it if there's more than one, and what it's drawn in if that isn't the usual.
+        (Spread Spread, string Name, string? Colour)[] kinds = scale.Beside is { } second ? [(scale.Spread, $" {second.MainName}", null), (second.Spread, $" {second.Name}", second.Colour)] : [(scale.Spread, "", null)];
+        var bars = Bars([.. kinds.Select(kind => Data.Now[kind.Spread])]);
         var names = bars.Select(bar => scale.Name(bar.First, bar.Last)).ToList();
-        var mostInBar = RoundedUp(bars.Count > 0 ? bars.Max(bar => bar.Count) : 0);
+        var mostInBar = RoundedUp(bars.Count > 0 ? bars.Max(bar => bar.Counts.Max()) : 0);
 
         // Labels are level until they're for more than one number each, and then slant down to the right to fit, which
         // takes room under the bars and after the last of them.
         var isSlanted = !scale.IsWhole || bars.Any(bar => bar.First != bar.Last);
         var slantedReach = isSlanted ? LabelReach * names.Select(name => name.Length).DefaultIfEmpty(0).Max() : 0;
         var barWidth = (PlotWidth - slantedReach) / int.Max(1, bars.Count);
-        var drawnWidth = float.Clamp(barWidth - 2, 1, 40);
+        var drawnWidth = float.Clamp(barWidth - 2, 1, 40 * kinds.Length);
+        var eachWidth = drawnWidth / kinds.Length;
 
+        if (scale.Beside is { } key)
+        {
+            <p class="key"><span><i class="swatch bar-swatch"></i>@key.MainName</span><span><i class="swatch" style="background: @key.Colour"></i>@key.Name</span></p>
+        }
         <svg viewBox="0 0 @Width @Coordinate(float.Max(Height, Bottom + 18 + slantedReach))">
             @Axes(mostInBar, Graph.Number, "", "")
             @foreach (var (i, bar) in bars.Index())
             {
                 var left = Left + (i * barWidth) + 1;
-                var barTop = Y(bar.Count, mostInBar);
-                <rect class="bar" x="@Coordinate(left)" y="@Coordinate(barTop)" width="@Coordinate(drawnWidth)" height="@Coordinate(Bottom - barTop)">
-                    <title>@names[i]: @bar.Count sabpoles</title>
-                </rect>
+                foreach (var (j, kind) in kinds.Index())
+                {
+                    var barTop = Y(bar.Counts[j], mostInBar);
+                    <rect class="bar" x="@Coordinate(left + (j * eachWidth))" y="@Coordinate(barTop)" width="@Coordinate(eachWidth)" height="@Coordinate(Bottom - barTop)" style="@(kind.Colour is null ? null : $"fill: {kind.Colour}")">
+                        <title>@names[i]@kind.Name: @bar.Counts[j] sabpoles</title>
+                    </rect>
+                }
                 @BarLabel(left + (drawnWidth / 2), names[i], isSlanted)
             }
         </svg>
@@ -235,8 +256,11 @@
     /// How many sabpoles there were at each step over time, as a picture: a row for each step, or each few, with the lowest
     /// at the bottom, and lighter the more there were. The lightest is the most there have been in any row at any time.
     /// </summary>
+    /// <param name="spread">What to show.</param>
+    /// <param name="steps">How many steps there are.</param>
+    /// <param name="isVeil">Whether it's to go over colours that show through where there are the most: see <see cref="ShadedImage"/>.</param>
     /// <returns>The picture, what step its top is at, and how many sabpoles the lightest shade is.</returns>
-    private (string Image, int Top, int Most) Shading(Spread spread, int steps)
+    private (string Image, int Top, int Most) Shading(Spread spread, int steps, bool isVeil = false)
     {
         var rowSize = RowSize(steps);
         var rows = ((steps - 1) / rowSize) + 1;
@@ -255,7 +279,7 @@
 
         var most = counted.SelectMany(sample => sample).Select(row => row.Count).DefaultIfEmpty(1).Max();
 
-        ShadedImage image = new(ShadingWidth, rows);
+        ShadedImage image = new(ShadingWidth, rows, isVeil);
         var index = 0;
         for (var x = 0; x < ShadingWidth; x++)
         {
@@ -277,19 +301,32 @@
     private const int MostBars = 30;
 
     /// <summary>
-    /// How many living sabpoles are at each step, or each few if there are too many.
+    /// How many living sabpoles are at each step of each of these, or each few steps if there are too many.
     /// </summary>
-    private static List<(int First, int Last, int Count)> Bars(Tally tally)
+    private static List<(int First, int Last, int[] Counts)> Bars(Tally[] tallies)
     {
-        if (tally.Total == 0) return [];
+        var known = tallies.Where(tally => tally.Total > 0).ToList();
+        if (known.Count == 0) return [];
 
-        var (lowest, highest) = (tally.Lowest, tally.Highest);
+        var (lowest, highest) = (known.Min(tally => tally.Lowest), known.Max(tally => tally.Highest));
         var size = ((highest - lowest) / MostBars) + 1;
-        var counts = new int[((highest - lowest) / size) + 1];
-        for (var step = lowest; step <= highest; step++) counts[(step - lowest) / size] += tally[step];
 
-        return [.. counts.Select((count, i) => (lowest + (i * size), lowest + ((i + 1) * size) - 1, count))];
+        return
+        [
+            .. from i in Enumerable.Range(0, ((highest - lowest) / size) + 1)
+               let first = lowest + (i * size)
+               select (first, first + size - 1, tallies.Select(tally => Enumerable.Range(first, size).Sum(step => tally[step])).ToArray()),
+        ];
     }
+
+    /// <summary>
+    /// The line through the median of something over time.
+    /// </summary>
+    private string Medians(Spread spread, int steps)
+        => Line(Data.Points.Where(sample => sample[spread].Total > 0).Select(sample => (sample.Seconds, sample[spread].Median + 0.5f)), steps);
+
+    private static string Describe(SpreadScale scale, Tally tally)
+        => tally.Total > 0 ? $"from {scale.Name(tally.Lowest, tally.Highest)}, median {scale.Name(tally.Median, tally.Median)}" : "none";
 
     // Things over time.
 

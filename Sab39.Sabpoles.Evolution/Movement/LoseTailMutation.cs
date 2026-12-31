@@ -8,9 +8,6 @@ namespace Sab39.Sabpoles.Evolution.Movement;
 /// Loses its <see cref="TailOrgan"/> altogether, with the <see cref="TurnEffector"/>, and the <see cref="ThrustEffector"/> too unless there are
 /// <see cref="FinsOrgan"/> that use it.
 /// </summary>
-/// <remarks>
-/// The neuron that came with the tail stays, but it's useless unless it's come to be connected to something else.
-/// </remarks>
 [Mutation]
 public sealed class LoseTailMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<TailOrgan>(origin), IMutation<LoseTailMutation>, IUndoingMutation
 {

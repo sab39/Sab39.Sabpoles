@@ -62,12 +62,12 @@ public sealed class Spread
     public static Spread PregnancyLength { get; } = new("pregnancyLength", sabpole => (int?)sabpole.Body.Pregnancy?.Duration);
 
     /// <summary>
-    /// How much of how far its weights have moved since birth is from learning rather than at random, in twentieths.
+    /// How much of how far its weights have moved since birth is from really having learned something, in twentieths: see <see cref="Brain.Progress"/>.
     /// </summary>
     public static Spread LearnedShare { get; } = new("learnedShare", sabpole =>
     {
-        var (learned, random) = sabpole.Brain.Drift;
-        return learned + random > 0 ? Sample.StepOf(learned / (learned + random)) : null;
+        var (learned, notLearned, _) = sabpole.Brain.Progress ?? default;
+        return learned + notLearned > 0 ? Sample.StepOf(learned / (learned + notLearned)) : null;
     });
 
     private static readonly Dictionary<OrganMeasure, Spread> ofMeasures = OrganMeasure.All.Index().ToDictionary(each => each.Item, each => new Spread(each.Item.Name, sabpole =>
@@ -83,18 +83,19 @@ public sealed class Spread
     public static Spread TailLength => Of(TailOrgan.Size);
     public static Spread Eyes => Of(EyeOrgan.Count);
     public static Spread Neurons => Of(NeuronBase.Count);
+    public static Spread ConnectedNeurons => Of(NeuronBase.ConnectedCount);
     public static Spread Connections => Of(ConnectionOrgan.Count);
 
     /// <summary>
-    /// How many hidden neurons it takes for there to be anything much to a brain.
+    /// How many connected neurons it takes for there to be anything much to a brain.
     /// </summary>
     private const int LeastBrain = 3;
 
     /// <summary>
-    /// Whether a sabpole can swim, turn and think: it has fins, a tail and at least three hidden neurons.
+    /// Whether a sabpole can swim, turn and think: it has fins, a tail and at least three neurons that are connected: see <see cref="NeuronBase.IsConnected"/>.
     /// </summary>
     internal static bool HasFinsTailAndBrain(Sabpole sabpole)
-        => FinSize.GetStep(sabpole) is not null && TailLength.GetStep(sabpole) is not null && Neurons.GetStep(sabpole) >= LeastBrain;
+        => FinSize.GetStep(sabpole) is not null && TailLength.GetStep(sabpole) is not null && ConnectedNeurons.GetStep(sabpole) >= LeastBrain;
 
     /// <summary>
     /// Whether it has all that and an eye as well.

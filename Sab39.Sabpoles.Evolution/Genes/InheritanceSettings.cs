@@ -17,7 +17,7 @@ public sealed class InheritanceSettings
 
     /// <summary>
     /// How genetically different two sabpoles are for each mutation that only one of them has, if it's an ordinary one. Some types count for more than others.
-    /// How different they can be and still be fertile is a gene, which is 0.77 for founders.
+    /// How different they can be and still be fertile half the time is a gene, which is 0.38 for founders.
     /// </summary>
     [Rule("Mating")]
     public float MutationDistance { get; set; } = 0.01f;

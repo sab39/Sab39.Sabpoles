@@ -430,7 +430,7 @@ static void distances(SabpolesSpace space, List<Sabpole> sabpoles)
             total.Add(distance);
 
             // Whichever would do better as the mother.
-            infertility.Add(float.Min(Mating.GetInfertility(a.Body, distance), Mating.GetInfertility(b.Body, distance)));
+            infertility.Add(float.Min(Mating.GetInfertility(space.World, a.Body, distance), Mating.GetInfertility(space.World, b.Body, distance)));
         }
     }
 

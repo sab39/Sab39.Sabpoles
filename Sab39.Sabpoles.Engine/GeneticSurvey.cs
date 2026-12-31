@@ -49,7 +49,7 @@ internal sealed class GeneticSurvey
     /// </summary>
     public int Groups { get; set; }
 
-    private readonly List<Phenotype> compared = [];
+    private readonly List<Sabpole> compared = [];
     private readonly float[,] distances = new float[MostCompared, MostCompared];
 
     // The next pair to compare, the second always after the first.
@@ -58,7 +58,7 @@ internal sealed class GeneticSurvey
     /// <summary>
     /// Compares a few more pairs, starting again with the population as it is now if it had finished.
     /// </summary>
-    public void Advance(World world, List<Sabpole> sabpoles)
+    public void Advance(List<Sabpole> sabpoles)
     {
         if (this.compared.Count == 0)
         {
@@ -71,7 +71,7 @@ internal sealed class GeneticSurvey
             // Evenly spread through the order they came into the world in. Not at random, so as not to use up any of
             // the world's random numbers.
             var count = int.Min(MostCompared, sabpoles.Count);
-            this.compared.AddRange(Enumerable.Range(0, count).Select(i => sabpoles[i * sabpoles.Count / count].Phenotype));
+            this.compared.AddRange(Enumerable.Range(0, count).Select(i => sabpoles[i * sabpoles.Count / count]));
             this.next = (0, 1);
         }
 
@@ -79,7 +79,7 @@ internal sealed class GeneticSurvey
         {
             var (first, second) = this.next;
             var (one, other) = (this.compared[first], this.compared[second]);
-            this.distances[first, second] = this.distances[second, first] = GeneticDistance.Between(one, other, world);
+            this.distances[first, second] = this.distances[second, first] = one.GetGeneticDistance(other);
 
             this.next = second + 1 < this.compared.Count ? (first, second + 1) : (first + 1, first + 2);
             if (this.next.Second < this.compared.Count) continue;

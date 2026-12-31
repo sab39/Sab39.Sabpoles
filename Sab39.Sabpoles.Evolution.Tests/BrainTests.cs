@@ -249,6 +249,29 @@ public sealed class BrainTests
     }
 
     [TestMethod]
+    public void NeuronsAreOnlyConnectedByWiresThatAreNotBlank()
+    {
+        var sabpole = new Phenotype(new(new([])), TestWorld.Default).With(new TestMutation("chain", (body, builder) =>
+        {
+            foreach (var id in new OrganId[] { "a", "b", "in", "out" }) builder.AddOrgan<AddingNeuron>(id, body);
+            builder.Connect("energy", "a", 1);
+            builder.Connect("a", "b", 0.01f);
+            builder.Connect("b", "eat", -1);
+
+            // Blank on one side or the other.
+            builder.Connect("energy", "in", 0);
+            builder.Connect("in", "eat", 1);
+            builder.Connect("energy", "out", 1);
+            builder.Connect("out", "eat", 0);
+        }));
+
+        CollectionAssert.AreEquivalent(new OrganId[] { "a", "b" }, sabpole.Body.GetOrgans<NeuronBase>().Where(neuron => neuron.IsConnected).Select(neuron => neuron.Id).ToArray());
+        Assert.IsFalse(sabpole.Body.GetOrgans<NeuronBase>().Any(neuron => neuron.IsUseless));
+        Assert.AreEqual(4, NeuronBase.Count.GetValue(sabpole.Body));
+        Assert.AreEqual(2, NeuronBase.ConnectedCount.GetValue(sabpole.Body));
+    }
+
+    [TestMethod]
     public void NeuronsThatCannotDoAnythingAreUseless()
     {
         var sabpole = new Phenotype(new(new([])), TestWorld.Default).With(new TestMutation("loop", (body, builder) =>

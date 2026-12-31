@@ -165,7 +165,7 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 11, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 14, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
         var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");
@@ -226,7 +226,7 @@ public sealed class SavingTests
         using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
-            writer.Write("""{ "format": 11, "rules": { "pregnancyPatience": 60, "pregnancyComfort": 0.25, "pregnancySecondsPerArea": 0.9, "noDroppingPopulation": 80 }, "founding": { "isDropping": true, "isFounding": true, "sinceBatch": 0, "untilDrop": 1 } }""");
+            writer.Write("""{ "format": 14, "rules": { "pregnancyPatience": 60, "pregnancyComfort": 0.25, "pregnancySecondsPerArea": 0.9, "noDroppingPopulation": 80 }, "founding": { "isDropping": true, "isFounding": true, "sinceBatch": 0, "untilDrop": 1 } }""");
         }
 
         var rules = SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Get<ReproductionSettings>();

@@ -50,8 +50,9 @@ internal static class StateFiles
         return new(
             thinkingDue,
             [with(state.Outputs.Select(output => KeyValuePair.Create(output.Id.Value, output.Output)))],
-            [with(state.Connections.Select(connection => KeyValuePair.Create(connection.Id.Value, new ConnectionStateFile(connection.Weight, connection.Nudge, connection.Learned))))],
-            state.SatisfactionAverage);
+            [with(state.Connections.Select(connection => KeyValuePair.Create(connection.Id.Value, new ConnectionStateFile(connection.Weight, connection.Nudge, connection.Push))))],
+            state.SatisfactionAverage,
+            state.Learning is { } learning ? new(learning.Chance, learning.NudgeDue, [.. learning.Trying.Select(nudges => new NudgesFile(nudges.Seed, nudges.Size, nudges.Age, nudges.Left, nudges.Kept))]) : null);
     }
 
     /// <param name="world">The world it's in.</param>
@@ -97,8 +98,9 @@ internal static class StateFiles
 
         sabpole.Brain.Restore(new(
             [.. file.Brain.Outputs.Select(output => (new OrganId(output.Key), output.Value))],
-            [.. file.Brain.Connections.Select(connection => (new OrganId(connection.Key), connection.Value.Weight, connection.Value.Nudge, connection.Value.Learned))],
-            file.Brain.SatisfactionAverage));
+            [.. file.Brain.Connections.Select(connection => (new OrganId(connection.Key), connection.Value.Weight, connection.Value.Nudge, connection.Value.Push))],
+            file.Brain.SatisfactionAverage,
+            file.Brain.Learning is { } learning ? new(learning.Chance, learning.NudgeDue, [.. learning.Trying.Select(nudges => new Nudges.State(nudges.Seed, nudges.Size, nudges.Age, nudges.Left, nudges.Kept))]) : null));
 
         if (file.Pregnancy is { } carried)
         {

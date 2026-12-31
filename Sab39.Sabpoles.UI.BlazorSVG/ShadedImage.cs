@@ -12,8 +12,12 @@ namespace Sab39.Sabpoles.UI.BlazorSVG;
 /// Written as a PNG with a palette, since that's all of the format it takes, and small, since most of a picture like
 /// this is the same as what's next to it.
 /// </remarks>
-public sealed class ShadedImage(int width, int height)
+/// <param name="width">How many places across it is.</param>
+/// <param name="height">How many places down it is.</param>
+/// <param name="isVeil">Whether it's black instead, and the more there is somewhere the clearer it is, to go over colours that show through: none for nothing, and all for the most.</param>
+public sealed class ShadedImage(int width, int height, bool isVeil = false)
 {
+    private readonly bool isVeil = isVeil;
     private readonly int width = width;
     private readonly int height = height;
 
@@ -21,7 +25,7 @@ public sealed class ShadedImage(int width, int height)
     private readonly byte[] rows = new byte[height * (width + 1)];
 
     /// <summary>
-    /// How much there is at a place, from 0 for nothing, which is left clear, to 1 for the lightest shade.
+    /// How much there is at a place, from 0 for nothing, which is left clear, to 1 for the lightest shade. Or for a veil, from 0 for black to 1 for clear.
     /// </summary>
     public float this[int x, int y]
     {
@@ -66,10 +70,10 @@ public sealed class ShadedImage(int width, int height)
         (header[8], header[9]) = (8, 3);
 
         WriteChunk(png, "IHDR", header);
-        WriteChunk(png, "PLTE", palette);
+        WriteChunk(png, "PLTE", this.isVeil ? new byte[palette.Length] : palette);
 
-        // The first colour in the palette is clear, and any not mentioned aren't.
-        WriteChunk(png, "tRNS", [0]);
+        // How solid each colour in the palette is, and any not mentioned are altogether.
+        WriteChunk(png, "tRNS", this.isVeil ? [255, .. Enumerable.Range(0, ShadeCount).Select(index => (byte)(255 - (255 * index / (ShadeCount - 1))))] : [0]);
         WriteChunk(png, "IDAT", Compressed());
         WriteChunk(png, "IEND", []);
 

@@ -8,7 +8,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
 
 - **Minimal founders.** Every world has these for now, made in code rather than from a file (`mutations.md`). What they're
   meant to be:
-  - no fins, tail or eyes, and only the neurons their wiring needs, so virtually no cost to existing
+  - no fins, tail, eyes or sense of smell, and only the neurons their wiring needs, so virtually no cost to existing
     indefinitely;
   - mutability gene (`brains.md`) at maximum;
   - very small even at full size, so currents (below) blow them around easily;
@@ -16,9 +16,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - willingness to father and to eat at maximum all the time, wired straight to what's always 1, and
     willingness to mother higher the more energy they have, all of which is free for as long as they aren't actively
     doing anything (`willingness-and-costs.md`);
-  - only weakly wired to swim, hold still and turn, which now comes with fins and a tail when they evolve: enough for fins or a tail to pay off a little as soon as they evolve, but weak enough that evolution or learning has
-    to reinforce it, or can easily replace it. Strong wiring is hard to get rid of, and affects survival in unpredictable ways: stopping dead on reaching a
-    plant isn't great for finding mates. How weak is Claude's guess;
+  - nothing wired up to swim, hold still or turn, even once fins or a tail evolve, which only come with blank wires;
   - satisfaction tied to the eating and mating inputs (`brains.md`) rather than to simply having energy.
 
   Satisfaction doesn't evolve for now, so they don't have any wiring for it. When they did, it only went up to 0.5 for getting onto a plant, and not

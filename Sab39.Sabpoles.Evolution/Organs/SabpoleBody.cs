@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Reproduction;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -115,10 +116,13 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     public Gene EnergyStorage { get; private init; }
 
     /// <summary>
-    /// How genetically different from it a father has to be for them never to be fertile.
+    /// How genetically different from it a father has to be for them to be fertile only half the time. See <see cref="Mating.GetInfertility"/>.
     /// </summary>
-    [Gene(Min = 0.05f, Max = 2, DriftSize = 0.02f)]
-    public Gene FertileDistance { get; private init; }
+    /// <remarks>
+    /// It drifts slowly, or mothers might soon evolve to be fertile with anybody, and there could never be separate species.
+    /// </remarks>
+    [Gene(Min = 0.02f, Max = 2, DriftSize = 0.005f)]
+    public Gene HalfFertileDistance { get; private init; }
 
     /// <summary>
     /// How much its children's genes drift, with their other parent's: the midpoint of the two is what to multiply every change by. A child's own
@@ -142,7 +146,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         .Add(nameof(BirthSize), new(0.825f))
         .Add(nameof(EatingEfficiency), new(2))
         .Add(nameof(EnergyStorage), new(1))
-        .Add(nameof(FertileDistance), new(0.77f))
+        .Add(nameof(HalfFertileDistance), new(0.38f))
         .Add(nameof(Mutability), new(1));
 
     /// <summary>

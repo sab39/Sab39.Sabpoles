@@ -9,6 +9,9 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 /// <summary>
 /// Splits an eye in two, each just like it but with rods and cones half as strong, so that between them they do what it did.
 /// </summary>
+/// <remarks>
+/// Both still see everything the same way off, so it's the connections from their <see cref="EyeDirectionReceptor"/>s that are half as strong.
+/// </remarks>
 [Mutation]
 public sealed class SplitEyeMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<EyeOrgan>(origin), IMutation<SplitEyeMutation>, IUndoingMutation
 {
@@ -29,6 +32,7 @@ public sealed class SplitEyeMutation(MutationOrigin origin, ImmutableArray<Mutat
 
     public override void ApplyTo(EyeOrgan eye, BodyBuilder builder)
     {
+        var direction = eye.GetOrgan<EyeDirectionReceptor>();
         List<SensorBase> sensors = [.. eye.GetOrgans<SensorBase>()];
         OrganId[] halves = [Id.GetOrganId("a"), Id.GetOrganId("b")];
 
@@ -40,9 +44,14 @@ public sealed class SplitEyeMutation(MutationOrigin origin, ImmutableArray<Mutat
                 var copy = builder.AddCopy(sensor, getId(sensor, id), half, (nameof(SensorBase.Strength), 0.5f));
                 copy.Unsplit = sensor.Unsplit;
             }
+
+            if (direction is not null) EyeDirectionReceptor.AddTo(half, builder).Unsplit = direction.Unsplit;
         }
 
-        builder.CopyConnections(sensors.ToDictionary(sensor => sensor.Id, sensor => halves.Select(half => getId(sensor, half)).ToArray()), _ => 1);
+        var replacements = sensors.ToDictionary(sensor => sensor.Id, sensor => halves.Select(half => getId(sensor, half)).ToArray());
+        if (direction is not null) replacements.Add(direction.Id, [.. halves.Select(EyeDirectionReceptor.GetId)]);
+
+        builder.CopyConnections(replacements, connection => connection.Source == direction?.Id ? 0.5f : 1);
         builder.RemoveOrgan(eye, Undone);
 
         static OrganId getId(SensorBase sensor, OrganId half) => sensor is RodsOrgan ? RodsOrgan.GetId(half) : $"{half}/{sensor.Id}";

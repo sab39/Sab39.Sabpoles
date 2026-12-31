@@ -195,6 +195,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     private static readonly string[] gone =
     [
         "turnResponseTime",
+        "nudgeMemory",
+        "learningNoiseSize",
         "learningCost",
         "learningCostPerArea",
         "infertilityPerAverageDifference",

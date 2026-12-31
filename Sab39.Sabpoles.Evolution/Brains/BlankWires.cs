@@ -7,7 +7,7 @@ using Sab39.Sabpoles.Universe;
 namespace Sab39.Sabpoles.Evolution.Brains;
 
 /// <summary>
-/// Connections that something new gets besides what makes it work, to and from random places. Their weights are zero, so they do nothing until learning finds a use for them.
+/// The connections that a new receptor, effector or neuron gets, to and from random places. Their weights are zero, so they do nothing until learning finds a use for them.
 /// </summary>
 /// <remarks>
 /// They stay at exactly zero from one generation to the next, and are likelier to be lost than others, unless somebody learns enough for one to be worth passing on: see
@@ -18,21 +18,20 @@ namespace Sab39.Sabpoles.Evolution.Brains;
 public sealed record BlankWires(ImmutableArray<OrganId> Sources, ImmutableArray<OrganId> Targets)
 {
     /// <summary>
-    /// Picks some for a new receptor, which is what an eye sees by.
+    /// None at all.
     /// </summary>
-    /// <param name="context">What there is to go on.</param>
-    /// <param name="connected">Where it's connected to already.</param>
-    public static BlankWires PickFrom(MutationContext context, OrganId connected)
-        => new([], PickTargets(context, context.World.Get<BrainSettings>().BlankConnections, connected));
+    public static BlankWires None { get; } = new([], []);
 
     /// <summary>
-    /// Picks some for an effector that might be new.
+    /// Picks some for a new receptor.
     /// </summary>
-    /// <param name="context">What there is to go on.</param>
-    /// <param name="effector">The effector.</param>
-    /// <param name="connected">What's connected to it already, or is about to be.</param>
-    public static BlankWires PickInto(MutationContext context, OrganId effector, OrganId connected)
-        => new(PickSources(context, context.World.Get<BrainSettings>().BlankConnections, connected, effector), []);
+    public static BlankWires PickFrom(MutationContext context) => new([], PickTargets(context, context.World.Get<BrainSettings>().BlankConnections));
+
+    /// <summary>
+    /// Picks some for an effector, or none if it isn't new.
+    /// </summary>
+    public static BlankWires PickInto(MutationContext context, OrganId effector)
+        => context.Sabpole.Body.Find(effector) is null ? new(PickSources(context, context.World.Get<BrainSettings>().BlankConnections), []) : None;
 
     /// <summary>
     /// Picks some into and out of a new neuron that's forming on a connection.
@@ -46,18 +45,17 @@ public sealed record BlankWires(ImmutableArray<OrganId> Sources, ImmutableArray<
         return new(noticesZero ? [] : PickSources(context, count, connection.Source), PickTargets(context, count, connection.Target));
     }
 
-    private static ImmutableArray<OrganId> PickSources(MutationContext context, int count, OrganId connected, OrganId? target = null)
+    private static ImmutableArray<OrganId> PickSources(MutationContext context, int count, OrganId? connected = null)
         => Pick(
             [
                 .. from receptor in context.Sabpole.Body.GetOrgans<IReceptor>()
                    where !receptor.IsUseless && receptor.Constant != 0 && receptor.Id != connected
-                   where target is not { } effector || context.Sabpole.Body.Find(ConnectionOrgan.GetId(receptor.Id, effector)) is null
                    select receptor.Id,
             ],
             count,
             context.Random);
 
-    private static ImmutableArray<OrganId> PickTargets(MutationContext context, int count, OrganId connected)
+    private static ImmutableArray<OrganId> PickTargets(MutationContext context, int count, OrganId? connected = null)
         => Pick(
             [
                 .. from effector in context.Sabpole.Body.GetOrgans<IEffector>()

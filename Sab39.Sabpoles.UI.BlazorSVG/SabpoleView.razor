@@ -154,7 +154,7 @@
     /// <summary>
     /// How much an eye saw the last time the brain looked, its rods and cones together.
     /// </summary>
-    private float SeenBy(EyeOrgan eye) => eye.Children.Sum(sensor => sabpole.Brain[sensor.Id]);
+    private float SeenBy(EyeOrgan eye) => eye.Children.OfType<SensorBase>().Sum(sensor => sabpole.Brain[sensor.Id]);
 
     /// <summary>
     /// The camera it's being looked at through, for how big it looks on screen.
@@ -602,8 +602,8 @@
     /// neurons.
     /// </summary>
     /// <remarks>
-    /// Each eye's rods and cones are in order of which way the eye looks, so they're on its own side,
-    /// with the built-in inputs in the middle.
+    /// What each eye senses is in order of which way the eye looks, so it's on its own side,
+    /// with every other input in the middle.
     /// </remarks>
     private static Dictionary<OrganId, Vector2> BrainPoints(SabpoleBody body)
     {
@@ -611,7 +611,7 @@
         List<OrganId> inputs =
         [
             .. eyes.Where(eye => eye.Direction.Value < 0).SelectMany(eye => eye.Children).Select(sensor => sensor.Id),
-            .. body.GetOrgans<ISense>().Where(sense => sense is not SensorBase).Select(receptor => receptor.Id),
+            .. body.GetOrgans<ISense>().Where(sense => sense is not (SensorBase or EyeDirectionReceptor)).Select(receptor => receptor.Id),
             .. eyes.Where(eye => eye.Direction.Value >= 0).SelectMany(eye => eye.Children).Select(sensor => sensor.Id),
         ];
 

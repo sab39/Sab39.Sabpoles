@@ -47,7 +47,7 @@ Stuart expects it to need some deliberate optimization too, since a nice open-en
 
 - **Hue changes with each mutation, and only with mutations.** It isn't a gene that drifts, so each specific genome has a canonical colour.
 - Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
-  Stuart's inclination is for it to be random, normally distributed around zero with a standard deviation of about 10 degrees.
+  Stuart's inclination is for it to be random, normally distributed around zero with a standard deviation of about 10 degrees, but three times that for gaining fins, a tail or an eye, and twice for a scent organ or a neuron.
 - Individual sabpoles might be born with a slight randomness to their hue. Other sabpoles see it too, which discourages evolving to recognise
   exactly one hue, since that would resist mutations. It probably follows the same distribution as a single mutation's change in hue, so that a
   difference of only a couple of mutations generally isn't noticeable, which is deliberate.
@@ -115,7 +115,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - An organ that isn't in the body because its parent isn't there keeps its values, without drifting. One that's removed loses them.
   - An organ can pass on something other than what it inherited, by `GetGeneToPassOn`, which is how some of what a brain has learned gets into its children's connections.
 - **For the first pass**, and likely to change later:
-  - effectors come with the body parts they're for, and the mutations that add those also add the connections to them.
+  - effectors come with the body parts they're for, and the mutations that add those also add blank wires to them.
     Losing the part loses its effector, and everything connected to that;
   - eating and reproduction are built into the body, rather than being organs of their own, until the basics are working. So every body has their
     receptors and effectors from the start, as it does the receptors for how fast it's moving and turning: `SabpoleBody.BuiltIn`.
@@ -163,7 +163,7 @@ tested or decided:
 ## To decide
 
 - Whether genetic distance is right. Stuart wanted something plausible to begin with, rather than a placeholder. That mutations count most, that types differ, that each varies a little and that genes only count slightly is his. The rest
-  is Claude's: every number, that genes count by their average difference, that how far apart they are goes by how fast they drift, and that learning doesn't count. With founders' `FertileDistance` at 0.77, it's certain infertility at 77 ordinary
+  is Claude's: every number, that genes count by their average difference, that how far apart they are goes by how fast they drift, and that learning doesn't count. With founders' `HalfFertileDistance` at 0.38, half of pairings are infertile at 38 ordinary
   mutations apart. With no selection, among 20 sabpoles, any two were 0.17 apart after 30 generations and 0.30 after 120, about 0.01 of it from genes.
 - What to do about sabpoles having more and more mutations. With no selection, they have about 160 each after 200 generations, many of which do nothing any more, such as
   gaining a connection that's since been lost. Every one of them is applied to each child that inherits it.

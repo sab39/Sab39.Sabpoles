@@ -1,3 +1,10 @@
+using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Movement;
+using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Smell;
+using Sab39.Sabpoles.Evolution.Vision;
+
 namespace Sab39.Sabpoles.Evolution.Tests;
 
 [TestClass]
@@ -34,4 +41,26 @@ public sealed class HuesTests
     [DataRow(0.99999994f)]
     public void RandomShiftsAreFiniteAtTheExtremes(float roll)
         => Assert.IsTrue(float.IsFinite(Hues.RandomShift(new FixedRandom(roll))));
+
+    [TestMethod]
+    public void BiggerChangesToWhatThereIsChangeHueMore()
+    {
+        Random random = new(1);
+        var founder = Founders.Create(TestWorld.Default, random);
+
+        float spread<TMutation>(IOrgan organ)
+            where TMutation : class, IMutation<TMutation>
+        {
+            var type = (MutationType<TMutation>)MutationType<TMutation>.Instance;
+            return float.Sqrt(Enumerable.Range(0, 4000).Average(_ => float.Pow(type.Create(new(type, TestWorld.Default, founder, organ, random))!.HueShift, 2)));
+        }
+
+        var body = founder.Body;
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainFinsMutation>(body), 1.5f);
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainTailMutation>(body), 1.5f);
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainEyeMutation>(body), 1.5f);
+        Assert.AreEqual(2 * Hues.ShiftSize, spread<GainMotherScentMutation>(body), 1);
+        Assert.AreEqual(2 * Hues.ShiftSize, spread<FormAddingNeuronMutation>(body.GetOrgans<ConnectionOrgan>().First()), 1);
+        Assert.AreEqual(Hues.ShiftSize, spread<GainConnectionMutation>(body.Find("energy")!), 0.5f);
+    }
 }

@@ -15,7 +15,7 @@ public sealed class NourishmentTests
     {
         var world = Settings.CreateWorld();
         var rules = world.Rules;
-        (rules.NourishmentFadePerSecond, rules.NourishmentBlendPerSecond) = (0, 0);
+        (rules.NourishmentFadePerSecond, rules.NourishmentLossPerSecond, rules.NourishmentBlendPerSecond) = (0, 0, 0);
 
         // For long enough that what it starts out able to have hardly counts.
         var each = rules.PresenceNourishmentCap / 2;
@@ -35,7 +35,7 @@ public sealed class NourishmentTests
     {
         var world = Settings.CreateWorld();
         var rules = world.Rules;
-        (rules.NourishmentFadePerSecond, rules.NourishmentBlendPerSecond) = (0, 0);
+        (rules.NourishmentFadePerSecond, rules.NourishmentLossPerSecond, rules.NourishmentBlendPerSecond) = (0, 0, 0);
 
         world.Grid.EnrichByDying(here, rules.DeathNourishmentCap * 0.6f);
         Assert.AreEqual(rules.DeathNourishmentCap * 0.6f, world.Grid.At(here).Nourishment, 0.001f);
@@ -46,5 +46,26 @@ public sealed class NourishmentTests
         world.Grid.StepNourishment(rules.DeathNourishmentCapTime * 10);
         world.Grid.EnrichByDying(here, rules.DeathNourishmentCap);
         Assert.AreEqual(rules.DeathNourishmentCap * 2, world.Grid.At(here).Nourishment, 0.01f);
+    }
+
+    [TestMethod]
+    public void HardlyAnyNourishmentGoesAltogetherButMuchOfItHardlyNotices()
+    {
+        var world = Settings.CreateWorld();
+        var rules = world.Rules;
+        rules.NourishmentBlendPerSecond = 0;
+        Vector2 little = new(105, 105);
+        Vector2 much = new(505, 305);
+        world.Grid.Enrich(little, 0.05f);
+        world.Grid.Enrich(much, 5);
+
+        const int seconds = 60;
+        for (var i = 0; i < seconds * 5; i++) world.Grid.StepNourishment(0.2f);
+
+        Assert.AreEqual(0, world.Grid.At(little).Nourishment);
+
+        var faded = 5 * float.Pow(1 - rules.NourishmentFadePerSecond, seconds);
+        Assert.IsLessThan(faded, world.Grid.At(much).Nourishment);
+        Assert.IsGreaterThan(faded * 0.95f, world.Grid.At(much).Nourishment);
     }
 }

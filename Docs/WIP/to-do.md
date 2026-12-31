@@ -8,10 +8,7 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- "Next" in `ecosystem-stability.md`, in order:
-  - Two senses of smell, for how willing others are to father and to mother. First.
-  - Whether fins and tails still need to come wired up, now that there are blank wires.
-  - Fertility falling off harder with genetic distance, so that clusters become species.
+- Seeing whether separate clusters become species, now that fertility falls off suddenly: "Next" in `ecosystem-stability.md`.
 - What's left of a big refactoring of how evolution and mutation work: `mutations.md`.
   - Eating and reproduction as organs of their own.
   - Exploring whether a child's body can be made from its parents' bodies, to make it faster.
@@ -60,7 +57,6 @@ In `brains.md`:
 - More operator neurons.
 - To revisit: how splits are defined, so that neurons that take the highest or lowest don't need a special case for halves.
 - Plasticity that partly comes from what the parent learned.
-- Eyes that sense which way what they see is.
 - Maybe bumping up the strength of what eyes see.
 - Rods that see further than cones.
 - New eyes as data.

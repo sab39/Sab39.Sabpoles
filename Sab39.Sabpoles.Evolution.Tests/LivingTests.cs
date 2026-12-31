@@ -1,5 +1,6 @@
 using System.Numerics;
 
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
@@ -18,7 +19,12 @@ public sealed class LivingTests
         (world.Rules.CurrentSpeed, world.Rules.CurrentVariation, world.Rules.EddySpeed) = (0, 0, 0);
 
         Random random = new(1);
-        var phenotype = Founders.Create(world, random).Mutate<GainTailMutation>(SabpoleBody.UniqueId, random);
+        var phenotype = Founders.Create(world, random).With(new TestMutation("tail", (body, builder) =>
+        {
+            builder.AddOrgan<TailOrgan>(TailOrgan.UniqueId, body, (nameof(TailOrgan.Length), new(TailOrgan.Shortest)));
+            builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, body);
+            builder.Connect("plants", ThrustEffector.UniqueId, -0.3f);
+        }));
 
         return new(world, phenotype, phenotype.Body.AdultRadius.Value, energy);
     }

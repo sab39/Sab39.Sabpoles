@@ -163,7 +163,7 @@ public sealed class TrunksTests
     {
         float left(float cost)
         {
-            Run run = new(("regrowthCost", cost), ("nourishmentFadePerSecond", 0));
+            Run run = new(("regrowthCost", cost), ("nourishmentFadePerSecond", 0), ("nourishmentLossPerSecond", 0));
             var plant = run.AddWithTrunk();
             run.Eat(plant);
             run.For(5);
@@ -179,7 +179,7 @@ public sealed class TrunksTests
     [TestMethod]
     public void SeedlingsPayToGrow()
     {
-        Run run = new(("nourishmentFadePerSecond", 0));
+        Run run = new(("nourishmentFadePerSecond", 0), ("nourishmentLossPerSecond", 0));
         run.Grid.Enrich(middle, 5);
         var plant = run.Add(middle, 0.5f);
         run.For(5);
@@ -199,12 +199,33 @@ public sealed class TrunksTests
         run.Eat(plant);
         run.Drain();
 
-        run.For(run.World.Rules.RegrowthCooldown + 19);
+        // Twice as fast, since there isn't any at all.
+        run.For(run.World.Rules.RegrowthCooldown + 9);
         Assert.IsTrue(plant.IsBare);
         Assert.HasCount(1, run.Grid.At(middle).Plants);
 
         run.For(2);
         Assert.IsEmpty(run.Grid.At(middle).Plants);
+        Assert.AreEqual(0, run.Grid.PlantCount);
+    }
+
+    [TestMethod]
+    [DataRow(0.5f, 20f)]
+    [DataRow(0.9f, 100f)]
+    public void TrunksStarveMoreSlowlyTheMoreNourishmentThereIs(float share, float expected)
+    {
+        // So that what's there stays as it is.
+        Run run = new(("trunkStarvingTime", 20), ("nourishmentFadePerSecond", 0), ("nourishmentLossPerSecond", 0), ("nourishmentBlendPerSecond", 0));
+        var plant = run.AddWithTrunk();
+        run.Eat(plant);
+        run.Drain();
+        run.Grid.Enrich(middle, run.World.Rules.RegrowthNourishment * share);
+
+        run.For(run.World.Rules.RegrowthCooldown + (expected * 0.95f));
+        Assert.IsTrue(plant.IsBare);
+        Assert.AreEqual(1, run.Grid.PlantCount);
+
+        run.For(expected * 0.1f);
         Assert.AreEqual(0, run.Grid.PlantCount);
     }
 
@@ -264,7 +285,7 @@ public sealed class TrunksTests
     public void PlantsWithTrunksAndTheirTrunksEachGiveSomeNourishmentBack()
     {
         // So that none fades, and it doesn't grow back.
-        Run run = new(("trunkStarvingTime", 20), ("nourishmentFadePerSecond", 0), ("regrowthNourishment", 1000));
+        Run run = new(("trunkStarvingTime", 20), ("nourishmentFadePerSecond", 0), ("nourishmentLossPerSecond", 0), ("regrowthNourishment", 1000));
         var rules = run.World.Rules;
         var plant = run.AddWithTrunk();
         run.Drain();

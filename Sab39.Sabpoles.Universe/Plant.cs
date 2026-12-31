@@ -85,12 +85,26 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     /// <summary>
     /// Leaves nothing of it but its trunk.
     /// </summary>
-    internal void DieBack() => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor) = (0, 0, false, 0, 0);
+    internal void DieBack() => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor, Starvation) = (0, 0, false, 0, 0, 0);
+
+    /// <summary>
+    /// How long a bare trunk has been starving, in seconds, each counting for more or less the barer the ground is: see <see cref="WorldRules.TrunkStarvingSpeed"/>.
+    /// </summary>
+    internal float Starvation { get; private set; }
 
     /// <summary>
     /// Passes the time for a bare trunk.
     /// </summary>
-    internal void Wait(float seconds) => BareFor += seconds;
+    /// <param name="seconds">How long.</param>
+    /// <param name="nourishment">How much nourishment there is where it is.</param>
+    internal void Wait(float seconds, float nourishment)
+    {
+        BareFor += seconds;
+        if (!IsReadyToRegrow) return;
+
+        var (rules, needed) = (this.world.Rules, this.world.Rules.RegrowthNourishment);
+        if (nourishment < needed) Starvation += seconds * rules.TrunkStarvingSpeed * (1 - (nourishment / needed));
+    }
 
     /// <summary>
     /// Whether a bare trunk has waited out <see cref="WorldRules.RegrowthCooldown"/>.
@@ -98,14 +112,14 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     internal bool IsReadyToRegrow => BareFor >= this.world.Rules.RegrowthCooldown;
 
     /// <summary>
-    /// Whether a bare trunk has been ready to grow back for so long without being able to that it's dead.
+    /// Whether a bare trunk has starved for so long that it's dead.
     /// </summary>
-    internal bool HasTrunkStarved => BareFor >= this.world.Rules.RegrowthCooldown + this.world.Rules.TrunkStarvingTime;
+    internal bool HasTrunkStarved => Starvation >= this.world.Rules.TrunkStarvingTime;
 
     /// <summary>
     /// Grows back from a bare trunk, fresh and this big to start with.
     /// </summary>
-    internal void Regrow(float radius) => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor) = (radius, 1, true, Circle.Area(radius), null);
+    internal void Regrow(float radius) => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor, Starvation) = (radius, 1, true, Circle.Area(radius), null, 0);
 
     /// <summary>
     /// The hue it is while it's fresh: see <see cref="WorldRules.PlantHue"/>.
@@ -148,8 +162,8 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     /// <summary>
     /// Puts back how it was when it was saved.
     /// </summary>
-    internal void Restore(float freshness, bool isGrowing, float areaAfterGrowing, float trunkRadius, float? bareFor)
-        => (Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius, BareFor) = (freshness, isGrowing, areaAfterGrowing, trunkRadius, bareFor);
+    internal void Restore(float freshness, bool isGrowing, float areaAfterGrowing, float trunkRadius, float? bareFor, float starvation)
+        => (Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius, BareFor, Starvation) = (freshness, isGrowing, areaAfterGrowing, trunkRadius, bareFor, starvation);
 
     /// <summary>
     /// Whether it's as big as it's ever been, and big enough for a trunk, so that it grows as the rest does.

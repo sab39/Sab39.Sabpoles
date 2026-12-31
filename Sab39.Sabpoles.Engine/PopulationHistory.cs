@@ -61,9 +61,10 @@ public enum Level
     /// </summary>
     Nourishment,
 
-    // How far each connection's weight had been moved since birth, on average, by learning and at random.
-    LearnedDrift,
-    RandomDrift,
+    // What learning had come to since birth, on average: see Brain.Progress. All 0 if that wasn't recorded.
+    LearnedMovement,
+    UnlearnedMovement,
+    ShareBeyondChance,
 
     /// <summary>
     /// How genetically different any two were on average, or 0 if it hadn't been worked out yet.
@@ -91,7 +92,7 @@ public enum Level
     Clusters,
 
     /// <summary>
-    /// The share of sabpoles, from 0 to 1, that had fins, a tail, an eye and at least three hidden neurons. 0 if that wasn't recorded, too.
+    /// The share of sabpoles, from 0 to 1, that had fins, a tail, an eye and at least three connected neurons. 0 if that wasn't recorded, too.
     /// </summary>
     HaveEverything,
 
@@ -376,13 +377,13 @@ public sealed class PopulationHistory : IChangeNotifier
     private Sample TakeStock(SabpolesSpace space, long millis)
     {
         List<Sabpole> sabpoles = [.. space.Sabpoles];
-        List<(float Learned, float Random)> drifts = [.. sabpoles.Select(sabpole => sabpole.Brain.Drift)];
+        List<(float Learned, float NotLearned, float ShareBeyondChance)> progress = [.. sabpoles.Select(sabpole => sabpole.Brain.Progress).OfType<(float, float, float)>()];
 
-        this.genetics.Advance(space.World, sabpoles);
+        this.genetics.Advance(sabpoles);
 
         Tally[] spreads = [.. Spread.All.Select(spread => Tally.Of([.. sabpoles.Select(spread.GetStep).OfType<int>()]))];
 
-        float average(Func<(float Learned, float Random), float> valueOf) => drifts.Count > 0 ? drifts.Average(valueOf) : 0;
+        float average(Func<(float Learned, float NotLearned, float ShareBeyondChance), float> valueOf) => progress.Count > 0 ? progress.Average(valueOf) : 0;
 
         int countPlants(Func<Plant, bool> matches) => space.Grid.Squares.Sum(square => square.Plants.Count(matches));
         var bareTrunks = countPlants(plant => plant.IsBare);
@@ -392,8 +393,9 @@ public sealed class PopulationHistory : IChangeNotifier
             space.Grid.PlantCount - bareTrunks,
             space.Grid.Squares.Sum(square => square.Plants.Sum(plant => plant.FreshArea)),
             space.Grid.Squares.Sum(square => square.Nourishment),
-            average(drift => drift.Learned),
-            average(drift => drift.Random),
+            average(brain => brain.Learned),
+            average(brain => brain.NotLearned),
+            average(brain => brain.ShareBeyondChance),
             this.genetics.Distance,
             this.genetics.Groups,
             space.World.Balancing.Plenty,

@@ -7,29 +7,20 @@ before pregnancies waited for food, and are about `gentle` worlds.
 
 ## Next
 
-All of these are Stuart's, and the first is to be done first.
-
-1. **Two senses of smell.** One goes by how willing to father another sabpole is at the time, and the other by how willing to mother. Each is still there, but weak, when that's zero. Both go by genetic distance too.
-   - Not settled: whether each says which way the smell is, as the one for nourishment does, or how strong it is, or both; how it falls off with distance, and how far it reaches; whether being more different makes it stronger or weaker; and how several sabpoles add up.
-   - It bears on small groups, which have too few children: see "Clusters". Claude's worry is that it could also draw separate clusters together.
-   - Working out how genetically different two sabpoles are is slow. For now it's only done when two bump into each other and one might mother, for a child and its mother, and for the dashboard, among 30 sabpoles at a time.
-   - The more receptors there are, the less likely a blank wire is to come from any one of them.
-2. **Whether fins and tails still need to come wired up** to scent and food, or whether blank wires are enough by themselves. Fins come with a connection from touching plants to thrust, and a tail with that, and with a neuron that steers by nourishment and energy.
-   - That neuron counts as one of the three that the goals ask for, so sabpoles with tails would have one fewer without it.
-   - New fins and tails without that wiring would do nothing until something's learned.
-3. **Fertility falling off harder with genetic distance**, so that clusters that have grown apart are likelier to become species, and stay distinct even if they come to live in the same place.
-   - The chance of being infertile goes up evenly with distance, to certain at the mother's `FertileDistance`. That's a gene, which founders have at 0.77. Its median was still 0.68 to 0.80 in seven saves from one to four hours in.
-   - Two sabpoles in the same world were 0.30 to 0.54 apart on average after three or four hours, so most pairs can still breed. There was only ever one genetic group.
-   - Being different already does two other things: it puts them off mothering (`DistantMotheringReluctance`), and children are born weaker the more different they are from their mother (`DistantChildWeakness`).
-
+- **Seeing whether separate clusters become species** now that fertility falls off suddenly around a distance, instead of evenly (`FertilitySteepness`, `HalfFertileDistance`). That it should is Stuart's, and the numbers are Claude's.
+  - Before that, in 80 saves, two sabpoles in the same cluster were 0.09 apart on average after an hour, 0.24 after two, 0.37 after three and 0.42 after four. In worlds with two or more clusters at three hours, it was 0.30 within them and 0.37 between, and 0.66 at the most.
+  - Two groups kept altogether apart grow apart at a steady rate for as long as it lasts, but swapping one sabpole a generation between groups of 16 stopped the difference growing much past 0.2.
+  - Things to watch for: varied clusters having too few children, and mothers evolving to be fertile with anybody.
 ## Where it's got to
+
+Everything here is from when every sabpole could smell nourishment, fins and tails came wired up to swim, hold still and steer, and a tail came with a neuron, which counted as one of the three. Neurons counted whether or not they were connected by anything but blank wires, too.
 
 ### What it's for
 
 All of this is Stuart's:
 
 - **Species are what it's all for.** So a world should end up with at least two species, or at least two separate clusters, which gives different species a chance to evolve, or both.
-- **After a couple of hours, more than half of its sabpoles should have fins, a tail and three or more hidden neurons.** If those don't turn out to be an advantage, it's the world that has to be adjusted until they are. Eyes would be a strong bonus, but
+- **After a couple of hours, more than half of its sabpoles should have fins, a tail and three or more neurons with a way to both a receptor and an effector through only connections that aren't blank.** If those don't turn out to be an advantage, it's the world that has to be adjusted until they are. Eyes would be a strong bonus, but
   it's fine if they turn out not to be any use in this world.
 - **The population shouldn't boom and crash.** Settling a little way outside balancing's range is fine.
 - **Dying plants, and living and dying sabpoles, should give back ever so slightly less nourishment than keeps plants going**, with drops making up the rest: big, strong and often while plants are scarce, and small, weak and seldom but never stopping
@@ -93,6 +84,9 @@ From following every cluster from minute to minute, in 16 worlds for three hours
 
 - **It takes very little for plants to keep themselves going** if growing costs them nothing. Seedlings pay to grow, and growing back onto a trunk costs half as much, whether or not there's enough to pay it.
 - **Plants with trunks have to give a little back when they die.** When they gave back nothing, Stuart saw clusters die off without leaving enough for trunks to grow back. At 0.1, which is the default, plants without sabpoles level off with drops, and die out without them.
+- **Open water keeps no nourishment.** Without a fixed loss, it held at about 0.03 to 0.08 a square, from one hour to four, which tinted about half the world. At 0.002 a second, which is the default, nearly everywhere more than 25 from any plant or sabpole is at none or close to it. In three worlds
+  for 40 minutes, it made no difference that showed to how many sabpoles, plants or clusters there were. That there should be one is Stuart's, and the amount is Claude's.
+- **Trunks starving faster on barer ground** is Stuart's, as is their dying about twice as soon as they used to where there's nothing at all. That it goes evenly by how far short the ground is of what growing back needs is Claude's.
 - **Drops hardly matter in a crowded world.** They're at their least by then, and brought about 2 units a second when deaths brought 12 to 27.
 
 ### Whose is what

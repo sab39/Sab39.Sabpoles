@@ -80,7 +80,21 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
     /// </summary>
     public static OrganMeasure Count { get; } = new("neurons", "Hidden neurons", body => body.GetOrgans<NeuronBase>().Count(neuron => !neuron.IsUseless)) { IsWhole = true };
 
-    public static IReadOnlyList<OrganMeasure> Measures => [Count];
+    /// <summary>
+    /// Whether it's connected to both a receptor and an effector by connections that aren't blank, whether straight there or through other neurons. If not, it can't do anything until
+    /// something's learned.
+    /// </summary>
+    /// <remarks>
+    /// As it was born, so learning only counts once it's been passed on.
+    /// </remarks>
+    public bool IsConnected { get; private set; }
+
+    /// <summary>
+    /// How many neurons a sabpole has that are connected: see <see cref="IsConnected"/>.
+    /// </summary>
+    public static OrganMeasure ConnectedCount { get; } = new("connectedNeurons", "Connected neurons", body => body.GetOrgans<NeuronBase>().Count(neuron => neuron.IsConnected)) { IsWhole = true };
+
+    public static IReadOnlyList<OrganMeasure> Measures => [Count, ConnectedCount];
 
     /// <summary>
     /// What it formed on, or null if it didn't form on anything.
@@ -99,7 +113,7 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
 
     /// <summary>
     /// Marks every neuron in a body that can't do anything, and every connection to or from one: those that nothing gets to from a receptor, or that
-    /// don't get to an effector.
+    /// don't get to an effector. Works out which neurons are connected too.
     /// </summary>
     /// <remarks>
     /// By following connections, since neurons connected in a loop can be cut off from everything else and still have some.
@@ -111,14 +125,20 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
 
         List<ConnectionOrgan> connections = [.. body.GetOrgans<ConnectionOrgan>()];
 
-        var reached = GetReach(
-            body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && receptor.Constant != 0),
-            connections.ToLookup(connection => connection.Source, connection => connection.Target));
-        var useful = GetReach(
-            body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase),
-            connections.ToLookup(connection => connection.Target, connection => connection.Source));
+        List<IReceptor> receptors = [.. body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && receptor.Constant != 0)];
+        List<IEffector> effectors = [.. body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase)];
 
-        foreach (var neuron in neurons) neuron.IsUseless = !reached.Contains(neuron.Id) || !useful.Contains(neuron.Id);
+        // Everything that's on the way from a receptor to an effector by these.
+        HashSet<OrganId> between(List<ConnectionOrgan> connections)
+        {
+            var reached = GetReach(receptors, connections.ToLookup(connection => connection.Source, connection => connection.Target));
+            reached.IntersectWith(GetReach(effectors, connections.ToLookup(connection => connection.Target, connection => connection.Source)));
+
+            return reached;
+        }
+
+        var (useful, connected) = (between(connections), between([.. connections.Where(connection => !connection.IsBlank)]));
+        foreach (var neuron in neurons) (neuron.IsUseless, neuron.IsConnected) = (!useful.Contains(neuron.Id), connected.Contains(neuron.Id));
 
         var useless = neurons.Where(neuron => neuron.IsUseless).Select(neuron => neuron.Id).ToHashSet();
         foreach (var connection in connections) connection.IsUseless = useless.Contains(connection.Source) || useless.Contains(connection.Target);

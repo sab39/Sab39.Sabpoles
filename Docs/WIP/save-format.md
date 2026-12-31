@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 11, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 14, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
@@ -40,7 +40,7 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 11,
+  "format": 14,
   "mutations": [
     { "type": "Founder" },
     {
@@ -68,7 +68,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 11,
+  "format": 14,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
@@ -90,7 +90,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 11,
+  "format": 14,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -108,7 +108,8 @@ What a sabpole was born as. Shortened too.
     "thinkingDue": 0.012,
     "satisfactionAverage": 0.41,
     "outputs":     { "energy": 0.3, "eat": 0.63 },
-    "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
+    "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "push": 0.02 } },
+    "learning": { "chance": 0.004, "nudgeDue": 0.1, "trying": [{ "seed": 12345, "size": 0.02, "age": 2.4, "left": 0.6, "kept": 0.3 }] }
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 },
   "livingDue": 0.012,
@@ -125,14 +126,16 @@ What a sabpole was born as. Shortened too.
 - `drift` is how fast the water's carrying it, as of then. Without it, that's worked out afresh.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
-- `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
+- `push` for each connection is how far learning would have moved it since birth if plasticity never held it back, and `chance` is how far luck alone would have, squared. Between them they decide what's passed on.
+- `trying` is each lot of nudges it's trying out, all picked from `seed`: how long for, how much of them hasn't been judged yet, and how much learning's kept. Without `learning`, it starts again from nothing.
+- `history` is only for watching. Fin phase and mating signs are only for drawing, so they aren't
   saved.
 
 ## World
 
 ```json
 {
-  "format": 11,
+  "format": 14,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -183,7 +186,7 @@ What a sabpole was born as. Shortened too.
   eddies there are. Angles are in radians, `began` is in milliseconds and `life` in seconds. Without it, they're worked out afresh.
 - `plantBlocking`, from when plants blocked all currents alike and only where they grew, is ignored.
 - `nourishment` has a number for each grid square, row by row.
-- `trunkRadius` is only there for plants with trunks, and `bareFor`, how long there's been nothing else left, in seconds, only for bare ones.
+- `trunkRadius` is only there for plants with trunks, and `bareFor`, how long there's been nothing else left, in seconds, only for bare ones. So is `starvation`, how far they've got towards dying. Without it, that's 0.
 - `latelyFromLiving` and `latelyFromDying` have one for each square too: how much of what it's had from sabpoles still counts towards the most it can have. Without them, that's none.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
@@ -196,7 +199,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 11,
+  "format": 14,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

@@ -14,7 +14,5 @@ public sealed class FormMultiplyingNeuronMutation(MutationOrigin origin, Immutab
 
     public static float Likelihood => AnyLikelihood * 0.25f;
 
-    public static float GetLikelihoodFactor(MutationContext context) => SmallBrains.GetNeuronFactor(context);
-
     public static FormMultiplyingNeuronMutation? Create(MutationContext context) => IsUsed(context) ? new(context.CreateOrigin(), context.AddedBy, BlankWires.PickFor(context)) : null;
 }

@@ -30,7 +30,7 @@ population that lasts.
 Still to do: it should also be able to do what's wanted of warp: run a world until its population starts to boom or crash, and then try
 different settings from there, so that Claude can experiment at tipping points too.
 
-**Provisional choices.** The goals for population, generations and brains, two clusters or two species, over half having fins, a tail and three hidden neurons from two hours on, eyes only being a bonus, the four lengths of stage, and working in batches that Stuart
+**Provisional choices.** The goals for population, generations and brains, two clusters or two species, over half having fins, a tail and three connected neurons from two hours on, eyes only being a bonus, the four lengths of stage, and working in batches that Stuart
 looks at for cheating, are Stuart's. These are Claude's:
 
 - how many worlds each stage takes;

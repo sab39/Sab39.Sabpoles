@@ -11,11 +11,6 @@ public sealed record NewConnection(OrganId Target, float Weight)
     public static float PickWeight(World world, Random random) => random.NextGaussian() * world.Get<BrainSettings>().NewConnectionWeightSize;
 
     /// <summary>
-    /// Picks where a connection could go from a new receptor, or null if there's nowhere.
-    /// </summary>
-    public static NewConnection? Pick(World world, SabpoleBody body, Random random) => Pick(world, [.. body.GetOrgans<IEffector>().Where(effector => !effector.IsUseless)], random);
-
-    /// <summary>
     /// Picks where another connection could go from a receptor, or null if there's nowhere.
     /// </summary>
     public static NewConnection? Pick(World world, SabpoleBody body, IReceptor source, Random random)

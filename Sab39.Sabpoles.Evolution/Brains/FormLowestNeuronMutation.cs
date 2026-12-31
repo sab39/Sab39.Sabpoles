@@ -14,7 +14,5 @@ public sealed class FormLowestNeuronMutation(MutationOrigin origin, ImmutableArr
 
     public static float Likelihood => AnyLikelihood * 0.1f;
 
-    public static float GetLikelihoodFactor(MutationContext context) => SmallBrains.GetNeuronFactor(context);
-
     public static FormLowestNeuronMutation? Create(MutationContext context) => IsUsed(context) ? new(context.CreateOrigin(), context.AddedBy, BlankWires.PickFor(context, noticesZero: true)) : null;
 }

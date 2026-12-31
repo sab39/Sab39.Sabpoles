@@ -438,8 +438,8 @@ public sealed class WorldGrid
     public float FertileArea { get; private set; }
 
     /// <summary>
-    /// Fades every square's nourishment by <see cref="WorldRules.NourishmentFadePerSecond"/>, and
-    /// blends it towards the average of its four neighbours by
+    /// Fades every square's nourishment by <see cref="WorldRules.NourishmentFadePerSecond"/> and
+    /// <see cref="WorldRules.NourishmentLossPerSecond"/>, and blends it towards the average of its four neighbours by
     /// <see cref="WorldRules.NourishmentBlendPerSecond"/>, for <paramref name="seconds"/>. Then
     /// takes stock of how fertile the ground is.
     /// </summary>
@@ -447,6 +447,7 @@ public sealed class WorldGrid
     {
         var keep = float.Pow(1 - this.world.Rules.NourishmentFadePerSecond, seconds);
         var blend = 1 - float.Exp(-this.world.Rules.NourishmentBlendPerSecond * seconds);
+        var loss = this.world.Rules.NourishmentLossPerSecond * seconds;
         var stillLiving = float.Exp(-seconds / LivingCapTime);
         var stillDying = float.Exp(-seconds / this.world.Rules.DeathNourishmentCapTime);
 
@@ -456,7 +457,7 @@ public sealed class WorldGrid
             var neighbours = (this[column - 1, row].Nourishment + this[column + 1, row].Nourishment
                 + this[column, row - 1].Nourishment + this[column, row + 1].Nourishment) / 4;
 
-            this.nextNourishment[(row * Columns) + column] = keep * (square.Nourishment + (blend * (neighbours - square.Nourishment)));
+            this.nextNourishment[(row * Columns) + column] = float.Max(0, (keep * (square.Nourishment + (blend * (neighbours - square.Nourishment)))) - loss);
         }
 
         var total = 0f;

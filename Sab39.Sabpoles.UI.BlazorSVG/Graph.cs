@@ -1,8 +1,8 @@
 using System.Globalization;
 
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Organs;
-
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
@@ -28,8 +28,13 @@ public abstract record Graph(string Id, string Title)
         .. OfSpread("age", "Ages", new(Spread.Age, IsWhole: false, step => Time(AgeScale.SecondsAt(step))) { EndsAtPeak = true }),
         .. OfSpread("energy", "How full of energy", new(Spread.Energy, IsWhole: false, Percent) { Most = 20 }),
         .. OfSpread("bodySize", "Body sizes", new(Spread.BodySize, IsWhole: false, Tenths), "The radius each grows to."),
-        .. OrganMeasure.All.SelectMany(measure => OfSpread(measure.Name, measure.Title, new(Spread.Of(measure), measure.IsWhole, measure.IsWhole ? Whole : Tenths), measure.Note)),
-        new HuesOverTimeGraph("hueOverTime", "Hues over time") { Note = "How many sabpoles there have been of each hue, in that hue." },
+        .. OfSpread(
+            NeuronBase.Count.Name,
+            NeuronBase.Count.Title,
+            new(Spread.ConnectedNeurons, IsWhole: true, Whole) { Beside = new(Spread.Neurons, "connected", "all", Orange) },
+            "How many each has that are connected to both a receptor and an effector by connections that aren't blank, and how many it has in all. It goes by what they were born with, so learning only counts once it's been passed on."),
+        .. OrganMeasure.All.Where(measure => measure != NeuronBase.Count && measure != NeuronBase.ConnectedCount).SelectMany(measure => OfSpread(measure.Name, measure.Title, new(Spread.Of(measure), measure.IsWhole, measure.IsWhole ? Whole : Tenths), measure.Note)),
+        new HuesOverTimeGraph("hueOverTime", "Hues over time") { Note = "How many sabpoles there have been of each hue, from black for none up to that hue's full colour for the most there have ever been of any one." },
         new HuesNowGraph("hueNow", "Hues now") { Note = "How many sabpoles there are of each hue, in that hue." },
         .. OfSpread("pregnancy", "Pregnancy lengths", new(Spread.PregnancyLength, IsWhole: false, seconds => Time(seconds)), "How long each one under way takes, if it doesn't have to wait for food."),
         new SeriesGraph(
@@ -109,21 +114,27 @@ public abstract record Graph(string Id, string Title)
             [new("fins, tail and brain", Blue, (_, to) => 100 * to[Level.HaveFinsTailAndBrain]), new("and eyes", Orange, (_, to) => 100 * to[Level.HaveEverything])])
         {
             Format = value => $"{Number(value)}%",
-            Note = "How many have fins, a tail and at least three hidden neurons all at once, and how many of those have an eye too.",
+            Note = "How many have fins, a tail and at least three connected neurons all at once, and how many of those have an eye too.",
         },
         new SeriesGraph("clusters", "Clusters", [new("clusters", Green, (_, to) => to[Level.Clusters])]) { Note = "How many separate clusters of plants there are with at least 10 sabpoles living in them." },
         new SeriesGraph("nourishment", "Nourishment in the ground", [new("nourishment", Orange, (_, to) => to[Level.Nourishment])]),
         new SeriesGraph(
             "learning",
-            "Learning against random drift",
+            "How far weights have moved, learned or not",
             [
-                new("moved by learning", Blue, (_, to) => to[Level.LearnedDrift]),
-                new("moved at random", Orange, (_, to) => to[Level.RandomDrift]),
+                new("really learned", Blue, (_, to) => to[Level.LearnedMovement]),
+                new("not learned", Orange, (_, to) => to[Level.UnlearnedMovement]),
             ])
         {
-            Note = "How far each connection's weight has moved since birth, on average. Learning has to be a good part of it to mean much.",
+            IsStacked = true,
+            Note = "How far each connection's weight has moved since birth, on average, and how much of that is in connections that have really learned something. That's only those that would be passed on if they'd been blank: moved far enough to matter, and pushed by learning much further than it would by luck.",
         },
-        .. OfSpread("learnedShare", "How much of drift is learning", new(Spread.LearnedShare, IsWhole: false, Percent) { Most = 20 }, "The share of how far each one's weights have moved since birth that's from learning rather than at random."),
+        new SeriesGraph("learnedBeyondChance", "Connections learned beyond chance", [new("beyond chance", Blue, (_, to) => 100 * to[Level.ShareBeyondChance])])
+        {
+            Format = value => $"{Number(value)}%",
+            Note = "How many connections learning has pushed far enough past what chance would for a blank one to be passed on. By the usual setting, twice as far, about 5% would be by luck alone.",
+        },
+        .. OfSpread("learnedShare", "How much of what's changed is learned", new(Spread.LearnedShare, IsWhole: false, Percent) { Most = 20 }, "The share of how far each one's weights have moved since birth that's in connections that have really learned something."),
         new SeriesGraph("geneticDistance", "Genetic diversity", [new("average difference", Blue, (_, to) => KnownOnly(to[Level.GeneticDistance]))]) { Note = "How genetically different any two are, among 30 at a time." },
         new SeriesGraph("geneticGroups", "Genetic groups", [new("groups", Blue, (_, to) => KnownOnly(to[Level.GeneticGroups]))])
         {
@@ -223,7 +234,7 @@ public abstract record Graph(string Id, string Title)
 public sealed record AgeBandsGraph(string Id, string Title) : Graph(Id, Title);
 
 /// <summary>
-/// How many sabpoles there have been of each hue, in bands of that hue.
+/// How many sabpoles there have been of each hue, as a rainbow that's brighter the more there were.
 /// </summary>
 public sealed record HuesOverTimeGraph(string Id, string Title) : Graph(Id, Title);
 
@@ -280,6 +291,11 @@ public sealed record Series(string Name, string Colour, Func<Sample, Sample, flo
 public sealed record SpreadScale(Spread Spread, bool IsWhole, Func<float, string> Format)
 {
     /// <summary>
+    /// Something counted in the same steps to show along with it, if there is anything.
+    /// </summary>
+    public SpreadBeside? Beside { get; init; }
+
+    /// <summary>
     /// How many steps there always are, or null for as many as there have been any in.
     /// </summary>
     public int? Most { get; init; }
@@ -298,3 +314,12 @@ public sealed record SpreadScale(Spread Spread, bool IsWhole, Func<float, string
             ? first == last ? Format(first) : $"{Format(first)}–{Format(last)}"
             : $"{Format(first)}–{Format(last + 1)}";
 }
+
+/// <summary>
+/// Something to show along with what a graph is mostly of, to tell the two apart.
+/// </summary>
+/// <param name="Spread">What it is.</param>
+/// <param name="MainName">What to call what the graph is mostly of.</param>
+/// <param name="Name">What to call this.</param>
+/// <param name="Colour">What this is drawn in.</param>
+public sealed record SpreadBeside(Spread Spread, string MainName, string Name, string Colour);

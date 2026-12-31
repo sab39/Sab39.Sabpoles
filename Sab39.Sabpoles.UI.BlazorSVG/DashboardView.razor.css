@@ -187,6 +187,10 @@ h2 {
     margin-right: 0.4em;
 }
 
+.sabpoles-dashboard ::deep .bar-swatch {
+    background: #338ced;
+}
+
 .sabpoles-dashboard ::deep .gradient {
     display: inline-block;
     width: 8em;

@@ -101,6 +101,15 @@ public sealed class WorldRules
     public float NourishmentFadePerSecond { get; set; } = 1 / 60f;
 
     /// <summary>
+    /// How much nourishment each square loses a second on top of <see cref="NourishmentFadePerSecond"/>, however much it has, down to none.
+    /// </summary>
+    /// <remarks>
+    /// Next to nothing where there's much of it. But a fraction of hardly any is even less, so without this, what spreads and drifts into open water never quite goes.
+    /// </remarks>
+    [Rule("Nourishment")]
+    public float NourishmentLossPerSecond { get; set; } = 0.002f;
+
+    /// <summary>
     /// How quickly nourishment spreads out to the squares round it: the fraction of the difference
     /// between a square and the average of its four neighbours that goes per second, smoothing what's
     /// left in one place into a hill around it.
@@ -296,10 +305,21 @@ public sealed class WorldRules
     public float TrunkApparentSize { get; set; } = 0.1f;
 
     /// <summary>
-    /// How long a trunk lasts without enough nourishment to grow back, in seconds, not counting <see cref="RegrowthCooldown"/>. It starts again each time they do.
+    /// How long a trunk lasts without enough nourishment to grow back, in seconds, not counting <see cref="RegrowthCooldown"/>, where there's half as much as it needs. It starts again each
+    /// time it does grow back. How much there is makes it longer or shorter: see <see cref="TrunkStarvingSpeed"/>.
     /// </summary>
     [Rule("Trunks")]
     public float TrunkStarvingTime { get; set; } = 300;
+
+    /// <summary>
+    /// How many times as fast as <see cref="TrunkStarvingTime"/> says a trunk starves where there's no nourishment at all. The nearer there is to <see cref="RegrowthNourishment"/>, the slower,
+    /// evenly down to hardly at all where there's only just too little.
+    /// </summary>
+    /// <remarks>
+    /// So at 2, half as much as it needs is what makes it 1.
+    /// </remarks>
+    [Rule("Trunks")]
+    public float TrunkStarvingSpeed { get; set; } = 2;
 
     /// <summary>
     /// How many sabpoles the world has to reach before it stops founding them, and is left to itself.

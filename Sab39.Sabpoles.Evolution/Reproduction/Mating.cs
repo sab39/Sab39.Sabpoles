@@ -1,5 +1,6 @@
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Reproduction;
 
@@ -32,7 +33,7 @@ public static class Mating
             // How different they are only if it matters, since it takes a while to work out.
             var triesToFather = world.Randomness.Chance(father);
             var triesToMother = world.Randomness.Chance(mother)
-                && !world.Randomness.Chance(world.Get<ReproductionSettings>().DistantMotheringReluctance * GetInfertility(sabpole.Body, distance.Value));
+                && !world.Randomness.Chance(world.Get<ReproductionSettings>().DistantMotheringReluctance * GetInfertility(world, sabpole.Body, distance.Value));
 
             return new(father, mother, triesToFather, triesToMother);
         }
@@ -63,7 +64,7 @@ public static class Mating
         // A juvenile is off limits, even to an adult willing to try.
         if (!first.Body.IsAdult || !second.Body.IsAdult) return new(Outcome.NeitherTried, State.Undecided(first), State.Undecided(second));
 
-        Lazy<float> distance = new(() => GeneticDistance.Between(first.Phenotype, second.Phenotype, first.World));
+        Lazy<float> distance = new(() => first.GetGeneticDistance(second));
         var (firstState, secondState) = (State.Decide(first, distance), State.Decide(second, distance));
         var outcome = Pair(first, firstState, second, secondState, distance);
 
@@ -101,7 +102,7 @@ public static class Mating
         mother.Body.SignalMothering(father);
         mother.Body.SignalFatheredBy(father);
 
-        if (world.Randomness.Chance(GetInfertility(mother.Body, distance.Value))) return Outcome.Infertile;
+        if (world.Randomness.Chance(GetInfertility(world, mother.Body, distance.Value))) return Outcome.Infertile;
 
         mother.Brain.NoteWhatToPassOn();
         father.Brain.NoteWhatToPassOn();
@@ -113,12 +114,16 @@ public static class Mating
     }
 
     /// <summary>
-    /// The chance that a mother is infertile with a father this different from her: in proportion to how different he is, and
-    /// certain from her <see cref="SabpoleBody.FertileDistance"/> on.
+    /// The chance that a mother is infertile with a father this different from her: hardly any for one like her, half at her <see cref="SabpoleBody.HalfFertileDistance"/>, and soon nearly certain past that.
+    /// How suddenly is <see cref="ReproductionSettings.FertilitySteepness"/>.
     /// </summary>
+    /// <remarks>
+    /// So that those in the same place can nearly all breed, but once two populations have grown apart they hardly mix, and can go on growing apart.
+    /// </remarks>
+    /// <param name="world">The world they're in.</param>
     /// <param name="mother">The one that would be the mother. The father's own gene makes no difference.</param>
     /// <param name="distance">See <see cref="GeneticDistance"/>.</param>
-    public static float GetInfertility(SabpoleBody mother, float distance) => float.Min(1, distance / mother.FertileDistance.Value);
+    public static float GetInfertility(World world, SabpoleBody mother, float distance) => 1 - float.Exp2(-float.Pow(distance / mother.HalfFertileDistance.Value, world.Get<ReproductionSettings>().FertilitySteepness));
 
     /// <summary>
     /// Shows a try that found no partner for it: only one role, and if it tried both, the one it was

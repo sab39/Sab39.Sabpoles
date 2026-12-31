@@ -28,8 +28,6 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 
 ## Eyes
 
-- **Direction from eyes.** As well as how much it sees, each eye has an output for roughly which way
-  the average centre of everything it's seeing is, between all its rods and cones.
 - **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
   evolutionary value of their own.
 - **New eyes as data.** What a newly evolved eye looks like is data-driven, rather than by the settings in `VisionSettings`. One
@@ -49,8 +47,9 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 - **Principle: the more there is, the likelier some of it is lost**, so that creatures with bigger brains and more eyes
   are likelier to lose some of them.
 - **Principle: complexity stays if it pays off, not for its own sake.**
-- **Blank wires.** That new organs and neurons come with several random connections at zero that learning can make use of, and that those it doesn't are likelier to be lost, is Stuart's. How many, how plastic they are, how much has to be learned for one to be passed on, that they don't drift until then, and how much
+- **Blank wires.** That new organs and neurons come with several random connections at zero that learning can make use of, and that those it doesn't are likelier to be lost, is Stuart's. So is that one is only passed on if it's learned more than chance would, going by squared distances. How many, how plastic they are, how far past chance that has to be, that they don't drift until then, and how much
   likelier they are to be lost are Claude's.
+- **Neurons on blank wires.** That they form on those only rarely, and that blank wires should be lost fast enough that more receptors alone don't make for ever more wires, are Stuart's. The numbers for both are Claude's.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances are guesses. That neurons and connections should both be much likelier in a brain that barely has any is Stuart's. How much, and how quickly
@@ -96,11 +95,11 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   Still to work out is how the distance between birth and learned values should come into it. Random
   noise moves weights away from their birth values too, not only learning, and further the more plastic
   they are and the older the parent is.
-- How learning works, in numbers: nudges lasting a second, a tenth of each staying regardless, and a strength of 5. That random drift should be much less and learning stronger for the same cost, that nudges should
+- How learning works, in numbers: how big nudges are and how often they come, a tenth of each staying regardless, and a strength of 5. That each stays for a second or two before it's judged, and then fades by how things feel over the next, past zero if they feel bad, is Stuart's. That random drift should be much less and learning stronger for the same cost, that nudges should
   fade and credit go further back than one step, and that a gene should go very slowly from better or worse than usual towards satisfaction itself,
   is Stuart's.
 - What a newly evolved eye is like, other than the split between rods and the two kinds of cone, which is
-  Stuart's: its field of view, range, strength and connection, and how near is near.
+  Stuart's: its field of view, range and strength, and how near is near.
 - What weights a newly formed neuron's connections get. For now 1 in, and the replaced connection's
   weight out.
 - How fertility should go by distance. Distance itself is still to be worked out: see `mutations.md`.
@@ -116,6 +115,9 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   goes by change comparing with a recent average and forming beside a connection rather than replacing it,
   and how often each forms.
 - How much likelier a new eye is at the front.
+- How smells work in numbers: how far they reach, how much an unwilling sabpole smells, that they fade evenly and how several add up, that a good match means a likely fertile one, what each sense costs, and how often they come and go. That there are three that have to
+  evolve, each with a strength and a direction, and that better matches and willinger sabpoles smell stronger and from further away, is Stuart's. So is that nothing comes wired up any more.
+- That eyes and smells give directions by the way the sabpole is facing.
 
 Still to decide:
 

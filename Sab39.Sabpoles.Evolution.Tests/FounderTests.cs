@@ -33,19 +33,17 @@ public sealed class FounderTests
     }
 
     [TestMethod]
-    public void FinsAndTailComeWiredUp()
+    public void FinsAndTailDoNothingUntilSomethingIsLearned()
     {
         var founder = Founders.Create(TestWorld.Default, this.random);
         Assert.IsNull(founder.Body.GetOrgan<ThrustEffector>());
 
         var finned = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.IsGreaterThan(0, finned.GetOutput("thrust", ("plants", -1)));
-        Assert.IsLessThan(0, finned.GetOutput("thrust", ("plants", 1)));
+        Assert.AreEqual(0, finned.GetOutput("thrust", ("plants", -1), ("energy", 1)));
 
-        // Towards nourishment when it's hungry, and away when it's full.
         var tailed = finned.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.IsGreaterThan(0, tailed.GetOutput("turn", ("nourishment", 0.5f), ("energy", -0.8f)));
-        Assert.IsLessThan(0, tailed.GetOutput("turn", ("nourishment", 0.5f), ("energy", 0.8f)));
+        Assert.AreEqual(0, tailed.GetOutput("turn", ("plants", -1), ("energy", 1)));
+        Assert.IsEmpty(tailed.Body.GetOrgans<NeuronBase>());
         Assert.ContainsSingle(tailed.Body.GetOrgans<ThrustEffector>());
     }
 
@@ -55,17 +53,15 @@ public sealed class FounderTests
         var both = Founders.Create(TestWorld.Default, this.random).Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random).Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
 
         var tailed = both.Mutate<LoseFinsMutation>(FinsOrgan.UniqueId, this.random);
-        Assert.IsNotNull(tailed.GetConnection("plants", "thrust"));
+        Assert.IsNotEmpty(tailed.Body.GetOrgans<ConnectionOrgan>().Where(connection => connection.Target == ThrustEffector.UniqueId));
 
         var neither = tailed.Mutate<LoseTailMutation>(TailOrgan.UniqueId, this.random);
         Assert.IsNull(neither.Body.GetOrgan<ThrustEffector>());
         Assert.IsNull(neither.Body.GetOrgan<TurnEffector>());
-        Assert.IsTrue(neither.Body.GetOrgans<NeuronBase>().All(neuron => neuron.IsUseless));
 
-        // Everything's back if it's gained again.
         var regained = neither.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
-        Assert.IsFalse(Assert.ContainsSingle(regained.Body.GetOrgans<NeuronBase>()).IsUseless);
-        Assert.IsNotNull(regained.GetConnection(GainTailMutation.SteeringNeuronId, "turn"));
+        Assert.IsNotNull(regained.Body.GetOrgan<ThrustEffector>());
+        Assert.IsNotNull(regained.Body.GetOrgan<TurnEffector>());
     }
 
     [TestMethod]

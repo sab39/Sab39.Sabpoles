@@ -2,6 +2,7 @@ using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Smell;
 using Sab39.Sabpoles.Evolution.Vision;
 
 namespace Sab39.Sabpoles.Evolution.Tests;
@@ -18,23 +19,28 @@ public sealed class BlankWireTests
     private static List<ConnectionOrgan> GetBlank(Phenotype sabpole) => [.. sabpole.Body.GetOrgans<ConnectionOrgan>().Where(connection => connection.IsBlank)];
 
     [TestMethod]
-    public void NewFinsTailsAndEyesComeWithBlankWires()
+    public void NewReceptorsAndEffectorsComeWithNothingButBlankWires()
     {
         for (var i = 0; i < 50; i++)
         {
-            var fins = CreateFounder().Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
+            var founder = CreateFounder();
+            var fins = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
             Assert.HasCount(this.rules.BlankConnections, GetBlank(fins));
             Assert.IsTrue(GetBlank(fins).All(wire => wire.Target == ThrustEffector.UniqueId));
             Assert.IsTrue(GetBlank(fins).All(wire => wire.Plasticity.Value == this.rules.BlankPlasticity));
 
             var both = fins.Mutate<GainTailMutation>(SabpoleBody.UniqueId, this.random);
             Assert.HasCount(this.rules.BlankConnections, GetBlank(both).Where(wire => wire.Target == TurnEffector.UniqueId).ToList());
+            Assert.HasCount(this.rules.BlankConnections, GetBlank(both).Where(wire => wire.Target == ThrustEffector.UniqueId).ToList(), "It had thrust already.");
 
-            // The other wire it comes with can be to any of them, and these are all to somewhere else.
             var eye = both.Mutate<GainEyeMutation>(SabpoleBody.UniqueId, this.random);
-            var sensor = eye.Body.GetOrgans<SensorBase>().Single();
-            Assert.HasCount(this.rules.BlankConnections, GetBlank(eye).Where(wire => wire.Source == sensor.Id).ToList());
-            Assert.HasCount(this.rules.BlankConnections + 1, eye.Body.GetOrgans<ConnectionOrgan>().Where(wire => wire.Source == sensor.Id).ToList());
+            var smelling = eye.Mutate<GainNourishmentScentMutation>(SabpoleBody.UniqueId, this.random);
+            foreach (var receptor in smelling.Body.GetOrgans<ISense>().Where(sense => founder.Body.Find(sense.Id) is null))
+            {
+                Assert.HasCount(this.rules.BlankConnections, GetBlank(smelling).Where(wire => wire.Source == receptor.Id).ToList(), receptor.Id.Value);
+            }
+
+            Assert.HasCount(GetBlank(smelling).Count + founder.Body.GetOrgans<ConnectionOrgan>().Count(), smelling.Body.GetOrgans<ConnectionOrgan>().ToList());
         }
     }
 
@@ -66,23 +72,27 @@ public sealed class BlankWireTests
         var blank = GetBlank(parent).Select(wire => wire.Id).ToList();
         Brain brain = new(TestWorld.Default, parent.Body);
 
-        Phenotype have(float weight)
+        Phenotype have(float weight, float push)
         {
-            brain.Restore(new([], [.. blank.Select(id => (id, weight, 0f, weight))], null));
+            brain.Restore(new([], [.. blank.Select(id => (id, weight, 0f, push))], null, new(0.04f, 0, [])));
             brain.NoteWhatToPassOn();
             return Phenotype.ChildOf(parent, parent, TestWorld.Default, [], this.random);
         }
 
-        var unlearned = have(this.rules.BlankKeptWeight * 0.9f);
+        var unlearned = have(this.rules.BlankKeptWeight * 0.9f, 1);
         Assert.HasCount(blank.Count, GetBlank(unlearned));
 
-        var learned = have(0.4f);
+        // Chance would typically push it 0.2, so this is nothing special. Nor is anything that's gone the other way from where it was pushed.
+        Assert.HasCount(blank.Count, GetBlank(have(0.4f, 0.2f * this.rules.BlankKeptBeyondChance * 0.99f)));
+        Assert.HasCount(blank.Count, GetBlank(have(0.4f, -1)));
+
+        var learned = have(0.4f, 0.2f * this.rules.BlankKeptBeyondChance * 1.01f);
         Assert.IsEmpty(GetBlank(learned));
         Assert.AreEqual(0.4f * this.rules.LearnedInheritance, blank.Average(id => ((ConnectionOrgan)learned.Body.Find(id)!).Weight.Value), 0.1f);
     }
 
     [TestMethod]
-    public void BlankWiresAreLikelierToBeLostAndNothingFormsOnThem()
+    public void BlankWiresAreLikelierToBeLostAndNeuronsRarelyFormOnThem()
     {
         var sabpole = CreateFounder().Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
         var blank = GetBlank(sabpole)[0];
@@ -91,6 +101,21 @@ public sealed class BlankWireTests
         Assert.AreEqual(LoseConnectionMutation.Likelihood * this.rules.BlankLossBoost, lose.GetLikelihood(new(lose, TestWorld.Default, sabpole, blank, this.random)), 0.0001f);
 
         var form = (MutationType<FormAddingNeuronMutation>)MutationType<FormAddingNeuronMutation>.Instance;
-        Assert.IsNull(form.Create(new(form, TestWorld.Default, sabpole, blank, this.random)));
+        var used = sabpole.Body.GetOrgans<ConnectionOrgan>().First(connection => !connection.IsBlank);
+        Assert.AreEqual(
+            form.GetLikelihood(new(form, TestWorld.Default, sabpole, used, this.random)) * this.rules.BlankNeuronChance,
+            form.GetLikelihood(new(form, TestWorld.Default, sabpole, blank, this.random)),
+            0.00001f);
+
+        // It's still blank on the way out, and as easily learned.
+        var formed = sabpole.Mutate<FormAddingNeuronMutation>(blank.Id, this.random);
+        var neuron = Assert.ContainsSingle(formed.Body.GetOrgans<NeuronBase>());
+        Assert.AreEqual(1, formed.GetConnection(blank.Source, neuron.Id)!.Weight.Value);
+
+        var output = formed.GetConnection(neuron.Id, blank.Target)!;
+        Assert.IsTrue(output.IsBlank);
+        Assert.AreEqual(blank.Plasticity.Value, output.Plasticity.Value);
+        Assert.IsFalse(neuron.IsUseless);
+        Assert.IsFalse(neuron.IsConnected);
     }
 }

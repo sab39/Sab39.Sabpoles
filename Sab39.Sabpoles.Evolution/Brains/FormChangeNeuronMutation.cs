@@ -18,8 +18,6 @@ public sealed class FormChangeNeuronMutation(MutationOrigin origin, ImmutableArr
 
     public static float Likelihood => AnyLikelihood * 0.25f;
 
-    public static float GetLikelihoodFactor(MutationContext context) => SmallBrains.GetNeuronFactor(context);
-
     /// <remarks>
     /// Not on a connection from something that never changes.
     /// </remarks>

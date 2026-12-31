@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Reproduction;
@@ -78,6 +79,16 @@ public sealed class ReproductionSettings
     /// </summary>
     [Rule("Mating")]
     public float FailedMatingPush { get; set; } = 8;
+
+    /// <summary>
+    /// How suddenly fertility falls off as two sabpoles get more genetically different, around the mother's <see cref="SabpoleBody.HalfFertileDistance"/>. The higher it is, the more fertile
+    /// those less different than that are, and the less fertile those more different.
+    /// </summary>
+    /// <remarks>
+    /// At 4, those half as different as that are infertile 4% of the time, and those one and a half times as different 97%.
+    /// </remarks>
+    [Rule("Mating", Min = 0.1f, Max = 20)]
+    public float FertilitySteepness { get; set; } = 4;
 
     /// <summary>
     /// How much less likely a sabpole is to try to mother with one it's less likely to be fertile with. At 1, it's put off as often

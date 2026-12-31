@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
@@ -81,6 +82,55 @@ public sealed class Sabpole : IMover
     /// What it's called in a saved world, and stays called in any world it's put into. Empty until it comes into a world.
     /// </summary>
     public string Id { get; internal set; } = "";
+
+    // How different it is from others.
+
+    /// <summary>
+    /// What tells it apart from every other sabpole there's been in any world, including those that aren't in one. Only for looking it up by, since it isn't the same every run.
+    /// </summary>
+    private readonly long identity = Interlocked.Increment(ref lastIdentity);
+
+    private static long lastIdentity;
+
+    /// <summary>
+    /// How genetically different it is from each other sabpole that's come up so far, by <see cref="identity"/>.
+    /// </summary>
+    private readonly Dictionary<long, float> distances = [];
+
+    /// <summary>
+    /// The settings that <see cref="distances"/> were worked out with.
+    /// </summary>
+    private (float, float, float, float) distancesFor;
+
+    /// <summary>
+    /// How genetically different it is from another: see <see cref="GeneticDistance"/>. That's the same all their lives and takes a while to work out, so it's only done once for
+    /// each pair, unless the settings it goes by change.
+    /// </summary>
+    public float GetGeneticDistance(Sabpole other)
+    {
+        RefreshDistances();
+        if (this.distances.TryGetValue(other.identity, out var distance)) return distance;
+
+        // The same way round whichever asks, since adding up in another order can change the last bit, and a loaded world has to carry on exactly as it would have.
+        var (first, second) = other.Serial < Serial ? (other, this) : (this, other);
+        distance = GeneticDistance.Between(first.Phenotype, second.Phenotype, World);
+
+        other.RefreshDistances();
+        this.distances[other.identity] = distance;
+        other.distances[this.identity] = distance;
+
+        return distance;
+    }
+
+    private void RefreshDistances()
+    {
+        var (inheritance, brains) = (World.Get<InheritanceSettings>(), World.Get<BrainSettings>());
+        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize);
+        if (settings == this.distancesFor) return;
+
+        this.distances.Clear();
+        this.distancesFor = settings;
+    }
 
     // Where it is, and how it looks.
 
@@ -318,6 +368,13 @@ public sealed class Sabpole : IMover
         var (sin, cos) = float.SinCos(angle);
         return new(cos, sin);
     }
+
+    /// <summary>
+    /// Which way something is compared with the way it's facing: 0 straight ahead, up to 1 clockwise and down to -1 anticlockwise for right behind.
+    /// </summary>
+    /// <param name="way">The way to it in the world, however long that is. If that's zero, so is this.</param>
+    public float GetBearing(Vector2 way)
+        => way == Vector2.Zero ? 0 : float.Ieee754Remainder(float.Atan2(way.Y, way.X) - Rotation, float.Tau) / float.Pi;
 
     /// <summary>
     /// It's just started touching another sabpole.

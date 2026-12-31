@@ -54,18 +54,28 @@ public sealed class BrainSettings
     public float ChangeMemory { get; set; } = 2;
 
     /// <summary>
-    /// The standard deviation of the random nudge each weight gets every brain step, for learning to try out. Each fades
-    /// away over <see cref="NudgeMemory"/>, except for what learning keeps.
+    /// The standard deviation of each random nudge that a weight gets, for learning to try out. There are always several at once: see <see cref="NudgeInterval"/>.
     /// </summary>
     [Rule("Brains and learning")]
-    public float LearningNoiseSize { get; set; } = 0.01f;
+    public float NudgeSize { get; set; } = 0.02f;
 
     /// <summary>
-    /// How long a random nudge to a weight takes to fade, in seconds: the time constant of an exponential decay. Also how
-    /// far back learning gives credit, since what it learns from is whatever hasn't faded yet.
+    /// How long there is between one random nudge to a weight and the next, in seconds.
+    /// </summary>
+    [Rule("Brains and learning", Min = 0.01f)]
+    public float NudgeInterval { get; set; } = 0.25f;
+
+    /// <summary>
+    /// How long each random nudge to a weight stays before it's judged at all, in seconds, so that it's had time to make a difference to how things feel.
+    /// </summary>
+    [Rule("Brains and learning")]
+    public float NudgeHold { get; set; } = 2;
+
+    /// <summary>
+    /// How long each random nudge to a weight takes to fade away after that, in seconds. How things feel over that time is what it's judged by: how much of it is kept, or reversed.
     /// </summary>
     [Rule("Brains and learning", Min = 0.001f)]
-    public float NudgeMemory { get; set; } = 1;
+    public float NudgeFade { get; set; } = 1;
 
     /// <summary>
     /// How much of each random nudge to a weight stays for good, whether or not it did any good, as a fraction. This is
@@ -166,7 +176,7 @@ public sealed class BrainSettings
     /// The most hidden neurons a brain can have for another to be as much likelier as <see cref="FirstNeuronBoost"/> says.
     /// </summary>
     /// <remarks>
-    /// More than none, since a tail comes with one.
+    /// More than none, so that getting the first couple doesn't make the next much harder to get.
     /// </remarks>
     [Rule("Inheritance and mutation")]
     public int FullBoostNeurons { get; set; } = 2;
@@ -190,7 +200,7 @@ public sealed class BrainSettings
     public float ConnectionBoostHalving { get; set; } = 5;
 
     /// <summary>
-    /// How many <see cref="BlankWires"/> a new eye, rods, cone, fins or tail comes with.
+    /// How many <see cref="BlankWires"/> each new receptor or effector comes with, which is all it's connected by. An eye or a sense of smell has several receptors.
     /// </summary>
     [Rule("Inheritance and mutation")]
     public int BlankConnections { get; set; } = 4;
@@ -211,16 +221,35 @@ public sealed class BrainSettings
     public float BlankPlasticity { get; set; } = 0.3f;
 
     /// <summary>
-    /// How far from zero learning has to have taken a blank connection's weight for it to be passed on. Any less, and children get it still blank.
+    /// How far from zero a blank connection's weight has to have got for it to be passed on. Any less, and children get it still blank. It has to be by more than luck, too: see
+    /// <see cref="BlankKeptBeyondChance"/>.
     /// </summary>
     [Rule("Inheritance and mutation")]
     public float BlankKeptWeight { get; set; } = 0.1f;
 
     /// <summary>
+    /// How many times as far as chance alone typically would learning has to have pushed a blank connection's weight for it to be passed on.
+    /// </summary>
+    /// <remarks>
+    /// At 2, about one in 20 that haven't really learned anything still get that far, and at 3, about one in 400.
+    /// </remarks>
+    [Rule("Inheritance and mutation")]
+    public float BlankKeptBeyondChance { get; set; } = 2;
+
+    /// <summary>
+    /// How likely a neuron is to form on a connection that's still blank, compared with any other.
+    /// </summary>
+    /// <remarks>
+    /// Rare, since there are a lot of those, and each new neuron brings more. One that does passes nothing on until something's learned.
+    /// </remarks>
+    [Rule("Inheritance and mutation")]
+    public float BlankNeuronChance { get; set; } = 0.1f;
+
+    /// <summary>
     /// How many times as likely as others a connection that's still blank is to be lost.
     /// </summary>
     [Rule("Inheritance and mutation")]
-    public float BlankLossBoost { get; set; } = 4;
+    public float BlankLossBoost { get; set; } = 8;
 
     /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.

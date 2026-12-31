@@ -83,16 +83,17 @@ internal sealed record EddyFile(float[] Centre, float Radius, bool IsClockwise, 
 /// <param name="AreaAfterGrowing">How big it was when it last grew.</param>
 /// <param name="TrunkRadius">How far its trunk reaches, or null if it hasn't got one.</param>
 /// <param name="BareFor">How long there's been nothing of it but its trunk, in seconds, or null if there's more.</param>
+/// <param name="Starvation">See <see cref="Plant.Starvation"/>, or null for a plant with more to it than its trunk.</param>
 /// <param name="RootRadius">What its trunk was called at first. Only read.</param>
-internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing, float? TrunkRadius = null, float? BareFor = null, float? RootRadius = null)
+internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing, float? TrunkRadius = null, float? BareFor = null, float? RootRadius = null, float? Starvation = null)
 {
     public static PlantFile From(Plant plant)
-        => new(Files.FromVector(plant.Position), plant.Radius, plant.Freshness, plant.IsGrowing, plant.AreaAfterGrowing, plant.HasTrunk ? plant.TrunkRadius : null, plant.BareFor);
+        => new(Files.FromVector(plant.Position), plant.Radius, plant.Freshness, plant.IsGrowing, plant.AreaAfterGrowing, plant.HasTrunk ? plant.TrunkRadius : null, plant.BareFor, Starvation: plant.IsBare ? plant.Starvation : null);
 
     public Plant ToPlant(World world)
     {
         Plant plant = new(world, Files.ToVector(Position), Radius);
-        plant.Restore(Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius ?? RootRadius ?? 0, BareFor);
+        plant.Restore(Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius ?? RootRadius ?? 0, BareFor, Starvation ?? 0);
 
         return plant;
     }
@@ -159,12 +160,25 @@ internal sealed record BrainFile(
     float ThinkingDue,
     OrderedDictionary<string, float> Outputs,
     OrderedDictionary<string, ConnectionStateFile> Connections,
-    float? SatisfactionAverage = null);
+    float? SatisfactionAverage = null,
+    LearningFile? Learning = null);
+
+/// <param name="Chance">How far chance alone would have had learning push any one weight, squared, by what it's finished trying out.</param>
+/// <param name="NudgeDue">How long until it tries out some more, in seconds.</param>
+/// <param name="Trying">What it's trying out.</param>
+internal sealed record LearningFile(float Chance, float NudgeDue, NudgesFile[] Trying);
+
+/// <param name="Seed">What they were picked from.</param>
+/// <param name="Size">Their standard deviation.</param>
+/// <param name="Age">How long they've been tried out for, in seconds.</param>
+/// <param name="Left">How much of them hasn't been judged yet.</param>
+/// <param name="Kept">How much of them learning has kept.</param>
+internal sealed record NudgesFile(int Seed, float Size, float Age, float Left, float Kept);
 
 /// <param name="Weight">What it is now.</param>
 /// <param name="Nudge">What's being tried out on top of that.</param>
-/// <param name="Learned">How far learning has moved it since birth.</param>
-internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Learned = 0);
+/// <param name="Push">How far learning would have moved it since birth if plasticity never held it back.</param>
+internal sealed record ConnectionStateFile(float Weight, float Nudge = 0, float Push = 0);
 
 internal sealed record HistoryFile(float StartingEnergy, float Eaten, OrderedDictionary<string, float> Spent, int Mothered = 0, int Fathered = 0);
 
@@ -231,7 +245,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 11;
+    public const int Format = 14;
 
     /// <summary>
     /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.

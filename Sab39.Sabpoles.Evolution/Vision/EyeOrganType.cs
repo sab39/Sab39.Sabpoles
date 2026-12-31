@@ -16,6 +16,8 @@ namespace Sab39.Sabpoles.Evolution.Vision;
 ///
 /// What its rods and cones each make of that is up to them: see <see cref="SensorBase.GetResponse"/>.
 ///
+/// The way to everything it sees is averaged too, by how strongly all its rods and cones between them respond to each thing.
+///
 /// Bare trunks look smaller than they are: see <see cref="WorldRules.TrunkApparentSize"/>. Distances are the short way round the wrapping world.
 /// </remarks>
 public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
@@ -29,6 +31,7 @@ public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
     private static void Look(Sabpole sabpole, EyeOrgan eye)
     {
         foreach (var sensor in eye.Sensors) sensor.Seen = 0;
+        eye.Source = Vector2.Zero;
 
         var grid = sabpole.World.Grid;
         var (position, range) = (sabpole.Position, eye.Range.Value);
@@ -61,8 +64,18 @@ public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
         // All there is to see, if the eye's inside it.
         var size = radius / float.Max(distance, radius);
         var seen = size * centrality;
-        foreach (var sensor in eye.Sensors) sensor.Seen += sensor.GetResponse(seen, thing);
+
+        var total = 0f;
+        foreach (var sensor in eye.Sensors)
+        {
+            var response = sensor.GetResponse(seen, thing);
+            sensor.Seen += response;
+            total += response;
+        }
+
+        if (distance > 0) eye.Source += offset * (total / distance);
     }
+
     /// <summary>
     /// How near the middle of an eye's field something is, from 1 in the middle to 0 at the edge
     /// and beyond, given how far off the middle it is and how wide the field is, both in degrees.
@@ -87,5 +100,5 @@ public sealed class EyeOrganType : OrganType<EyeOrgan>, ISensingOrganType
     /// What the eyes cost is shared out evenly, so that it doesn't matter which came first.
     /// </remarks>
     public override float GetComplexity(OrganCostContext context)
-        => context.Organs.Sum(eye => eye.Children.Count) * GetBurden(context) / context.Organs.Count;
+        => context.Organs.Sum(eye => eye.Children.OfType<SensorBase>().Count()) * GetBurden(context) / context.Organs.Count;
 }

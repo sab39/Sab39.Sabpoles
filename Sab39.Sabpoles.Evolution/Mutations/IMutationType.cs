@@ -25,6 +25,11 @@ public interface IMutationType : IEntityType<IMutation, IMutationType>
     float DistanceWeight => 1;
 
     /// <summary>
+    /// How many times as much as others mutations of this type usually change hue: see <see cref="Hues.ShiftSize"/>.
+    /// </summary>
+    float HueShiftScale => 1;
+
+    /// <summary>
     /// Gives an organ its chance of a mutation of this type: a new one if it happens, or null if it doesn't, for whatever reason.
     /// </summary>
     IMutation? GetMutationFor(MutationContext context);
