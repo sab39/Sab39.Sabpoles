@@ -22,7 +22,7 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 | `PopulationHistory` taking stock once a simulated second | 2% |
 
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
-- **Learning goes through every connection**, so it costs more as brains grow.
+- **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.
 - **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`. It's in `Team Tools\DiagnosticsHub\Collector` in
   Visual Studio's folder. The result opens in Visual Studio, or `expandDiagSession` gets an `.etl` file out of it, which the TraceEvent library can read. Let a world run for a while before attaching, since .NET hasn't optimized everything

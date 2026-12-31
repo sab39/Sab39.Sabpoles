@@ -3,11 +3,8 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Movement;
 
 /// <summary>
-/// How fast a sabpole wants to turn, from -1 to 1: positive is clockwise on screen.
+/// How hard a sabpole turns, from -1 to 1 for as hard as its <see cref="TailOrgan"/> can: positive is clockwise on screen.
 /// </summary>
-/// <remarks>
-/// That's the speed it aims for, not how hard it pushes, which is as hard as that takes and its <see cref="TailOrgan"/> can.
-/// </remarks>
 [Organ]
 public sealed class TurnEffector(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<TurnEffector>, IEffector
 {

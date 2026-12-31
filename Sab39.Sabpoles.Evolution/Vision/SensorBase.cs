@@ -25,7 +25,7 @@ public abstract class SensorBase(OrganContext context) : OrganBase<EyeOrgan>(con
     /// <summary>
     /// How strongly it responds to something in view.
     /// </summary>
-    /// <param name="seen">How near and how central it is, from 0 to 1.</param>
+    /// <param name="seen">How big it looks and how central it is, together, from 0 to 1.</param>
     /// <param name="thing">What it is.</param>
     public abstract float GetResponse(float seen, IThing thing);
 

@@ -89,6 +89,9 @@ public interface IOrgan<TSelf> : IOrgan, IEntity<TSelf, IOrgan, IOrganType>
     /// <inheritdoc cref="IOrganType.GetDriftSize"/>
     static virtual float GetDriftSize(World world, GeneType gene) => gene.DriftSize;
 
+    /// <inheritdoc cref="IOrganType.IsDriftless"/>
+    static virtual bool IsDriftless(GeneType type, Gene gene) => false;
+
     // What they cost. A base class can say for everything that derives from it.
 
     /// <inheritdoc cref="IOrganType.CostGroup"/>

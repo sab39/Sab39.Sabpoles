@@ -63,7 +63,9 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             [.. sabpoles.Select(sabpole => sabpole.Id)],
             [.. pairs.Select(pair => new[] { ids[pair.Item1], ids[pair.Item2] })],
             BalancingFile.From(World.Balancing, uncounted),
-            CurrentsFile.From(currents));
+            CurrentsFile.From(currents),
+            [.. Grid.Squares.Select(square => square.LatelyFromLiving)],
+            [.. Grid.Squares.Select(square => square.LatelyFromDying)]);
 
         return new(world, World, sabpoles);
     }
@@ -81,6 +83,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var world = saved.File;
 
         foreach (var (i, nourishment) in (world.Nourishment ?? []).Index()) Grid.Squares[i].Nourishment = nourishment;
+        foreach (var (i, lately) in (world.LatelyFromLiving ?? []).Index()) Grid.Squares[i].LatelyFromLiving = lately;
+        foreach (var (i, lately) in (world.LatelyFromDying ?? []).Index()) Grid.Squares[i].LatelyFromDying = lately;
         foreach (var plant in world.Plants ?? []) Grid.AddPlant(plant.ToPlant(World));
 
         foreach (var sabpole in saved.Sabpoles)
@@ -339,7 +343,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         if (!sabpole.IsDead) return;
 
-        Grid.Enrich(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
+        Grid.EnrichByDying(sabpole.Position, World.Rules.DeathNourishmentPerArea * sabpole.Area);
         RemoveLiving(living);
         Deaths++;
         Died?.Invoke(this, sabpole);
@@ -454,16 +458,30 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         FindRoom(step);
 
         List<Plant> gone = [];
+        List<Plant> starved = [];
         foreach (var square in Grid.Squares)
         {
             foreach (var plant in square.Plants)
             {
-                if (plant.IsGrowing) Grow(plant, step); else Wither(plant, step);
-                if (plant.IsGone) gone.Add(plant);
+                if (plant.IsBare)
+                {
+                    plant.Wait(step);
+                    if (!TryRegrow(plant) && plant.HasTrunkStarved) starved.Add(plant);
+                }
+                else
+                {
+                    if (plant.IsGrowing) Grow(plant, step); else Wither(plant, step);
+                    if (plant.IsGone) gone.Add(plant);
+                }
             }
         }
 
-        foreach (var plant in gone) Grid.RemovePlant(plant);
+        foreach (var plant in gone) Grid.ClearAway(plant);
+        foreach (var plant in starved)
+        {
+            Grid.Enrich(plant.Position, World.Rules.DyingTrunkNourishmentPerArea * Circle.Area(plant.TrunkRadius));
+            Grid.RemovePlant(plant);
+        }
 
         Grid.UpdateLargestPlantRadius();
         Grid.CarryNourishment(currents, step);
@@ -490,7 +508,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// Works out how much room every growing plant has, as far as it could grow this step.
+    /// Works out how much room every growing plant has, as far as it could grow this step, and all bare trunks, as far as they could grow back.
     /// </summary>
     /// <remarks>
     /// Finding each pair once, in the same way as <see cref="Collide"/>, before any of them grow. So two growing towards each other can overlap by as much as they
@@ -503,8 +521,8 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         {
             foreach (var plant in square.PlantList)
             {
-                plant.Room = plant.IsGrowing ? plant.RadiusAfterGrowing(seconds) + 1 : 0;
-                (largest, most) = (float.Max(largest, plant.Radius), float.Max(most, plant.Room));
+                plant.Room = plant.IsGrowing ? plant.RadiusAfterGrowing(seconds) + 1 : plant.IsBare ? World.Rules.SeedlingRadius : 0;
+                (largest, most) = (float.Max(largest, plant.Extent), float.Max(most, plant.Room));
             }
         }
 
@@ -525,7 +543,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
                 foreach (var first in here)
                 {
-                    if (!IsInReach(first.PositionInSquare, offset, float.Max(first.Room + largest, first.Radius + most))) continue;
+                    if (!IsInReach(first.PositionInSquare, offset, float.Max(first.Room + largest, first.Extent + most))) continue;
 
                     foreach (var second in there) ShareRoom(first, second, offset + second.PositionInSquare - first.PositionInSquare);
                 }
@@ -534,20 +552,20 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// Leaves each of two plants only as much room as there is before it would touch the other.
+    /// Leaves each of two plants only as much room as there is before it would touch the other or its trunk.
     /// </summary>
     private static void ShareRoom(Plant first, Plant second, Vector2 offset)
     {
-        if (!first.IsGrowing && !second.IsGrowing) return;
+        if (first.IsDying && second.IsDying) return;
 
         var distance = offset.Length();
-        first.Room = float.Min(first.Room, distance - second.Radius);
-        second.Room = float.Min(second.Room, distance - first.Radius);
+        first.Room = float.Min(first.Room, distance - second.Extent);
+        second.Room = float.Min(second.Room, distance - first.Extent);
     }
 
     /// <summary>
     /// Grows a plant as far as it has room to, and pays the ground under it for the growth: dearer
-    /// the bigger it already is. Ground that can't pay stops it growing for good.
+    /// the bigger it already is. Ground that can't pay stops it growing, except that growing back onto its trunk costs less and doesn't stop for that.
     /// </summary>
     private void Grow(Plant plant, float seconds)
     {
@@ -556,33 +574,54 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         Grid.NotePlantGrowth(plant);
         Grid.NoteChanged(plant);
-
+        var isGrowingBack = plant.HasTrunk && !plant.IsGrowingTrunk;
         var cost = World.Rules.GrowthNourishmentPerArea * (1 + (plant.Area / World.Rules.GrowthCostDoublingArea)) * gained;
-        if (Grid.Deplete(plant.Position, cost) < cost) plant.StopGrowing();
+        if (isGrowingBack) cost *= World.Rules.RegrowthCost;
+
+        if (Grid.Deplete(plant.Position, cost) < cost && !isGrowingBack) plant.StopGrowing();
+    }
+
+    /// <summary>
+    /// Has a plant grow back from its bare trunk, if it's waited long enough and the ground is nourished enough.
+    /// </summary>
+    private bool TryRegrow(Plant plant)
+    {
+        var rules = World.Rules;
+        if (!plant.IsReadyToRegrow || Grid.At(plant.Position).Nourishment < rules.RegrowthNourishment) return false;
+
+        // Hardly ever, since nothing else grows over trunks. Any smaller and it would be gone again straight away.
+        if (plant.Room < rules.SeedlingRadius / 2) return false;
+
+        plant.Regrow(plant.Room);
+        Grid.NotePlantGrowth(plant);
+        Grid.NoteChanged(plant);
+
+        return true;
     }
 
     /// <summary>
     /// Lets a dying plant die a little more, giving back nourishment to the ground under it as it
-    /// goes.
+    /// goes: less if it has a trunk, which gives some back when it dies itself.
     /// </summary>
     private void Wither(Plant plant, float seconds)
     {
         var lost = plant.Wither(seconds);
         if (lost <= 0) return;
 
-        Grid.Enrich(plant.Position, World.Rules.DyingNourishmentPerArea * plant.Area * lost);
+        var perArea = plant.HasTrunk ? World.Rules.TrunkedDyingNourishmentPerArea : World.Rules.DyingNourishmentPerArea;
+        Grid.Enrich(plant.Position, perArea * plant.Area * lost);
         Grid.NoteChanged(plant);
     }
 
     /// <summary>
-    /// How big a new plant at <paramref name="position"/> could be before it touched any other, up to <paramref name="limit"/>: zero or less if it is already
+    /// How big a new plant at <paramref name="position"/> could be before it touched any other or its trunk, up to <paramref name="limit"/>: zero or less if it is already
     /// inside one.
     /// </summary>
     private float Room(Vector2 position, float limit)
     {
         var room = limit;
 
-        foreach (var (other, offset) in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius)) room = float.Min(room, offset.Length() - other.Radius);
+        foreach (var (other, offset) in Grid.PlantsNear(position, limit + Grid.LargestPlantRadius)) room = float.Min(room, offset.Length() - other.Extent);
 
         return room;
     }
@@ -707,7 +746,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// How much of the world plants cover, as a fraction, a dying one counting for less the less fresh it is.
+    /// How much of the world plants cover, as a fraction, a dying one counting for less the less fresh it is, but never for less than its trunk.
     /// </summary>
     private float GetPlantCover()
     {
@@ -717,7 +756,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             if (square.PlantList.Count == 0) continue;
 
             var here = 0.0;
-            foreach (var plant in square.PlantList) here += plant.FreshArea;
+            foreach (var plant in square.PlantList) here += float.Max(plant.FreshArea, Circle.Area(plant.TrunkRadius));
             area += (float)here;
         }
 

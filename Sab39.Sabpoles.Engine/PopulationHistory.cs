@@ -3,6 +3,7 @@ using Sab39.Sabpoles.Engine.Saving;
 using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Engine;
 
@@ -45,6 +46,9 @@ public enum Total
 /// </summary>
 public enum Level
 {
+    /// <summary>
+    /// Not counting bare trunks.
+    /// </summary>
     Plants,
 
     /// <summary>
@@ -95,6 +99,16 @@ public enum Level
     /// The same, but whether or not they had an eye.
     /// </summary>
     HaveFinsTailAndBrain,
+
+    /// <summary>
+    /// How many plants had trunks, those with nothing else left included. 0 if that wasn't recorded, too.
+    /// </summary>
+    Trunks,
+
+    /// <summary>
+    /// How many of those had nothing else left.
+    /// </summary>
+    BareTrunks,
 }
 
 /// <summary>
@@ -370,9 +384,12 @@ public sealed class PopulationHistory : IChangeNotifier
 
         float average(Func<(float Learned, float Random), float> valueOf) => drifts.Count > 0 ? drifts.Average(valueOf) : 0;
 
+        int countPlants(Func<Plant, bool> matches) => space.Grid.Squares.Sum(square => square.Plants.Count(matches));
+        var bareTrunks = countPlants(plant => plant.IsBare);
+
         float[] levels =
         [
-            space.Grid.PlantCount,
+            space.Grid.PlantCount - bareTrunks,
             space.Grid.Squares.Sum(square => square.Plants.Sum(plant => plant.FreshArea)),
             space.Grid.Squares.Sum(square => square.Nourishment),
             average(drift => drift.Learned),
@@ -384,6 +401,8 @@ public sealed class PopulationHistory : IChangeNotifier
             Clusters.Count(space.Grid, space.World.Rules),
             sabpoles.Count(Spread.HasEverything) / float.Max(1, sabpoles.Count),
             sabpoles.Count(Spread.HasFinsTailAndBrain) / float.Max(1, sabpoles.Count),
+            countPlants(plant => plant.HasTrunk),
+            bareTrunks,
         ];
 
         // Rounded, since there's no use in more and it all gets saved.

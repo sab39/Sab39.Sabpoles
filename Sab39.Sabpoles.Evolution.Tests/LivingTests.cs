@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
@@ -55,13 +57,18 @@ public sealed class LivingTests
     [TestMethod]
     public void EffortCostsTheSameWheneverItHappens()
     {
-        // It has to push hard against being spun, but only for one tick.
-        static float spend(int spunAt)
+        // On a plant, where it holds still, it has to push hard against being knocked, but only for one tick.
+        static float spend(int knockedAt)
         {
             var sabpole = CreateWithTail();
-            RunUntilPaid(sabpole, tick => sabpole.AngularVelocity = tick == spunAt ? 5 : 0);
+            sabpole.World.Grid.AddPlant(new(sabpole.World, sabpole.Position, 5));
+            for (var i = 0; i < 5; i++) RunUntilPaid(sabpole, _ => sabpole.Velocity = Vector2.Zero);
+            Assert.IsGreaterThan(0, sabpole.Holding);
 
-            return sabpole.GetSpent(TailOrgan.Turning);
+            var before = sabpole.GetSpent(ThrustEffector.Swimming);
+            RunUntilPaid(sabpole, tick => sabpole.Velocity = tick == knockedAt ? new(5, 0) : Vector2.Zero);
+
+            return sabpole.GetSpent(ThrustEffector.Swimming) - before;
         }
 
         var never = spend(0);

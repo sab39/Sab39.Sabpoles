@@ -330,7 +330,7 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
     {
         t = now,
         population = sabpoles.Count,
-        plants = space.Grid.Squares.Sum(square => square.Plants.Count),
+        plants = allPlants(space).Count,
         clusters = Clusters.Count(space.Grid, space.World.Rules),
         founding = space.IsFounding,
         foundersSpawned = space.FoundersSpawned,
@@ -400,7 +400,8 @@ static void report(SabpolesSpace space, SabpolesSession session, CollisionTally 
     tally.Print();
 }
 
-static List<Plant> allPlants(SabpolesSpace space) => [.. space.Grid.Squares.SelectMany(square => square.Plants)];
+// Not counting bare trunks.
+static List<Plant> allPlants(SabpolesSpace space) => [.. space.Grid.Squares.SelectMany(square => square.Plants).Where(plant => !plant.IsBare)];
 
 static void traitLine(string organ, GeneType trait, List<float> values, List<float> dimorphisms)
 {

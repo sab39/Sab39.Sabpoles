@@ -153,7 +153,8 @@ What a sabpole was born as. Shortened too.
   },
   "nourishment": [0, 0.3, "..."],
   "plants": [
-    { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 }
+    { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 },
+    { "position": [104.2, 91.7], "radius": 0, "freshness": 0, "isGrowing": false, "areaAfterGrowing": 0, "trunkRadius": 0.9, "bareFor": 3.2 }
   ],
   "sabpoles": ["mwpxjdlu", "qhvtkzra"],
   "touching": [["mwpxjdlu", "qhvtkzra"]]
@@ -170,6 +171,9 @@ What a sabpole was born as. Shortened too.
 - `complexityPerPart`, from before size and complexity stopped compounding, is read as `pregnancySecondsPerPart` and `birthCostPerPart`:
   what each came to for one of the world's own founders as it's born.
 - `pregnancyPatience`, from when that was in seconds, is ignored, and so is `pregnancySecondsPerArea` along with it, since they only made sense together.
+- Settings and `rootRadius` from when trunks were called roots are read as what they're called now.
+- `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
+- `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.
 - `untilDrop` is how long it would be until nourishment next drops if there weren't any plants. `isDropping`, from when it could stop, is ignored.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `balancing` is how fast the population has been growing, as a fraction a second, how many times as plentiful as usual balancing is making energy,
@@ -179,6 +183,8 @@ What a sabpole was born as. Shortened too.
   eddies there are. Angles are in radians, `began` is in milliseconds and `life` in seconds. Without it, they're worked out afresh.
 - `plantBlocking`, from when plants blocked all currents alike and only where they grew, is ignored.
 - `nourishment` has a number for each grid square, row by row.
+- `trunkRadius` is only there for plants with trunks, and `bareFor`, how long there's been nothing else left, in seconds, only for bare ones.
+- `latelyFromLiving` and `latelyFromDying` have one for each square too: how much of what it's had from sabpoles still counts towards the most it can have. Without them, that's none.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.

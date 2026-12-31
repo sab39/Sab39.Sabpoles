@@ -39,17 +39,18 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
   near-zero weight on its connections come to much the same thing, so only one of them needs to
   start low. How much of a head start it gets is part of the data, down to none at all, to see what
   can evolve from there.
+- **Maybe stronger signals.** What eyes see got much weaker when they started going by how big things look. We might want to bump the signal up, so that it averages out closer to what it was before.
 - **Detecting patterns.** Once creatures can have patterns (spots and stripes, in `sabpoles.md`),
   eyes should be able to evolve the ability to detect them, and to perceive several colours on one
   creature.
-- **Size in sight.** The signal depends on how big the thing seen is, as radius over distance (its
-  perceived angle), so a creature, being much bigger than a plant, gives a much stronger signal.
 
 ## Mutation and reproduction
 
 - **Principle: the more there is, the likelier some of it is lost**, so that creatures with bigger brains and more eyes
   are likelier to lose some of them.
 - **Principle: complexity stays if it pays off, not for its own sake.**
+- **Blank wires.** That new organs and neurons come with several random connections at zero that learning can make use of, and that those it doesn't are likelier to be lost, is Stuart's. How many, how plastic they are, how much has to be learned for one to be passed on, that they don't drift until then, and how much
+  likelier they are to be lost are Claude's.
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
   chances are guesses. That neurons and connections should both be much likelier in a brain that barely has any is Stuart's. How much, and how quickly

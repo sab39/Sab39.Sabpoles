@@ -1,13 +1,24 @@
 @using System.Globalization
 @inherits ChangeSubscribingViewBase<Plant>
 
-@* One plant: green while it's alive, fading to brown as it dies. Redrawn straight away whenever it's
+@* One plant, on top of its trunk if it has any, with an outline of that over it: green while it's alive, fading to brown as it dies. Redrawn straight away whenever it's
    eaten, since that's quick enough to see, and otherwise only when its square refreshes, which is at
    most once a second, or while the whole world is only drawn that often. *@
 @{
     this.drawnFor = Refresh;
 }
-<circle class="plant" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.Radius)" style="@Fill" />
+@if (Plant.HasTrunk)
+{
+    <circle class="trunk" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.TrunkRadius)" fill="hsl(28 38% 22%)" />
+}
+@if (!Plant.IsBare)
+{
+    <circle class="plant" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.Radius)" style="@Fill" />
+    @if (Plant.HasTrunk)
+    {
+        <circle class="trunk-outline" cx="@Number(Plant.Position.X)" cy="@Number(Plant.Position.Y)" r="@Number(Plant.TrunkRadius)" fill="none" stroke="hsl(28 38% 22%)" stroke-width="0.12" />
+    }
+}
 
 @code {
     [Parameter]

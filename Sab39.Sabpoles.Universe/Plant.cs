@@ -5,7 +5,7 @@ using Sab39.Core.Components;
 namespace Sab39.Sabpoles.Universe;
 
 /// <summary>
-/// Food: a disc that grows until it can't, then slowly dies, and shrinks as it is eaten.
+/// Food: a disc that grows until it can't, then slowly dies, and shrinks as it is eaten. One that gets big enough has a trunk, which it grows back from.
 /// </summary>
 /// <remarks>
 /// Not a game object: just data, kept in the grid square its centre is in. Nothing ever moves a
@@ -58,6 +58,55 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
 
     public float Area => Circle.Area(Radius);
 
+    // Its trunk.
+
+    /// <summary>
+    /// How far its trunk reaches, or 0 if it hasn't got one. It never shrinks.
+    /// </summary>
+    public float TrunkRadius { get; private set; }
+
+    public bool HasTrunk => TrunkRadius > 0;
+
+    /// <summary>
+    /// How long there's been nothing of it but its trunk, in seconds, or null if there's more to it than that.
+    /// </summary>
+    internal float? BareFor { get; private set; }
+
+    /// <summary>
+    /// Whether there's nothing of it but its trunk, which can't be eaten.
+    /// </summary>
+    public bool IsBare => BareFor is not null;
+
+    /// <summary>
+    /// How far it reaches, trunk included: the ground it keeps for itself, and shelters.
+    /// </summary>
+    public float Extent => float.Max(Radius, TrunkRadius);
+
+    /// <summary>
+    /// Leaves nothing of it but its trunk.
+    /// </summary>
+    internal void DieBack() => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor) = (0, 0, false, 0, 0);
+
+    /// <summary>
+    /// Passes the time for a bare trunk.
+    /// </summary>
+    internal void Wait(float seconds) => BareFor += seconds;
+
+    /// <summary>
+    /// Whether a bare trunk has waited out <see cref="WorldRules.RegrowthCooldown"/>.
+    /// </summary>
+    internal bool IsReadyToRegrow => BareFor >= this.world.Rules.RegrowthCooldown;
+
+    /// <summary>
+    /// Whether a bare trunk has been ready to grow back for so long without being able to that it's dead.
+    /// </summary>
+    internal bool HasTrunkStarved => BareFor >= this.world.Rules.RegrowthCooldown + this.world.Rules.TrunkStarvingTime;
+
+    /// <summary>
+    /// Grows back from a bare trunk, fresh and this big to start with.
+    /// </summary>
+    internal void Regrow(float radius) => (Radius, Freshness, IsGrowing, AreaAfterGrowing, BareFor) = (radius, 1, true, Circle.Area(radius), null);
+
     /// <summary>
     /// The hue it is while it's fresh: see <see cref="WorldRules.PlantHue"/>.
     /// </summary>
@@ -69,19 +118,22 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     /// </summary>
     public float Freshness { get; private set; } = 1;
 
-    float IThing.Saturation => Freshness;
+    /// <remarks>
+    /// Bare trunks are as strong a colour as a fresh plant.
+    /// </remarks>
+    float IThing.Saturation => IsBare ? 1 : Freshness;
 
     /// <summary>
-    /// How big it could be before it touched any other plant, as far as that matters for how much it could grow this step. Only for working that out.
+    /// How big it could be before it touched any other plant or its trunk, as far as that matters for how much it could grow this step. Only for working that out.
     /// </summary>
     internal float Room { get; set; }
 
     /// <summary>
-    /// Whether it is still growing. Once it stops it never starts again: it starts dying instead.
+    /// Whether it is still growing. Once it stops it never starts again, except from its trunk: it starts dying instead.
     /// </summary>
     public bool IsGrowing { get; private set; } = true;
 
-    public bool IsDying => !IsGrowing;
+    public bool IsDying => !IsGrowing && !IsBare;
 
     /// <summary>
     /// Its area, discounted by how far it has died: what it counts for as food.
@@ -96,17 +148,27 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
     /// <summary>
     /// Puts back how it was when it was saved.
     /// </summary>
-    internal void Restore(float freshness, bool isGrowing, float areaAfterGrowing)
-        => (Freshness, IsGrowing, AreaAfterGrowing) = (freshness, isGrowing, areaAfterGrowing);
+    internal void Restore(float freshness, bool isGrowing, float areaAfterGrowing, float trunkRadius, float? bareFor)
+        => (Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius, BareFor) = (freshness, isGrowing, areaAfterGrowing, trunkRadius, bareFor);
+
+    /// <summary>
+    /// Whether it's as big as it's ever been, and big enough for a trunk, so that it grows as the rest does.
+    /// </summary>
+    internal bool IsGrowingTrunk => Radius >= this.world.Rules.TrunkFormingRadius && Radius * this.world.Rules.TrunkRadiusFraction >= TrunkRadius;
+
+    /// <summary>
+    /// How much area it gains a second: more until it's as big as it takes to have a trunk the size of its own, if it has any.
+    /// </summary>
+    private float growthPerSecond => this.world.Rules.PlantGrowthPerSecond * (Radius * this.world.Rules.TrunkRadiusFraction < TrunkRadius ? this.world.Rules.RegrowthSpeed : 1);
 
     /// <summary>
     /// How big it would be after growing for <paramref name="seconds"/> with room to.
     /// </summary>
-    public float RadiusAfterGrowing(float seconds) => float.Sqrt((Area + (this.world.Rules.PlantGrowthPerSecond * seconds)) / float.Pi);
+    public float RadiusAfterGrowing(float seconds) => float.Sqrt((Area + (growthPerSecond * seconds)) / float.Pi);
 
     /// <summary>
     /// Grows by <see cref="WorldRules.PlantGrowthPerSecond"/> of area for every second, but never
-    /// past <paramref name="room"/>, the radius at which it would touch its nearest neighbour.
+    /// past <paramref name="room"/>, the radius at which it would touch its nearest neighbour. If it's big enough by then, its trunk grows with it.
     /// </summary>
     /// <remarks>
     /// Stops growing for good when it reaches a neighbour, or when it's being eaten faster than it
@@ -118,7 +180,7 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
         if (!IsGrowing) return 0;
 
         var before = Area;
-        var grownArea = before + (this.world.Rules.PlantGrowthPerSecond * seconds);
+        var grownArea = before + (growthPerSecond * seconds);
         if (grownArea < AreaAfterGrowing || Radius >= room)
         {
             StopGrowing();
@@ -134,6 +196,7 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
 
         Radius = grown;
         AreaAfterGrowing = Area;
+        if (Radius >= this.world.Rules.TrunkFormingRadius) TrunkRadius = float.Max(TrunkRadius, Radius * this.world.Rules.TrunkRadiusFraction);
 
         return Area - before;
     }
@@ -169,7 +232,7 @@ public sealed class Plant(World world, Vector2 position, float radius) : IThing,
 
     /// <summary>
     /// Whether there's nothing left of it worth keeping in the world: eaten down to almost nothing,
-    /// or dead.
+    /// or dead. Any trunk it has isn't gone with it: see <see cref="WorldGrid.ClearAway"/>.
     /// </summary>
-    public bool IsGone => Radius < this.world.Rules.SeedlingRadius / 2 || Freshness <= 0;
+    public bool IsGone => !IsBare && (Radius < this.world.Rules.SeedlingRadius / 2 || Freshness <= 0);
 }

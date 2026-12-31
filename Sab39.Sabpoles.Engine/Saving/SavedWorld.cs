@@ -4,6 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 
 using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Reproduction;
 using Sab39.Sabpoles.Universe;
@@ -175,10 +176,25 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     }
 
     /// <summary>
+    /// Rules that used to be called something else, mostly from when trunks were roots.
+    /// </summary>
+    private static readonly (string Old, string Name)[] renamed =
+    [
+        ("maxTurnSpeed", nameof(MovementSettings.NoticeableTurnSpeed)),
+        ("rootingRadius", nameof(WorldRules.TrunkFormingRadius)),
+        ("rootRadiusFraction", nameof(WorldRules.TrunkRadiusFraction)),
+        ("rootApparentSize", nameof(WorldRules.TrunkApparentSize)),
+        ("rootStarvingTime", nameof(WorldRules.TrunkStarvingTime)),
+        ("rootedDyingNourishmentPerArea", nameof(WorldRules.TrunkedDyingNourishmentPerArea)),
+        ("dyingRootsNourishmentPerArea", nameof(WorldRules.DyingTrunkNourishmentPerArea)),
+    ];
+
+    /// <summary>
     /// Rules there used to be, with nothing in their place that goes by the same thing.
     /// </summary>
     private static readonly string[] gone =
     [
+        "turnResponseTime",
         "learningCost",
         "learningCostPerArea",
         "infertilityPerAverageDifference",
@@ -226,6 +242,10 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         var area = Circle.Area(founder.AdultRadius);
 
         foreach (var name in gone) current.Remove(name);
+        foreach (var (old, name) in renamed)
+        {
+            if (current.Remove(old, out var value)) current[Files.Name(name)] = value;
+        }
 
         if (current.Remove("thinkingCostPerArea", out var perArea)) current["thinkingCost"] = perArea * area;
         if (current.Remove("thinkingCost", out var thinking))
@@ -244,6 +264,9 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
             current[Files.Name(nameof(ReproductionSettings.BirthCostPerPart))]
                 = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.BirthCostPerArea)), defaults.BirthCostPerArea);
         }
+
+        // From when growing back used some up, and needed this much more.
+        if (current.Remove("regrowthReserve", out var reserve)) current[Files.Name(nameof(WorldRules.RegrowthNourishment))] += reserve;
 
         if (current.Remove("pregnancyPatience")) current.Remove(Files.Name(nameof(ReproductionSettings.PregnancySecondsPerArea)));
 
@@ -314,7 +337,10 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
 
         var (columns, rows) = WorldGrid.SizeWith(world.Rules.GridSquareSize);
         var squares = columns * rows;
-        if (file.Nourishment is { } nourishment && nourishment.Length != squares) throw new InvalidDataException($"It has to have nourishment for {squares} squares, not {nourishment.Length}.");
+        foreach (var each in new[] { file.Nourishment, file.LatelyFromLiving, file.LatelyFromDying })
+        {
+            if (each is not null && each.Length != squares) throw new InvalidDataException($"It has to have nourishment for {squares} squares, not {each.Length}.");
+        }
 
         if (file.Currents is { } currents)
         {

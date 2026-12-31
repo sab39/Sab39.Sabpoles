@@ -33,6 +33,11 @@ public interface IOrganType : IEntityType<IOrgan, IOrganType>
     float GetDriftSize(World world, GeneType gene) => gene.DriftSize;
 
     /// <summary>
+    /// Whether a gene with this value is inherited exactly as it is, without drifting.
+    /// </summary>
+    bool IsDriftless(GeneType type, Gene gene) => false;
+
+    /// <summary>
     /// What there is about organs of this type that changes during a sabpole's life and has to be saved.
     /// </summary>
     IReadOnlyList<OrganState> State => [];

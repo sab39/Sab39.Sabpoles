@@ -99,7 +99,7 @@ public sealed class Phenotype
         Phenotype child = new(
             world,
             mutations,
-            id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, gene.OrganType.GetDriftSize(world, gene.Type), mutability, random) : null,
+            id => inherited.TryGetValue(id, out var gene) ? gene.Type.Drift(gene.Gene, gene.OrganType.IsDriftless(gene.Type, gene.Gene) ? 0 : gene.OrganType.GetDriftSize(world, gene.Type), mutability, random) : null,
             inherited.Values,
             Hues.RandomShift(random),
             int.Max(mother.Generation, father.Generation) + 1);

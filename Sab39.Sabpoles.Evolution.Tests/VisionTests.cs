@@ -36,7 +36,7 @@ public sealed class VisionTests
 
             var eye = Assert.ContainsSingle(body.GetOrgans<EyeOrgan>());
             var sensor = Assert.ContainsSingle(eye.GetOrgans<SensorBase>());
-            Assert.ContainsSingle(body.GetOrgans<ConnectionOrgan>().Where(connection => connection.Source == sensor.Id));
+            Assert.ContainsSingle(body.GetOrgans<ConnectionOrgan>().Where(connection => connection.Source == sensor.Id && !connection.IsBlank));
             Assert.IsInRange(-180f, 180f, eye.Direction.Value);
         }
     }
@@ -124,7 +124,7 @@ public sealed class VisionTests
     public void EyesSeeEverythingInViewAndNothingElse(float fieldOfView)
     {
         var world = Settings.CreateWorld();
-        for (var i = 0; i < 3000; i++) world.Grid.AddPlant(new(world, somewhere(), 1));
+        for (var i = 0; i < 3000; i++) world.Grid.AddPlant(new(world, somewhere(), 0.3f + (this.random.NextSingle() * 3)));
 
         Sabpole create(Vector2 position, float direction, float range)
         {
@@ -153,7 +153,7 @@ public sealed class VisionTests
                 var offset = Torus.Offset(sabpole.Position, thing.Position);
                 var angle = float.RadiansToDegrees(float.Atan2(offset.Y, offset.X) - sabpole.Rotation);
                 var centrality = 1 - (float.Abs(Hues.GetOffset(eye.Direction.Value, angle)) / (fieldOfView / 2));
-                if (thing != sabpole && offset.Length() < eye.Range.Value && centrality > 0) expected += (1 - (offset.Length() / eye.Range.Value)) * centrality * rods.Strength.Value;
+                if (thing != sabpole && offset.Length() < eye.Range.Value && centrality > 0) expected += float.Min(1, thing.Radius / offset.Length()) * centrality * rods.Strength.Value;
             }
 
             ((EyeOrganType)eye.Type).Sense(sabpole, [eye]);
@@ -164,6 +164,37 @@ public sealed class VisionTests
         Assert.IsGreaterThan(100, seeing);
 
         Vector2 somewhere() => new Vector2(this.random.NextSingle(), this.random.NextSingle()) * Torus.Size;
+    }
+
+    [TestMethod]
+    public void BareTrunksLookLikeAMuchSmallerPlant()
+    {
+        var world = Settings.CreateWorld();
+        Plant plant = new(world, new(110, 100), 2);
+        world.Grid.AddPlant(plant);
+        plant.Grow(0.2f, 100);
+        Sabpole sabpole = new(world, this.seeing, 1, 1) { Position = new(100, 100) };
+        var eye = sabpole.Body.GetOrgan<EyeOrgan>()!;
+
+        List<float> look()
+        {
+            ((EyeOrganType)eye.Type).Sense(sabpole, [eye]);
+            return [.. eye.Sensors.Select(sensor => sensor.Seen)];
+        }
+
+        var fresh = look();
+        var expected = plant.TrunkRadius * world.Rules.TrunkApparentSize / plant.Radius;
+        plant.Shrink(plant.Area);
+        world.Grid.ClearAway(plant);
+        Assert.IsTrue(plant.IsBare);
+        var bare = look();
+
+        Assert.HasCount(2, fresh);
+        for (var i = 0; i < fresh.Count; i++)
+        {
+            Assert.IsGreaterThan(0, fresh[i]);
+            Assert.AreEqual(fresh[i] * expected, bare[i], Tolerance);
+        }
     }
 
     /// <summary>

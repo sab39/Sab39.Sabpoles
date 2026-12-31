@@ -38,40 +38,28 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     public static IReadOnlyList<OrganMeasure> Measures => [Size];
 
     /// <summary>
-    /// How hard it's pushed its sabpole's turning on purpose since that last paid for it, in radians per second squared, times how heavy that is for its size and how long
-    /// for: what turning is charged on.
+    /// How hard it's turned since it last paid for that, for what that costs, times how long for.
     /// </summary>
     [State]
     private float unpaidTurning { get; set; }
 
-    void IMovingOrgan.Steer(Sabpole sabpole, Motion motion)
-    {
-        var push = GetPush(sabpole);
-        motion.AngularAcceleration += push + GetSwing(sabpole.World, motion);
-        unpaidTurning += float.Abs(push) * sabpole.Density * motion.Seconds;
-    }
-
     /// <summary>
-    /// How hard to push: enough to reach the speed that <see cref="TurnEffector"/> asks for
-    /// within <see cref="MovementSettings.TurnResponseTime"/>, and to hold it against the water's drag,
-    /// but no harder than it can, weakened by age and by how heavy the sabpole is for its size.
+    /// Turns it, as hard as <see cref="TurnEffector"/> says times how long the tail is, weakened by age, and less the heavier it is for its size.
     /// </summary>
     /// <remarks>
-    /// So asking for the speed it's already turning at takes only what holding it costs, and asking
-    /// not to turn at all brings it to a stop rather than swinging it past.
+    /// The water's drag settles how fast that turns it, and stops it once it isn't trying to.
     /// </remarks>
-    private float GetPush(Sabpole sabpole)
+    void IMovingOrgan.Steer(Sabpole sabpole, Motion motion)
     {
+        motion.AngularAcceleration += GetSwing(sabpole.World, motion);
+
+        var turn = sabpole.Turn;
+        if (turn == 0) return;
+
         var rules = sabpole.World.Get<MovementSettings>();
-        var speed = sabpole.AngularVelocity;
-
-        var wanted = sabpole.Turn * rules.MaxTurnSpeed;
-        var push = ((wanted - speed) / rules.TurnResponseTime) + (speed * sabpole.World.Rules.TurnDrag);
-        var most = Length.Value * rules.MaxTurnAcceleration * sabpole.Effectiveness / sabpole.Density;
-
-        return float.Clamp(push, -most, most);
+        motion.AngularAcceleration += turn * Length.Value * rules.MaxTurnAcceleration * sabpole.Effectiveness / sabpole.Density;
+        unpaidTurning += MovementSettings.Raise(float.Abs(turn), rules.EffortCostExponent) * motion.Seconds;
     }
-
     /// <summary>
     /// How hard the water dragging on it swings the head round to face the way it's moving through that: harder the faster and the further off-line that is, and not
     /// at all when it's already facing the way it's going.
@@ -90,11 +78,11 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     BrakingPower IBrakingOrgan.GetBrakingPower(World world)
     {
         var rules = world.Get<MovementSettings>();
-        return new(Length.Value * rules.TailStopping, rules.TailStoppingCostFraction, GetCostFactor(world));
+        return new(Length.Value * rules.TailStopping, rules.TailStoppingCostFraction, GetSizeCost(world) / Length.Value);
     }
 
-    // How many times dearer using it is for how long it is.
-    private float GetCostFactor(World world) => SuperLinear.PerUse(Length.Value, world.Get<MovementSettings>().SteepTail);
+    // How much having it, or using it as hard as can be, costs, compared with what the usual would.
+    private float GetSizeCost(World world) => world.Get<MovementSettings>().GetSizeCost(Length.Value, world.Get<MovementSettings>().SteepTail);
 
     /// <summary>
     /// Energy spent on turning.
@@ -102,30 +90,26 @@ public sealed class TailOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     public static EnergyUse Turning { get; } = new(nameof(Turning), "turning");
 
     /// <summary>
-    /// How much each unit of length adds to what only being alive costs, as a fraction: it's more body to keep.
+    /// How much one of the usual length adds to what only being alive costs, as a fraction: it's more body to keep.
     /// </summary>
-    private const float UpkeepPerLength = 0.2f;
+    private const float UsualUpkeep = 0.2f;
 
     public static OrganUpkeep GetUpkeep(OrganCostContext context)
-        => new(context.World.Get<BodySettings>().RestingCostPerArea * UpkeepPerLength * GetAmount(context));
-
-    // How long it is, for what it costs.
-    private static float GetAmount(OrganCostContext context)
-        => SuperLinear.Of(((TailOrgan)context.Organs[0]).Length.Value, context.World.Get<MovementSettings>().SteepTail);
+        => new(context.World.Get<BodySettings>().RestingCostPerArea * UsualUpkeep * ((TailOrgan)context.Organs[0]).GetSizeCost(context.World));
 
     public static EnergyUse ExertionUse => Turning;
 
     public static float TakeExertion(OrganCostContext context)
     {
         var tail = (TailOrgan)context.Organs[0];
-        var rules = context.World.Get<MovementSettings>();
         var turning = tail.unpaidTurning;
         tail.unpaidTurning = 0;
 
-        return rules.TurnCostPerArea * tail.GetCostFactor(context.World) * turning / rules.MaxTurnAcceleration;
+        return turning > 0 ? context.World.Get<MovementSettings>().TurnCostPerArea * tail.GetSizeCost(context.World) * turning : 0;
     }
 
-    public static float GetFullExertion(OrganCostContext context) => context.World.Get<MovementSettings>().TurnCostPerArea * GetAmount(context);
+    public static float GetFullExertion(OrganCostContext context)
+        => context.World.Get<MovementSettings>().TurnCostPerArea * ((TailOrgan)context.Organs[0]).GetSizeCost(context.World);
 
-    public static float GetComplexity(OrganCostContext context) => 1;
+    public static float GetComplexity(OrganCostContext context) => context.World.Get<MovementSettings>().GetSizeComplexity(((TailOrgan)context.Organs[0]).Length.Value);
 }

@@ -1,19 +1,28 @@
 # Ecosystem stability
 
-Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
+Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already. The tools and trial worlds are in `ecosystem-stability.local.md`.
 
-**"What happens" and "Why" are from before pregnancies waited for food**, which is meant to stop
-so many births killing the mother, and are about `gentle` worlds, from when that was the default.
+**Start with "Next" and "Where it's got to".** From "Tried before trunks" on, everything is older: from before trunks, crowds calming eddies, cheap small fins and blank wires, and from "Holding it steady by force" on, mostly from when balancing changed what everything cost. "What happens" and "Why" are from
+before pregnancies waited for food, and are about `gentle` worlds.
 
-Left to themselves, worlds boom and then crash, and evolution doesn't survive the crash. In `lively`, balancing now holds the population steady by force instead,
-which lets evolution go on. This is what's known about both. **Start with "Where it's got to"**: the rest is older.
+## Next
 
-**Unless it says otherwise, every number here about balancing or `EnergyMultiplier` is from when they made everything cost more or less**, birth included, rather than changing what eating gives. They're also
-from when plants kept themselves going: see "Tuning, now that there are eddies".
+All of these are Stuart's, and the first is to be done first.
+
+1. **Two senses of smell.** One goes by how willing to father another sabpole is at the time, and the other by how willing to mother. Each is still there, but weak, when that's zero. Both go by genetic distance too.
+   - Not settled: whether each says which way the smell is, as the one for nourishment does, or how strong it is, or both; how it falls off with distance, and how far it reaches; whether being more different makes it stronger or weaker; and how several sabpoles add up.
+   - It bears on small groups, which have too few children: see "Clusters". Claude's worry is that it could also draw separate clusters together.
+   - Working out how genetically different two sabpoles are is slow. For now it's only done when two bump into each other and one might mother, for a child and its mother, and for the dashboard, among 30 sabpoles at a time.
+   - The more receptors there are, the less likely a blank wire is to come from any one of them.
+2. **Whether fins and tails still need to come wired up** to scent and food, or whether blank wires are enough by themselves. Fins come with a connection from touching plants to thrust, and a tail with that, and with a neuron that steers by nourishment and energy.
+   - That neuron counts as one of the three that the goals ask for, so sabpoles with tails would have one fewer without it.
+   - New fins and tails without that wiring would do nothing until something's learned.
+3. **Fertility falling off harder with genetic distance**, so that clusters that have grown apart are likelier to become species, and stay distinct even if they come to live in the same place.
+   - The chance of being infertile goes up evenly with distance, to certain at the mother's `FertileDistance`. That's a gene, which founders have at 0.77. Its median was still 0.68 to 0.80 in seven saves from one to four hours in.
+   - Two sabpoles in the same world were 0.30 to 0.54 apart on average after three or four hours, so most pairs can still breed. There was only ever one genetic group.
+   - Being different already does two other things: it puts them off mothering (`DistantMotheringReluctance`), and children are born weaker the more different they are from their mother (`DistantChildWeakness`).
 
 ## Where it's got to
-
-**Everything under the headings after this section is from before** drops of nourishment went by how much of the world plants cover, and before pregnancies were longer.
 
 ### What it's for
 
@@ -24,42 +33,75 @@ All of this is Stuart's:
   it's fine if they turn out not to be any use in this world.
 - **The population shouldn't boom and crash.** Settling a little way outside balancing's range is fine.
 - **Dying plants, and living and dying sabpoles, should give back ever so slightly less nourishment than keeps plants going**, with drops making up the rest: big, strong and often while plants are scarce, and small, weak and seldom but never stopping
-  while they're common. That's so that there are several isolated populations rather than one in a single thicket.
-- **The defaults should go by whatever the evidence favours**, and change as more is found out.
+  while they're common. That's so that there are several isolated populations rather than one in a single thicket. It's fine for plants to keep themselves going
+  in a world without sabpoles, as long as they level off rather than spreading without limit. **A cluster of plants with trunks and sabpoles living in it should keep itself going**, but not one without sabpoles.
+- **The defaults should go by whatever the evidence favours**, and change as more is found out. Best guesses go into them straight away, and again each time they're refined, so that any world Stuart runs has the benefit of everything found out so far.
 
 ### What worlds do now
 
-With the defaults, or near them, over four hours:
+**Most sabpoles end up with fins, a tail and three neurons**, which is one of the goals. In six worlds for four hours, just before nourishment was capped, 63 to 93% had all three by the end, at least 68% had fins, and 79% had a tail.
 
-- **They aren't near the first two of those.** After four hours, 0 to 6% of sabpoles had fins, a tail and three neurons, and no world has ever had two species, going by separate genetic groups. They do go on getting more different from each other: about 0.25 on
-  average after two hours, and 0.37 to 0.58 after four.
-- **Clusters merge.** There are often two to four after an hour, but mostly one by the third or fourth.
-- **Fins go with having fewer children.** In 28 of 32 saves, from two and four hours into 24 worlds, living sabpoles with fins had had fewer children for how long they'd lived than those without, often by a third to a half. Tails were usually a little
-  behind too, and three or more neurons made next to no difference. In the world under "Holding it steady by force", from before there were eddies, fins, tails and eyes were each on about 95% within an hour.
-- **Populations slide.** They get to about 450 in the first hour, and come down to 210 to 300 by the third or fourth, with energy going from about half as plentiful as usual to up to three times. It isn't always gentle: in all of the last twelve worlds, the
-  population fell by 35 to 43% within some half hour, though never by half.
-- **Childbirth kills about 60% of mothers in the first hour.** It's 53 to 58% of all deaths then, and 34 to 46% by the fourth hour. Mothers don't get fuller while they wait: however long they've waited, their energy is about 75% of what they can usually
-  hold, and the birth will take about 85%. Only 5 to 10% are touching a plant at any moment, much the same as everyone else.
+- **They usually take off between two and three hours in**, at about generation 70 to 80, but it was anywhere from under one hour to nearly four in those six. Tails mostly spread first. With nourishment capped, over half had fins after 2:10, 2:26 and 2:49 in three worlds, and only 12% after three hours in the fourth.
+- **They don't boom or crash**, with balancing at 0.4. Populations go up and down between about 200 and 600.
+- **Eyes are on 7 to 20%**, and don't go with having more children. Most of what they're connected to is willingness to eat, father or mother.
+- **There are only one or two clusters by the third or fourth hour**, and never two species. That's the goal that's furthest off.
 
-### Why fins hurt and clusters merge
+**What got fins and tails there:**
 
-**Stuart suspects they're the same thing.** Sabpoles that get fins find that they can get to the plants round the edge of the thicket, which nobody else is eating. But those are the ones that shelter it from the current. So the plants that
-have been their home disappear, and they get swept off, and either end up joining another cluster in some other thicket or die in open water. It hasn't been looked into yet.
+- **Blank wires.** In the same six worlds without them, 0 to 89% had fins, a tail and three neurons after four hours, and over half in only three.
+- **Crowds calming eddies.** In trials of an hour, those with fins had more children than those without in none of four worlds with no calming, two with eddies halving every 10 sabpoles for each 1,000 square units, and four at every 4, which is the default. At 2, three worlds in four never got
+  past the number that founders keep them at, though those had stronger fins as well.
+- **Less food, and balancing hardly doing anything.** Balancing at a strength of 2 made each bite worth a tenth as much or less, so sabpoles starved among plenty of plants, and up to 61% of births killed the mother. At 0.4, with energy worth half as much to start with, it's about 40%.
+- **Small fins and tails costing next to nothing**, and using them gently costing little. That hasn't been tested by itself.
 
-**His idea is to make thickets more permanent.** Maybe plants that get big enough could have roots or stumps, which can't be eaten and die a lot more slowly. Plants would regrow from them quickly, and they'd give some shelter from the current even when the
-plants themselves have been eaten.
+**With balancing off altogether**, worlds boomed past 1,000 or sank to the 150 to 170 that founders keep them at. One of 16 with energy at 0.25 or less was between those when it was stopped, at an hour.
 
-What's there now that bears on it, all in `Docs/how-it-works.md`: a plant eaten down to almost nothing goes, and so does one that's stopped growing, half a minute later. How much a place is sheltered goes only by how much of the ground plants cover just then. And eddies,
-which are what keep sabpoles in a thicket, only last while there are plants all round them.
+**Fins that push twice as hard** (`MaxSwimAcceleration` of 60) didn't help, with or without more food or calmer eddies.
 
-**To find out:**
+**Comparing how many children those with and without something have had can mislead**, since relatives share both that and their luck. Whether it spreads is a better test.
 
-- whether those with fins really do eat more at the edges, and whether thickets go from the edges in after that;
-- what happens to sabpoles whose thicket goes: how many die in open water, and how many end up in another cluster;
-- whether those with fins have fewer children because of that, or for some other reason, such as what swimming costs or spending less time near others;
-- whether clusters merge by sabpoles moving from one to another, or by thickets themselves growing together.
+### Clusters
 
-### What's been tried
+From following every cluster from minute to minute, in 16 worlds for three hours, four with each of the amounts of nourishment below:
+
+- **They merge.** Of 224 that ever got to 30 sabpoles, 152 merged into another, 50 emptied and 22 were still there. Half of those that emptied did it within five minutes of their peak, with most of their sabpoles counted in another cluster after that. Thickets join up and break apart all the time, so there
+  are still 18 to 29 separate ones after four hours, with hardly anybody in all but one or two.
+- **Small groups don't have enough children, but they aren't short of food.** They have more plants each, and die no faster:
+
+  | Sabpoles in it | Born, per 100 a minute | Died, per 100 a minute | Plant area each | How full |
+  |---|---|---|---|---|
+  | 3 to 9 | 2.0 | 9.9 | 21.6 | 46% |
+  | 10 to 29 | 8.7 | 10.4 | 10.4 | 58% |
+  | 30 to 59 | 10.7 | 10.8 | 6.4 | 62% |
+  | 60 to 119 | 10.1 | 9.8 | 5.3 | 65% |
+  | 120 to 249 | 11.2 | 10.8 | 4.9 | 64% |
+  | 250 or more | 13.5 | 12.7 | 4.3 | 60% |
+
+  That's as it would be if they seldom met, but that hasn't been measured. The least full are mostly newly swept in.
+- **Sabpoles leaving more nourishment by living seems to help small groups all the same.** Births less deaths, per 100 a minute:
+
+  | By living, for its area | Cap | By dying, for its area | Cap | 10 to 29 sabpoles | 30 to 59 |
+  |---|---|---|---|---|---|
+  | 0.001 | none | 2 | none | -3.5 | -1.6 |
+  | 0.004 | 0.02 | 3 | 10 | -1.5 | -0.4 |
+  | 0.01 | 0.03 | 2 | 6 | -0.4 | 0.6 |
+  | 0.008 | 0.03 | 4 | 14 | -2.2 | 0.4 |
+
+  Leaving more by dying doesn't look as if it does. Each of those is from only two to five hours of groups that size, all told. There were two or more clusters for 49 to 53% of the third hour with any of the caps, and 32% without, but that's mostly down to one or two worlds in each.
+
+### Nourishment and plants
+
+- **It takes very little for plants to keep themselves going** if growing costs them nothing. Seedlings pay to grow, and growing back onto a trunk costs half as much, whether or not there's enough to pay it.
+- **Plants with trunks have to give a little back when they die.** When they gave back nothing, Stuart saw clusters die off without leaving enough for trunks to grow back. At 0.1, which is the default, plants without sabpoles level off with drops, and die out without them.
+- **Drops hardly matter in a crowded world.** They're at their least by then, and brought about 2 units a second when deaths brought 12 to 27.
+
+### Whose is what
+
+**Stuart's:** trunks, plants growing back onto them quickly and cheaply, crowds calming eddies, small fins and tails being cheap with costs that rise faster, turning being how hard to push, eyes going by how big things look, blank wires, and capping what each square gets from sabpoles.
+
+**Claude's:** how each of those is worked out, and all their defaults. That includes going by how crowded it is where an eddy begins, trunks keeping other plants off their ground and giving everything back at once when they die, and capping nourishment over about ten seconds for living and five minutes for dying.
+
+### Tried before trunks
 
 **How much dying sabpoles give back, and how quickly drops tail off** (`DeathNourishmentPerArea` and `DropHalvingPlantCover`). Four worlds each for an hour, by their averages over the last 15 minutes:
 
@@ -72,7 +114,7 @@ which are what keep sabpoles in a thicket, only last while there are plants all 
 | 3.5 | 0.002 | 438 to 487 | 1.3 to 1.9 | 0 |
 | 3.5 | 0.003 | 464 to 504 | 1.3 to 2.5 | 2 |
 
-- **The defaults are 3.25 and 0.003.** In 18 more worlds with those, 7 had two or more clusters after an hour.
+- **0.003 is still the default.** In 18 more worlds with that and 3.25, 7 had two or more clusters after an hour.
 - **At 0.0005, five of six worlds stayed at about 150 sabpoles and founders.**
 - **An hour isn't long enough to judge by**, since that's before clusters merge and populations slide.
 
@@ -122,7 +164,7 @@ peaked at about 650, and then came down slowly:
   "Learning and inheritance" in `brains.md`.
 - **Connections grow faster and faster**, with no sign of stopping. They cost next to nothing in themselves then.
 
-What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and the strength of 2.
+What's whose: that balancing works through how plentiful energy is, and goes by a smoothed trend as well as how many there are, is Stuart's, as are the range and it being much weaker now, at 0.4 rather than 2. The 0.4 itself is Claude's.
 Projecting the trend, leaving founders out of it, the way it scales, and the rest of the numbers are Claude's. So is the slower push that builds up, which Stuart picked over one that
 gets steeper further out of range, and its not building up while founders are coming. That it should build up slowly while it
 agrees with the quick push, and ease off over five minutes when it doesn't, is Stuart's, as is the range starting at 250.

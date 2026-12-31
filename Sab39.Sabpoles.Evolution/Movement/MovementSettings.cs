@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Movement;
@@ -43,20 +44,6 @@ public sealed class MovementSettings
     public float TailStopping { get; set; } = 1.25f;
 
     /// <summary>
-    /// How fast a full turn output asks a sabpole to turn, in radians per second. The turn output
-    /// sets the turning speed it aims for, not how hard it pushes.
-    /// </summary>
-    [Rule("Swimming")]
-    public float MaxTurnSpeed { get; set; } = 3;
-
-    /// <summary>
-    /// How quickly a sabpole closes the gap between how fast it is turning and how fast it wants
-    /// to, in seconds: it pushes as if to get there in this long, as far as its tail allows.
-    /// </summary>
-    [Rule("Swimming", Min = 0.001f)]
-    public float TurnResponseTime { get; set; } = 0.1f;
-
-    /// <summary>
     /// The hardest a sabpole can push its turning, in radians per second squared, per unit of
     /// <see cref="TailOrgan.Length"/>.
     /// </summary>
@@ -83,16 +70,21 @@ public sealed class MovementSettings
     public float NoticeableSpeed { get; set; } = 10;
 
     /// <summary>
-    /// How much energy swimming at full thrust costs, per unit of body area per second. Less thrust
-    /// costs proportionally less.
+    /// How fast a sabpole has to be turning to sense it as as fast as can be, in radians per second. See <see cref="TurningSpeedReceptor"/>.
+    /// </summary>
+    [Rule("Brains and learning", Min = 0.001f)]
+    public float NoticeableTurnSpeed { get; set; } = 3;
+
+    /// <summary>
+    /// How much energy swimming at full thrust costs, per unit of body area per second, with fins of the usual strength. Less thrust
+    /// costs less: see <see cref="EffortCostExponent"/>.
     /// </summary>
     [Rule("Energy and aging")]
     public float SwimmingCostPerArea { get; set; } = 0.005f;
 
     /// <summary>
     /// How much energy turning costs, per unit of body area per second, when pushing at
-    /// <see cref="MaxTurnAcceleration"/>. Pushing less hard costs proportionally less, so turning
-    /// steadily costs only what holding the turn against the water takes.
+    /// <see cref="MaxTurnAcceleration"/> with a tail of the usual length. Pushing less hard costs less: see <see cref="EffortCostExponent"/>.
     /// </summary>
     public float TurnCostPerArea => SwimmingCostPerArea / 8;
 
@@ -108,6 +100,38 @@ public sealed class MovementSettings
     /// </summary>
     [Rule("Energy and aging", Min = 0.1f)]
     public float SteepTail { get; set; } = 2;
+
+    /// <summary>
+    /// How much faster than evenly what fins and tails cost goes up with how big they are: it goes by their size to the power of this, on top of what
+    /// <see cref="SteepMuscles"/> and <see cref="SteepTail"/> do. At 1, half the size costs half as much, and at 2, a quarter. It makes no difference to those of the usual size, 1.
+    /// </summary>
+    /// <remarks>
+    /// So the smallest cost next to nothing, and can catch on before they're much use.
+    /// </remarks>
+    [Rule("Energy and aging", Min = 1, Max = 5)]
+    public float SizeCostExponent { get; set; } = 2;
+
+    /// <summary>
+    /// How much faster than evenly what swimming, turning and holding still cost goes up with how hard a sabpole does them, in the same way. It makes no difference to doing
+    /// them as hard as it can.
+    /// </summary>
+    [Rule("Energy and aging", Min = 1, Max = 5)]
+    public float EffortCostExponent { get; set; } = 2;
+
+    /// <summary>
+    /// How many times as much something costs for being this big, or done this hard, as it would at 1.
+    /// </summary>
+    internal static float Raise(float amount, float exponent) => exponent == 2 ? amount * amount : exponent == 1 ? amount : float.Pow(amount, exponent);
+
+    /// <summary>
+    /// How much using fins or a tail of this size as hard as can be costs, where 1 is what the usual size would if it weren't for getting steeper.
+    /// </summary>
+    internal float GetSizeCost(float size, float steepAt) => SuperLinear.PerUse(size, steepAt) * Raise(size, SizeCostExponent);
+
+    /// <summary>
+    /// How much of a part fins or a tail of this size count as for pregnancy and birth: less if they're smaller than usual, but never more than one.
+    /// </summary>
+    internal float GetSizeComplexity(float size) => float.Min(1, Raise(size, SizeCostExponent));
 
     /// <summary>
     /// What stopping with the tail costs, as a fraction of what the same push from the fins would. That costs

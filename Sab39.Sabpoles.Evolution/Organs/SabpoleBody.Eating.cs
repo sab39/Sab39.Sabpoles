@@ -41,18 +41,22 @@ public sealed partial class SabpoleBody
         List<(Plant Plant, float Distance)> touched = [];
         foreach (var (plant, offset) in grid.PlantsNear(sabpole.Position, sabpole.Radius + grid.LargestPlantRadius))
         {
+            // Trunks can't be eaten.
+            if (plant.IsBare) continue;
+
             var reach = sabpole.Radius + plant.Radius;
             if (offset.LengthSquared() < reach * reach) touched.Add((plant, offset.Length()));
         }
 
         var eaten = Eat(touched, seconds);
-        grid.Enrich(sabpole.Position, (world.Get<EatingSettings>().EatenNourishmentPerArea * eaten) + (world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds));
+        grid.Enrich(sabpole.Position, world.Get<EatingSettings>().EatenNourishmentPerArea * eaten);
+        grid.EnrichByLiving(sabpole.Position, world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds);
         if (eaten <= 0) return;
 
         foreach (var (plant, _) in touched)
         {
             grid.NoteEaten(plant);
-            if (plant.IsGone) grid.RemovePlant(plant);
+            if (plant.IsGone) grid.ClearAway(plant);
         }
     }
 

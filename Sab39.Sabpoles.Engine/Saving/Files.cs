@@ -31,7 +31,9 @@ internal sealed record WorldFile(
     string[]? Sabpoles = null,
     string[][]? Touching = null,
     BalancingFile? Balancing = null,
-    CurrentsFile? Currents = null);
+    CurrentsFile? Currents = null,
+    float[]? LatelyFromLiving = null,
+    float[]? LatelyFromDying = null);
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
@@ -74,14 +76,23 @@ internal sealed record EddyFile(float[] Centre, float Radius, bool IsClockwise, 
     public Eddy ToEddy() => new(Files.ToVector(Centre), Radius, IsClockwise, Start, Sweep, IsWhole, Vigour, Began, Life);
 }
 
-internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing)
+/// <param name="Position">Where its middle is.</param>
+/// <param name="Radius">Its radius, or 0 for a bare trunk.</param>
+/// <param name="Freshness">See <see cref="Plant.Freshness"/>.</param>
+/// <param name="IsGrowing">See <see cref="Plant.IsGrowing"/>.</param>
+/// <param name="AreaAfterGrowing">How big it was when it last grew.</param>
+/// <param name="TrunkRadius">How far its trunk reaches, or null if it hasn't got one.</param>
+/// <param name="BareFor">How long there's been nothing of it but its trunk, in seconds, or null if there's more.</param>
+/// <param name="RootRadius">What its trunk was called at first. Only read.</param>
+internal sealed record PlantFile(float[] Position, float Radius, float Freshness, bool IsGrowing, float AreaAfterGrowing, float? TrunkRadius = null, float? BareFor = null, float? RootRadius = null)
 {
-    public static PlantFile From(Plant plant) => new(Files.FromVector(plant.Position), plant.Radius, plant.Freshness, plant.IsGrowing, plant.AreaAfterGrowing);
+    public static PlantFile From(Plant plant)
+        => new(Files.FromVector(plant.Position), plant.Radius, plant.Freshness, plant.IsGrowing, plant.AreaAfterGrowing, plant.HasTrunk ? plant.TrunkRadius : null, plant.BareFor);
 
     public Plant ToPlant(World world)
     {
         Plant plant = new(world, Files.ToVector(Position), Radius);
-        plant.Restore(Freshness, IsGrowing, AreaAfterGrowing);
+        plant.Restore(Freshness, IsGrowing, AreaAfterGrowing, TrunkRadius ?? RootRadius ?? 0, BareFor);
 
         return plant;
     }

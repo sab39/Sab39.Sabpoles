@@ -12,6 +12,9 @@ public static class MovementExtensions
         /// Adds a <see cref="ThrustEffector"/>, for whatever swims or holds still, and a connection that makes it swim when it's not on a plant and
         /// hold still when it's mostly on one.
         /// </summary>
+        /// <remarks>
+        /// Gently, at under a third of full effort, so that it takes learning or evolution to do either hard enough to cost much.
+        /// </remarks>
         public void AddThrust()
         {
             builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, builder.Body);
@@ -32,8 +35,7 @@ public static class MovementExtensions
         public float Holding => float.Max(0, -sabpole.Brain[ThrustEffector.UniqueId]);
 
         /// <summary>
-        /// How fast it wants to turn, from -1 to 1 as a fraction of <see cref="MovementSettings.MaxTurnSpeed"/>:
-        /// positive is clockwise on screen.
+        /// How hard it's turning, from -1 to 1: positive is clockwise on screen.
         /// </summary>
         public float Turn => sabpole.Brain[TurnEffector.UniqueId];
     }

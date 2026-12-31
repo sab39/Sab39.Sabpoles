@@ -8,7 +8,10 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- Finding out why fins are a handicap and separate clusters merge, and maybe roots or stumps to make thickets more permanent: "Why fins hurt and clusters merge" in `ecosystem-stability.md`.
+- "Next" in `ecosystem-stability.md`, in order:
+  - Two senses of smell, for how willing others are to father and to mother. First.
+  - Whether fins and tails still need to come wired up, now that there are blank wires.
+  - Fertility falling off harder with genetic distance, so that clusters become species.
 - What's left of a big refactoring of how evolution and mutation work: `mutations.md`.
   - Eating and reproduction as organs of their own.
   - Exploring whether a child's body can be made from its parents' bodies, to make it faster.
@@ -18,7 +21,7 @@ enjoys or whatever unblocks something he does.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
-- Tuning plants, nourishment and energy, so that worlds end up with separate clusters or species, and with most sabpoles having fins, a tail and a brain: `ecosystem-stability.md`.
+- Getting worlds to end up with separate clusters or species, which is the goal that's furthest off: `ecosystem-stability.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
@@ -32,7 +35,6 @@ In `willingness-and-costs.md`:
 
 - Maybe costs other than energy that grow super-linearly with each feature, as energy costs do.
 - Considering: mating cooldowns that get longer, and remembering partners.
-- To decide: whether fins should cost less.
 
 In `ecosystem-stability.md`:
 
@@ -58,7 +60,8 @@ In `brains.md`:
 - More operator neurons.
 - To revisit: how splits are defined, so that neurons that take the highest or lowest don't need a special case for halves.
 - Plasticity that partly comes from what the parent learned.
-- Eyes that sense which way what they see is, and how big it looks.
+- Eyes that sense which way what they see is.
+- Maybe bumping up the strength of what eyes see.
 - Rods that see further than cones.
 - New eyes as data.
 - Eyes that detect patterns, once there are any.

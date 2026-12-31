@@ -228,13 +228,15 @@ public sealed class Brain
     /// before a child is conceived.
     /// </summary>
     /// <remarks>
-    /// Not what it's only trying out, since that hasn't come to anything yet.
+    /// Not what it's only trying out, since that hasn't come to anything yet. A blank connection stays blank unless it's learned to be some use: see <see cref="BrainSettings.BlankKeptWeight"/>.
     /// </remarks>
     public void NoteWhatToPassOn()
     {
+        var rules = this.world.Get<BrainSettings>();
         for (var i = 0; i < this.weights.Length; i++)
         {
-            this.connections[i].PassedOnChange = (this.weights[i] - this.connections[i].Weight.Value) * this.world.Get<BrainSettings>().LearnedInheritance;
+            var change = this.weights[i] - this.connections[i].Weight.Value;
+            this.connections[i].PassedOnChange = this.connections[i].IsBlank && float.Abs(change) < rules.BlankKeptWeight ? 0 : change * rules.LearnedInheritance;
         }
     }
 

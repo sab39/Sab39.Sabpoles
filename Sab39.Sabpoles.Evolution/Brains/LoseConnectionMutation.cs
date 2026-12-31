@@ -16,6 +16,8 @@ public sealed class LoseConnectionMutation(MutationOrigin origin, ImmutableArray
 
     public static float DistanceWeight => 0.5f;
 
+    public static float GetLikelihoodFactor(MutationContext context) => ((ConnectionOrgan)context.Organ).IsBlank ? context.World.Get<BrainSettings>().BlankLossBoost : 1;
+
     public static LoseConnectionMutation? Create(MutationContext context)
         => float.Abs(((ConnectionOrgan)context.Organ).Weight.Value) < context.World.Get<BrainSettings>().DroppableWeight ? new(context.CreateOrigin(), context.AddedBy) : null;
 

@@ -39,7 +39,7 @@ public sealed class WorldRules
     /// One knob for how easy it is to live. What balancing does multiplies it: see <see cref="BalancingStrength"/>.
     /// </remarks>
     [Rule("Energy and aging", Min = 0.001f)]
-    public float EnergyMultiplier { get; set; } = 0.5f;
+    public float EnergyMultiplier { get; set; } = 0.25f;
 
     /// <summary>
     /// How big each square of the world's grid is, in world units. Everything that needs finding by
@@ -118,23 +118,49 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much nourishment a sabpole leaves just by being somewhere, per unit of its body area per
-    /// second.
+    /// second, up to <see cref="PresenceNourishmentCap"/>.
     /// </summary>
     /// <remarks>
-    /// Tiny: one that's 4 across the middle leaves less than a hundredth of a unit a second.
+    /// Meant to be enough that a cluster of plants with trunks keeps going for as long as there are sabpoles living in it, but not without them: see
+    /// <see cref="TrunkedDyingNourishmentPerArea"/>.
     /// </remarks>
     [Rule("Nourishment")]
-    public float PresenceNourishmentPerArea { get; set; } = 0.0005f;
+    public float PresenceNourishmentPerArea { get; set; } = 0.015f;
 
     /// <summary>
-    /// How much nourishment a sabpole leaves where it dies, per unit of its body area.
+    /// The most nourishment each grid square gets a second from however many sabpoles are in it.
+    /// </summary>
+    /// <remarks>
+    /// So a few spread out leave more each than a crowd does, which helps small groups to last and big ones not to grow without limit. About what one leaves.
+    /// </remarks>
+    [Rule("Nourishment")]
+    public float PresenceNourishmentCap { get; set; } = 0.05f;
+
+    /// <summary>
+    /// How much nourishment a sabpole leaves where it dies, per unit of its body area, up to <see cref="DeathNourishmentCap"/>.
     /// </summary>
     /// <remarks>
     /// A lot, so a die-off seeds the regrowth that comes after it. But it's meant not to be quite enough to keep plants going along with
     /// what they give back themselves (<see cref="DyingNourishmentPerArea"/>), so that they depend on drops too: see <see cref="DropHalvingPlantCover"/>.
     /// </remarks>
     [Rule("Nourishment")]
-    public float DeathNourishmentPerArea { get; set; } = 3.25f;
+    public float DeathNourishmentPerArea { get; set; } = 2.5f;
+
+    /// <summary>
+    /// The most nourishment each grid square gets at once from sabpoles dying there. After that it gets no more than the same again for every <see cref="DeathNourishmentCapTime"/>, however
+    /// many do.
+    /// </summary>
+    /// <remarks>
+    /// For the same reason as <see cref="PresenceNourishmentCap"/>. About what one leaves.
+    /// </remarks>
+    [Rule("Nourishment")]
+    public float DeathNourishmentCap { get; set; } = 7;
+
+    /// <summary>
+    /// About how long a grid square takes to be able to get as much nourishment from deaths again, in seconds.
+    /// </summary>
+    [Rule("Nourishment", Min = 1)]
+    public float DeathNourishmentCapTime { get; set; } = 300;
 
     /// <summary>
     /// How much nourishment a seedling uses up from the square it takes root in.
@@ -151,11 +177,11 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much nourishment a plant uses up from the square under it, per unit of area it grows,
-    /// while it's tiny.
+    /// while it's tiny. It's cheaper while it's growing back onto a trunk: see <see cref="RegrowthCost"/>.
     /// </summary>
     /// <remarks>
     /// Rising with size: see <see cref="GrowthCostDoublingArea"/>. A plant whose square can't pay for
-    /// a step of growth stops growing for good, so how much nourishment there is sets how big plants
+    /// a step of growth stops growing for good, unless it's growing back, so how much nourishment there is sets how big plants
     /// get.
     /// </remarks>
     [Rule("Nourishment")]
@@ -177,8 +203,8 @@ public sealed class WorldRules
     public float PlantDyingTime { get; set; } = 30;
 
     /// <summary>
-    /// How much nourishment a plant gives back to the square under it as it dies, per unit of its
-    /// area, spread over its dying.
+    /// How much nourishment a plant without a trunk gives back to the square under it as it dies, per unit of its
+    /// area, spread over its dying. For those with one, see <see cref="TrunkedDyingNourishmentPerArea"/>.
     /// </summary>
     /// <remarks>
     /// At 1, plants give back more than they use up by growing, so they spread by themselves until there are nearly <see cref="PlantCap"/>. At this, they die out unless
@@ -202,6 +228,78 @@ public sealed class WorldRules
     /// </summary>
     [Rule("Plants", Min = 0.01f)]
     public float FullyCrowdedNeighbours { get; set; } = 3;
+
+    /// <summary>
+    /// How big a plant has to get to have a trunk, as its radius. That stays when the rest of it has been eaten or has died, and it grows back from it.
+    /// </summary>
+    [Rule("Trunks", Min = 0.01f)]
+    public float TrunkFormingRadius { get; set; } = 1.5f;
+
+    /// <summary>
+    /// How far a plant's trunk reaches, as a fraction of the biggest radius it's had. At 0, there aren't any trunks.
+    /// </summary>
+    /// <remarks>
+    /// Trunks count as plants for blocking currents and for eddies, and nothing else can grow there. They can't be eaten.
+    /// </remarks>
+    [Rule("Trunks", Max = 1)]
+    public float TrunkRadiusFraction { get; set; } = 0.5f;
+
+    /// <summary>
+    /// How long after losing the rest of it a plant can start to grow back from its trunk, in seconds.
+    /// </summary>
+    [Rule("Trunks")]
+    public float RegrowthCooldown { get; set; } = 1;
+
+    /// <summary>
+    /// How much nourishment there has to be in a plant's square for it to start growing back from its trunk. Once it's started, it doesn't stop for want of any.
+    /// </summary>
+    [Rule("Trunks")]
+    public float RegrowthNourishment { get; set; } = 0.3f;
+
+    /// <summary>
+    /// How much nourishment growing back onto a trunk uses up for each unit of area, as a fraction of what growing past that would: see
+    /// <see cref="GrowthNourishmentPerArea"/>. If there isn't that much, it uses what there is and grows all the same.
+    /// </summary>
+    /// <remarks>
+    /// It's <see cref="RegrowthSpeed"/> times as fast, so at half as much for its area it uses up twice as much a second.
+    /// </remarks>
+    [Rule("Trunks")]
+    public float RegrowthCost { get; set; } = 0.5f;
+
+    /// <summary>
+    /// How many times as fast as usual a plant with a trunk grows until it's as big as it takes to have a trunk that size: the biggest it's been.
+    /// </summary>
+    [Rule("Trunks", Min = 0.01f)]
+    public float RegrowthSpeed { get; set; } = 4;
+
+    /// <summary>
+    /// How much nourishment a plant with a trunk gives back to the square under it as all but that dies, per unit of its area, in place of
+    /// <see cref="DyingNourishmentPerArea"/>.
+    /// </summary>
+    /// <remarks>
+    /// Much less than others, since growing back uses so little up. It's meant not to be quite enough to keep plants going by themselves, but to be with sabpoles living
+    /// among them: see <see cref="PresenceNourishmentPerArea"/>.
+    /// </remarks>
+    [Rule("Trunks")]
+    public float TrunkedDyingNourishmentPerArea { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How much nourishment a trunk gives back to the square it's in when it dies, per unit of its area.
+    /// </summary>
+    [Rule("Trunks")]
+    public float DyingTrunkNourishmentPerArea { get; set; } = 0.25f;
+
+    /// <summary>
+    /// How big bare trunks look to eyes, as a fraction of how big they are. They're the same hue as a fresh plant.
+    /// </summary>
+    [Rule("Trunks", Max = 1)]
+    public float TrunkApparentSize { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How long a trunk lasts without enough nourishment to grow back, in seconds, not counting <see cref="RegrowthCooldown"/>. It starts again each time they do.
+    /// </summary>
+    [Rule("Trunks")]
+    public float TrunkStarvingTime { get; set; } = 300;
 
     /// <summary>
     /// How many sabpoles the world has to reach before it stops founding them, and is left to itself.
@@ -290,7 +388,7 @@ public sealed class WorldRules
     /// it's heading for twice too many, and at 2, a quarter.
     /// </summary>
     [Rule("Balancing the population", Max = 10)]
-    public float BalancingStrength { get; set; } = 2;
+    public float BalancingStrength { get; set; } = 0.4f;
 
     /// <summary>
     /// Whether to leave a world alone until its population is first heading for more than <see cref="BalancingMostPopulation"/>. From then
@@ -462,6 +560,22 @@ public sealed class WorldRules
     public float EddyAmount { get; set; } = 4;
 
     /// <summary>
+    /// How many sabpoles there have to be for every 1,000 square units round about to halve how strong eddies are, and halve how many begin as well.
+    /// Twice as many quarter both, and so on.
+    /// </summary>
+    /// <remarks>
+    /// So a few sabpoles are moved around their thicket for free, but a crowd has to find ways of its own to get around. Set it very high for crowds to make no difference.
+    /// </remarks>
+    [Rule("Eddies", Min = 0.01f)]
+    public float EddyHalvingCrowd { get; set; } = 4;
+
+    /// <summary>
+    /// How far from the middle of an eddy sabpoles count towards how crowded it is there, in world units.
+    /// </summary>
+    [Rule("Eddies", Max = 300)]
+    public float EddyCrowdReach { get; set; } = 40;
+
+    /// <summary>
     /// How much of the ground plants have to cover to be dense enough for eddies, as a fraction. The default is about as dense as it takes for
     /// founders to come.
     /// </summary>
@@ -561,7 +675,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// How much of the world plants have to cover to halve how much more nourishment drops than the least there ever is, as a fraction. Twice as much
-    /// quarters it, and so on. A dying plant counts for its area times how fresh it still is.
+    /// quarters it, and so on. A dying plant counts for its area times how fresh it still is, but never for less than its trunk.
     /// </summary>
     /// <remarks>
     /// The scarcer plants are, the more often nourishment drops, the more there is in a drop, and the further it reaches: see <see cref="LeastDropping"/>.

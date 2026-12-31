@@ -100,6 +100,7 @@ public sealed class SavingTests
         Assert.IsGreaterThan(5, sabpoles.SelectMany(sabpole => sabpole.Phenotype.Mutations.Mutations).DistinctBy(mutation => mutation.Id).Count());
         Assert.IsTrue(sabpoles.Any(sabpole => sabpole.Body.Pregnancy is not null));
         Assert.IsNotEmpty(original.World.Currents.Eddies.All);
+        Assert.IsTrue(original.World.Grid.Squares.Any(square => square.Plants.Any(plant => plant.IsBare)));
     }
 
     [TestMethod]

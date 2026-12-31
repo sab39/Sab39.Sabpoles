@@ -5,13 +5,13 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Vision;
 
 /// <summary>
-/// Gains an <see cref="EyeOrgan"/>, with rods or a cone and a weak connection from that to somewhere.
+/// Gains an <see cref="EyeOrgan"/>, with rods or a cone and a weak connection from that to somewhere, as well as some <see cref="BlankWires"/>.
 /// </summary>
 /// <remarks>
 /// It can look any way, but the nearer to straight ahead the likelier.
 /// </remarks>
 [Mutation]
-public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewCone? cone, NewConnection connection)
+public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewCone? cone, NewConnection connection, BlankWires? wires = null)
     : MutationBase<SabpoleBody>(origin), IMutation<GainEyeMutation>
 {
     public static string Name => "gain an eye";
@@ -32,7 +32,7 @@ public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewC
         var direction = side * float.Pow(random.NextSingle(), rules.NewEyeFocus) * 180;
         var cone = random.NextSingle() < rules.NewSensorRodsChance ? null : NewCone.Pick(context.World, context.Sabpole.Mutations.Hue, random);
 
-        return new(context.CreateOrigin(), direction, cone, connection);
+        return new(context.CreateOrigin(), direction, cone, connection, BlankWires.PickFrom(context, connection.Target));
     }
 
     /// <summary>
@@ -47,6 +47,11 @@ public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewC
 
     public NewConnection Connection { get; } = connection;
 
+    /// <summary>
+    /// The blank connections it comes with, or null if it's from before it did.
+    /// </summary>
+    public BlankWires? Wires { get; } = wires;
+
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
     {
         var settings = builder.World.Get<VisionSettings>();
@@ -59,5 +64,6 @@ public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewC
 
         SensorBase sensor = Cone is null ? RodsOrgan.AddTo(eye, builder) : ConeOrgan.AddTo(eye, Id.GetOrganId("cone"), Cone, builder);
         builder.Connect(sensor.Id, Connection.Target, Connection.Weight);
+        Wires?.Connect(sensor.Id, builder);
     }
 }

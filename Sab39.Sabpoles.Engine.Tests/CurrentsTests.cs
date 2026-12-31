@@ -370,4 +370,49 @@ public sealed class CurrentsTests
 
         Assert.IsGreaterThan(shareAgreeing(0) + 0.2f, shareAgreeing(1));
     }
+
+    [TestMethod]
+    public void CrowdsMakeEddiesWeakerAndFewer()
+    {
+        // How many there are at a time, and how strong they are.
+        (float Count, float Vigour) measure(int crowd)
+        {
+            var world = Create(rules => (rules.EddySpeed, rules.EddyAmount, rules.EddyHalvingCrowd) = (5, 5, 10));
+            Plant(world, 20, 20, 12, 12, 0.3f);
+            Random random = new(1);
+
+            // This many for every 1,000 square units, all over the thicket and for as far round it as counts.
+            for (var row = 14; row < 38; row++)
+            {
+                for (var column = 14; column < 38; column++)
+                {
+                    for (var i = 0; i < crowd; i++)
+                    {
+                        if (((column + row + i) % 10) != 0) continue;
+
+                        world.Grid.AddThing(new Sabpole(world, Founders.Create(world, random), 1, 1) { Position = new Vector2(column + 0.5f, row + 0.5f) * 10 });
+                    }
+                }
+            }
+
+            List<int> counts = [];
+            HashSet<Eddy> seen = [];
+            for (var second = 0; second < 300; second++)
+            {
+                world.Currents.Update(second * 1000);
+                counts.Add(world.Currents.Eddies.All.Count);
+                seen.UnionWith(world.Currents.Eddies.All);
+            }
+
+            return ((float)counts.Average(), seen.Average(eddy => eddy.Vigour));
+        }
+
+        var alone = measure(0);
+        var crowded = measure(10);
+
+        Assert.AreEqual(1, alone.Vigour, 0.1f);
+        Assert.AreEqual(0.5f, crowded.Vigour, 0.08f);
+        Assert.IsLessThan(alone.Count * 0.8f, crowded.Count);
+        Assert.IsGreaterThan(0, crowded.Count);
+    }
 }

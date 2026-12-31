@@ -99,6 +99,10 @@ public abstract record Graph(string Id, string Title)
         },
         new SeriesGraph("plants", "Plants", [new("plants", Green, (_, to) => to[Level.Plants])]),
         new SeriesGraph("plantArea", "Plant area", [new("area", Green, (_, to) => to[Level.PlantArea])]) { Note = "A dying plant counts for less the less fresh it is." },
+        new SeriesGraph("trunks", "Trunks", [new("plants with trunks", Green, (_, to) => to[Level.Trunks]), new("bare trunks", Orange, (_, to) => to[Level.BareTrunks])])
+        {
+            Note = "How many plants have trunks, and how many of those have nothing else left, having been eaten or died back.",
+        },
         new SeriesGraph(
             "haveEverything",
             "Fins, tail and brain",

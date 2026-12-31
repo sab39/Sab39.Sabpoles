@@ -44,6 +44,18 @@ public sealed class ConnectionOrgan(OrganContext context) : OrganBase<IEffector>
     public Gene Plasticity { get; private init; }
 
     /// <summary>
+    /// Whether it was born with a weight of exactly zero: see <see cref="BlankWires"/>.
+    /// </summary>
+    public bool IsBlank => IsBlankWeight(Weight);
+
+    private static bool IsBlankWeight(Gene weight) => weight.Value == 0;
+
+    /// <remarks>
+    /// Or a blank one would be anything but by the next generation.
+    /// </remarks>
+    public static bool IsDriftless(GeneType type, Gene gene) => type.Name == nameof(Weight) && IsBlankWeight(gene);
+
+    /// <summary>
     /// How plastic a new connection with this weight is.
     /// </summary>
     public static float GetStartingPlasticity(World world, float weight)

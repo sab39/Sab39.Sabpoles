@@ -112,7 +112,7 @@ public sealed class NearbyTests
         space.Collided += (_, _) => bumps++;
 
         var (overlapping, lookedAt) = (0, 0);
-        for (var tick = 1; tick <= 10_000; tick++)
+        for (var tick = 1; tick <= 15_000; tick++)
         {
             session.Tick(tick * 4);
             if (tick % 100 != 0) continue;

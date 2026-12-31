@@ -43,25 +43,25 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
         if (thrust <= 0) return;
 
         motion.Acceleration += motion.Facing * (thrust * Strength.Value * sabpole.World.Get<MovementSettings>().MaxSwimAcceleration * sabpole.Effectiveness / sabpole.Density);
-        unpaidThrust += thrust * motion.Seconds;
+        unpaidThrust += MovementSettings.Raise(thrust, sabpole.World.Get<MovementSettings>().EffortCostExponent) * motion.Seconds;
         Phase = (Phase + (float.Tau * BeatsPerSecond * thrust * motion.Seconds)) % float.Tau;
     }
 
     /// <summary>
-    /// How hard it's thrust since it last paid for that, times how long for.
+    /// How hard it's thrust since it last paid for that, for what that costs, times how long for.
     /// </summary>
     [State]
     private float unpaidThrust { get; set; }
 
-    BrakingPower IBrakingOrgan.GetBrakingPower(World world) => new(Strength.Value * world.Get<MovementSettings>().FinStopping, 1, GetCostFactor(world));
+    BrakingPower IBrakingOrgan.GetBrakingPower(World world) => new(Strength.Value * world.Get<MovementSettings>().FinStopping, 1, GetSizeCost(world) / Strength.Value);
 
-    // How many times dearer using them is for how strong they are.
-    private float GetCostFactor(World world) => SuperLinear.PerUse(Strength.Value, world.Get<MovementSettings>().SteepMuscles);
+    // How much using them as hard as can be costs, compared with what the usual would.
+    private float GetSizeCost(World world) => world.Get<MovementSettings>().GetSizeCost(Strength.Value, world.Get<MovementSettings>().SteepMuscles);
 
     public static EnergyUse ExertionUse => ThrustEffector.Swimming;
 
     /// <summary>
-    /// Swimming, by how hard that is times how strong they are. What they cost for holding still goes with <see cref="ThrustEffector"/>.
+    /// Swimming, by how hard that is and how strong they are. What they cost for holding still goes with <see cref="ThrustEffector"/>.
     /// </summary>
     public static float TakeExertion(OrganCostContext context)
     {
@@ -69,16 +69,13 @@ public sealed class FinsOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
         var thrust = fins.unpaidThrust;
         fins.unpaidThrust = 0;
 
-        return thrust > 0 ? context.World.Get<MovementSettings>().SwimmingCostPerArea * thrust * fins.Strength.Value * fins.GetCostFactor(context.World) : 0;
+        return thrust > 0 ? context.World.Get<MovementSettings>().SwimmingCostPerArea * thrust * fins.GetSizeCost(context.World) : 0;
     }
 
     public static float GetFullExertion(OrganCostContext context)
-    {
-        var rules = context.World.Get<MovementSettings>();
-        return rules.SwimmingCostPerArea * SuperLinear.Of(((FinsOrgan)context.Organs[0]).Strength.Value, rules.SteepMuscles);
-    }
+        => context.World.Get<MovementSettings>().SwimmingCostPerArea * ((FinsOrgan)context.Organs[0]).GetSizeCost(context.World);
 
-    public static float GetComplexity(OrganCostContext context) => 1;
+    public static float GetComplexity(OrganCostContext context) => context.World.Get<MovementSettings>().GetSizeComplexity(((FinsOrgan)context.Organs[0]).Strength.Value);
 
     // Only for drawing.
 

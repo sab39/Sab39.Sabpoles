@@ -190,6 +190,39 @@ public sealed class BrainSettings
     public float ConnectionBoostHalving { get; set; } = 5;
 
     /// <summary>
+    /// How many <see cref="BlankWires"/> a new eye, rods, cone, fins or tail comes with.
+    /// </summary>
+    [Rule("Inheritance and mutation")]
+    public int BlankConnections { get; set; } = 4;
+
+    /// <summary>
+    /// How many <see cref="BlankWires"/> a new neuron comes with into it, and how many out of it.
+    /// </summary>
+    [Rule("Inheritance and mutation")]
+    public int NeuronBlankConnections { get; set; } = 2;
+
+    /// <summary>
+    /// How plastic a blank connection is to begin with: see <see cref="ConnectionOrgan.Plasticity"/>.
+    /// </summary>
+    /// <remarks>
+    /// Much more than others for the size of its weight, since that's zero and it's only there to be learned.
+    /// </remarks>
+    [Rule("Inheritance and mutation")]
+    public float BlankPlasticity { get; set; } = 0.3f;
+
+    /// <summary>
+    /// How far from zero learning has to have taken a blank connection's weight for it to be passed on. Any less, and children get it still blank.
+    /// </summary>
+    [Rule("Inheritance and mutation")]
+    public float BlankKeptWeight { get; set; } = 0.1f;
+
+    /// <summary>
+    /// How many times as likely as others a connection that's still blank is to be lost.
+    /// </summary>
+    [Rule("Inheritance and mutation")]
+    public float BlankLossBoost { get; set; } = 4;
+
+    /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
     [Rule("Inheritance and mutation")]

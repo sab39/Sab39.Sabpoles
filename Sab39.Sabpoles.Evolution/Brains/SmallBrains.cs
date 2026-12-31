@@ -27,7 +27,7 @@ internal static class SmallBrains
     public static float GetConnectionFactor(MutationContext context)
     {
         var rules = context.World.Get<BrainSettings>();
-        return GetFactor(rules.FirstConnectionBoost, rules.ConnectionBoostHalving, context.Sabpole.Body.GetOrgans<ConnectionOrgan>().Count());
+        return GetFactor(rules.FirstConnectionBoost, rules.ConnectionBoostHalving, context.Sabpole.Body.GetOrgans<ConnectionOrgan>().Count(connection => !connection.IsBlank));
     }
 
     private static float GetFactor(float boost, float halving, int count) => float.Lerp(1, boost, float.Exp2(-count / halving));

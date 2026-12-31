@@ -121,7 +121,8 @@ public sealed class Eddies(World world, WorldGrid grid)
     private const int Tries = 8;
 
     /// <summary>
-    /// Has as many begin as it takes for there to be about <see cref="WorldRules.EddyAmount"/> of them, in random places among dense plants.
+    /// Has as many begin as it takes for there to be about <see cref="WorldRules.EddyAmount"/> of them, in random places among dense plants. The more crowded a
+    /// place is, the likelier it is to go without, and the weaker any there is.
     /// </summary>
     private void Begin()
     {
@@ -139,10 +140,34 @@ public sealed class Eddies(World world, WorldGrid grid)
             {
                 if (TryCreate(this.world.Randomness.Pick(dense)) is not { } eddy) continue;
 
-                this.all.Add(eddy);
+                // Without trying anywhere else, or those that crowds stop would only begin where it isn't crowded.
+                var liveliness = GetLiveliness(eddy.Centre);
+                if (this.world.Randomness.Chance(liveliness)) this.all.Add(eddy with { Vigour = eddy.Vigour * liveliness });
                 break;
             }
         }
+    }
+
+    /// <summary>
+    /// How strong an eddy that begins somewhere is, and how likely to begin at all, compared with where there's nobody: see <see cref="WorldRules.EddyHalvingCrowd"/>.
+    /// </summary>
+    private float GetLiveliness(Vector2 position)
+    {
+        var (rules, size) = (this.world.Rules, this.grid.SquareSize);
+        var home = this.grid.At(position);
+
+        var (things, squares) = (0, 0);
+        foreach (var square in this.grid.Near(position, rules.EddyCrowdReach))
+        {
+            var middle = square.Corner + new Vector2(size / 2);
+            if (square != home && Torus.Offset(position, middle).Length() > rules.EddyCrowdReach) continue;
+
+            things += square.Things.Count;
+            squares++;
+        }
+
+        var crowd = 1000 * things / (squares * size * size);
+        return float.Exp2(-crowd / rules.EddyHalvingCrowd);
     }
 
     /// <summary>

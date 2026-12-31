@@ -68,18 +68,28 @@ public sealed class ThrustEffector(OrganContext context) : OrganBase<SabpoleBody
         var weakened = sabpole.Effectiveness * motion.Seconds / sabpole.Density;
         var slowed = float.Min(speed, trying * weakened);
 
-        var left = float.Max(slowed / weakened, trying * rules.LeastStoppingEffort);
-        var effort = 0f;
-        foreach (var power in powers)
-        {
-            var push = float.Min(left, power.Strength);
-            left -= push;
-            effort += push * power.Cost * power.CostFactor / rules.MaxSwimAcceleration;
-        }
-
+        var effort = float.Max(GetEffort(powers, slowed / weakened, rules), rules.LeastStoppingEffort * GetEffort(powers, trying, rules));
         unpaidHolding += effort * motion.Seconds;
 
         if (speed > 0) motion.Velocity *= 1 - (slowed / speed);
+    }
+
+    /// <summary>
+    /// What pushing this hard to hold still is charged as, with the cheapest doing as much of it as it can first. The harder each works for how strong it is, the dearer.
+    /// </summary>
+    private static float GetEffort(BrakingPower[] powers, float push, MovementSettings rules)
+    {
+        var effort = 0f;
+        foreach (var power in powers)
+        {
+            if (push <= 0) break;
+
+            var share = float.Min(1, push / power.Strength);
+            push -= power.Strength;
+            effort += MovementSettings.Raise(share, rules.EffortCostExponent) * power.Strength * power.Cost * power.CostFactor / rules.MaxSwimAcceleration;
+        }
+
+        return effort;
     }
 
     /// <summary>

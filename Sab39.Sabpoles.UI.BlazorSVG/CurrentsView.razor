@@ -156,7 +156,7 @@
 
         foreach (var eddy in space.World.Currents.Eddies.All)
         {
-            var strength = eddy.StrengthAt(space.Session.TotalMillis);
+            var strength = eddy.StrengthAt(space.Session.TotalMillis) * float.Min(1, eddy.Vigour);
             var reach = eddy.Radius * Eddy.OuterEdge(space.World.Rules);
 
             for (var down = -1; down <= 1; down++)

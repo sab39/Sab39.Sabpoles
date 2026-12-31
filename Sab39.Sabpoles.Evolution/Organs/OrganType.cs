@@ -39,6 +39,8 @@ public class OrganType<TOrgan> : EntityTypeBase<TOrgan, IOrgan, IOrganType>, IOr
 
     public virtual float GetDriftSize(World world, GeneType gene) => TOrgan.GetDriftSize(world, gene);
 
+    public virtual bool IsDriftless(GeneType type, Gene gene) => TOrgan.IsDriftless(type, gene);
+
     public IReadOnlyList<OrganState> State { get; } = OrganState.FindAll(typeof(TOrgan));
 
     public virtual OrganId? BuiltInId => TOrgan.BuiltInId;

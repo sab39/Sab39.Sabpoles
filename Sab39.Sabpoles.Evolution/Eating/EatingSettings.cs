@@ -35,10 +35,10 @@ public sealed class EatingSettings
     /// it eats.
     /// </summary>
     /// <remarks>
-    /// About what a small plant uses up in growing that much (see
+    /// Much less than a small plant uses up in growing that much (see
     /// <see cref="GrowthNourishmentPerArea"/>), so that a crowd eating everything that sprouts doesn't
     /// keep the ground under it nourished by that alone.
     /// </remarks>
     [Rule("Nourishment")]
-    public float EatenNourishmentPerArea { get; set; } = 0.25f;
+    public float EatenNourishmentPerArea { get; set; } = 0.05f;
 }

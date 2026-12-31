@@ -58,6 +58,9 @@ costs, where each cost gets steep, and leaving body size out of it since costs a
 That being willing to mate should cost energy but only for sabpoles that are doing something is Stuart's. Making it a share of what swimming, stopping and
 turning cost is Claude's. So are the numbers for what being able to eat costs.
 
+That the smallest fins and tails, and using them gently, should cost much less, with costs going up faster with their size and with effort instead, is Stuart's. Going by the square of each, that being from a size of 1 and full
+effort, and small ones counting for less in pregnancy and birth too, are Claude's.
+
 That holding more energy should make a sabpole heavier, and cost its mother more, is Stuart's. How much heavier, and what that makes harder, are Claude's.
 
 - **Principle: each factor's cost grows super-linearly, and factors are independent.** This goes for
@@ -75,9 +78,6 @@ That holding more energy should make a sabpole heavier, and cost its mother more
 
 ## Open questions
 
-- Whether fins should cost a bit less. Stuart's thinking is that a tail costs nothing except when turning, while fins
-  cost whenever they're used, so how they're wired matters as much as the cost: fins were about twice as common once
-  founders swam only off plants rather than all the time.
 - The numbers in how mating is decided. That the chance should depend on energy without a threshold, simply enough to
   show, that failed tries should be much cheaper, and that mating should feel good or bad, is Stuart's. Willingness times
   energy, waiting a second after deciding not to, and how much each costs and is felt are Claude's.

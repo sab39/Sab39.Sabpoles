@@ -3,7 +3,7 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Movement;
 
 /// <summary>
-/// How fast a sabpole is turning: 1 for as fast as it can ask to clockwise, -1 for that anticlockwise.
+/// How fast a sabpole is turning: 1 for <see cref="MovementSettings.NoticeableTurnSpeed"/> or faster clockwise, -1 for that anticlockwise.
 /// </summary>
 /// <remarks>
 /// Every sabpole has this from the start.
@@ -24,7 +24,6 @@ public sealed class TurningSpeedReceptor(OrganContext context) : OrganBase<Sabpo
 
     public float Read(Sabpole sabpole)
     {
-        var fastest = sabpole.World.Get<MovementSettings>().MaxTurnSpeed;
-        return fastest > 0 ? float.Clamp(sabpole.AngularVelocity / fastest, -1, 1) : 0;
+        return float.Clamp(sabpole.AngularVelocity / sabpole.World.Get<MovementSettings>().NoticeableTurnSpeed, -1, 1);
     }
 }

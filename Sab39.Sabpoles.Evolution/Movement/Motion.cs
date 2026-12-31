@@ -93,6 +93,6 @@ public interface IBrakingOrgan : IOrgan
 /// How much use an organ is for holding still.
 /// </summary>
 /// <param name="Strength">The hardest it can push, in world units per second squared.</param>
-/// <param name="Cost">What it costs, as a multiple of what the same push from the weakest of fins would in swimming. The cheapest does as much as it can first.</param>
-/// <param name="CostFactor">How many times dearer than that it is for how much of it there is, which makes no difference to which goes first.</param>
+/// <param name="Cost">What it costs, as a multiple of what the same push from fins of the usual size would in swimming, as hard as they can. The cheapest does as much as it can first.</param>
+/// <param name="CostFactor">How many times dearer than that it is for how big it is, which makes no difference to which goes first.</param>
 public readonly record struct BrakingPower(float Strength, float Cost, float CostFactor);

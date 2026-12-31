@@ -108,7 +108,7 @@ These can be added:
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
-- **the world:** plants, their area, how many separate clusters of them have at least 10 sabpoles living in them, and nourishment in the ground;
+- **the world:** plants, their area, how many have trunks and how many are only trunks, how many separate clusters of them have at least 10 sabpoles living in them, and nourishment in the ground;
 - **learning against random drift:** how far each connection's weight has been moved since birth by learning, and how far at random, on average;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
@@ -256,13 +256,15 @@ evolve to survive longer journeys: those swept out die in open water, which make
   `VariationBlocking` of it. So there are fairly still pools behind clusters of plants. Upstream is wherever that part is coming from there just then, which for the varying part is different from place to
   place and over time. `ShelterReach` and `ShelterSpread` are how long and wide the cone is.
 - **What counts as thicket** is anywhere plants cover at least `BlockingPlantCover` of the ground, for blocking, or `EddyPlantCover`, for eddies. Both are about what it takes for founders to
-  come. Thinner plants block in proportion. It goes by an average over everything within `PlantSmoothing`, so gaps between plants don't matter.
+  come. Trunks count as much as plants do, but not twice where a plant is on top of its own. Thinner plants block in proportion. It goes by an average over everything within `PlantSmoothing`, so gaps between plants don't matter.
 - **Eddies** come and go wherever there's thicket, each fading in, fading out and gone in about `EddyDuration`. The water in one flows round
   a circle centred among the plants, spiralling in a little. A small circle with dense plants all round is whole, all the way in to its centre. Any other
   is an arc of its circle. The water moves for some way either side of the circle too, `EddyBreadth` of its radius, nearly as fast for most of that. They tend to go the same way round as others nearby.
 - **Arcs curve in towards the middle of the thicket**, so that they bring sabpoles back from its edge rather than sweeping them out to it. Each starts near where its circle is furthest out,
   and turns inwards from there. The middle goes by the thicket within `EddyInwardReach`, and `EddyInwardness` is how many of them have to do this.
 - **Eddies only overlap so much**, up to `EddyOverlap`, though a new one can take over from one that's fading out.
+- **Crowds calm eddies.** Every `EddyHalvingCrowd` sabpoles for each 1,000 square units within `EddyCrowdReach` of where one begins halve how strong it is, and how likely it is to begin at all. So a few sabpoles get
+  moved around their thicket for free, but as they multiply they need ways of their own to get around.
 - **Eddies never push anything out into open water.** There has to be thicket everywhere one flows, and for `EddyMargin` all round. That's
   checked again every second, and if the plants have gone it fades out early.
 
@@ -287,15 +289,17 @@ already there and the square can spare a seedling's nourishment with a reserve o
 on. Sprouting also slows by the square of how close the world is to a cap on the number of plants,
 and stops at it.
 
-**Fertility comes from nourishment.** Each square's nourishment gets a quarter of a unit for every unit of plant
+**Fertility comes from nourishment.** Each square's nourishment gets a twentieth of a unit for every unit of plant
 area eaten there, a trickle from every sabpole just for being there, a lot from every one that dies
-there, and some back from plants dying there; seedlings and growth use it up. All of that together is meant to be a little less than plants need to keep themselves going
-(`DyingNourishmentPerArea` and `DeathNourishmentPerArea`), so that drops make up the rest. Five times a second
+there, and some back from plants dying there; seedlings and growth use it up. Plants aren't meant to give back enough to keep themselves going, so that drops make up the rest, but
+with sabpoles living among them they are. Five times a second
 every square loses a fraction of it and blends towards its neighbours, so what's left in one place
 smooths out into a wide hill, and it's read blended between square centres so there are no edges.
 Fertility rises with nourishment and levels off towards full. The view shows fertile ground as a
 faint warm tint behind the plants: a soft spot on each fertile square, fading out over its
 neighbours so they blend.
+
+**Each square only gets so much from sabpoles**, however many live or die there: `PresenceNourishmentCap` a second from living, and `DeathNourishmentCap` from dying, which it takes about `DeathNourishmentCapTime` to be able to have again. So sabpoles in small groups each leave more than those in crowds.
 
 **Plants** are discs holding energy in proportion to their area. Each grows at a constant increase
 in area per second (so radius grows as a square root), paying the square under it nourishment for
@@ -303,9 +307,18 @@ every bit of area it gains - more the bigger it already is, so how nourished the
 big plants get. It stops growing for good when it touches another plant, is being eaten faster than
 it grows, or its square can't pay. Then it starts dying: over half a minute it fades from green to
 brown on screen, and to grey as far as eyes are concerned, giving its nourishment back to its
-square as it goes, and then it's gone. A dying plant is still edible but worth less in proportion
+square as it goes, though much less if it has a trunk, and then it's gone. A dying plant is still edible but worth less in proportion
 to how fresh it still is, and counts for that much less towards a thicket too. Plants grow and die
 five times a second rather than every tick.
+
+**Trunks.** A plant that gets to `TrunkFormingRadius` has a trunk, reaching `TrunkRadiusFraction` of the biggest radius it's had. It never shrinks, and stays when the rest has been eaten or has died. It can't be eaten, nothing
+else can grow over it, and it counts as a plant for currents, eddies and how often nourishment drops, but not for founders. So thickets last, and go on sheltering what's in them, when they've been grazed bare.
+
+- **Growing back** takes only `RegrowthCooldown` and having `RegrowthNourishment` in the ground, much less than a seedling needs. For its area it uses up `RegrowthCost` as much as other growth does, or whatever there is if that's less, without stopping, and it's `RegrowthSpeed` times as fast as usual until it's as big as it takes to have a trunk that size.
+- **Eyes see bare trunks** in the plant's own hue, but as if they were only `TrunkApparentSize` as big as they are.
+- **On screen** they're a brown disc, with an outline of them over the plant while it has one.
+- **Trunks die** once they've been ready to grow back for `TrunkStarvingTime` without there being enough nourishment.
+- **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -455,13 +468,17 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 sensitive. Losing half of a neuron that split merges it back into one, and losing one that formed on a connection brings the connection back. A change neuron forms beside the
 connection rather than replacing it, since it can't pass on what that did.
 
-**Fins and a tail come wired up**, but weakly: to swim when it's not on a plant and hold still when it's more than half on one, and for a tail, to turn towards nourishment
+**Fins and a tail come wired up**, but weakly, so that they only work gently and cost little until learning or evolution makes them try harder: to swim when it's not on a plant and hold still when it's more than half on one, and for a tail, to turn towards nourishment
 when it's less than half full and away from it when it's more, harder the further from half.
+
+**Blank wires.** New fins, a new tail, and new eyes, rods and cones each come with `BlankConnections` more connections with weights of zero, to or from random places, and new neurons with `NeuronBlankConnections` into them and as many out. They do nothing
+until learning finds a use for them, and are plastic enough for it to (`BlankPlasticity`). One stays at exactly zero in children, without drifting, unless learning has taken it at least `BlankKeptWeight` from there, and then it's inherited like any other. While it's blank it's
+`BlankLossBoost` times as likely to be lost, and no neuron forms on it. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
 
 **New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Another third,
 it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
 sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
-absolute to relative is possible. Its one connection is weak, and to somewhere at random.
+absolute to relative is possible. It has one weak connection to somewhere at random, besides its blank wires.
 
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
@@ -552,7 +569,7 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, plus a set time for each part it has: each neuron, eye's rods and
-cone, and having fins and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's about eight seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
+cone, and having fins and having a tail, though ones smaller than usual count for less, by the square of their size. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's about eight seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time, as long as its mother has the energy.
 
 **It waits for food.** It's born once it's done growing and its mother has enough energy to fill it and still be at least half full herself afterwards (`EnergyAfterBirth`), or is nearly as full as she can
@@ -644,17 +661,17 @@ are drawn, to keep it readable in bigger brains.
 Existing costs energy by exertion. Only being alive costs almost nothing: a full sabpole that did
 nothing would last over an hour. The rest is for:
 
-- **swimming**, in proportion to effort times muscle strength;
-- **holding still**, in proportion to how hard its fins and tail push: from the fins, what the same push costs in swimming, and from
+- **swimming**, by the square of effort (`EffortCostExponent`) and of how strong its muscles are (`SizeCostExponent`). So the smallest fins cost next to nothing, and swimming gently costs little;
+- **holding still**, by how hard its fins and tail push, in the same way: from the fins, what the same push costs in swimming, and from
   the tail, half that. Trying to always costs at least a tenth of doing it that hard, so it's some effort even in calm water;
-- **turning**, in proportion to how hard it pushes;
+- **turning**, by how hard it pushes and how long its tail is, in the same way;
 - **being willing to mate**, which adds up to a tenth to all of those, at full willingness for both roles. So one that isn't doing any of them pays nothing for it.
 
 **Brains** cost just to have, by how many neurons and connections there are, not counting any that can't do anything. How much it thinks, learns or feels makes no difference.
 
 **More of anything costs more for each bit of it.** Each thing goes by its own amount alone, so a lot of one doesn't make another dearer. The curve is exponential, but
 nearly straight to begin with. There's a setting for about where each gets steep: 20 neurons (`SteepNeurons`), 100 connections, muscles of 2, a tail of 2 and eating efficiency of 20. That many cost 1.7 times
-what they would if each cost the same, twice as many 3.2 times, and three times as many 6.4 times. For muscles and tails it's using them that gets dearer, and for a tail having it too.
+what they would if each cost the same, twice as many 3.2 times, and three times as many 6.4 times. For muscles and tails it's using them that gets dearer, and for a tail having it too. That's on top of going by the square of their size.
 
 **Eyes** cost just to have as well, with a curve of their own: little for one, but each twice what the one before it does. One adds a tenth to what only
 being alive costs, two 30%, four 150%, and so on. They add to how long a child is carried and to giving birth to it in the same way
@@ -673,7 +690,7 @@ or to what a mother gives her newborn. `BalancingStrength` can make it more or l
 
 ## Balancing the population
 
-An experiment, on in `lively` at a `BalancingStrength` of 2, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
+An experiment, on in `lively` at a `BalancingStrength` of 0.4, which is only a light touch, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
 themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
 multiplying `EnergyMultiplier`, so what every sabpole eats is worth more or less, and what anything costs stays the same.
 
@@ -709,17 +726,13 @@ bouncing off another that's moving it, as hard as the output says and never past
 that's cheaper, and the fins only the rest. So a tail is some use for this without fins. Both are much weaker at it than fins are at
 swimming: the smallest fins and the shortest tail together push half as hard as the smallest fins swim.
 
-The turn output is the turning speed a sabpole wants, not a force: it pushes its turning towards
-that speed, holding it against the drag, as hard as its tail allows. So asking not to turn brings
-it to a stop rather than swinging it past, which pushing by force did, overcorrecting into
-oscillations.
+The turn output is how hard a sabpole turns, as the thrust output is how hard it swims: that much of the hardest its tail can. The water's drag settles how fast that turns it, within about a fifth of a second, and stops it as quickly when it isn't trying to.
 
 The tail-length gene mostly scales how hard deliberate turning can push. As a side effect it also
 scales the tail's drag turning a sabpole to face the way it is moving, in proportion to its sideways
 speed, so after a collision it swings round passively rather than holding its heading. Deliberate
 turning works against that. A tail is more body to keep, so its length adds to the cost of staying
-alive, and turning costs energy in proportion to how hard it pushes, so turning steadily costs only
-what holding the turn takes.
+alive, and turning costs more the harder it pushes.
 
 **Eating.** Whenever a sabpole lives (see "Living"), it eats if it's touching plants and isn't full. Eating takes plant area at the rate its
 eating-efficiency gene sets times its willingness to eat, so at full speed when it's fully willing and half when it's average,
@@ -730,7 +743,8 @@ Being able to eat costs a little too, all the time, whether or not there's anyth
 willing at all still costs a quarter as much.
 
 **Seeing.** Each eye has its own genes: direction, field of view, range, rods, cones, cone hue
-and cone hue width, each with a dimorphism gene. Rods are colour-blind: they respond to how much of
+and cone hue width, each with a dimorphism gene. How strongly it sees something goes by the angle that takes up, as its radius over how far away it is,
+up to 1, and how near the middle of its view it is. Range is only how far away it can see anything at all. Rods are colour-blind: they respond to how much of
 anything is in view. Cones respond to what's near their own hue, falling off as a Gaussian as wide
 as the cone hue width, and only as much as its colour is saturated, so a starving sabpole or a
 dying plant fades from them as its colour drains.

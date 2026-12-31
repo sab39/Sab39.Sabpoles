@@ -54,4 +54,4 @@ Claude's:
 ## World
 
 - **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
-  them, and those living apart were barely more different than those living together. That was before eddies, but clusters still merge with those: see "Why fins hurt and clusters merge" in `ecosystem-stability.md`.
+  them, and those living apart were barely more different than those living together. That was before eddies, but clusters still merge with those: see "Clusters" in `ecosystem-stability.md`.

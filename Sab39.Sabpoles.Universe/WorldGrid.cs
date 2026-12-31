@@ -29,7 +29,7 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     private readonly float area = size * size;
 
     /// <summary>
-    /// The fraction of the square its plants cover, up to 1, a dying one as much as any other.
+    /// The fraction of the square its plants and their trunks cover, up to 1, a dying one as much as any other.
     /// </summary>
     /// <remarks>
     /// All of each plant that's in it, though some of that might hang over the edge. Worked out when it's wanted, if any of
@@ -37,7 +37,7 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     /// </remarks>
     public float PlantCover
     {
-        get => float.IsNaN(field) ? field = float.Min(1, PlantList.Sum(plant => plant.Area) / this.area) : field;
+        get => float.IsNaN(field) ? field = float.Min(1, PlantList.Sum(plant => Circle.Area(plant.Extent)) / this.area) : field;
         private set;
     } = float.NaN;
 
@@ -62,6 +62,16 @@ public sealed class GridSquare(World world, float size, int column, int row) : I
     /// How nourished the ground is here, which is what makes it fertile.
     /// </summary>
     public float Nourishment { get; internal set; }
+
+    /// <summary>
+    /// How much of what it's had lately from things living in it still counts towards <see cref="WorldRules.PresenceNourishmentCap"/>.
+    /// </summary>
+    internal float LatelyFromLiving { get; set; }
+
+    /// <summary>
+    /// The same for things dying in it, and <see cref="WorldRules.DeathNourishmentCap"/>.
+    /// </summary>
+    internal float LatelyFromDying { get; set; }
 
     /// <summary>
     /// How fertile the ground is here, from 0 to 1: rising quickly with nourishment at first, and
@@ -169,12 +179,12 @@ public sealed class WorldGrid
     // Plants.
 
     /// <summary>
-    /// How many plants there are.
+    /// How many plants there are, bare trunks included.
     /// </summary>
     public int PlantCount { get; private set; }
 
     /// <summary>
-    /// The radius of the biggest plant, or near enough: it only ever errs high, since being eaten
+    /// The radius of the biggest plant or its trunk, or near enough: it only ever errs high, since being eaten
     /// makes plants smaller without it being refreshed until <see cref="UpdateLargestPlantRadius"/>.
     /// </summary>
     public float LargestPlantRadius { get; private set; }
@@ -200,16 +210,31 @@ public sealed class WorldGrid
     }
 
     /// <summary>
+    /// Takes away a plant that <see cref="Plant.IsGone"/>, all but its trunk if it has any.
+    /// </summary>
+    public void ClearAway(Plant plant)
+    {
+        if (!plant.HasTrunk)
+        {
+            RemovePlant(plant);
+            return;
+        }
+
+        plant.DieBack();
+        NoteChanged(plant);
+    }
+
+    /// <summary>
     /// Takes note that <paramref name="plant"/> has grown, which might have made it the biggest.
     /// </summary>
-    public void NotePlantGrowth(Plant plant) => LargestPlantRadius = float.Max(LargestPlantRadius, plant.Radius);
+    public void NotePlantGrowth(Plant plant) => LargestPlantRadius = float.Max(LargestPlantRadius, plant.Extent);
 
     public void UpdateLargestPlantRadius()
     {
         LargestPlantRadius = 0;
         foreach (var square in this.squares)
         {
-            foreach (var plant in square.PlantList) LargestPlantRadius = float.Max(LargestPlantRadius, plant.Radius);
+            foreach (var plant in square.PlantList) LargestPlantRadius = float.Max(LargestPlantRadius, plant.Extent);
         }
     }
 
@@ -320,6 +345,35 @@ public sealed class WorldGrid
     public void Enrich(Vector2 position, float amount) => At(position).Nourishment += amount;
 
     /// <summary>
+    /// How long what a square's had from things living in it counts towards the most it can have, in seconds. Only long enough to even it out.
+    /// </summary>
+    private const float LivingCapTime = 10;
+
+    /// <summary>
+    /// Adds what something leaves by living at <paramref name="position"/>, or as much as the square can still have from that.
+    /// </summary>
+    public void EnrichByLiving(Vector2 position, float amount)
+    {
+        var square = At(position);
+        var added = float.Clamp((this.world.Rules.PresenceNourishmentCap * LivingCapTime) - square.LatelyFromLiving, 0, amount);
+
+        square.LatelyFromLiving += added;
+        square.Nourishment += added;
+    }
+
+    /// <summary>
+    /// The same for what something leaves by dying there.
+    /// </summary>
+    public void EnrichByDying(Vector2 position, float amount)
+    {
+        var square = At(position);
+        var added = float.Clamp(this.world.Rules.DeathNourishmentCap - square.LatelyFromDying, 0, amount);
+
+        square.LatelyFromDying += added;
+        square.Nourishment += added;
+    }
+
+    /// <summary>
     /// Takes up to <paramref name="amount"/> of nourishment from the ground at
     /// <paramref name="position"/>: as much as there is, if that's less.
     /// </summary>
@@ -393,6 +447,8 @@ public sealed class WorldGrid
     {
         var keep = float.Pow(1 - this.world.Rules.NourishmentFadePerSecond, seconds);
         var blend = 1 - float.Exp(-this.world.Rules.NourishmentBlendPerSecond * seconds);
+        var stillLiving = float.Exp(-seconds / LivingCapTime);
+        var stillDying = float.Exp(-seconds / this.world.Rules.DeathNourishmentCapTime);
 
         foreach (var square in this.squares)
         {
@@ -407,6 +463,8 @@ public sealed class WorldGrid
         for (var i = 0; i < this.squares.Length; i++)
         {
             this.squares[i].Nourishment = this.nextNourishment[i];
+            this.squares[i].LatelyFromLiving *= stillLiving;
+            this.squares[i].LatelyFromDying *= stillDying;
             total += this.squares[i].Fertility;
             this.fertilityUpTo[i] = total;
         }
