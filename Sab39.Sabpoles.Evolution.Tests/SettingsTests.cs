@@ -40,8 +40,10 @@ public sealed class SettingsTests
 
         var world = Settings.CreateWorld(KeyValuePair.Create("gainFinsChance", 1f));
         var founder = Founders.Create(world, this.random);
-        var child = Phenotype.ChildOf(founder, founder, world, [MutationType<GainFinsMutation>.Instance], this.random);
-        Assert.IsNotNull(child.Body.GetOrgan<FinsOrgan>());
+        Phenotype[] children = [.. Enumerable.Range(0, 20).Select(_ => Phenotype.ChildOf(founder, founder, world, [MutationType<GainFinsMutation>.Instance], this.random))];
+
+        // Nearly all of them, since how mutable each child is comes into it too.
+        Assert.IsGreaterThan(14, children.Count(child => child.Body.GetOrgan<FinsOrgan>() is not null));
     }
 
     [TestMethod]

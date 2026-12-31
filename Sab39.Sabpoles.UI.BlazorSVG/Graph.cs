@@ -99,6 +99,15 @@ public abstract record Graph(string Id, string Title)
         },
         new SeriesGraph("plants", "Plants", [new("plants", Green, (_, to) => to[Level.Plants])]),
         new SeriesGraph("plantArea", "Plant area", [new("area", Green, (_, to) => to[Level.PlantArea])]) { Note = "A dying plant counts for less the less fresh it is." },
+        new SeriesGraph(
+            "haveEverything",
+            "Fins, tail and brain",
+            [new("fins, tail and brain", Blue, (_, to) => 100 * to[Level.HaveFinsTailAndBrain]), new("and eyes", Orange, (_, to) => 100 * to[Level.HaveEverything])])
+        {
+            Format = value => $"{Number(value)}%",
+            Note = "How many have fins, a tail and at least three hidden neurons all at once, and how many of those have an eye too.",
+        },
+        new SeriesGraph("clusters", "Clusters", [new("clusters", Green, (_, to) => to[Level.Clusters])]) { Note = "How many separate clusters of plants there are with at least 10 sabpoles living in them." },
         new SeriesGraph("nourishment", "Nourishment in the ground", [new("nourishment", Orange, (_, to) => to[Level.Nourishment])]),
         new SeriesGraph(
             "learning",

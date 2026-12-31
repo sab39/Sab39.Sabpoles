@@ -16,13 +16,25 @@
     outline: none;
 }
 
+/* As wide as the game, so that the buttons stay clear of the generation column. What's in between them and the text isn't there as far as dragging goes. */
 .sabpoles-engine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
     position: absolute;
     top: 0;
     left: 0;
+    right: var(--column-width);
     z-index: 1;
+    pointer-events: none;
     padding: 0.25rem 0.5rem;
     font: 0.75rem/1.3 monospace;
+}
+
+.sabpoles-buttons {
+    margin-left: auto;
+    pointer-events: auto;
 }
 
 .sabpoles-settings-button {

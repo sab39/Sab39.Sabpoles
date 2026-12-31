@@ -29,6 +29,31 @@ internal sealed record Measures
     public float Neurons { get; init; }
     public float Connections { get; init; }
 
+    /// <summary>
+    /// The share that have fins, a tail and at least three hidden neurons.
+    /// </summary>
+    public float AbleShare { get; init; }
+
+    /// <summary>
+    /// The share that have all that and an eye as well. Nothing needs any, but the more the better.
+    /// </summary>
+    public float ShareWithEverything { get; init; }
+
+    /// <summary>
+    /// The median number of hidden neurons.
+    /// </summary>
+    public float MedianNeurons { get; init; }
+
+    /// <summary>
+    /// How many separate clusters of plants there are with sabpoles living in them.
+    /// </summary>
+    public float Clusters { get; init; }
+
+    /// <summary>
+    /// How many genetically separate groups of sabpoles there are, which might be species.
+    /// </summary>
+    public float Species { get; init; }
+
     // Now, compared with the first quarter.
     public float NeuronGrowth { get; init; }
     public float ConnectionGrowth { get; init; }
@@ -61,12 +86,25 @@ internal sealed record Measures
     public Dictionary<string, float> Spent { get; init; } = [];
 
     /// <summary>
-    /// How near the goals for fins, tails and eyes it is, from 0 to 1.
+    /// How near the range it's meant to be in the population is: 1 anywhere in it, down to 0 as far outside it as <see cref="Goals.Leeway"/> allows.
     /// </summary>
-    public float TraitProgress(Goals goals)
-        => (Towards(goals.FinShare, FinShare) + Towards(goals.TailShare, TailShare) + Towards(goals.EyeShare, EyeShare)) / 3;
+    public float Closeness(Goals goals)
+    {
+        var timesOutside = float.Max(1, float.Max(Population / goals.MostSabpoles, goals.LeastSabpoles / float.Max(1, Population)));
+        return float.Max(0, 1 - ((timesOutside - 1) / (goals.Leeway - 1)));
+    }
 
-    private static float Towards(float goal, float share) => share >= goal ? 1 : share / goal;
+    /// <summary>
+    /// How near enough of them having fins, a tail and a brain it is, from 0 to 1.
+    /// </summary>
+    public float AbleProgress(Goals goals) => Towards(goals.AbleShare, AbleShare);
+
+    /// <summary>
+    /// How near having separate species, or failing that the ideal number of clusters, it is, from 0 to 1.
+    /// </summary>
+    public float SeparationProgress(Goals goals) => float.Max(Towards(goals.LeastClustersOrSpecies, Species), Towards(goals.IdealClusters, Clusters));
+
+    private static float Towards(float goal, float value) => value >= goal ? 1 : value / goal;
 
     /// <summary>
     /// What's wrong with it after this many hours in range, going by everything but its population, or null.
@@ -74,12 +112,14 @@ internal sealed record Measures
     public string? Failure(Goals goals, float hours)
     {
         if (hours >= goals.StraightAfterHours && GenerationStraightness < goals.GenerationStraightness) return Failures.NotStraight;
-        if (hours < goals.TraitsAfterHours) return null;
+        if (float.Max(Clusters, Species) < goals.LeastClustersOrSpecies) return Failures.TooFewClustersOrSpecies;
+        if (hours >= goals.AbleAfterHours && AbleShare <= goals.AbleShare) return Failures.TooFewAble;
+        if (hours < goals.BrainGrowthAfterHours) return null;
 
-        var hasTraits = FinShare >= goals.FinShare && TailShare >= goals.TailShare && EyeShare >= goals.EyeShare;
+
         var hasBrains = NeuronGrowth >= goals.BrainGrowth && ConnectionGrowth >= goals.BrainGrowth;
 
-        return hasTraits && hasBrains ? null : Failures.Traits;
+        return hasBrains ? null : Failures.SimplerBrains;
     }
 
     public static Measures? Of(PopulationHistory history, Progress progress)
@@ -117,6 +157,11 @@ internal sealed record Measures
             EyeShare = ShareWith(now, Spread.Eyes),
             Neurons = neurons,
             Connections = connections,
+            AbleShare = now.Average(sample => sample[Level.HaveFinsTailAndBrain]),
+            ShareWithEverything = now.Average(sample => sample[Level.HaveEverything]),
+            MedianNeurons = (float)now.Average(sample => sample[Spread.Neurons].Median),
+            Species = now.Average(sample => sample[Level.GeneticGroups]),
+            Clusters = now.Average(sample => sample[Level.Clusters]),
             NeuronGrowth = neurons / float.Max(0.01f, Mean(early, Spread.Neurons)),
             ConnectionGrowth = connections / float.Max(0.01f, Mean(early, Spread.Connections)),
             GenerationStraightness = straightness,

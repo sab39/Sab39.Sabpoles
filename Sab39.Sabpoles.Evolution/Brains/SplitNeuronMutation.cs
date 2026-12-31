@@ -20,6 +20,8 @@ public sealed class SplitNeuronMutation(MutationOrigin origin, ImmutableArray<Mu
 
     public static float DistanceWeight => 0.5f;
 
+    public static float GetLikelihoodFactor(MutationContext context) => SmallBrains.GetNeuronFactor(context);
+
     public static SplitNeuronMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
     /// <summary>

@@ -142,7 +142,15 @@ public sealed class NearbyTests
     [TestMethod]
     public void SabpolesAreAlwaysInTheRightSquareInOrder()
     {
-        var session = SabpolesSession.Create(1, "lively", new Dictionary<string, float> { ["founderBatch"] = 24, ["founderBatchInterval"] = 5, ["thicketArea"] = 1, ["energyMultiplier"] = 20 });
+        // Mothers who don't wait for food, so that giving birth kills some of them.
+        var session = SabpolesSession.Create(1, "lively", new Dictionary<string, float>
+        {
+            ["founderBatch"] = 24,
+            ["founderBatchInterval"] = 5,
+            ["thicketArea"] = 1,
+            ["energyMultiplier"] = 20,
+            ["pregnancyPatienceFraction"] = 0,
+        });
         session.Init();
         var space = session.CurrentSpace;
 

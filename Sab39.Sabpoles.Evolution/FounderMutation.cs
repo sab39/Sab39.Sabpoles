@@ -12,7 +12,7 @@ namespace Sab39.Sabpoles.Evolution;
 /// The mutation that every founder has instead of having inherited anything. It's always the same one, and never happens to anything else.
 /// </summary>
 /// <remarks>
-/// It connects what a body has from the start: always willing to eat and to father, and likelier to mother the more plant it's on.
+/// It connects what a body has from the start: always willing to eat and to father, and likelier to mother the more energy it has, whether or not it's on a plant.
 /// </remarks>
 public sealed class FounderMutation : IMutation
 {
@@ -39,8 +39,7 @@ public sealed class FounderMutation : IMutation
     public void ApplyTo(IOrgan organ, BodyBuilder builder)
     {
         builder.Connect(AlwaysOnReceptor.UniqueId, FatherEffector.UniqueId, 3);
-        builder.Connect(PlantsReceptor.UniqueId, MotherEffector.UniqueId, 1.5f);
-        builder.Connect(AlwaysOnReceptor.UniqueId, MotherEffector.UniqueId, 1.2f);
+        builder.Connect(EnergyReceptor.UniqueId, MotherEffector.UniqueId, 2);
         builder.Connect(AlwaysOnReceptor.UniqueId, EatEffector.UniqueId, 3);
     }
 

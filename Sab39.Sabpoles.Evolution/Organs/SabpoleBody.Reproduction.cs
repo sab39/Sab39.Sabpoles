@@ -98,7 +98,7 @@ public sealed partial class SabpoleBody
     /// </summary>
     private void CarryOn(float seconds)
     {
-        if (Pregnancy is { } pregnancy) sabpole.Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole.Energy, sabpole.CostFactor));
+        if (Pregnancy is { } pregnancy) sabpole.Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole));
 
         FatheringCooldown = float.Max(0, FatheringCooldown - seconds);
         MotheringCooldown = float.Max(0, MotheringCooldown - seconds);
@@ -185,9 +185,9 @@ public sealed partial class SabpoleBody
     internal void Conceive(Phenotype child, float distance) => Pregnancy = new(sabpole.World, child, distance);
 
     /// <summary>
-    /// Whether it gives birth now: once the child is as big as it's meant to be born.
+    /// Whether it gives birth now: see <see cref="Pregnancy.IsDue"/>.
     /// </summary>
-    public bool IsDueToGiveBirth => Pregnancy is { IsComplete: true };
+    public bool IsDueToGiveBirth => Pregnancy?.IsDue(sabpole) ?? false;
 
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of

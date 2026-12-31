@@ -8,7 +8,8 @@ enjoys or whatever unblocks something he does.
 
 ## Next
 
-- First, what's left of a big refactoring of how evolution and mutation work: `mutations.md`.
+- Finding out why fins are a handicap and separate clusters merge, and maybe roots or stumps to make thickets more permanent: "Why fins hurt and clusters merge" in `ecosystem-stability.md`.
+- What's left of a big refactoring of how evolution and mutation work: `mutations.md`.
   - Eating and reproduction as organs of their own.
   - Exploring whether a child's body can be made from its parents' bodies, to make it faster.
   - Ideally, source-generating how mutations are saved: `save-format.md`.
@@ -17,7 +18,7 @@ enjoys or whatever unblocks something he does.
 - Being able to evolve into scavengers and predators: carcasses, eating meat, jaws and biting, armour, health and pain: `carnivores-and-health.md`. Before
   going any deeper into how brains are inherited and learn, since it has fewer variables and changes what's worth evolving.
 - Then how learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
-- Tuning plants, nourishment and energy now that there are eddies, with plants living off what dies: `ecosystem-stability.md`.
+- Tuning plants, nourishment and energy, so that worlds end up with separate clusters or species, and with most sabpoles having fins, a tail and a brain: `ecosystem-stability.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.
   - Searching for good settings from a tipping point in a world's evolution, as well as from the start: `running-worlds.md`.
@@ -90,8 +91,7 @@ Elsewhere:
 - Showing how complex a sabpole is: `brains.md`.
 - Maybe live values in the brain drawing: `sabpoles.md`.
 - Making the simulation itself faster still, and maybe brains on a faster clock than eating and costs: `performance.md`.
-- Finding out what makes big populations stall on screen, drawing apart from the simulation, and maybe running parts of it
-  at the same time: `performance.md`.
+- Drawing apart from the simulation, and maybe running parts of it at the same time: `performance.md`.
 
 ## Later
 

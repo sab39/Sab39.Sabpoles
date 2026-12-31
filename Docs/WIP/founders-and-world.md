@@ -14,7 +14,7 @@ Stuart's ideas, not yet built, in no particular order within each group.
   - very small even at full size, so currents (below) blow them around easily;
   - quick to mature;
   - willingness to father and to eat at maximum all the time, wired straight to what's always 1, and
-    willingness to mother high on plants and lower off them, all of which is free for as long as they aren't actively
+    willingness to mother higher the more energy they have, all of which is free for as long as they aren't actively
     doing anything (`willingness-and-costs.md`);
   - only weakly wired to swim, hold still and turn, which now comes with fins and a tail when they evolve: enough for fins or a tail to pay off a little as soon as they evolve, but weak enough that evolution or learning has
     to reinforce it, or can easily replace it. Strong wiring is hard to get rid of, and affects survival in unpredictable ways: stopping dead on reaching a
@@ -54,4 +54,4 @@ Claude's:
 ## World
 
 - **Populations apart don't stay apart.** Clusters form in different places, but the currents move and merge
-  them, and those living apart were barely more different than those living together. That was before eddies, which keep sabpoles in their thickets.
+  them, and those living apart were barely more different than those living together. That was before eddies, but clusters still merge with those: see "Why fins hurt and clusters merge" in `ecosystem-stability.md`.

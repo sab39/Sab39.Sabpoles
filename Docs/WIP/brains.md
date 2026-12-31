@@ -52,7 +52,8 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 - **Principle: complexity stays if it pays off, not for its own sake.**
 - **Structural mutation odds.** It's easy for a mutation to add connections, or remove connections
   with very low weight, but not easy to add a neuron or to split one. Built that way, but the actual
-  chances are guesses.
+  chances are guesses. That neurons and connections should both be much likelier in a brain that barely has any is Stuart's. How much, and how quickly
+  that wears off, are Claude's.
 
 ## Learning and inheritance
 

@@ -78,7 +78,7 @@ public sealed class Currents
         this.varying = new Vector2[grid.Squares.Count];
         this.steadyCover = new float[grid.Squares.Count];
         this.varyingCover = new float[grid.Squares.Count];
-        this.apartFromEddies = new Vector2?[grid.Squares.Count];
+        this.apartFromEddies = new Vector2[grid.Squares.Count];
         this.eddyFlows = new Vector2[grid.Squares.Count];
         Eddies = new(world, grid);
 
@@ -135,6 +135,7 @@ public sealed class Currents
 
         WorkOutFlows();
         WorkOutCoverUpstream();
+        WorkOutApartFromEddies();
     }
 
     private (float, float, float, float, float, float, float, float, float, float) rulesNow
@@ -162,13 +163,14 @@ public sealed class Currents
         for (var i = 0; i < this.steadyCover.Length; i++) (this.steadyCover[i], this.varyingCover[i]) = (state.SteadyCover[i], state.VaryingCover[i]);
 
         WorkOutFlows();
+        WorkOutApartFromEddies();
         Eddies.Restore(eddies, millis);
     }
 
     private void WorkOutFlows()
     {
         this.workedOutBy = rulesNow;
-        Array.Clear(this.apartFromEddies);
+
         this.steady = steadyDirection * this.world.Rules.CurrentSpeed;
 
         // So that the variation's average size, as a root mean square, is what the rule says.
@@ -288,7 +290,7 @@ public sealed class Currents
             if (this.eddyFlowsAt != this.millis) WorkOutEddyFlows();
 
             var index = IndexOf(column, row);
-            return ApartFromEddies(index) + this.eddyFlows[index];
+            return this.apartFromEddies[index] + this.eddyFlows[index];
         }
     }
 
@@ -309,18 +311,16 @@ public sealed class Currents
     /// How fast the steady and varying parts are between them in the middle of a square: slower the more plants block them, as
     /// <see cref="WorldRules.SteadyBlocking"/> and <see cref="WorldRules.VariationBlocking"/> say.
     /// </summary>
-    /// <remarks>
-    /// Kept once it's been wanted, until either part is next worked out.
-    /// </remarks>
-    private Vector2 ApartFromEddies(int index) => this.apartFromEddies[index] ??= WorkOutApartFromEddies(index);
+    private readonly Vector2[] apartFromEddies;
 
-    private readonly Vector2?[] apartFromEddies;
-
-    private Vector2 WorkOutApartFromEddies(int index)
+    private void WorkOutApartFromEddies()
     {
         var rules = this.world.Rules;
-        return (this.steady * float.Max(0, 1 - (rules.SteadyBlocking * this.steadyCover[index])))
-            + (this.varying[index] * float.Max(0, 1 - (rules.VariationBlocking * this.varyingCover[index])));
+        for (var i = 0; i < this.apartFromEddies.Length; i++)
+        {
+            this.apartFromEddies[i] = (this.steady * float.Max(0, 1 - (rules.SteadyBlocking * this.steadyCover[i])))
+                + (this.varying[i] * float.Max(0, 1 - (rules.VariationBlocking * this.varyingCover[i])));
+        }
     }
 
     private int IndexOf(int column, int row) => (WorldGrid.Wrap(row, this.grid.Rows) * this.grid.Columns) + WorldGrid.Wrap(column, this.grid.Columns);
@@ -340,10 +340,14 @@ public sealed class Currents
 
         var column = (int)float.Floor(x);
         var row = (int)float.Floor(y);
-        Vector2 at(int across, int down) => ApartFromEddies(IndexOf(column + across, row + down));
 
-        var top = Vector2.Lerp(at(0, 0), at(1, 0), x - column);
-        var bottom = Vector2.Lerp(at(0, 1), at(1, 1), x - column);
+        var (columns, rows) = (this.grid.Columns, this.grid.Rows);
+        var (left, above) = (WorldGrid.Wrap(column, columns), WorldGrid.Wrap(row, rows) * columns);
+        var right = left + 1 == columns ? 0 : left + 1;
+        var below = above + columns == rows * columns ? 0 : above + columns;
+
+        var top = Vector2.Lerp(this.apartFromEddies[above + left], this.apartFromEddies[above + right], x - column);
+        var bottom = Vector2.Lerp(this.apartFromEddies[below + left], this.apartFromEddies[below + right], x - column);
 
         return Vector2.Lerp(top, bottom, y - row) + Eddies.FlowAt(position);
     }

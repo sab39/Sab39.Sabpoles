@@ -25,11 +25,14 @@ that's worked out is Claude's, to get something working, so it's open:
   charged, and the premium for genetic distance;
 - complexity adding up evenly, part by part, rather than super-linearly as energy costs do, except for eyes. That what size and complexity cost
   shouldn't compound is Stuart's;
-- how pregnancies wait for food: going by how much energy the birth would take now, what counts as enough, and how she runs out of
-  time. That they should wait, less and less well as time goes on, until the birth happens regardless, is Stuart's;
+- how pregnancies wait for food: slowing the child's growth down, needing to be half full afterwards, and the curve by which she runs out of
+  time. That they should wait, less and less well as time goes on, until the birth happens regardless, is Stuart's. So is that it only goes by whether there's enough energy for both of them to be decently
+  well fed afterwards, that how long she can wait is a share of how long it should take and really is that long, and that together they come to about 16 seconds for founders;
+- lengthening pregnancies only by how big the child is, and not by how complex;
+- how steeply founders' willingness to mother goes by energy. That it goes by that instead of being on a plant is Stuart's;
 - size at birth being a fraction of the child's adult radius, and the child's own gene rather than its mother's;
-- exactly what the birth cost that a pregnant mother can hold half of extra is made of. That she can, and that it grows
-  through the pregnancy, is Stuart's;
+- exactly what the birth cost that a pregnant mother can hold 80% of extra is made of. The 80%, leaving out her age, and that it grows
+  through the pregnancy, are Stuart's;
 - a mother who can't fill her newborn giving it whatever she has left. That filling it can kill her is Stuart's, so that
   there's pressure for a difference between size at birth and adult size.
 

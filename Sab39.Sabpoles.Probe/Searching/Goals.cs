@@ -9,7 +9,7 @@ namespace Sab39.Sabpoles.Probe.Searching;
 internal sealed record Goals
 {
     /// <summary>
-    /// The range the population has to stay in.
+    /// The range the population is meant to be in. It has to get this far to begin with, but can settle a little outside it: see <see cref="Leeway"/>.
     /// </summary>
     public int LeastSabpoles { get; init; } = 200;
 
@@ -17,9 +17,18 @@ internal sealed record Goals
     public int MostSabpoles { get; init; } = 400;
 
     /// <summary>
-    /// How far past either end of the range it has to get to count as having left it, as a fraction of that end.
+    /// How many times more than the most, or fewer than the least, there can be without counting as having left the range.
     /// </summary>
-    public float Edge { get; init; } = 0.05f;
+    public float Leeway { get; init; } = 1.5f;
+
+    /// <summary>
+    /// How many times bigger or smaller the population can get within <see cref="SwingMinutes"/>, once it's had as long as that in range to settle, without
+    /// counting as a boom or a crash.
+    /// </summary>
+    public float MostSwing { get; init; } = 2;
+
+    /// <inheritdoc cref="MostSwing"/>
+    public float SwingMinutes { get; init; } = 30;
 
     /// <summary>
     /// How few sabpoles count as falling back to founding, once there have been enough to be in range.
@@ -60,15 +69,15 @@ internal sealed record Goals
     public float StraightAfterHours { get; init; } = 2;
 
     /// <summary>
-    /// The share of sabpoles that have to have fins, and the same for tails and eyes.
+    /// How many sabpoles there have to be more than, as a share of them all, with fins, a tail and at least three hidden neurons all at once. Eyes are a strong bonus, but nothing
+    /// needs them, since they might turn out to be no use.
     /// </summary>
-    public float FinShare { get; init; } = 0.75f;
+    public float AbleShare { get; init; } = 0.5f;
 
-    /// <inheritdoc cref="FinShare"/>
-    public float TailShare { get; init; } = 0.75f;
-
-    /// <inheritdoc cref="FinShare"/>
-    public float EyeShare { get; init; } = 0.75f;
+    /// <summary>
+    /// How many hours in range it takes before that many have to.
+    /// </summary>
+    public float AbleAfterHours { get; init; } = 2;
 
     /// <summary>
     /// How complex brains have to be at the end, in neurons and in connections, compared with when the world first
@@ -77,9 +86,23 @@ internal sealed record Goals
     public float BrainGrowth { get; init; } = 0.95f;
 
     /// <summary>
-    /// How many hours in range it takes before fins, tails, eyes and brains have to be as they should.
+    /// How many separate clusters of plants with sabpoles living in them there have to be by the end, or how many genetically separate groups of sabpoles, whichever there are more of,
+    /// on average over the last quarter of the time in range.
     /// </summary>
-    public float TraitsAfterHours { get; init; } = 8;
+    /// <remarks>
+    /// Species are what it's all for, and living in separate clusters gives them a chance to evolve.
+    /// </remarks>
+    public float LeastClustersOrSpecies { get; init; } = 2;
+
+    /// <summary>
+    /// How many clusters there are ideally, for as long as there aren't as many as <see cref="LeastClustersOrSpecies"/> of species. More than this is no better.
+    /// </summary>
+    public float IdealClusters { get; init; } = 3;
+
+    /// <summary>
+    /// How many hours in range it takes before brains have to be as complex as <see cref="BrainGrowth"/> says.
+    /// </summary>
+    public float BrainGrowthAfterHours { get; init; } = 8;
 
     /// <summary>
     /// What settings have to get through, one after another.

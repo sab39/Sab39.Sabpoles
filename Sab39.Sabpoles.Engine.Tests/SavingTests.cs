@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Numerics;
 using System.Text.RegularExpressions;
 
 using Sab39.Sabpoles.Evolution;
@@ -217,6 +218,59 @@ public sealed class SavingTests
         Assert.AreEqual(3, SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Rules.WaterDrag);
     }
 
+    [TestMethod]
+    public void HowLongMothersCouldWaitInSecondsIsForgotten()
+    {
+        MemoryStream stream = new();
+        using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
+            writer.Write("""{ "format": 11, "rules": { "pregnancyPatience": 60, "pregnancyComfort": 0.25, "pregnancySecondsPerArea": 0.9, "noDroppingPopulation": 80 }, "founding": { "isDropping": true, "isFounding": true, "sinceBatch": 0, "untilDrop": 1 } }""");
+        }
+
+        var rules = SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Get<ReproductionSettings>();
+        ReproductionSettings usual = new();
+        Assert.AreEqual(usual.PregnancySecondsPerArea, rules.PregnancySecondsPerArea);
+        Assert.AreEqual(usual.PregnancyPatienceFraction, rules.PregnancyPatienceFraction);
+    }
+
+    [TestMethod]
+    public void NourishmentDropsLessTheMorePlantsThereAreButNeverStops()
+    {
+        WorldRules rules = new();
+        float rate(float cover) => SabpolesSpace.GetDroppingRate(cover, rules);
+
+        Assert.AreEqual(1, rate(0));
+        Assert.AreEqual((1 + rules.LeastDropping) / 2, rate(rules.DropHalvingPlantCover), 0.001f);
+        Assert.IsLessThan(rate(0.001f), rate(0.002f));
+        Assert.AreEqual(rules.LeastDropping, rate(1), 0.001f);
+    }
+
+    [TestMethod]
+    public void ClustersAreSeparateThicketsWithEnoughSabpolesInThem()
+    {
+        var world = Settings.CreateWorld();
+        Random random = new(1);
+
+        void addCluster(Vector2 centre, int sabpoles)
+        {
+            for (var i = 0; i < 4; i++) world.Grid.AddPlant(new(world, centre + new Vector2(20 * i, 0), 2));
+            for (var i = 0; i < sabpoles; i++) world.Grid.AddThing(new Sabpole(world, Founders.Create(world, random), 1, 1) { Position = centre + new Vector2(i, 0) });
+        }
+
+        addCluster(new(100, 100), 12);
+        Assert.AreEqual(1, Clusters.Count(world.Grid, world.Rules));
+
+        // One that's far away counts, but not one with hardly anybody in it.
+        addCluster(new(500, 400), 12);
+        addCluster(new(700, 200), 3);
+        Assert.AreEqual(2, Clusters.Count(world.Grid, world.Rules));
+
+        // One that reaches the first round the edge of the world is part of it.
+        addCluster(new(880, 100), 12);
+        addCluster(new(40, 100), 0);
+        Assert.AreEqual(2, Clusters.Count(world.Grid, world.Rules));
+    }
     [TestMethod]
     public void SettingsRoundTrip()
     {

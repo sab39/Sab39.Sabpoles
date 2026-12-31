@@ -49,7 +49,7 @@ chaotic simulation is enough to diverge eventually.
 **Saving and loading.** The Save button downloads the world as a `.sabpoles` file, which is a zip: `world.json`, the history of its
 population, every mutation its sabpoles have, and a pair of JSON files for each sabpole, one for what it was born as and one for its state. Load, on the start screen, opens a
 saved one, which carries on exactly as the original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
-state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, but their settings can. A saved world can be loaded
+state exposed. What's in the files is in `WIP/save-format.md`. Worlds from before sabpoles evolved by mutations can't be loaded, nor can those from when founders' willingness to mother went by plants rather than energy, but their settings can. A saved world can be loaded
 with another seed in place of its own, for a different run from the same start. Exit goes back to the start screen without saving.
 
 ## Settings
@@ -108,7 +108,7 @@ These can be added:
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
-- **the world:** plants, their area, and nourishment in the ground;
+- **the world:** plants, their area, how many separate clusters of them have at least 10 sabpoles living in them, and nourishment in the ground;
 - **learning against random drift:** how far each connection's weight has been moved since birth by learning, and how far at random, on average;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
   sabpoles takes a while, so `GeneticSurvey` compares 30 sabpoles, a few pairs a second, and starts again when it's done.
@@ -142,12 +142,14 @@ runs it.
 `Utils/Search-GoodSettings.ps1` looks for settings that make good worlds, unattended for as long as it's given, running many worlds at once. Each
 has a process of its own, since worlds in the same one hold each other up so much, mostly over memory, that 24 at once get through three times less. The code is in `Sab39.Sabpoles.Probe/Searching`. What counts as good and what it's allowed to change are in `Utils/search.json`:
 
-- **The population** gets into 200 to 400 and stays there, as an average over a minute. It's allowed one peak above and one dip below on the
-  way, but once it's been in range for an hour it can't leave again. Falling below 100, where founding starts, ends it at any time.
+- **The population** gets to 200, and then settles at anything within one and a half times of 200 to 400, as an average over a minute. The nearer it is to that, the better, but by less than the rest of these. It's allowed one peak above and one dip below on the
+  way, but once it's been in range for an hour it can't leave again. Once it's been in range for half an hour, it can't boom or crash either: more than double or halve within half an hour. Falling below 100, where founding starts, ends it at any time.
 - **The median generation** has risen in a straight line ever since the world first got past 100 sabpoles, by how well a line fits it. That
   only has to be so from two hours in range, since before that a slow start is too much of the line.
-- **Fins, tails and eyes** are each on over 75% of them, and **brains** have at least as many neurons and connections as when it
-  settled, give or take 5%. That only has to be so by eight hours. Until then it only counts towards which settings look promising.
+- **Separate clusters or species:** there are at least two of one or the other by the end of each stage, as an average over the last quarter of it. A cluster is plants with no gap between them of 30 or more, with at
+  least 10 sabpoles living there. Species are the genetically separate groups that the dashboard counts.
+- **Fins, a tail and a brain:** from two hours in range, more than half have fins, a tail and at least three hidden neurons, all at once. An eye as well is a strong bonus, but nothing needs one.
+- **Brains** have at least as many neurons and connections by eight hours as when it settled, give or take 5%.
 
 Settings have to get through four stages: 1 hour in range in one world, 2 in two, 4 in three and 8 in four, each world with a seed of its own
 and carrying on from the stage before. It starts with random changes to `lively`, then mostly tries variations on the best so far and mixtures of them.
@@ -230,14 +232,15 @@ Two that start touching get their chance to mate.
 somewhere at random, most in the middle and falling off as a bell curve. Plants sprout and grow
 where it's fertile, and whenever there's a thicket - enough fresh plant area round one spot, with no
 sabpole within a set distance - a batch of founders is spawned into it as babies, at
-least some seconds apart. Once the population has reached the starting number, drops and founding
-stop and the world is left to itself. If it falls well short again, drops start again, and if it
-falls further, founding does too, each until it's back to the starting number. But if `FoundingFades`, as in `lively`, drops and
-founders fade out as the population grows instead, and back in as it shrinks. In `lively`, founders come at their full rate up to 20
-sabpoles, slowing evenly to none at 175, and drops at theirs up to 10, slowing to none at 80. What that does to worlds is in
+least some seconds apart. Once the population has reached the starting number, founding
+stops. If it falls well short again, founding starts again until it's back to the starting number. But if `FoundingFades`, as in `lively`,
+founders fade out as the population grows instead, and back in as it shrinks. In `lively`, they come at their full rate up to 20
+sabpoles, slowing evenly to none at 175. What that does to worlds is in
 `WIP/ecosystem-stability.md`.
 
-How long until the next drop, how much it leaves and how far it reaches are each picked from a range.
+**Drops never stop, and go by how much of the world plants cover.** How long until the next drop, how much it leaves and how far it reaches are each picked from a
+range. The scarcer plants are, the more often they come and the bigger they can get. With no plants, they come as often as they ever do, and can be as big as the range allows. Each `DropHalvingPlantCover` of
+the world that plants cover halves what's above the least there ever is, `LeastDropping`, where they're a tenth as often and hardly bigger than the smallest. How many sabpoles there are makes no difference.
 
 **Currents.** The water can move: a steady flow, plus a varying part, a pattern that changes over time and
 wraps with the world, plus eddies among the plants. The varying part isn't only swirls, so there are places where the water comes together and
@@ -273,8 +276,7 @@ population in range (see "Balancing the population").
 
 **Founders are the same in every world for now**, made by `Founders` and `FounderMutation` in the Evolution project. They're minimal: tiny, quick to mature, being born at anything from 0.7 to 0.95 of adult size, with no eyes,
 fins or tail. Willingness to father and to eat are at maximum, and willingness to mother
-goes by being on a plant: about a third off one, 70% when it's a quarter covered and over 90% when it's half covered,
-so that they're likelier to conceive where there's food to eat for two. Currents carry them about, which is how they meet, and with nothing to exert
+goes only by how full of energy they are: 12% when they're a quarter full, half when they're half full, and 88% when they're three quarters full. Currents carry them about, which is how they meet, and with nothing to exert
 they live long unless they mate a lot. The numbers are guesses.
 
 Seedlings **sprout from fertile ground**, wherever it is and whether or not any plant is near: tries
@@ -287,8 +289,8 @@ and stops at it.
 
 **Fertility comes from nourishment.** Each square's nourishment gets a quarter of a unit for every unit of plant
 area eaten there, a trickle from every sabpole just for being there, a lot from every one that dies
-there, and some back from plants dying there; seedlings and growth use it up. Plants give back less than they need to keep themselves going, so they depend on
-sabpoles dying (`DyingNourishmentPerArea` and `DeathNourishmentPerArea`). Ten times a second
+there, and some back from plants dying there; seedlings and growth use it up. All of that together is meant to be a little less than plants need to keep themselves going
+(`DyingNourishmentPerArea` and `DeathNourishmentPerArea`), so that drops make up the rest. Five times a second
 every square loses a fraction of it and blends towards its neighbours, so what's left in one place
 smooths out into a wide hill, and it's read blended between square centres so there are no edges.
 Fertility rises with nourishment and levels off towards full. The view shows fertile ground as a
@@ -303,7 +305,7 @@ it grows, or its square can't pay. Then it starts dying: over half a minute it f
 brown on screen, and to grey as far as eyes are concerned, giving its nourishment back to its
 square as it goes, and then it's gone. A dying plant is still edible but worth less in proportion
 to how fresh it still is, and counts for that much less towards a thicket too. Plants grow and die
-ten times a second rather than every tick.
+five times a second rather than every tick.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -383,7 +385,7 @@ Each sabpole looks just before its brain steps, and swims by its outputs every t
 
 **Living.** A sabpole ages, pays for everything but events, grows, carries any child and eats just before each step of its brain rather than every tick, or ten times a second if its
 brain is slower than that. A brain's outputs only change when it steps, so what it's willing and trying to do has been the same for all the time it's paying for. How hard it swims, turns and
-holds still is added up every tick, so nothing is free for being timed well. Mating and giving birth are paid for when they happen.
+holds still is added up every tick, so nothing is free for being timed well. Mating and giving birth are paid for when they happen. How the water's moving where it is gets worked out then too, and carries it along the same way until the next time.
 
 A neuron that can't be reached from any receptor but the one that's always 0, or can't reach any effector, is useless: it's still there, but does nothing, costs nothing and
 doesn't mutate, and nor do its connections.
@@ -429,12 +431,15 @@ can emerge.
 **Everything a sabpole has beyond what every body has comes from a mutation**, each with an identity of its own. Two sabpoles have the same mutation only if they both
 inherited it. A child gets every mutation both parents have, and each that only one has half the time. Mutations are never lost, only undone by others.
 
-**An organ that both parents have is always passed on**, even if they got it from different mutations: a child that would have inherited neither gets one of them. Once in a while, less than one time in a
-thousand, what other mutations do to it means it still doesn't.
+**An organ that both parents have is always passed on**, even if they got it from different mutations: a child that would have inherited neither gets one of them. Once in a while, about four times in a
+thousand, what other mutations do to it means it still doesn't. It's mostly that a neuron is missing, and its connections with it, and only about one child in thirty loses anything that way.
 
 **New mutations.** Each organ a child has gets a chance at each type of mutation that applies to it, so the more complex it is, the more it mutates:
 
 How likely each is is a setting.
+
+**Small brains gain more.** Neurons only come from connections and other neurons, and founders have next to none of either. So with no more than `FullBoostNeurons` hidden neurons, each kind of neuron is `FirstNeuronBoost` times as likely to form, and with no connections, gaining
+one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neurons past that, or `ConnectionBoostHalving` connections, halve how much more that is than usual.
 
 | What it happens to | What can happen |
 |---|---|
@@ -547,20 +552,22 @@ apart, four times as hard if nothing came of it, so that a pair that keeps faili
 
 **Pregnancy and birth.** How long a pregnancy lasts and what it costs go by the child alone. It lasts in
 proportion to the child's area at birth, plus a set time for each part it has: each neuron, eye's rods and
-cone, and having fins and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's two or three seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
+cone, and having fins and having a tail. What eyes have counts for more the more eyes there are (see "What existing costs"). The two add up without compounding, so a part takes as long in a small child as in a big one. So it's about eight seconds for founders, and gets longer by itself as sabpoles evolve. The child grows steadily from nothing over
 that time, as long as its mother has the energy.
 
-**It waits for food.** The child only grows at full speed while its mother has at least a quarter more energy than giving birth to it
-at the size it is now would take. With less it grows slower, and with only just enough or less, not at all, so it doesn't outgrow what she can
-afford. She can't hold it back for ever: once it's been as long as it should have taken, the slowest it can grow speeds up steadily,
-to full speed after a minute, whatever that does to her. She goes on paying to carry it while she waits.
+**It waits for food.** It's born once it's done growing and its mother has enough energy to fill it and still be at least half full herself afterwards (`EnergyAfterBirth`), or is nearly as full as she can
+get. Only how much energy she has matters, not whether she's on a plant. The child also only grows at full speed while she'd have that much left after giving birth to it at the size it is now. With less it grows slower, and with only
+just enough for the birth or less, not at all, so it doesn't outgrow what she can afford.
+
+She can't hold it back for ever. `PregnancyPatienceFraction` is how much longer than it should take she can make it last: at 1, up to exactly twice as long. The least the child can have
+grown by any time starts from nothing and speeds up steadily, reaching full speed just as that runs out. Then it's born whatever that does to her. She goes on paying to carry it while she waits.
 
 The mother pays for all of that growth, and for carrying it: what being alive would cost
 it, brain included, plus a quarter of what it would spend swimming and turning as hard as it can. All of that is a little dearer the more genetically different the child is from her,
 by the same average that fertility goes by: usually less than a tenth.
 
-She eats for two: she can hold more energy the bigger the child gets, up to half of what giving birth will cost her on
-top of her own capacity by the time it's born, filling it with energy included. How full she is goes by that, so she's
+She eats for two: she can hold more energy the bigger the child gets, up to 80% of what giving birth would cost her if she hadn't aged, on
+top of her own capacity by the time it's born, filling it with energy included. So an older one, who really pays more, still has room for it. How full she is goes by that, so she's
 hungrier and paler until she's eaten to match.
 
 Giving birth costs her more on top, in proportion to the child's size, plus a set amount for each part it has in the same
@@ -673,7 +680,7 @@ multiplying `EnergyMultiplier`, so what every sabpole eats is worth more or less
 **It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in ten minutes, if births and deaths
 went on as they have over the last two or so. As long as that's from 250 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
 900 is left alone if it's already falling fast enough. Outside that, what eating gives is straight away divided by how many times too many it's heading for, or multiplied by how many times too few, to the
-power of the strength, and never by more than ten either way. So heading for 800, it's halved at a strength of 1 and quartered at 2. Founders don't count as growth,
+power of the strength, and never by more than 50 either way (`BalancingLimit`). So heading for 800, it's halved at a strength of 1 and quartered at 2. Founders don't count as growth,
 since a new world would seem to be booming.
 
 **It leaves a new world alone until its first boom** (`BalancingAwaitsBoom`): nothing happens until the population is first heading for more than 400, not counting while founders are coming. From then on it works both

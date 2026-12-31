@@ -6,10 +6,89 @@ Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 so many births killing the mother, and are about `gentle` worlds, from when that was the default.
 
 Left to themselves, worlds boom and then crash, and evolution doesn't survive the crash. In `lively`, balancing now holds the population steady by force instead,
-which lets evolution go on. This is what's known about both.
+which lets evolution go on. This is what's known about both. **Start with "Where it's got to"**: the rest is older.
 
 **Unless it says otherwise, every number here about balancing or `EnergyMultiplier` is from when they made everything cost more or less**, birth included, rather than changing what eating gives. They're also
 from when plants kept themselves going: see "Tuning, now that there are eddies".
+
+## Where it's got to
+
+**Everything under the headings after this section is from before** drops of nourishment went by how much of the world plants cover, and before pregnancies were longer.
+
+### What it's for
+
+All of this is Stuart's:
+
+- **Species are what it's all for.** So a world should end up with at least two species, or at least two separate clusters, which gives different species a chance to evolve, or both.
+- **After a couple of hours, more than half of its sabpoles should have fins, a tail and three or more hidden neurons.** If those don't turn out to be an advantage, it's the world that has to be adjusted until they are. Eyes would be a strong bonus, but
+  it's fine if they turn out not to be any use in this world.
+- **The population shouldn't boom and crash.** Settling a little way outside balancing's range is fine.
+- **Dying plants, and living and dying sabpoles, should give back ever so slightly less nourishment than keeps plants going**, with drops making up the rest: big, strong and often while plants are scarce, and small, weak and seldom but never stopping
+  while they're common. That's so that there are several isolated populations rather than one in a single thicket.
+- **The defaults should go by whatever the evidence favours**, and change as more is found out.
+
+### What worlds do now
+
+With the defaults, or near them, over four hours:
+
+- **They aren't near the first two of those.** After four hours, 0 to 6% of sabpoles had fins, a tail and three neurons, and no world has ever had two species, going by separate genetic groups. They do go on getting more different from each other: about 0.25 on
+  average after two hours, and 0.37 to 0.58 after four.
+- **Clusters merge.** There are often two to four after an hour, but mostly one by the third or fourth.
+- **Fins go with having fewer children.** In 28 of 32 saves, from two and four hours into 24 worlds, living sabpoles with fins had had fewer children for how long they'd lived than those without, often by a third to a half. Tails were usually a little
+  behind too, and three or more neurons made next to no difference. In the world under "Holding it steady by force", from before there were eddies, fins, tails and eyes were each on about 95% within an hour.
+- **Populations slide.** They get to about 450 in the first hour, and come down to 210 to 300 by the third or fourth, with energy going from about half as plentiful as usual to up to three times. It isn't always gentle: in all of the last twelve worlds, the
+  population fell by 35 to 43% within some half hour, though never by half.
+- **Childbirth kills about 60% of mothers in the first hour.** It's 53 to 58% of all deaths then, and 34 to 46% by the fourth hour. Mothers don't get fuller while they wait: however long they've waited, their energy is about 75% of what they can usually
+  hold, and the birth will take about 85%. Only 5 to 10% are touching a plant at any moment, much the same as everyone else.
+
+### Why fins hurt and clusters merge
+
+**Stuart suspects they're the same thing.** Sabpoles that get fins find that they can get to the plants round the edge of the thicket, which nobody else is eating. But those are the ones that shelter it from the current. So the plants that
+have been their home disappear, and they get swept off, and either end up joining another cluster in some other thicket or die in open water. It hasn't been looked into yet.
+
+**His idea is to make thickets more permanent.** Maybe plants that get big enough could have roots or stumps, which can't be eaten and die a lot more slowly. Plants would regrow from them quickly, and they'd give some shelter from the current even when the
+plants themselves have been eaten.
+
+What's there now that bears on it, all in `Docs/how-it-works.md`: a plant eaten down to almost nothing goes, and so does one that's stopped growing, half a minute later. How much a place is sheltered goes only by how much of the ground plants cover just then. And eddies,
+which are what keep sabpoles in a thicket, only last while there are plants all round them.
+
+**To find out:**
+
+- whether those with fins really do eat more at the edges, and whether thickets go from the edges in after that;
+- what happens to sabpoles whose thicket goes: how many die in open water, and how many end up in another cluster;
+- whether those with fins have fewer children because of that, or for some other reason, such as what swimming costs or spending less time near others;
+- whether clusters merge by sabpoles moving from one to another, or by thickets themselves growing together.
+
+### What's been tried
+
+**How much dying sabpoles give back, and how quickly drops tail off** (`DeathNourishmentPerArea` and `DropHalvingPlantCover`). Four worlds each for an hour, by their averages over the last 15 minutes:
+
+| Deaths | Drops halve at | Sabpoles | Clusters | Worlds with two or more |
+|---|---|---|---|---|
+| 3.25 | 0.0015 | 302 to 483 | 1.0 to 1.9 | 0 |
+| 3.25 | 0.002 | 176 to 489 | 1.1 to 2.3 | 2 |
+| 3.25 | 0.003 | 465 to 498 | 1.2 to 3.1 | 3 |
+| 3.5 | 0.0015 | 465 to 495 | 1.0 to 1.3 | 0 |
+| 3.5 | 0.002 | 438 to 487 | 1.3 to 1.9 | 0 |
+| 3.5 | 0.003 | 464 to 504 | 1.3 to 2.5 | 2 |
+
+- **The defaults are 3.25 and 0.003.** In 18 more worlds with those, 7 had two or more clusters after an hour.
+- **At 0.0005, five of six worlds stayed at about 150 sabpoles and founders.**
+- **An hour isn't long enough to judge by**, since that's before clusters merge and populations slide.
+
+**How much likelier neurons are in small brains** (`FirstNeuronBoost`). Four worlds each for four hours, averaged over the last 15 minutes of each:
+
+| Boost | Sabpoles, by the hour | Median neurons, by the hour | Fins / tail / eyes at four hours |
+|---|---|---|---|
+| 1 | 450, 359, 269, 302 | 0, 0.3, 0.8, 1 | 17% / 27% / 13% |
+| 10 | 455, 310, 277, 251 | 0.5, 2, 3.2, 4.2 | 9% / 14% / 11% |
+| 20 | 452, 270, 237, 229 | 1.1, 3, 4.1, 5.2 | 7% / 14% / 14% |
+| 40 | 441, 240, 219, 212 | 2.3, 4.1, 4.6, 5.2 | 7% / 17% / 9% |
+
+- **The default is 10.** Populations slide without any boost, but a bigger one makes that sooner and deeper.
+- **The one at 1 is from before water was worked out less often**, which made little difference to the others.
+
+What's Claude's: how drops go by plant cover and a tenth being the least, what counts as a cluster, and the exact defaults.
 
 ## Holding it steady by force
 
@@ -68,7 +147,7 @@ which makes more food, which the survivors can eat.
 - **It isn't enough by itself.** With balancing off, worlds passed 2,800 sabpoles, most of them within 15 minutes, and were still growing when they were stopped.
 - **Lowering `EnergyMultiplier` cuts the overshoot**, by giving balancing less to undo. With deaths at 4, worlds peaked at about 610 at 1.5, 550 at 1 and 450 at 0.5. But the lower it is, the more likely a world is to run short of plants
   before it's established, and fall back to about 150 sabpoles and founders: one in four did at 1 and at 0.5.
-- **With deaths at 5 and energy at 0.5**, which are the defaults now, all eight worlds peaked at 460 to 510 and were at about 470 after most of an hour, with balancing well within its limit by then. That's still above its range of 250 to 400.
+- **With deaths at 5 and energy at 0.5**, all eight worlds peaked at 460 to 510 and were at about 470 after most of an hour, with balancing well within its limit by then. That's still above its range of 250 to 400.
 - **Others near that**, four worlds each for most of an hour:
 
   | Deaths | Energy | Peak | Towards the end of the hour | Fell back to founders |
@@ -77,14 +156,14 @@ which makes more food, which the survivors can eat.
   | 5 | 0.3 | 400 to 425 | 305 to 380 | one |
   | 6 | 0.4 | 470 to 520 | 455 to 500 | none |
   | 6 | 0.3 | 445 to 460 | 420 to 455 | none |
-- **These defaults are Claude's**, picked from those trials: 5, 0.5, and 0.75 for dying plants.
+- **Two of the defaults still come from those trials**, and are Claude's: 0.5 for `EnergyMultiplier`, and 0.75 for dying plants.
 
 **What does little by itself:** slower plants and seedlings, less nourishment from what sabpoles do, or a third of the `PlantCap`. Each lowered the peak by less than a fifth. That was with balancing raising costs.
 
 **Since balancing changes what eating gives rather than what things cost**, it has less grip: with what were the settings before this, worlds got to about 1,500 in 20 minutes with it at its limit all the way, compared with 640.
 
 **Letting balancing go to a factor of 100 instead of 10** (`BalancingLimit`), which was Stuart's idea, made no difference with deaths at 4 or 5, since it hardly needed to go past 10. It did with the settings before this: they peaked at 840 to 900 instead of
-1,400 or more. One of those then crashed, and energy went to 100 times as plentiful. The default is still 10.
+1,400 or more. One of those then crashed, and energy went to 100 times as plentiful. The default is 50 now, which is Stuart's.
 
 **What we'd like to know:**
 
@@ -163,7 +242,7 @@ What it isn't, though each looks likely at first:
 
 How each works is in `Docs/how-it-works.md`:
 
-- founders and nourishment fade out and back in with the population;
+- founders fade out and back in with the population, and drops of nourishment do with how many plants there are;
 - pregnant mothers can hold more energy, and `gentle` founders are likelier to conceive on food;
 - the chance of trying to mate goes by energy, failed tries are cheap, and trying pushes the two apart;
 - hungry sabpoles grow more slowly;
@@ -187,5 +266,5 @@ generations, and founders bring it back up.
 - **Whether aging is too weak.** Stuart finds it surprising how few sabpoles die of old age, and wonders whether that helps cause the booms. In three
   unchanged `lively` worlds stopped while they were booming, old age was at most 14% of deaths, and giving birth over 60%.
 - **Big populations wear out the ground.** Eating gives back only part of a plant's nourishment, so in a long boom there's
-  less and less fertile ground until the population falls far enough for drops to start again.
+  less and less fertile ground, until plants are scarce enough for bigger drops.
 - **What should put pressure on sabpoles** in a world that's stable and has plenty of food.

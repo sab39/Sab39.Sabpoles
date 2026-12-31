@@ -32,8 +32,8 @@ public sealed partial class SabpoleBody
             var pregnancy = 0f;
             if (Pregnancy is { } child)
             {
-                var pace = child.Pace(sabpole.Energy, sabpole.CostFactor);
-                pregnancy = (pace * rules.PregnancySatisfaction) - ((1 - pace) * rules.StalledPregnancyDissatisfaction);
+                var readiness = child.GetReadiness(sabpole);
+                pregnancy = (readiness * rules.PregnancySatisfaction) - ((1 - readiness) * rules.StalledPregnancyDissatisfaction);
             }
 
             var total = (EatingSpeed * rules.EatingSatisfaction)

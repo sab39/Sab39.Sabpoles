@@ -35,7 +35,11 @@ internal sealed record WorldFile(
 
 internal sealed record RandomFile(string Algorithm, int[] State);
 
-internal sealed record FoundingFile(bool IsDropping, bool IsFounding, float SinceBatch, float UntilDrop);
+/// <param name="IsFounding">See <see cref="SabpolesSpace.IsFounding"/>.</param>
+/// <param name="SinceBatch">How long since the last founders came, in seconds, slowed as they are.</param>
+/// <param name="UntilDrop">How long until nourishment next drops, in seconds, if there weren't any plants.</param>
+/// <param name="IsDropping">Only in a world from when nourishment could stop dropping, and ignored.</param>
+internal sealed record FoundingFile(bool IsFounding, float SinceBatch, float UntilDrop, bool? IsDropping = null);
 
 internal sealed record DueFile(float PlantStep, float Seedlings);
 
@@ -120,6 +124,7 @@ internal sealed record MutationsFile(int Format, IMutation[] Mutations, string[]
 /// <param name="Format">See <see cref="Files.Format"/>.</param>
 /// <param name="Organs">Whatever changes about each of its organs, by organ and then by name: see <see cref="Evolution.Organs.StateAttribute"/>. Only those that have any.</param>
 /// <param name="LivingDue">See <see cref="Evolution.Sabpole.LivingDue"/>.</param>
+/// <param name="Drift">See <see cref="Evolution.Sabpole.Drift"/>.</param>
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -134,7 +139,8 @@ internal sealed record StateFile(
     BrainFile Brain,
     HistoryFile History,
     PregnancyFile? Pregnancy = null,
-    float LivingDue = 0);
+    float LivingDue = 0,
+    float[]? Drift = null);
 
 internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown, GenomeFile Child);
 

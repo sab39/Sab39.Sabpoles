@@ -19,13 +19,15 @@ public sealed class FounderTests
     }
 
     [TestMethod]
-    public void FoundersMotherMoreReadilyOnAPlant()
+    public void FoundersMotherMoreReadilyTheMoreEnergyTheyHave()
     {
         var founder = Founders.Create(TestWorld.Default, this.random);
 
-        // About a third of the time off one, and over 90% when it's half covered, once it's a chance from 0 to 1.
-        Assert.AreEqual(0.35f, (founder.GetOutput("mother", ("plants", -1)) + 1) / 2, 0.01f);
-        Assert.IsGreaterThan(0.9f, (founder.GetOutput("mother", ("plants", 0)) + 1) / 2);
+        // Half the time when it's half full, once it's a chance from 0 to 1, and being on a plant makes no difference.
+        Assert.AreEqual(0.5f, (founder.GetOutput("mother", ("energy", 0)) + 1) / 2, 0.01f);
+        Assert.AreEqual(0.5f, (founder.GetOutput("mother", ("energy", 0), ("plants", 1)) + 1) / 2, 0.01f);
+        Assert.IsGreaterThan(0.95f, (founder.GetOutput("mother", ("energy", 1)) + 1) / 2);
+        Assert.IsLessThan(0.05f, (founder.GetOutput("mother", ("energy", -1)) + 1) / 2);
         Assert.IsGreaterThan(0.99f, founder.GetOutput("father"));
         Assert.IsGreaterThan(0.99f, founder.GetOutput("eat"));
     }

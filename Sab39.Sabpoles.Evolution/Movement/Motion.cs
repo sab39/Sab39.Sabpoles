@@ -18,7 +18,20 @@ public sealed class Motion
     /// <summary>
     /// Which way it's facing, as a unit vector.
     /// </summary>
-    public Vector2 Facing { get; private set; }
+    /// <remarks>
+    /// Only worked out if something wants it and it's turned since the last time, since many never do either.
+    /// </remarks>
+    public Vector2 Facing
+    {
+        get
+        {
+            if (this.facingFor != this.rotation) (this.facingFor, field) = (this.rotation, Sabpole.GetHeading(this.rotation));
+            return field;
+        }
+    }
+
+    private float rotation;
+    private float facingFor = float.NaN;
 
     /// <summary>
     /// How fast the current would carry it along by itself.
@@ -40,8 +53,8 @@ public sealed class Motion
     /// </summary>
     public float AngularAcceleration { get; set; }
 
-    internal void Start(float seconds, Vector2 facing, Vector2 drift)
-        => (Seconds, Facing, Drift, Acceleration, AngularAcceleration) = (seconds, facing, drift, Vector2.Zero, 0);
+    internal void Start(float seconds, float rotation, Vector2 drift)
+        => (Seconds, this.rotation, Drift, Acceleration, AngularAcceleration) = (seconds, rotation, drift, Vector2.Zero, 0);
 }
 
 /// <summary>

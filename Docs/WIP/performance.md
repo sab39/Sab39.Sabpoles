@@ -7,33 +7,36 @@ Why big populations run slowly on screen, and ideas for running them faster. Wha
 
 ## Where a tick's time goes
 
-One world by itself, a release build, without drawing. With about 270 sabpoles it runs at 20 times real time, and with about 1,200 at 4 times. How a tick's time is shared out:
+One world by itself, a release build, without drawing, with about 490 sabpoles, runs at 22 times real time. From Visual Studio's profiler, attached once it had warmed up. That's from before the water was worked out only when a sabpole lives, and plants stepped 5 times a second rather than 10, which made it about a fifth faster:
 
-| | 270 sabpoles | 1,200 sabpoles |
-|---|---|---|
-| How the water's moving where each sabpole is, mostly eddies | 20% | 21% |
-| The rest of moving | 8% | 14% |
-| Between ticks, which should be `PopulationHistory` taking stock once a simulated second | 11% | 10% |
-| Learning | 10% | 10% |
-| Eyes | 5% | 9% |
-| Energy costs | 3% | 8% |
-| Bumping into each other | 4% | 5% |
-| Plants growing and withering | 9% | 1% |
+| | |
+|---|---|
+| Moving, the water where each sabpole is included, which is most of it | 23% |
+| Eyes | 21% |
+| Thinking apart from eyes, nearly half of it learning | 16% |
+| Living: costs, growing, eating and carrying children | 10% |
+| Bumping into each other | 9% |
+| Plants, nourishment and founding | 7% |
+| Working out the currents and eddies | 4% |
+| Telling the UI's objects what's changed, whether or not anything's watching | 2% |
+| `PopulationHistory` taking stock once a simulated second | 2% |
 
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
 - **Learning goes through every connection**, so it costs more as brains grow.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.
-- **Measuring it:** short runs overstate whatever happens rarely, since .NET hasn't optimized it yet, so let a world run for a minute or so first. And .NET's sampling profiler gets the shares wrong, because it can only
-  sample at certain points. Timing each phase with a stopwatch works.
+- **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`. It's in `Team Tools\DiagnosticsHub\Collector` in
+  Visual Studio's folder. The result opens in Visual Studio, or `expandDiagSession` gets an `.etl` file out of it, which the TraceEvent library can read. Let a world run for a while before attaching, since .NET hasn't optimized everything
+  until then, and don't run other worlds at the same time.
+- **A change that's only for speed should leave worlds exactly the same.** Run the same seeds, and some evolved saves, before and after it, and compare every file in what they save.
 
 ## What's known
-- **It was the drawing, not the simulation**, that made big populations slow on screen, when that was last looked into. That was before evolution was refactored.- **The simulation waits for the drawing.** Ticks only run when the browser asks for a frame, on the same
+
+- **It was the drawing, not the simulation**, that made big populations slow on screen, when that was last looked into. That was before evolution was refactored.
+- **The simulation waits for the drawing.** Ticks only run when the browser asks for a frame, on the same
   thread as everything that's drawn. In server mode that thread is the page's own on the server, and asking
   is a message from the browser.
 - **The simulation can keep up at a low frame rate**, since a frame runs as many ticks as it was worth.
   So drawing that takes too long should look choppy rather than run slowly.
-- **Something makes it stall** at about 110 sabpoles, and after zooming out or a lot of quick dragging.
-  From how the clock behaves, that takes several very late frames in a row, not just one.
 - **In server mode, what costs is what changes.** Every attribute that comes out different from last
   time is sent to the browser, so a number that changes invisibly costs as much as one that shows.
 - **Worlds in the same process hold each other up**, mostly over memory. With 24 at once, each ran three times slower in one process than in a process each, when each allocated about half a gigabyte a
@@ -46,9 +49,7 @@ to searching for good settings too.
 
 ## Open questions
 
-- **What makes it stall.**
-
-Nobody has measured which of the rest matter. They come from reading the code:
+Nobody has measured which of these matter. They come from reading the code:
 
 - **Redraws per sabpole.** A sabpole announces a change separately for position, velocity, rotation,
   turning speed, energy and size, every tick, and each asks for a redraw. There are about four ticks

@@ -16,6 +16,8 @@ public sealed class GainConnectionMutation(MutationOrigin origin, NewConnection 
 
     public static float DistanceWeight => 0.5f;
 
+    public static float GetLikelihoodFactor(MutationContext context) => SmallBrains.GetConnectionFactor(context);
+
     public static GainConnectionMutation? Create(MutationContext context)
         => NewConnection.Pick(context.World, context.Sabpole.Body, (IReceptor)context.Organ, context.Random) is { } connection ? new(context.CreateOrigin(), connection) : null;
 

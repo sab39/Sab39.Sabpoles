@@ -202,6 +202,10 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         "lossChance",
         "plantBlocking",
         "eddyArcDepth",
+        "renourishingPopulation",
+        "fullDroppingPopulation",
+        "noDroppingPopulation",
+        "pregnancyComfort",
     ];
 
     /// <summary>
@@ -211,7 +215,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     /// What a brain costs used to go by how much its neurons changed, and before that by body area too, so what
     /// neurons and connections cost becomes as much of that as it is in the built-in worlds. And each part a child has used to add a
     /// fraction of what its size came to in how long it's carried and what giving birth to it costs, so each becomes what that was for
-    /// one of the founders as it's born.
+    /// one of the founders as it's born. And how long a mother could wait used to be in seconds, with pregnancies much shorter than that, so both how long she can wait and
+    /// how long they last become what they usually are now.
     /// </remarks>
     private static OrderedDictionary<string, float> GetCurrentRules(WorldFile file, (float AdultRadius, float BirthSize) founder)
     {
@@ -239,6 +244,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
             current[Files.Name(nameof(ReproductionSettings.BirthCostPerPart))]
                 = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.BirthCostPerArea)), defaults.BirthCostPerArea);
         }
+
+        if (current.Remove("pregnancyPatience")) current.Remove(Files.Name(nameof(ReproductionSettings.PregnancySecondsPerArea)));
 
         return current;
     }

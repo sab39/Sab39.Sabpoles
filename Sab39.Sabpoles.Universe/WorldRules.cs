@@ -130,11 +130,11 @@ public sealed class WorldRules
     /// How much nourishment a sabpole leaves where it dies, per unit of its body area.
     /// </summary>
     /// <remarks>
-    /// A lot, so a die-off seeds the regrowth that comes after it. Plants depend on it, unless they give back enough to keep
-    /// themselves going: see <see cref="DyingNourishmentPerArea"/>.
+    /// A lot, so a die-off seeds the regrowth that comes after it. But it's meant not to be quite enough to keep plants going along with
+    /// what they give back themselves (<see cref="DyingNourishmentPerArea"/>), so that they depend on drops too: see <see cref="DropHalvingPlantCover"/>.
     /// </remarks>
     [Rule("Nourishment")]
-    public float DeathNourishmentPerArea { get; set; } = 5;
+    public float DeathNourishmentPerArea { get; set; } = 3.25f;
 
     /// <summary>
     /// How much nourishment a seedling uses up from the square it takes root in.
@@ -182,7 +182,7 @@ public sealed class WorldRules
     /// </summary>
     /// <remarks>
     /// At 1, plants give back more than they use up by growing, so they spread by themselves until there are nearly <see cref="PlantCap"/>. At this, they die out unless
-    /// something else nourishes the ground, which is mostly sabpoles dying: see <see cref="DeathNourishmentPerArea"/>.
+    /// something else nourishes the ground, which is sabpoles dying and drops: see <see cref="DeathNourishmentPerArea"/>.
     /// </remarks>
     [Rule("Nourishment")]
     public float DyingNourishmentPerArea { get; set; } = 0.75f;
@@ -204,18 +204,11 @@ public sealed class WorldRules
     public float FullyCrowdedNeighbours { get; set; } = 3;
 
     /// <summary>
-    /// How many sabpoles the world has to reach before it stops founding them and dropping
-    /// nourishment, and is left to itself.
+    /// How many sabpoles the world has to reach before it stops founding them, and is left to itself.
     /// </summary>
     [Rule("Founders and drops")]
     public int StartingPopulation { get; set; } = 30;
 
-    /// <summary>
-    /// How few sabpoles there have to be for drops of nourishment to start again, until there are
-    /// <see cref="StartingPopulation"/> again.
-    /// </summary>
-    [Rule("Founders and drops")]
-    public int RenourishingPopulation { get; set; } = 15;
 
     /// <summary>
     /// How few sabpoles there have to be for founders to start being spawned again, until there are
@@ -225,9 +218,8 @@ public sealed class WorldRules
     public int RefoundingPopulation { get; set; } = 10;
 
     /// <summary>
-    /// Whether drops of nourishment and founders fade out as the population grows, and back in as it shrinks,
-    /// rather than stopping and starting at <see cref="StartingPopulation"/>,
-    /// <see cref="RenourishingPopulation"/> and <see cref="RefoundingPopulation"/>.
+    /// Whether founders fade out as the population grows, and back in as it shrinks, rather than stopping and starting at
+    /// <see cref="StartingPopulation"/> and <see cref="RefoundingPopulation"/>.
     /// </summary>
     /// <remarks>
     /// They come at their full rate up to one population and not at all from another, and in between slow
@@ -248,18 +240,6 @@ public sealed class WorldRules
     [Rule("Founders and drops")]
     public int NoFoundingPopulation { get; set; } = 175;
 
-    /// <summary>
-    /// The most sabpoles there can be for drops of nourishment to come at their full rate, if
-    /// <see cref="FoundingFades"/>.
-    /// </summary>
-    [Rule("Founders and drops")]
-    public int FullDroppingPopulation { get; set; } = 10;
-
-    /// <summary>
-    /// How many sabpoles there have to be for no nourishment to drop at all, if <see cref="FoundingFades"/>.
-    /// </summary>
-    [Rule("Founders and drops")]
-    public int NoDroppingPopulation { get; set; } = 80;
 
     /// <summary>
     /// How many founders are spawned into a thicket at once.
@@ -376,7 +356,7 @@ public sealed class WorldRules
     /// The most that balancing can do: how many times less or more energy it can make eating give.
     /// </summary>
     [Rule("Balancing the population", Min = 1)]
-    public float BalancingLimit { get; set; } = 10;
+    public float BalancingLimit { get; set; } = 50;
 
     /// <summary>
     /// How fast the steady part of the current flows, the same everywhere, in world units per second.
@@ -580,8 +560,25 @@ public sealed class WorldRules
     public float EddyAgreementReach { get; set; } = 60;
 
     /// <summary>
+    /// How much of the world plants have to cover to halve how much more nourishment drops than the least there ever is, as a fraction. Twice as much
+    /// quarters it, and so on. A dying plant counts for its area times how fresh it still is.
+    /// </summary>
+    /// <remarks>
+    /// The scarcer plants are, the more often nourishment drops, the more there is in a drop, and the further it reaches: see <see cref="LeastDropping"/>.
+    /// </remarks>
+    [Rule("Founders and drops", Min = 0.00001f, Max = 1)]
+    public float DropHalvingPlantCover { get; set; } = 0.003f;
+
+    /// <summary>
+    /// How often nourishment drops however common plants are, as a fraction of how often it does when there aren't any. It never stops
+    /// altogether. How big drops can get comes down the same way, from the most there can be to nearly the least.
+    /// </summary>
+    [Rule("Founders and drops", Min = 0.001f, Max = 1)]
+    public float LeastDropping { get; set; } = 0.1f;
+
+    /// <summary>
     /// The least time, in seconds, from one drop of nourishment landing somewhere at random to the
-    /// next, while the world is dropping. The first lands at once.
+    /// next, when there aren't any plants. It's longer the more plants there are: see <see cref="DropHalvingPlantCover"/>. The first lands at once.
     /// </summary>
     [Rule("Founders and drops")]
     public float NourishmentDropMinInterval { get; set; } = 1;
@@ -601,8 +598,8 @@ public sealed class WorldRules
     public float NourishmentDropMinPeak { get; set; } = 6;
 
     /// <summary>
-    /// The most nourishment a drop leaves in the square it's centred on: see
-    /// <see cref="NourishmentDropMinPeak"/>.
+    /// The most nourishment a drop leaves in the square it's centred on, when there aren't any plants. The more there are, the nearer
+    /// the most comes to <see cref="NourishmentDropMinPeak"/>.
     /// </summary>
     [Rule("Founders and drops")]
     public float NourishmentDropMaxPeak { get; set; } = 20;
@@ -615,7 +612,7 @@ public sealed class WorldRules
     public float NourishmentDropMinSpread { get; set; } = 8;
 
     /// <summary>
-    /// The furthest a drop of nourishment reaches: see <see cref="NourishmentDropMinSpread"/>.
+    /// The furthest a drop of nourishment reaches, when there aren't any plants. The more there are, the nearer the most comes to <see cref="NourishmentDropMinSpread"/>.
     /// </summary>
     [Rule("Founders and drops", Min = 0.1f)]
     public float NourishmentDropMaxSpread { get; set; } = 30;

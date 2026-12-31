@@ -56,7 +56,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
             Files.FromVector(Torus.Size),
             World.RuleValues,
             this.nextSerial,
-            new(IsDropping, IsFounding, this.sinceBatch, this.untilDrop),
+            new(IsFounding, this.sinceBatch, this.untilDrop),
             new(this.plantStepDue, this.spawnAttemptsDue),
             [.. Grid.Squares.Select(square => square.Nourishment)],
             [.. Grid.Squares.SelectMany(square => square.Plants).Select(PlantFile.From)],
@@ -101,8 +101,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
         if (world.Founding is { } founding)
         {
-            (IsDropping, IsFounding) = (founding.IsDropping, founding.IsFounding);
-            (this.sinceBatch, this.untilDrop) = (founding.SinceBatch, founding.UntilDrop);
+            (IsFounding, this.sinceBatch, this.untilDrop) = (founding.IsFounding, founding.SinceBatch, founding.UntilDrop);
         }
 
         if (world.Balancing is { } balancing)
@@ -118,7 +117,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <remarks>
-    /// In order: think and swim, bump into each other, live and eat if it's time to, give birth and die; then, ten times
+    /// In order: think and swim, bump into each other, live and eat if it's time to, give birth and die; then, five times
     /// a second, grow, wither and sprout plants, fade and spread nourishment, found, and balance the population.
     /// </remarks>
     protected override void OnAdvance(long delta)
@@ -440,7 +439,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     /// How often plants grow and wither, seedlings sprout, nourishment fades and spreads, and the
     /// world founds. Less often than every tick, since none of it needs to be finer than this.
     /// </summary>
-    private const float PlantStepsPerSecond = 10;
+    private const float PlantStepsPerSecond = 5;
 
     private void StepPlants(float seconds)
     {
@@ -470,6 +469,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         Grid.CarryNourishment(currents, step);
         Grid.StepNourishment(step);
         SpawnSeedlings(step);
+        Nourish(step);
         Found(step);
         Balance(step);
     }
@@ -652,13 +652,6 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
 
     // Founding.
 
-    /// <summary>
-    /// Whether drops of nourishment are landing: from the start until the population reaches
-    /// <see cref="WorldRules.StartingPopulation"/>, and again whenever it falls below
-    /// <see cref="WorldRules.RenourishingPopulation"/>, until it's back. Or if
-    /// <see cref="WorldRules.FoundingFades"/>, whenever any are at all.
-    /// </summary>
-    public bool IsDropping { get; private set; } = true;
 
     /// <summary>
     /// Whether founders are being spawned: from the start until the population reaches
@@ -680,39 +673,25 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     private float Faded(int fullPopulation, int noPopulation)
         => float.Clamp((float)(noPopulation - Population) / int.Max(1, noPopulation - fullPopulation), 0, 1);
 
-    // Both starting due, so the first drop lands at once.
-    private float untilDrop;
+    // Starting due, so the first can come at once.
     private float sinceBatch = session.World.Rules.FounderBatchInterval;
 
     /// <summary>
-    /// While the world needs it: drops nourishment somewhere now and then, and spawns a batch of
-    /// founders into a thicket once there's one that can feed them.
+    /// While the world needs it, spawns a batch of founders into a thicket once there's one that can feed them.
     /// </summary>
     private void Found(float seconds)
     {
-        var (droppingRate, foundingRate) = (1f, 1f);
+        var foundingRate = 1f;
 
         if (World.Rules.FoundingFades)
         {
-            droppingRate = Faded(World.Rules.FullDroppingPopulation, World.Rules.NoDroppingPopulation);
             foundingRate = Faded(World.Rules.FullFoundingPopulation, World.Rules.NoFoundingPopulation);
-            (IsDropping, IsFounding) = (droppingRate > 0, foundingRate > 0);
+            IsFounding = foundingRate > 0;
         }
         else
         {
-            if (Population >= World.Rules.StartingPopulation) (IsDropping, IsFounding) = (false, false);
-            if (Population < World.Rules.RenourishingPopulation) IsDropping = true;
+            if (Population >= World.Rules.StartingPopulation) IsFounding = false;
             if (Population < World.Rules.RefoundingPopulation) IsFounding = true;
-        }
-
-        if (IsDropping)
-        {
-            this.untilDrop -= seconds * droppingRate;
-            if (this.untilDrop <= 0)
-            {
-                DropNourishment(new Vector2(World.Randomness.NextSingle(), World.Randomness.NextSingle()) * Torus.Size);
-                this.untilDrop = World.Randomness.NextBetween(World.Rules.NourishmentDropMinInterval, World.Rules.NourishmentDropMaxInterval);
-            }
         }
 
         if (!IsFounding) return;
@@ -728,13 +707,59 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
+    /// How much of the world plants cover, as a fraction, a dying one counting for less the less fresh it is.
+    /// </summary>
+    private float GetPlantCover()
+    {
+        var area = 0.0;
+        foreach (var square in Grid.Squares)
+        {
+            if (square.PlantList.Count == 0) continue;
+
+            var here = 0.0;
+            foreach (var plant in square.PlantList) here += plant.FreshArea;
+            area += (float)here;
+        }
+
+        return (float)area / (Torus.Size.X * Torus.Size.Y);
+    }
+
+    /// <summary>
+    /// How often nourishment drops with plants covering this much of the world, as a fraction of how often it does when there aren't any: see
+    /// <see cref="WorldRules.DropHalvingPlantCover"/>.
+    /// </summary>
+    internal static float GetDroppingRate(float plantCover, WorldRules rules)
+        => float.Lerp(rules.LeastDropping, 1, float.Exp2(-plantCover / rules.DropHalvingPlantCover));
+
+    // Starting due, so the first drop lands at once.
+    private float untilDrop;
+
+    /// <summary>
+    /// Drops nourishment somewhere now and then: the scarcer plants are, the more often, and the more of it.
+    /// </summary>
+    private void Nourish(float seconds)
+    {
+        var rate = GetDroppingRate(GetPlantCover(), World.Rules);
+
+        this.untilDrop -= seconds * rate;
+        if (this.untilDrop > 0) return;
+
+        DropNourishment(new Vector2(World.Randomness.NextSingle(), World.Randomness.NextSingle()) * Torus.Size, rate);
+        this.untilDrop = World.Randomness.NextBetween(World.Rules.NourishmentDropMinInterval, World.Rules.NourishmentDropMaxInterval);
+    }
+
+    /// <summary>
     /// Nourishes the ground round <paramref name="centre"/>: most in the middle, falling off as a
     /// bell curve. How much and how far is different each time.
     /// </summary>
-    private void DropNourishment(Vector2 centre)
+    /// <param name="centre">Where the middle of it is.</param>
+    /// <param name="size">How big it can get, from 0 for only as big as the smallest to 1 for as big as they come.</param>
+    private void DropNourishment(Vector2 centre, float size)
     {
-        var spread = World.Randomness.NextBetween(World.Rules.NourishmentDropMinSpread, World.Rules.NourishmentDropMaxSpread);
-        var peak = World.Randomness.NextBetween(World.Rules.NourishmentDropMinPeak, World.Rules.NourishmentDropMaxPeak);
+        float pick(float least, float most) => World.Randomness.NextBetween(least, float.Lerp(least, most, size));
+
+        var spread = pick(World.Rules.NourishmentDropMinSpread, World.Rules.NourishmentDropMaxSpread);
+        var peak = pick(World.Rules.NourishmentDropMinPeak, World.Rules.NourishmentDropMaxPeak);
 
         foreach (var square in Grid.Near(centre, 3 * spread))
         {

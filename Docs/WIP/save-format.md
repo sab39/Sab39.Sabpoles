@@ -111,7 +111,8 @@ What a sabpole was born as. Shortened too.
     "connections": { "plants->eat": { "weight": 1.04, "nudge": -0.007, "learned": 0.02 } }
   },
   "history": { "startingEnergy": 12.6, "eaten": 55.1, "spent": { "upkeep": 9.2 }, "mothered": 1, "fathered": 2 },
-  "livingDue": 0.012
+  "livingDue": 0.012,
+  "drift": [0.4, -0.2]
 }
 ```
 
@@ -121,6 +122,7 @@ What a sabpole was born as. Shortened too.
   Anything missing stays as it was at birth.
 - `spentPerArea` is what aging goes by.
 - `livingDue` is how long it's been since it last paid for being alive, grew and ate. Without it, that's 0.
+- `drift` is how fast the water's carrying it, as of then. Without it, that's worked out afresh.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
 - `history` and `learned`, which is how far learning has moved a weight since birth, are only for watching. Fin phase and mating signs are only for drawing, so they aren't
@@ -138,7 +140,7 @@ What a sabpole was born as. Shortened too.
   "size": [900, 600],
   "rules": { "waterDrag": 1, "agingEnergy": 2.4 },
   "born": 214,
-  "founding": { "isDropping": false, "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
+  "founding": { "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
   "balancing": { "growth": 0.0011, "plenty": 0.8, "standing": 0.9, "hasBoomed": true, "uncounted": 1 },
   "currents": {
@@ -167,6 +169,8 @@ What a sabpole was born as. Shortened too.
   `learningCost` and `infertilityPerAverageDifference` are ignored.
 - `complexityPerPart`, from before size and complexity stopped compounding, is read as `pregnancySecondsPerPart` and `birthCostPerPart`:
   what each came to for one of the world's own founders as it's born.
+- `pregnancyPatience`, from when that was in seconds, is ignored, and so is `pregnancySecondsPerArea` along with it, since they only made sense together.
+- `untilDrop` is how long it would be until nourishment next drops if there weren't any plants. `isDropping`, from when it could stop, is ignored.
 - `born` is how many sabpoles have ever come into the world, which the next one's ID comes from.
 - `balancing` is how fast the population has been growing, as a fraction a second, how many times as plentiful as usual balancing is making energy,
   how much of that has built up, and whether it's had its first boom. Without that, it counts as having had it.

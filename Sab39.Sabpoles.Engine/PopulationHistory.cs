@@ -80,6 +80,21 @@ public enum Level
     /// The part of that which builds up slowly.
     /// </summary>
     StandingPlenty,
+
+    /// <summary>
+    /// How many separate clusters of plants there were with sabpoles living in them: see <see cref="Engine.Clusters"/>. 0 if that wasn't recorded, too.
+    /// </summary>
+    Clusters,
+
+    /// <summary>
+    /// The share of sabpoles, from 0 to 1, that had fins, a tail, an eye and at least three hidden neurons. 0 if that wasn't recorded, too.
+    /// </summary>
+    HaveEverything,
+
+    /// <summary>
+    /// The same, but whether or not they had an eye.
+    /// </summary>
+    HaveFinsTailAndBrain,
 }
 
 /// <summary>
@@ -366,6 +381,9 @@ public sealed class PopulationHistory : IChangeNotifier
             this.genetics.Groups,
             space.World.Balancing.Plenty,
             space.World.Balancing.Standing,
+            Clusters.Count(space.Grid, space.World.Rules),
+            sabpoles.Count(Spread.HasEverything) / float.Max(1, sabpoles.Count),
+            sabpoles.Count(Spread.HasFinsTailAndBrain) / float.Max(1, sabpoles.Count),
         ];
 
         // Rounded, since there's no use in more and it all gets saved.

@@ -152,7 +152,7 @@ while (session.Ticks == 0 || session.TotalMillis < (long)seconds * 1000)
         var plants = allPlants(space);
         Console.WriteLine(
             $"timing t {session.TotalMillis / 1000} s: {stretch.Elapsed.TotalSeconds:F2} s real, {slowdown:F2}x real time; "
-            + $"sabpoles {space.Population}{(space.IsFounding ? " (founding)" : space.IsDropping ? " (dropping)" : "")}, plants {plants.Count} ({plants.Count(plant => plant.IsGrowing)} growing, "
+            + $"sabpoles {space.Population}{(space.IsFounding ? " (founding)" : "")}, plants {plants.Count} ({plants.Count(plant => plant.IsGrowing)} growing, "
             + $"fresh area {plants.Sum(plant => plant.FreshArea):F0}), fertile area {space.Grid.FertileArea:F0}, energy {session.World.Balancing.Plenty:F2}x as plentiful, {session.World.Balancing.Standing:F2}x built up, growing {session.World.Balancing.Growth * 60:P1} a minute");
 
         if (slowdown > slowest)
@@ -298,7 +298,7 @@ string? textOption(string name)
     return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
 }
 
-// The living population now: how many, the plants, whether the world is dropping nourishment or
+// The living population now: how many, the plants, how many separate clusters they're in, whether the world is
 // founding, and how many of each generation are alive; how fed, how ready to mate and how spread
 // out they are; and what came of collisions, and how many died, since the last snapshot, which
 // starts those counts afresh.
@@ -331,7 +331,7 @@ static object takeSnapshot(SabpolesSpace space, float now, ref int maxGeneration
         t = now,
         population = sabpoles.Count,
         plants = space.Grid.Squares.Sum(square => square.Plants.Count),
-        dropping = space.IsDropping,
+        clusters = Clusters.Count(space.Grid, space.World.Rules),
         founding = space.IsFounding,
         foundersSpawned = space.FoundersSpawned,
         generations,

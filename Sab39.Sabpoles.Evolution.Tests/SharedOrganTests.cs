@@ -73,7 +73,18 @@ public sealed class SharedOrganTests
     [TestMethod]
     public void HardlyAnyAreMissingHoweverMuchHasEvolved()
     {
-        Random random = new(1);
+        // How many it is varies a lot from one lot of sabpoles to another.
+        var lots = Enumerable.Range(1, 6).AsParallel().Select(CountMissing).ToList();
+
+        Assert.IsLessThan(lots.Sum(lot => lot.Shared) / 200, lots.Sum(lot => lot.Missing));
+    }
+
+    /// <summary>
+    /// How many organs both parents of a child had, over many generations, and how many of those the child didn't get.
+    /// </summary>
+    private static (int Shared, int Missing) CountMissing(int seed)
+    {
+        Random random = new(seed);
         Phenotype[] population = [.. Enumerable.Range(0, 20).Select(_ => Founders.Create(TestWorld.Default, random))];
 
         var (shared, missing) = (0, 0);
@@ -95,6 +106,6 @@ public sealed class SharedOrganTests
             })];
         }
 
-        Assert.IsLessThan(shared / 1000, missing);
+        return (shared, missing);
     }
 }

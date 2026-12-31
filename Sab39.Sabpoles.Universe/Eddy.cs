@@ -86,9 +86,13 @@ public sealed record Eddy(Vector2 Centre, float Radius, bool IsClockwise, float 
     /// <summary>
     /// How fast it moves the water at <paramref name="position"/> when it's at its strongest: see <see cref="FlowAt"/>.
     /// </summary>
-    internal Vector2 FullFlowAt(Vector2 position, WorldRules rules)
+    internal Vector2 FullFlowAt(Vector2 position, WorldRules rules) => FullFlow(Torus.Offset(Centre, position), rules);
+
+    /// <param name="offset">The way there from the centre.</param>
+    /// <param name="rules">The world's rules.</param>
+    /// <inheritdoc cref="FullFlowAt"/>
+    internal Vector2 FullFlow(Vector2 offset, WorldRules rules)
     {
-        var offset = Torus.Offset(Centre, position);
         var distance = offset.Length();
         if (distance <= 0) return Vector2.Zero;
 
@@ -149,5 +153,15 @@ public sealed record Eddy(Vector2 Centre, float Radius, bool IsClockwise, float 
     /// <summary>
     /// An angle as from 0 up to a whole turn.
     /// </summary>
-    private static float Turned(float angle) => ((angle % float.Tau) + float.Tau) % float.Tau;
+    /// <remarks>
+    /// Finding a remainder is slow, and it's hardly ever more than a turn either way.
+    /// </remarks>
+    private static float Turned(float angle)
+    {
+        var turned = (float.Abs(angle) < float.Tau ? angle : angle % float.Tau) + float.Tau;
+
+        // Never more than two turns, but it can round up to exactly that.
+        if (turned >= float.Tau) turned -= float.Tau;
+        return turned >= float.Tau ? turned - float.Tau : turned;
+    }
 }

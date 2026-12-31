@@ -153,6 +153,43 @@ public sealed class BrainSettings
     public float NewConnectionWeightSize { get; set; } = 0.1f;
 
     /// <summary>
+    /// How many times as likely as usual a hidden neuron is to form, or to split, in a brain with no more than <see cref="FullBoostNeurons"/> of them. The more it has past that, the
+    /// nearer this is to 1: see <see cref="NeuronBoostHalving"/>.
+    /// </summary>
+    /// <remarks>
+    /// Founders have only a few connections for one to form on, so otherwise it takes a long time for sabpoles to have any.
+    /// </remarks>
+    [Rule("Inheritance and mutation", Min = 1)]
+    public float FirstNeuronBoost { get; set; } = 10;
+
+    /// <summary>
+    /// The most hidden neurons a brain can have for another to be as much likelier as <see cref="FirstNeuronBoost"/> says.
+    /// </summary>
+    /// <remarks>
+    /// More than none, since a tail comes with one.
+    /// </remarks>
+    [Rule("Inheritance and mutation")]
+    public int FullBoostNeurons { get; set; } = 2;
+
+    /// <summary>
+    /// How many hidden neurons past <see cref="FullBoostNeurons"/> it takes to halve how much likelier another is because there are so few.
+    /// </summary>
+    [Rule("Inheritance and mutation", Min = 0.1f)]
+    public float NeuronBoostHalving { get; set; } = 2;
+
+    /// <summary>
+    /// How many times as likely as usual another connection is in a brain that has none, in the same way as <see cref="FirstNeuronBoost"/>.
+    /// </summary>
+    [Rule("Inheritance and mutation", Min = 1)]
+    public float FirstConnectionBoost { get; set; } = 3;
+
+    /// <summary>
+    /// How many connections it takes to halve how much likelier another is because there are so few.
+    /// </summary>
+    [Rule("Inheritance and mutation", Min = 0.1f)]
+    public float ConnectionBoostHalving { get; set; } = 5;
+
+    /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
     [Rule("Inheritance and mutation")]

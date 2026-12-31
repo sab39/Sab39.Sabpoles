@@ -70,8 +70,8 @@ public sealed class Spread
         return learned + random > 0 ? Sample.StepOf(learned / (learned + random)) : null;
     });
 
-    private static readonly Dictionary<OrganMeasure, Spread> ofMeasures = OrganMeasure.All.ToDictionary(measure => measure, measure => new Spread(measure.Name, sabpole =>
-        measure.GetValue(sabpole.Body) is not { } value ? null : measure.IsWhole ? (int)value : Tenths(value)));
+    private static readonly Dictionary<OrganMeasure, Spread> ofMeasures = OrganMeasure.All.Index().ToDictionary(each => each.Item, each => new Spread(each.Item.Name, sabpole =>
+        sabpole.Measures[each.Index] is not { } value ? null : each.Item.IsWhole ? (int)value : Tenths(value)));
 
     /// <summary>
     /// The one for something about organs.
@@ -84,6 +84,22 @@ public sealed class Spread
     public static Spread Eyes => Of(EyeOrgan.Count);
     public static Spread Neurons => Of(NeuronBase.Count);
     public static Spread Connections => Of(ConnectionOrgan.Count);
+
+    /// <summary>
+    /// How many hidden neurons it takes for there to be anything much to a brain.
+    /// </summary>
+    private const int LeastBrain = 3;
+
+    /// <summary>
+    /// Whether a sabpole can swim, turn and think: it has fins, a tail and at least three hidden neurons.
+    /// </summary>
+    internal static bool HasFinsTailAndBrain(Sabpole sabpole)
+        => FinSize.GetStep(sabpole) is not null && TailLength.GetStep(sabpole) is not null && Neurons.GetStep(sabpole) >= LeastBrain;
+
+    /// <summary>
+    /// Whether it has all that and an eye as well.
+    /// </summary>
+    internal static bool HasEverything(Sabpole sabpole) => HasFinsTailAndBrain(sabpole) && Eyes.GetStep(sabpole) is not null;
 
     /// <summary>
     /// Every one there is.

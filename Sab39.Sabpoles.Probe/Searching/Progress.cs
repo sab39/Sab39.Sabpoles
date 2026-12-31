@@ -5,7 +5,8 @@ namespace Sab39.Sabpoles.Probe.Searching;
 /// </summary>
 /// <remarks>
 /// It's allowed one peak and one dip on its way to settling. Once it's been in range for as long as the first stage, it's
-/// settled, and isn't allowed to leave again.
+/// settled, and isn't allowed to leave again. In range is within <see cref="Goals.Leeway"/> of it, except to begin with. Even in range, it isn't allowed to
+/// boom or crash: see <see cref="Goals.MostSwing"/>.
 /// </remarks>
 internal sealed class Progress
 {
@@ -46,6 +47,10 @@ internal sealed class Progress
     public List<float> RecentTimes { get; set; } = [];
     public List<int> RecentPopulations { get; set; } = [];
 
+    // What that average was, about once a minute for as long as swings are judged over, since it's had time to settle.
+    public List<float> SwingTimes { get; set; } = [];
+    public List<float> SwingAverages { get; set; } = [];
+
     /// <summary>
     /// Takes note of how many sabpoles there are now.
     /// </summary>
@@ -78,13 +83,13 @@ internal sealed class Progress
         switch (Where)
         {
             case Whereabouts.Above:
-                if (average > goals.MostSabpoles) return isTooLong ? Failures.StayedAbove : null;
+                if (average > goals.MostSabpoles * goals.Leeway) return isTooLong ? Failures.StayedAbove : null;
 
                 Move(Whereabouts.InRange, seconds);
                 return null;
 
             case Whereabouts.Below:
-                if (average < goals.LeastSabpoles) return isTooLong ? Failures.StayedBelow : null;
+                if (average < goals.LeastSabpoles / goals.Leeway) return isTooLong ? Failures.StayedBelow : null;
 
                 Move(Whereabouts.InRange, seconds);
                 return null;
@@ -97,9 +102,9 @@ internal sealed class Progress
 
     private string? NoteInRange(Goals goals, float seconds, float average)
     {
-        var isAbove = average > goals.MostSabpoles * (1 + goals.Edge);
-        var isBelow = average < goals.LeastSabpoles * (1 - goals.Edge);
-        if (!isAbove && !isBelow) return null;
+        var isAbove = average > goals.MostSabpoles * goals.Leeway;
+        var isBelow = average < goals.LeastSabpoles / goals.Leeway;
+        if (!isAbove && !isBelow) return NoteSwing(goals, seconds, average);
 
         if (HoursInRange(seconds) >= goals.Stages[0].Hours) return isAbove ? Failures.SettledThenRose : Failures.SettledThenFell;
         if (isAbove ? HasPeaked : HasDipped) return isAbove ? Failures.SecondPeak : Failures.SecondDip;
@@ -110,7 +115,28 @@ internal sealed class Progress
         return null;
     }
 
-    private void Move(Whereabouts to, float seconds) => (Where, Since) = (to, seconds);
+    private string? NoteSwing(Goals goals, float seconds, float average)
+    {
+        if (HoursInRange(seconds) * 60 < goals.SwingMinutes) return null;
+        if (SwingTimes is [.., var last] && seconds - last < 60) return null;
+
+        SwingTimes.Add(seconds);
+        SwingAverages.Add(average);
+
+        var old = SwingTimes.TakeWhile(time => time < seconds - (goals.SwingMinutes * 60)).Count();
+        SwingTimes.RemoveRange(0, old);
+        SwingAverages.RemoveRange(0, old);
+
+        if (average > SwingAverages.Min() * goals.MostSwing) return Failures.Boomed;
+        return average < SwingAverages.Max() / goals.MostSwing ? Failures.DiedOff : null;
+    }
+
+    private void Move(Whereabouts to, float seconds)
+    {
+        (Where, Since) = (to, seconds);
+        SwingTimes.Clear();
+        SwingAverages.Clear();
+    }
 }
 
 /// <summary>
@@ -125,10 +151,14 @@ internal static class Failures
     public const string BackToFounding = "fell back to founding";
     public const string SecondPeak = "peaked a second time";
     public const string SecondDip = "dipped a second time";
+    public const string Boomed = "settled, then boomed";
+    public const string DiedOff = "settled, then crashed";
     public const string SettledThenRose = "settled, then grew out of range";
     public const string SettledThenFell = "settled, then shrank out of range";
     public const string NotStraight = "generations didn't rise in a straight line";
-    public const string Traits = "too few with fins, tails or eyes, or brains got simpler";
+    public const string TooFewClustersOrSpecies = "too few separate clusters or species";
+    public const string TooFewAble = "too few with fins, a tail and a brain";
+    public const string SimplerBrains = "brains got simpler";
     public const string TooSlow = "too slow to simulate";
     public const string Crashed = "the simulation threw an error";
 }

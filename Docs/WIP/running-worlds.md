@@ -30,11 +30,12 @@ population that lasts.
 Still to do: it should also be able to do what's wanted of warp: run a world until its population starts to boom or crash, and then try
 different settings from there, so that Claude can experiment at tipping points too.
 
-**Provisional choices.** The goals for population, generations, fins, tails, eyes and brains, the four lengths of stage, and working in batches that Stuart
+**Provisional choices.** The goals for population, generations and brains, two clusters or two species, over half having fins, a tail and three hidden neurons from two hours on, eyes only being a bonus, the four lengths of stage, and working in batches that Stuart
 looks at for cheating, are Stuart's. These are Claude's:
 
 - how many worlds each stage takes;
-- averaging over a minute, 5% leeway at either end of the range, and how long a world gets to reach it or get back to it;
+- what counts as a separate cluster, judging that and species at the end of every stage, and more than three being no better;
+- averaging over a minute, and how long a world gets to reach the range or get back to it. That it can settle within about one and a half times of it either way, and that booms and crashes matter more, are Stuart's. What counts as either isn't;
 - how well a line has to fit the generations, and starting it from when the world first gets past 100 sabpoles, and not judging it before two hours;
-- fins, tails, eyes and brains only having to be right by eight hours;
+- brains only having to be as complex as they were by eight hours;
 - how settings are picked and scored, and what goes in the report.

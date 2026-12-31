@@ -132,7 +132,12 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// How much energy it can hold, which grows as it does, and as any child it's carrying does.
     /// </summary>
-    public float Capacity => (World.Get<BodySettings>().EnergyPerArea * Body.EnergyStorage.Value * Area) + (Body.Pregnancy?.ExtraCapacity ?? 0);
+    public float Capacity => UsualCapacity + (Body.Pregnancy?.ExtraCapacity ?? 0);
+
+    /// <summary>
+    /// How much energy it can hold when it isn't pregnant.
+    /// </summary>
+    public float UsualCapacity => World.Get<BodySettings>().EnergyPerArea * Body.EnergyStorage.Value * Area;
 
     /// <summary>
     /// Energy as a fraction of capacity, from 0 to 1.
@@ -151,9 +156,20 @@ public sealed class Sabpole : IMover
     /// does is divided by it.
     /// </summary>
     /// <remarks>
-    /// 1 at birth, growing exponentially with <see cref="Wear"/>.
+    /// 1 at birth, growing exponentially with <see cref="Wear"/>. Kept for as long as that's the same, since it's wanted several times a tick.
     /// </remarks>
-    public float Aging => float.Exp(Wear);
+    public float Aging
+    {
+        get
+        {
+            var wear = Wear;
+            if (wear != this.agedFor) (this.agedFor, field) = (wear, float.Exp(wear));
+
+            return field;
+        }
+    }
+
+    private float agedFor = float.NaN;
 
     /// <summary>
     /// How worn out it is, by everything it has spent energy on and by time: 0 at birth, 1 more for every
@@ -255,6 +271,14 @@ public sealed class Sabpole : IMover
     private readonly Motion motion = new();
 
     /// <summary>
+    /// How fast the water would carry it along where it was when it last lived, or null if that hasn't been worked out since.
+    /// </summary>
+    /// <remarks>
+    /// That's often enough, since it doesn't get far in between, and working it out takes longer than all the rest of moving.
+    /// </remarks>
+    internal Vector2? Drift { get; private set; }
+
+    /// <summary>
     /// Moves through the water: its organs push it along, slow it and turn it, and the water drags
     /// against all of that, taking it along with the current unless it's holding still.
     /// </summary>
@@ -266,7 +290,7 @@ public sealed class Sabpole : IMover
     {
         var rules = World.Rules;
         var motion = this.motion;
-        motion.Start(seconds, GetHeading(Rotation), World.Currents.Drift(Position, Mass));
+        motion.Start(seconds, Rotation, Drift ??= World.Currents.Drift(Position, Mass));
 
         foreach (var organ in this.moving) organ.Push(this, motion);
         motion.Velocity = (Velocity + ((motion.Acceleration + (motion.Drift * rules.WaterDrag)) * seconds)) / (1 + (seconds * rules.WaterDrag));
@@ -278,8 +302,16 @@ public sealed class Sabpole : IMover
         AngularVelocity = (AngularVelocity + (motion.AngularAcceleration * seconds)) / (1 + (seconds * rules.TurnDrag));
 
         Position = Torus.Wrap(Position + (Velocity * seconds));
-        Rotation = float.Ieee754Remainder(Rotation + (AngularVelocity * seconds), float.Tau);
+        Rotation = WithinHalfTurn(Rotation + (AngularVelocity * seconds));
     }
+
+    /// <summary>
+    /// The same angle as from half a turn one way to half a turn the other.
+    /// </summary>
+    /// <remarks>
+    /// Mostly it is already, and finding the remainder is slow even when there's nothing to take off.
+    /// </remarks>
+    private static float WithinHalfTurn(float angle) => float.Abs(angle) <= float.Pi ? angle : float.Ieee754Remainder(angle, float.Tau);
 
     public static Vector2 GetHeading(float angle)
     {
@@ -355,9 +387,16 @@ public sealed class Sabpole : IMover
         }
 
         foreach (var organ in this.active) organ.Act(this, seconds);
+
+        Drift = null;
     }
 
     // Its life so far. Nothing in the simulation reads any of it: it's for watching.
+
+    /// <summary>
+    /// What each of <see cref="OrganMeasure.All"/> comes to for it, in the same order. Its organs are the same all its life, so that's only worked out once.
+    /// </summary>
+    public IReadOnlyList<float?> Measures => field ??= [.. OrganMeasure.All.Select(measure => measure.GetValue(Body))];
 
     private readonly float[] spent = new float[EnergyUses.All.Length];
 
@@ -394,9 +433,9 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Func<EnergyUse, float> spent)
+    internal void Restore(float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, Vector2? drift, Func<EnergyUse, float> spent)
     {
-        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten);
+        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, Drift) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, drift);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }
 }

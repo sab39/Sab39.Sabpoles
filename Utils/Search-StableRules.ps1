@@ -50,8 +50,8 @@ param(
     # only change how it looks, and how often brains step, which mostly changes how long runs take.
     [string[]] $Exclude = @(
         'EnergyPerArea', 'GridSquareSize', 'PlantHue', 'PlantCap',
-        'StartingPopulation', 'RenourishingPopulation', 'RefoundingPopulation', 'FoundingFades',
-        'FullFoundingPopulation', 'NoFoundingPopulation', 'FullDroppingPopulation', 'NoDroppingPopulation', 'FounderBatch',
+        'StartingPopulation', 'RefoundingPopulation', 'FoundingFades',
+        'FullFoundingPopulation', 'NoFoundingPopulation', 'FounderBatch',
         'BrainStepsPerSecond'
     )
 )

@@ -63,7 +63,7 @@ internal sealed class Trial
         var reached = float.Min(1, Progress.Highest / goals.LeastSabpoles);
         if (reached < 1 || Progress.Where is Progress.Whereabouts.NotThereYet) return reached;
 
-        var extra = Measures is { } measures ? (measures.TraitProgress(goals) + measures.GenerationStraightness) / 2 : 0;
+        var extra = Measures is { } measures ? ((measures.AbleProgress(goals) + measures.GenerationStraightness + measures.SeparationProgress(goals) + (measures.Closeness(goals) / 2)) / 3.5f) + measures.ShareWithEverything : 0;
         return 1 + (2 * float.Log2(1 + Progress.LongestInRange)) + extra;
     }
 }

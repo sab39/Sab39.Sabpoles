@@ -25,16 +25,27 @@ public sealed class Eddies(World world, WorldGrid grid)
     /// <summary>
     /// An eddy, with how strong it is kept for as long as that's the same, since many places in it are asked about each tick.
     /// </summary>
-    private sealed class FiledEddy(Eddy eddy)
+    private sealed class FiledEddy(Eddy eddy, WorldRules rules)
     {
         private readonly Eddy eddy = eddy;
+        private readonly Vector2 centre = eddy.Centre;
+
+        // How far from the centre it moves the water, squared, with a little over for rounding. Many of the places asked about are in a square it reaches but not in it.
+        private readonly float furthestSquared = Square(eddy.Radius * Eddy.OuterEdge(rules) * 1.001f);
+        private readonly float nearestSquared = Square(eddy.Radius * eddy.InnerEdge(rules) * 0.999f);
+
+        private static float Square(float distance) => distance * distance;
 
         private float strength;
         private long strengthAt = -1;
 
         public Vector2 FlowAt(Vector2 position, long millis, WorldRules rules)
         {
-            var flow = this.eddy.FullFlowAt(position, rules);
+            var offset = Torus.Offset(this.centre, position);
+            var distanceSquared = offset.LengthSquared();
+            if (distanceSquared > this.furthestSquared || distanceSquared < this.nearestSquared) return Vector2.Zero;
+
+            var flow = this.eddy.FullFlow(offset, rules);
             if (flow == Vector2.Zero) return flow;
 
             if (this.strengthAt != millis) (this.strength, this.strengthAt) = (this.eddy.StrengthAt(millis), millis);
@@ -79,7 +90,7 @@ public sealed class Eddies(World world, WorldGrid grid)
 
         foreach (var eddy in this.all)
         {
-            FiledEddy filed = new(eddy);
+            FiledEddy filed = new(eddy, this.world.Rules);
             foreach (var square in this.grid.Near(eddy.Centre, eddy.Radius * Eddy.OuterEdge(this.world.Rules)))
             {
                 if (eddy.CouldReach(square.Corner, this.grid.SquareSize, this.world.Rules)) this.bySquare[IndexOf(square)].Add(filed);

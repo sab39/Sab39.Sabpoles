@@ -91,10 +91,10 @@ public sealed class ReproductionSettings
     /// goes <see cref="PregnancySecondsPerPart"/>.
     /// </summary>
     /// <remarks>
-    /// So two or three seconds for a founder's child, if there's nothing else to it.
+    /// So about eight seconds for a founder's child, if there's nothing else to it.
     /// </remarks>
     [Rule("Pregnancy and birth", Min = 0.001f)]
-    public float PregnancySecondsPerArea { get; set; } = 0.9f;
+    public float PregnancySecondsPerArea { get; set; } = 3.8f;
 
     /// <summary>
     /// How much longer a pregnancy lasts, in seconds, for each part the child has, however big it is: each
@@ -155,25 +155,25 @@ public sealed class ReproductionSettings
     public float NewbornEnergyFraction { get; set; } = 1;
 
     /// <summary>
-    /// How much extra energy a pregnant sabpole can hold, as a fraction of what giving birth will cost her,
-    /// filling the child with energy included: see <see cref="Pregnancy.ExtraCapacity"/>.
+    /// How much extra energy a pregnant sabpole can hold, as a fraction of what giving birth would cost her if she
+    /// hadn't aged at all, filling the child with energy included: see <see cref="Pregnancy.ExtraCapacity"/>.
     /// </summary>
     [Rule("Pregnancy and birth")]
-    public float PregnantCapacityFraction { get; set; } = 0.5f;
+    public float PregnantCapacityFraction { get; set; } = 0.8f;
 
     /// <summary>
-    /// How much more energy than giving birth would take her a mother has to have for the child to grow at
-    /// full speed, as a fraction of that. With less it grows slower, and with no more than it would take, not
-    /// at all until <see cref="PregnancyPatience"/> starts to run out.
+    /// How full of energy a mother has to be going to be after giving birth, for her not to wait, as a fraction of what she can hold when she isn't pregnant. That's
+    /// after filling the child too. With less, the child grows slower, and isn't born until
+    /// <see cref="PregnancyPatienceFraction"/> runs out.
     /// </summary>
-    [Rule("Pregnancy and birth")]
-    public float PregnancyComfort { get; set; } = 0.25f;
+    [Rule("Pregnancy and birth", Max = 1)]
+    public float EnergyAfterBirth { get; set; } = 0.5f;
 
     /// <summary>
-    /// How long a mother without enough energy to give birth can hold a pregnancy back for, in seconds, once
-    /// it's been as long as it should have taken. She gets steadily worse at it, until after this long the
-    /// child grows at full speed whatever that does to her. At 0 she never holds it back at all.
+    /// How much longer than it should take a mother without enough energy to give birth can make a pregnancy last, as a fraction of how long it should.
+    /// At 1, up to twice as long. She gets steadily worse at holding it back, and then the child is born whatever that does to her. At 0 she never holds it
+    /// back at all.
     /// </summary>
-    [Rule("Pregnancy and birth")]
-    public float PregnancyPatience { get; set; } = 60;
+    [Rule("Pregnancy and birth", Max = 10)]
+    public float PregnancyPatienceFraction { get; set; } = 1;
 }
