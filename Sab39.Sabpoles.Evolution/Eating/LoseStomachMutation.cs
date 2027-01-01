@@ -24,9 +24,9 @@ public sealed class LoseStomachMutation(MutationOrigin origin, ImmutableArray<Mu
     public ImmutableArray<MutationId> Undone { get; } = undone;
 
     /// <summary>
-    /// Nothing without a stomach that works, the same as for gaining one. So it only counts where another mutation has added a stomach that this didn't get rid of.
+    /// Nothing, the same as for gaining one.
     /// </summary>
-    public override float GetDistanceIn(Phenotype sabpole) => sabpole.Body.Stomach is null ? 0 : Distance;
+    public override float GetDistanceIn(Phenotype sabpole) => 0;
 
     public override void ApplyTo(StomachOrgan stomach, BodyBuilder builder) => builder.RemoveOrgan(stomach, Undone);
 }

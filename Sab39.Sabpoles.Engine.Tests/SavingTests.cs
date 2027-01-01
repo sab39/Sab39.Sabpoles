@@ -179,6 +179,22 @@ public sealed class SavingTests
     }
 
     [TestMethod]
+    public void WhetherSabpolesAreAsleepIsSaved()
+    {
+        var session = Start();
+        Run(session, 0, 15);
+        var saved = Save(session);
+        var state = GetFiles(saved).First(file => file.Key.EndsWith(".state.json", StringComparison.Ordinal));
+        Assert.Contains("\"isAsleep\": false", state.Value);
+
+        var loaded = SabpolesSession.Load(WithFiles(saved, (state.Key, state.Value.Replace("\"isAsleep\": false", "\"isAsleep\": true"))));
+        loaded.Init();
+
+        Assert.ContainsSingle(loaded.CurrentSpace.Sabpoles.Where(sabpole => sabpole.IsAsleep));
+        Assert.Contains("\"isAsleep\": true", GetFiles(Save(loaded))[state.Key]);
+    }
+
+    [TestMethod]
     public void UnknownTypesOfMutationAreRefused()
     {
         var session = Start();

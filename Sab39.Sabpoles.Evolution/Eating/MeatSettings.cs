@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Evolution.Eating;
 public sealed class MeatSettings
 {
     /// <summary>
-    /// How rich the corpse is of a sabpole that died with no energy left, if it could hold the usual amount for its size. One that could hold less, as those with stomachs can, leaves a proportionally poorer one.
+    /// How rich the corpse is of a sabpole that died with no energy left, if it could hold the usual amount for its size. One that could hold more or less leaves a proportionally richer or poorer one.
     /// </summary>
     [Rule("Corpses and meat")]
     public float CorpseRichness { get; set; } = 1;
@@ -22,8 +22,8 @@ public sealed class MeatSettings
     public float CorpseEnergyRichness { get; set; } = 1;
 
     /// <summary>
-    /// How much bigger than the smallest that works a stomach has to be to halve how rich its sabpole's corpse is. Twice as much bigger quarters it, and so on. That's on top of what it
-    /// loses for having had less room for energy: see <see cref="StomachStorageShare"/>.
+    /// How much bigger than the smallest that works a stomach has to be to halve how rich its sabpole's corpse is. Twice as much bigger quarters it, and so on. That's so of
+    /// what it gets for the energy it still had, too.
     /// </summary>
     /// <remarks>
     /// So that those living on meat can't live on each other, and need others that live on plants. At 0.08, one always gives less energy than it was born with.
@@ -54,15 +54,6 @@ public sealed class MeatSettings
     public float EatenMeatNourishment { get; set; } = 0.5f;
 
     /// <summary>
-    /// How much of the energy it could otherwise hold a sabpole has no room for with a stomach of size 1, as a fraction. A stomach twice as big takes twice as much, but there's always room for a tenth of it.
-    /// </summary>
-    /// <remarks>
-    /// It makes their corpses poorer too, so the higher it is, the less those that live on meat can live on each other.
-    /// </remarks>
-    [Rule("Corpses and meat", Max = 1.5f)]
-    public float StomachStorageShare { get; set; } = 0.5f;
-
-    /// <summary>
     /// How big a stomach has to be to halve how fast its sabpole eats plants.
     /// </summary>
     [Rule("Corpses and meat", Min = 0.01f)]
@@ -87,11 +78,11 @@ public sealed class MeatSettings
     /// How much energy a sabpole can get a second from what's in its stomach at a <see cref="StomachOrgan.DigestionSpeed"/> of 1 and in perfect health, per unit of body area.
     /// </summary>
     /// <remarks>
-    /// Much faster than nearly any of them spend it, which is about 0.002 on average and hardly ever over 0.005, so one with anything in its stomach stays full of energy unless it's exerting itself unusually hard.
+    /// Not quite as fast as they usually spend it, which is about 0.0035 to 0.0055 over their lives, so even with plenty in its stomach one slowly runs down, until it falls asleep: see <see cref="Sleep.SleepSettings"/>.
     /// It's how fast energy comes out rather than how fast meat is used up, so when that gives less, because it's good at eating plants, its stomach empties sooner instead.
     /// </remarks>
     [Rule("Corpses and meat")]
-    public float DigestedEnergyPerArea { get; set; } = 0.04f;
+    public float DigestedEnergyPerArea { get; set; } = 0.005f;
 
     /// <summary>
     /// How much <see cref="SabpoleBody.PlantEatingEfficiency"/> it takes to halve how much energy a sabpole gets out of what it digests.
@@ -125,7 +116,16 @@ public sealed class MeatSettings
     /// So that those living on meat and those living on plants can gradually come to be unable to breed with each other.
     /// </remarks>
     [Rule("Mating", Max = 5)]
-    public float StomachSizeDistance { get; set; } = 0.8f;
+    public float StomachSizeDistance { get; set; } = 1;
+
+    /// <summary>
+    /// How big a stomach counts as at most for <see cref="StomachSizeDistance"/>, so that any two bigger than this count as the same.
+    /// </summary>
+    /// <remarks>
+    /// Since those all live on meat in the same way.
+    /// </remarks>
+    [Rule("Mating", Min = StomachOrgan.LeastWorking, Max = 1.5f)]
+    public float MostDistantStomach { get; set; } = 0.5f;
 
     /// <summary>
     /// How much having a small stomach adds to the cost of staying alive, for how big it is, as a fraction of what only being alive costs.

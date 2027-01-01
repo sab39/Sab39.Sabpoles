@@ -10,13 +10,22 @@ namespace Sab39.Sabpoles.Evolution.Healing;
 public sealed class HealthSettings
 {
     /// <summary>
-    /// How long it would take to heal from nearly dead to perfect health, in seconds.
+    /// How long it would take to heal from nearly dead to perfect health, in seconds, for a sabpole that wasn't spending any energy on anything else.
     /// </summary>
     [Rule("Health", Min = 0.1f)]
-    public float HealingTime { get; set; } = 60;
+    public float HealingTime { get; set; } = 200;
 
     /// <summary>
-    /// How full of energy a sabpole has to be to heal, as a fraction.
+    /// How much energy a sabpole has to be spending on everything else to halve how fast it heals, a second and per unit of body area. Twice as much leaves it a third as fast.
+    /// </summary>
+    /// <remarks>
+    /// They usually spend about half this, so they heal half as fast again while they're asleep.
+    /// </remarks>
+    [Rule("Health", Min = 0.0001f)]
+    public float HealingHalvingExertion { get; set; } = 0.009f;
+
+    /// <summary>
+    /// How full of energy a sabpole has to be to heal while it's awake, as a fraction.
     /// </summary>
     [Rule("Health", Max = 1)]
     public float HealingEnergy { get; set; } = 0.4f;

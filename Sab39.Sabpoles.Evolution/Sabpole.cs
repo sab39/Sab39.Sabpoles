@@ -7,6 +7,7 @@ using Sab39.Sabpoles.Evolution.Healing;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
+using Sab39.Sabpoles.Evolution.Sleep;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution;
@@ -78,18 +79,20 @@ public sealed class Sabpole : IMover
     private readonly int motherIndex;
 
     /// <summary>
-    /// What its <see cref="ThrustEffector"/> says, or 0 without one.
+    /// What its <see cref="ThrustEffector"/> says, or 0 without one or while it's asleep.
     /// </summary>
-    internal float ThrustOutput => Brain.GetOutput(this.thrustIndex);
+    internal float ThrustOutput => IsAsleep ? 0 : Brain.GetOutput(this.thrustIndex);
 
     /// <inheritdoc cref="ThrustOutput"/>
-    internal float TurnOutput => Brain.GetOutput(this.turnIndex);
+    internal float TurnOutput => IsAsleep ? 0 : Brain.GetOutput(this.turnIndex);
 
-    /// <inheritdoc cref="ThrustOutput"/>
-    internal float FatherOutput => Brain.GetOutput(this.fatherIndex);
+    /// <summary>
+    /// What its <see cref="FatherEffector"/> says, or as unwilling as it can be while it's asleep.
+    /// </summary>
+    internal float FatherOutput => IsAsleep ? -1 : Brain.GetOutput(this.fatherIndex);
 
-    /// <inheritdoc cref="ThrustOutput"/>
-    internal float MotherOutput => Brain.GetOutput(this.motherIndex);
+    /// <inheritdoc cref="FatherOutput"/>
+    internal float MotherOutput => IsAsleep ? -1 : Brain.GetOutput(this.motherIndex);
 
     // Its organs, by what they do.
     private readonly (ISensingOrganType Type, IReadOnlyList<IOrgan> Organs)[] sensing;
@@ -127,7 +130,7 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// The settings that <see cref="distances"/> were worked out with.
     /// </summary>
-    private (float, float, float, float, float) distancesFor;
+    private (float, float, float, float, float, float) distancesFor;
 
     /// <summary>
     /// How genetically different it is from another: see <see cref="GeneticDistance"/>. That's the same all their lives and takes a while to work out, so it's only done once for
@@ -175,7 +178,7 @@ public sealed class Sabpole : IMover
     private void RefreshDistances()
     {
         var (inheritance, brains) = (World.Get<InheritanceSettings>(), World.Get<BrainSettings>());
-        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize, World.Get<MeatSettings>().StomachSizeDistance);
+        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize, World.Get<MeatSettings>().StomachSizeDistance, World.Get<MeatSettings>().MostDistantStomach);
         if (settings == this.distancesFor) return;
 
         this.distances.Clear();
@@ -343,16 +346,25 @@ public sealed class Sabpole : IMover
     }
 
     /// <summary>
-    /// Gets back some of the health it's lost, if it has enough energy to spare.
+    /// Gets back some of the health it's lost, if it has enough energy to spare or is asleep. It's slower the more energy it's spending on everything else, so it's quickest asleep.
     /// </summary>
     /// <remarks>
     /// What that costs isn't any dearer for being unhealthy, or it could hardly ever recover from being badly hurt. Nor does it age it, so it can recover completely.
     /// </remarks>
-    private void Heal(float seconds)
+    /// <param name="seconds">How long for.</param>
+    /// <param name="spent">How much energy it's spent on everything else in that time.</param>
+    private void Heal(float seconds, float spent)
     {
         var rules = World.Get<HealthSettings>();
         var most = seconds / rules.HealingTime;
-        var healed = EnergyFraction > rules.HealingEnergy ? float.Min(MaxHealth - Health, most) : 0;
+        var healed = 0f;
+        if (Injury > 0 && (IsAsleep || EnergyFraction > rules.HealingEnergy))
+        {
+            healed = float.Min(MaxHealth - Health, most / (1 + (spent / (Area * seconds * rules.HealingHalvingExertion))));
+
+            // Whatever it gets from its stomach while it's asleep has to leave it with more than it had.
+            if (IsAsleep) healed = float.Min(healed, World.Get<SleepSettings>().SleepingHealingShare * (Body.Stomach?.Digested ?? 0) / (rules.HealingCostPerArea * Area));
+        }
 
         Body.NoteHealing(healed / most);
         if (healed <= 0) return;
@@ -372,11 +384,34 @@ public sealed class Sabpole : IMover
         SpentPerArea += cost / Area;
     }
 
+    /// <summary>
+    /// How much it's spent so far this time it's lived, which is only for working out how fast it heals.
+    /// </summary>
+    private float spentLiving;
+
     private void Spend(EnergyUse use, float paid)
     {
         Energy -= paid;
+        this.spentLiving += paid;
         this.spent[EnergyUses.IndexOf(use)] += paid;
+        KeepAlive();
     }
+
+    /// <summary>
+    /// If it's run out of energy but there's still something in its stomach, gets just enough out of that to go on living.
+    /// </summary>
+    /// <remarks>
+    /// It usually falls asleep long before that: see <see cref="IsAsleep"/>. This is for what costs a lot at once, such as giving birth.
+    /// </remarks>
+    private void KeepAlive()
+    {
+        if (Energy <= 0 && Body.Stomach is { Contents: > 0 } stomach) stomach.Digest(this, (LeastToLiveOn * UsualCapacity) - Energy);
+    }
+
+    /// <summary>
+    /// How full of energy that leaves it, as a fraction.
+    /// </summary>
+    private const float LeastToLiveOn = 0.01f;
 
     /// <summary>
     /// Gets energy from something it's eaten, as far as it has room for it.
@@ -421,8 +456,29 @@ public sealed class Sabpole : IMover
     {
         var given = float.Clamp(Energy, 0, energy);
         Energy -= given;
+        KeepAlive();
 
         return given;
+    }
+
+    // Sleeping.
+
+    /// <summary>
+    /// Whether it's asleep, which only those with something in their stomachs ever are: see <see cref="SleepSettings"/>.
+    /// </summary>
+    /// <remarks>
+    /// Nothing that costs energy happens then except for healing. It doesn't think, sense or learn, swim, turn, eat, mate or grow, nor does any child it's carrying, and its claws don't hurt anybody. All it does is digest.
+    /// The water still carries it about.
+    /// </remarks>
+    public bool IsAsleep { get; private set; }
+
+    /// <summary>
+    /// Falls asleep if it's low on energy with food in its stomach, and wakes up when it has enough again or has no more food.
+    /// </summary>
+    private void SleepOrWake()
+    {
+        var rules = World.Get<SleepSettings>();
+        IsAsleep = Body.Stomach is { Contents: > 0 } && EnergyFraction < (IsAsleep ? rules.WakingEnergy : rules.SleepingEnergy);
     }
 
     // Thinking.
@@ -439,13 +495,20 @@ public sealed class Sabpole : IMover
 
     /// <summary>
     /// Steps the brain as many times as <paramref name="seconds"/> has room for, at the fixed
-    /// thinking rate, sensing before each step and learning after it.
+    /// thinking rate, sensing before each step and learning after it. Not while it's asleep.
     /// </summary>
     public void Think(float seconds)
     {
         ThinkingDue += seconds;
         while (ThinkingDue >= stepLength)
         {
+            // The time still goes by, since that's what says when it's time to live.
+            if (IsAsleep)
+            {
+                ThinkingDue -= stepLength;
+                continue;
+            }
+
             foreach (var (type, organs) in this.sensing) type.Sense(this, organs);
 
             Brain.Sense(this);
@@ -573,22 +636,29 @@ public sealed class Sabpole : IMover
         Age += seconds;
         Density = this.costs.Density;
 
+        this.spentLiving = 0;
+
         var exertion = this.costs.Charge(this, seconds);
         if (exertion != 0) Pay(EnergyUse.Mating, Body.WillingnessCost * exertion);
 
-        Heal(seconds);
-
-        var grown = Growth.Grow(Radius, Body, seconds * EnergyFraction);
-        var growthCost = Growth.Cost(World, Radius, grown);
-        if (growthCost * CostFactor < Energy)
-        {
-            Pay(EnergyUse.Growth, growthCost);
-            Radius = grown;
-        }
+        if (!IsAsleep) Grow(seconds);
 
         foreach (var organ in this.active) organ.Act(this, seconds);
 
+        Heal(seconds, this.spentLiving);
+        SleepOrWake();
+
         Drift = null;
+    }
+
+    private void Grow(float seconds)
+    {
+        var grown = Growth.Grow(Radius, Body, seconds * EnergyFraction);
+        var growthCost = Growth.Cost(World, Radius, grown);
+        if (growthCost * CostFactor >= Energy) return;
+
+        Pay(EnergyUse.Growth, growthCost);
+        Radius = grown;
     }
 
     // Its life so far. Nothing in the simulation reads any of it: it's for watching.
@@ -638,10 +708,10 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, Func<EnergyUse, float> spent)
+    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, bool isAsleep, Func<EnergyUse, float> spent)
     {
         HealthBesidesAge = health;
-        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift);
+        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift, IsAsleep) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift, isAsleep);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }
 }

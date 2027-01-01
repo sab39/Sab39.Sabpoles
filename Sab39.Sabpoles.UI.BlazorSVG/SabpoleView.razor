@@ -172,9 +172,9 @@
     private FinsOrgan? fins => sabpole.Body.GetOrgan<FinsOrgan>();
 
     /// <summary>
-    /// How much an eye saw the last time the brain looked, its rods and cones together.
+    /// How much an eye saw the last time the brain looked, its rods and cones together. Nothing while it's asleep.
     /// </summary>
-    private float SeenBy(EyeOrgan eye) => eye.Children.OfType<SensorBase>().Sum(sensor => sabpole.Brain[sensor.Id]);
+    private float SeenBy(EyeOrgan eye) => sabpole.IsAsleep ? 0 : eye.Children.OfType<SensorBase>().Sum(sensor => sabpole.Brain[sensor.Id]);
 
     /// <summary>
     /// The camera it's being looked at through, for how big it looks on screen.

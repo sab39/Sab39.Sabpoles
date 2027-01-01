@@ -98,7 +98,8 @@ public sealed partial class SabpoleBody
     /// </summary>
     private void CarryOn(float seconds)
     {
-        if (Pregnancy is { } pregnancy) sabpole.Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole));
+        // It waits while its mother's asleep.
+        if (Pregnancy is { } pregnancy && !sabpole.IsAsleep) sabpole.Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole));
 
         FatheringCooldown = float.Max(0, FatheringCooldown - seconds);
         MotheringCooldown = float.Max(0, MotheringCooldown - seconds);
@@ -186,14 +187,14 @@ public sealed partial class SabpoleBody
     internal void Conceive(Phenotype child, float distance) => Pregnancy = new(sabpole.World, child, distance);
 
     /// <summary>
-    /// Whether it gives birth now: see <see cref="Pregnancy.IsDue"/>.
+    /// Whether it gives birth now: see <see cref="Pregnancy.IsDue"/>. Never while it's asleep.
     /// </summary>
-    public bool IsDueToGiveBirth => Pregnancy?.IsDue(sabpole) ?? false;
+    public bool IsDueToGiveBirth => !sabpole.IsAsleep && (Pregnancy?.IsDue(sabpole) ?? false);
 
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of
     /// birth, made dearer by her age and by how complex the child is, and then fills the child up, or
-    /// gives it all she has left if that isn't enough, which kills her. If the child is very different from her, not all of that
+    /// gives it all she has left if that isn't enough, which kills her unless there's something in her stomach. If the child is very different from her, not all of that
     /// gets to it, or if it's different enough, none does, and it doesn't live.
     /// </summary>
     /// <returns>The child, and how much of the energy she gave it was lost.</returns>

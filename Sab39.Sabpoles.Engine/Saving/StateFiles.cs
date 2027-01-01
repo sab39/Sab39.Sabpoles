@@ -42,7 +42,8 @@ internal static class StateFiles
             sabpole.Body.Pregnancy is { } pregnancy ? new(pregnancy.Elapsed, pregnancy.Distance, pregnancy.Grown, GenomeFiles.ToFile(pregnancy.Child)) : null,
             sabpole.LivingDue,
             sabpole.Drift is { } drift ? Files.FromVector(drift) : null,
-            sabpole.HealthBesidesAge);
+            sabpole.HealthBesidesAge,
+            sabpole.IsAsleep);
 
     private static IEnumerable<IOrgan> GetOrgans(SabpoleBody body) => body.GetOrgans<IOrgan>().Prepend(body);
 
@@ -87,6 +88,7 @@ internal static class StateFiles
             file.History.Eaten,
             file.History.EatenAsMeat,
             file.Drift is { } drift ? Files.ToVector(drift) : null,
+            file.IsAsleep,
             use => file.History.Spent.GetValueOrDefault(Files.Name(use.Name)));
 
         // Anything there's nothing for stays as it was born.

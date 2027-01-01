@@ -133,10 +133,10 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     private StomachOrgan? FindStomach() => Find(StomachOrgan.UniqueId) is StomachOrgan { IsUseless: false } stomach ? stomach : null;
 
     /// <summary>
-    /// How much energy it can hold for each unit of body area when it isn't pregnant. A stomach leaves less room for it.
+    /// How much energy it can hold for each unit of body area when it isn't pregnant. What's in a stomach is on top of that.
     /// </summary>
     public float GetStorage(World world)
-        => world.Get<BodySettings>().EnergyPerArea * EnergyStorage.Value * (Stomach is { } stomach ? float.Max(0.1f, 1 - (world.Get<MeatSettings>().StomachStorageShare * stomach.Size.Value)) : 1);
+        => world.Get<BodySettings>().EnergyPerArea * EnergyStorage.Value;
 
     /// <summary>
     /// How genetically different from it a father has to be for them to be fertile only half the time. See <see cref="Mating.GetInfertility"/>.

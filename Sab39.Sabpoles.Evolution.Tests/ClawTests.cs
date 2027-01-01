@@ -43,7 +43,7 @@ public sealed class ClawTests
 
         Sabpole sabpole = new(this.world, phenotype, radius, 3) { Position = here + offset };
         this.world.Grid.AddThing(sabpole);
-        sabpole.Restore(1, age: 10, 0, 0, 0, 3, 0, 0, null, _ => 0);
+        sabpole.Restore(1, age: 10, 0, 0, 0, 3, 0, 0, null, false, _ => 0);
 
         return sabpole;
     }
@@ -94,16 +94,16 @@ public sealed class ClawTests
         var (attacker, victim) = (Add(Vector2.Zero, 100), Add(new(2, 0)));
         var safe = this.rules.ClawlessTime * 0.9f;
 
-        victim.Restore(1, safe, 0, 0, 0, 3, 0, 0, null, _ => 0);
+        victim.Restore(1, safe, 0, 0, 0, 3, 0, 0, null, false, _ => 0);
         Act(attacker);
         Assert.AreEqual(1, victim.Health);
 
-        victim.Restore(1, 10, 0, 0, 0, 3, 0, 0, null, _ => 0);
-        attacker.Restore(1, safe, 0, 0, 0, 3, 0, 0, null, _ => 0);
+        victim.Restore(1, 10, 0, 0, 0, 3, 0, 0, null, false, _ => 0);
+        attacker.Restore(1, safe, 0, 0, 0, 3, 0, 0, null, false, _ => 0);
         Act(attacker);
         Assert.AreEqual(1, victim.Health);
 
-        attacker.Restore(1, 10, 0, 0, 0, 3, 0, 0, null, _ => 0);
+        attacker.Restore(1, 10, 0, 0, 0, 3, 0, 0, null, false, _ => 0);
         Act(attacker);
         Assert.IsLessThan(1, victim.Health);
     }

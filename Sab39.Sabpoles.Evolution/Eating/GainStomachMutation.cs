@@ -25,9 +25,10 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
     public BlankWires Wires { get; } = wires;
 
     /// <summary>
-    /// Nothing without a stomach that works, so one that's dormant or lost makes no difference.
+    /// Nothing, since how big a stomach is counts by itself, whichever mutation it came from: see <see cref="MeatSettings.StomachSizeDistance"/>. Otherwise those that got theirs from different ones
+    /// would count as different for having the same thing, and could hardly breed with each other. One that's dormant or lost makes no difference at all.
     /// </summary>
-    public override float GetDistanceIn(Phenotype sabpole) => sabpole.Body.Stomach is null ? 0 : Distance;
+    public override float GetDistanceIn(Phenotype sabpole) => 0;
 
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)

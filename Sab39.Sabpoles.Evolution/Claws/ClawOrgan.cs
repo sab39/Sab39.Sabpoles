@@ -57,9 +57,9 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     private OrganId effector => ClawEffector.GetId(Id);
 
     /// <summary>
-    /// How far it's extended, from 0 to 1. Half when nothing's telling it to do anything.
+    /// How far it's extended, from 0 to 1. Half when nothing's telling it to do anything, and not at all while its sabpole's asleep.
     /// </summary>
-    public float GetExtension(Sabpole sabpole) => (sabpole.Brain[effector] + 1) / 2;
+    public float GetExtension(Sabpole sabpole) => sabpole.IsAsleep ? 0 : (sabpole.Brain[effector] + 1) / 2;
 
     /// <summary>
     /// How far it was extended the last time it did anything, or null if it hasn't yet.
@@ -79,6 +79,9 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     /// </summary>
     void IActiveOrgan.Act(Sabpole sabpole, float seconds)
     {
+        // Being asleep is another way of turning it off, apart from how far it's extended. So that doesn't change, and waking up doesn't count as extending it, or falling asleep as withdrawing it.
+        if (sabpole.IsAsleep) return;
+
         var rules = sabpole.World.Get<ClawSettings>();
         var extension = GetExtension(sabpole);
         var change = extension - (lastExtension ?? extension);

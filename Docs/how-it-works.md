@@ -327,8 +327,8 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 **Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
-**How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, but less for those with stomachs, which can't hold as
-much. What's in its stomach doesn't count. On top of that, every `CorpseHalvingStomach` that its stomach is bigger than the smallest that works halves it, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
+**How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, and what's in its stomach doesn't count. All of
+that is halved by every `CorpseHalvingStomach` that its stomach is bigger than the smallest that works, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -567,7 +567,7 @@ eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
 
-**Healing** back up to the most it can have takes `HealingTime` from nearly dead, and only happens while it's more than `HealingEnergy` full of energy. It costs energy (`HealingCostPerArea`), no dearer for being unhealthy, or the badly hurt could never recover, and it doesn't wear it out. Only
+**Healing** back up to the most it can have takes `HealingTime` from nearly dead if it isn't spending energy on anything else, and longer the more it is (`HealingHalvingExertion`): usually about half as long again. It only happens while it's more than `HealingEnergy` full of energy, or asleep (see "Sleeping"). It costs energy (`HealingCostPerArea`), no dearer for being unhealthy, or the badly hurt could never recover, and it doesn't wear it out. Only
 claws hurt sabpoles: see "Claws".
 
 ## Reproduction
@@ -645,7 +645,7 @@ selective about whom to try with. A count above each sabpole of how many others 
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 **How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining fins, a tail, a stomach, an eye or a claw counts for 3 times that,
-gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing in one without a stomach that works, so one whose stomach is dormant or lost is exactly as different from any other as if it had never gained it. The genes of anything that's dormant or useless in either of them don't count. **How big their stomachs are counts too:** `StomachSizeDistance` for each 1 that one's is bigger than the other's, where one that's dormant or isn't there counts as the smallest that works. So those with big stomachs and those with none can hardly breed with each other. The values of genes that both have
+gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing, so one whose stomach is dormant or lost is exactly as different from any other as if it had never gained it. The genes of anything that's dormant or useless in either of them don't count. **How big their stomachs are counts instead**, whichever mutations they came from: `StomachSizeDistance` for each 1 that one's is bigger than the other's, where one that's dormant or isn't there counts as the smallest that works, and any bigger than `MostDistantStomach` all count as the same. So those with big stomachs and those with none can hardly breed with each other. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
@@ -770,13 +770,12 @@ down to almost nothing goes. A dying plant gives energy in proportion to how fre
 
 **Eating meat takes a stomach**, which has to evolve. It has genes for its size, how fast it eats corpses, and how fast it digests.
 
-- **Meat goes into the stomach**, by the area eaten times the corpse's richness, times how filling meat is (`MeatFilling`) and how plentiful energy is, until that's full. A full stomach of size 1 has `StomachEnergy` in it for each unit of body area, which is a setting apart from how filling meat is. It's digested over time, as long as there's room for the energy. That's fast enough to fill an empty sabpole within a minute, and about 20 times as fast as they spend energy on average (`DigestedEnergyPerArea`), so one with anything in its stomach stays full unless it's exerting
-  itself unusually hard. Being bad at digesting only makes the stomach empty sooner.
+- **Meat goes into the stomach**, by the area eaten times the corpse's richness, times how filling meat is (`MeatFilling`) and how plentiful energy is, until that's full. A full stomach of size 1 has `StomachEnergy` in it for each unit of body area, which is a setting apart from how filling meat is. It's digested over time, as long as there's room for the energy, a little slower than sabpoles usually spend it (`DigestedEnergyPerArea`). So even one with plenty in its stomach slowly runs down, until it falls asleep: see "Sleeping". Being bad at digesting only makes the stomach empty sooner.
 - **Being good at eating plants makes digestion less efficient:** every `DigestionHalvingPlantEating` of plant-eating efficiency halves what it gives.
 - **The bigger a stomach is, the better it digests**, sharply better around `HalfDigestingStomach`, 0.5, where it gets half of what it could (`StomachDigestionExponent`). One of 0.4 gets only 7%, and one of 0.6 nearly all.
 - **A stomach gets in the way of eating plants**, sharply more the bigger it is. One of 0.3 leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest that works, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
 - **A stomach smaller than 0.28 is dormant**, as if it weren't there, its receptor and whatever that's connected to included. Its size goes on drifting, so it can come back, and it can be lost altogether like any other. New ones start at `NewStomachSize`, 0.55, which is already enough to live on meat. In between is no good for either.
-- **A stomach leaves less room for energy**, by `StomachStorageShare` for one of size 1, and more or less in proportion. The extra a pregnant mother can hold stays the same.
+- **What's in a stomach is on top of the energy a sabpole can hold**, which is as much as without one.
 - **It's heavy when it's full**, by `FullStomachMass` for one of size 1.
 - **There's only one mouth**, and one willingness to eat. It eats any meat it can first, and plants with whatever time that leaves.
 - **Some of the nourishment in what's eaten**, `EatenMeatNourishment`, goes into the ground under the eater.
@@ -795,6 +794,13 @@ circle that big round where it is on the skin:
 - **more while it's being extended, and less while it's being withdrawn.** Extending one all the way is worth `ClawLungeTime`, a second, of holding it there.
 
 For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do its own hurt anybody, since it's born touching its mother. There's nothing to stop claws hurting mates: keeping them in is up to evolution.
+
+**Sleeping.** A sabpole with anything in its stomach falls asleep when it's less than `SleepingEnergy` full of energy, a fifth, and wakes when it's `WakingEnergy` full, half, or when its stomach's empty. Those without a stomach never do.
+
+- **Everything that costs energy shuts down.** It doesn't sense, think or learn, swim, turn, eat, mate or grow, and nor does any child it's carrying. Having its body, brain and all, costs `SleepingUpkeep` of what it usually does. The water still carries it about.
+- **Its claws are drawn in and hurt nobody.** That's apart from how far they're extended, so falling asleep and waking up don't count as moving them.
+- **It heals, and faster than when it's awake**, since it's spending next to nothing else, however little energy it has. That never takes more than `SleepingHealingShare` of what it's getting from its stomach, so it always gains energy, only slower.
+- **Running out of energy all at once doesn't kill it either**, as giving birth could, as long as there's something in its stomach. Just enough to live on comes straight out of that.
 
 **Seeing.** Each eye has its own genes: direction, field of view, range, rods, cones, cone hue
 and cone hue width, each with a dimorphism gene. How strongly it sees something goes by the angle that takes up, as its radius over how far away it is,

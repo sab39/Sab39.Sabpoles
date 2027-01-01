@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Evolution.Eating;
 /// What it takes to eat meat. That fills it, and it gets energy out of that over time.
 /// </summary>
 /// <remarks>
-/// It takes up room that could have held energy, and gets in the way of eating plants: see <see cref="SabpoleBody.GetStorage"/> and <see cref="SabpoleBody.PlantEatingSpeed"/>. Eating itself is up to the body, since that's the same mouth as for plants.
+/// It gets in the way of eating plants: see <see cref="SabpoleBody.PlantEatingSpeed"/>. What's in it is on top of the energy its sabpole can hold. Eating itself is up to the body, since that's the same mouth as for plants.
 /// </remarks>
 [Organ]
 public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<StomachOrgan>, IActiveOrgan
@@ -95,17 +95,36 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// </summary>
     void IActiveOrgan.Act(Sabpole sabpole, float seconds)
     {
-        if (Contents <= 0) return;
-
-        var energyPerUnit = sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
-        if (energyPerUnit <= 0) return;
-
         var fastest = sabpole.World.Get<MeatSettings>().DigestedEnergyPerArea * DigestionSpeed.Value * sabpole.Area * sabpole.Effectiveness * seconds;
         var room = float.Max(0, sabpole.Capacity - sabpole.Energy);
-        var energy = float.Min(Contents * energyPerUnit, float.Min(fastest, room));
 
-        Contents = float.Max(0, Contents - (energy / energyPerUnit));
+        Digested = Digest(sabpole, float.Min(fastest, room));
+    }
+
+    /// <summary>
+    /// How much energy it gave the last time it digested anything in the ordinary way.
+    /// </summary>
+    internal float Digested { get; private set; }
+
+    /// <summary>
+    /// Gets this much energy out of what's in it, or as much as there is.
+    /// </summary>
+    /// <returns>How much that was.</returns>
+    internal float Digest(Sabpole sabpole, float most)
+    {
+        if (Contents <= 0) return 0;
+
+        var energyPerUnit = sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
+        if (energyPerUnit <= 0) return 0;
+
+        var all = Contents * energyPerUnit;
+        var energy = float.Min(all, most);
+
+        // So that rounding never leaves a last trace of it.
+        Contents = energy >= all ? 0 : Contents - (energy / energyPerUnit);
         sabpole.GainFromMeat(energy);
+
+        return energy;
     }
 
     // What it costs.

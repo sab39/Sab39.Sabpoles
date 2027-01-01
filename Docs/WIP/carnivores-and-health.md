@@ -2,7 +2,7 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already.
 
-Health, corpses, stomachs and claws are built: see "Health and aging", "World", "Swimming and eating" and "What existing costs" in `Docs/how-it-works.md`.
+Health, corpses, stomachs, sleeping and claws are built: see "Health and aging", "World", "Swimming and eating" and "What existing costs" in `Docs/how-it-works.md`.
 
 ## What it's for
 
@@ -12,12 +12,15 @@ All of this is Stuart's:
 - **Scavenging should be worth evolving by itself**, from the corpses of those that nothing killed. What those are worth errs on the side of too much for now.
 - **Stomachs should clearly be a disadvantage** to anything that isn't making use of them. So a new one should lead one way or the other: growing, and living on meat because plants are hardly any use any more, or shrinking until it does nothing at all, and living on plants again. One twice as big as the smallest that works should be all in on meat.
 - **Eating meat should give a species much more energy overall than plants do**, only not straight away.
-- **A species shouldn't be able to live on its own dead children.** So corpses go by how much energy a sabpole could hold, which is less with a stomach, and what's in a dead one's stomach counts for nothing. Corpses that would keep it going as herbivores aren't enough as carnivores.
-- **A world of nothing but carnivores can't be able to keep itself going**, so carnivores' corpses are worth much less than others'.
+- **A species shouldn't be able to live on its own dead children.** So what's in a dead one's stomach counts for nothing. Corpses that would keep it going as herbivores aren't enough as carnivores.
+- **A world of nothing but carnivores can't be able to keep itself going**, so carnivores' corpses are worth much less than others', including what they get for dying with plenty of energy.
 - **Balancing only changes what plants give.** Herbivores struggle when there are too many sabpoles, and carnivores run short because they need herbivores to die. So they aren't immune to it, and can't grow out of control either.
 - **Nourishment drops go by corpses as well as plants**, so that a world covered in meat doesn't still get plants for nothing.
 - **How much meat a corpse has, how filling that is and how much energy comes of it are separate.** A corpse only has a size and a richness. How plentiful energy is changes how full a stomach gets for each bit eaten. How what's in a stomach turns into energy is apart from both, since it might be a gene one day.
-- **A sabpole with anything in its stomach should stay full of energy**, unless it's exerting itself unusually hard.
+- **Living on meat is an unqualified advantage in how much energy a sabpole can hold**: as much as a herbivore, and what's in its stomach on top. What it gives up is being any good at eating plants, so that there's no doing both.
+- **It should be able to spend a lot of energy and survive.** Digesting isn't quite fast enough to keep up with what it usually spends, so its energy runs down. But with food in its stomach it falls asleep rather than dying: everything that costs energy shuts down, thinking and learning included, until it has enough again or its stomach's empty.
+- **Healing is the one thing that goes on while it's asleep.** It's faster the less is being spent on everything else, so it's fastest then. So one that's hurt takes longer to get its energy back, and is likelier to empty its stomach.
+- **Sleeping claws are like withdrawn ones**, but it's a separate way of turning them off, so waking up doesn't count as extending them.
 - **There's meant to be pressure on carnivores to get worse at eating plants**, from that making digestion less efficient.
 - **Claws are meant to be useless without carnivores**, and too expensive for herbivores to keep. They're only for a carnivore to become a predator.
 - **Herbivores can evolve claws, but it isn't meant to pay** without the energy that meat gives, and being able to eat what they kill.
@@ -31,6 +34,7 @@ Found by trials of one to eight hours. What each of these does is in `Docs/how-i
 - **A small stomach can't be as good as a big one.** When it was, all-rounders beat both carnivores and herbivores. Once middling ones hardly digested anything, sabpoles were mostly one or the other, in every world.
 - **That alone leaves them one species.** A stomach comes from one mutation, which a child either gets whole or doesn't, so there are no children in between to be worse off, and nothing against mating with the other kind.
 - **How different stomachs are has to count towards genetic distance, and gradually.** With that, there were separate species of carnivores and herbivores in nearly every world within an hour. Having the mutation count for more instead meant that the first carnivores couldn't breed with anybody, and died out.
+- **Which mutation a stomach came from mustn't count, nor how much bigger one big stomach is than another.** Each world has dozens of separate origins for them. While those counted, carnivores an hour in were about as different from each other as they could be and still breed, a third of it from that, so they died out among plenty of meat for want of mates. With neither counting, carnivores were still holding their own at three hours in two worlds of eight, rather than none by two. That's from before sleeping.
 - **When a dead carnivore was worth about as much as a herbivore**, carnivores took over some worlds and lived on each other. Now carnivores put by themselves are down to a tenth of the population within ten minutes, as herbivores come back.
 - **Before balancing left meat alone, and carnivores' corpses were worth so much less, the split didn't last.** It was there at four hours in most worlds, but at eight only one of eleven had a species of carnivores that was holding its own.
 - **Count carnivores' children, not carnivores.** When new stomachs were common, worlds kept 13 to 18% carnivores that were all new mutants, with far under one child each. Those hardly ever get anywhere once a world has matured.
@@ -68,9 +72,14 @@ Claude's, to get something working, so they're open:
 - digesting only as much as there's room for the energy from, so none is wasted;
 - nourishment from corpses, eaten or not, counting towards the most a square can have from deaths;
 - claws' reach going by how big the sabpole is, and withdrawing them costing the same as extending them;
-- a newborn's own claws not hurting anybody in its first second either.
+- a newborn's own claws not hurting anybody in its first second either;
+- pregnancies waiting while the mother's asleep;
+- something that costs a lot at once, such as giving birth, taking what it needs to survive straight from the stomach if it would otherwise kill it;
+- healing while asleep never using more than three quarters of what's being digested, and healing taking about three times as long as it did, so that a stomach can keep up with it.
 
 ## Later
 
+- **Dormant stomachs might go.** If trials show that hardly any stomachs are ever dormant, Stuart wants them taken out, since they'd be complexity for nothing.
+- **Real omnivores**, by a mutation that lets plants go into the stomach, rather than straight into energy, without it getting so much in the way of eating them. That's Stuart's idea. It isn't to be built until there's a tradeoff for it, which nobody has thought of yet.
 - **Armour as genes**, which could evolve separately for different parts of the body.
 - **Helping each other**, speculatively: interactions other than mating that do another sabpole good, such as spending some of its own energy to give another a little healing or energy. There's no mechanic for it yet.

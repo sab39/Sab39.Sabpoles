@@ -20,7 +20,7 @@ public sealed partial class SabpoleBody
         }
     }
 
-    public float WillingnessToEat => GetWillingness(sabpole.Brain[EatEffector.UniqueId]);
+    public float WillingnessToEat => sabpole.IsAsleep ? 0 : GetWillingness(sabpole.Brain[EatEffector.UniqueId]);
 
     // Every willingness is a signal from -1 to 1 read as 0 to 1, so an effector at rest is an
     // average 0.5.
@@ -56,6 +56,12 @@ public sealed partial class SabpoleBody
         var world = sabpole.World;
         var grid = world.Grid;
         grid.EnrichByLiving(sabpole.Position, world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds);
+
+        if (sabpole.IsAsleep)
+        {
+            EatingSpeed = 0;
+            return;
+        }
 
         var plants = this.touchedPlants;
         plants.Clear();

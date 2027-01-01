@@ -33,9 +33,9 @@ public sealed class MeatTests
     /// A full-grown sabpole that's always willing to eat.
     /// </summary>
     /// <param name="stomach">How big its stomach is, or null for none.</param>
-    /// <param name="energy">How much energy it has.</param>
+    /// <param name="energy">How much energy it has, which is enough for it not to fall asleep unless this says otherwise.</param>
     /// <param name="plantEating">How good it is at eating plants.</param>
-    private Sabpole Create(float? stomach, float energy = 1, float plantEating = 2)
+    private Sabpole Create(float? stomach, float energy = 2, float plantEating = 2)
     {
         var phenotype = new Phenotype(new(new([]), new Dictionary<Genes.GeneId, Genes.Gene> { [new(SabpoleBody.UniqueId, nameof(SabpoleBody.PlantEatingEfficiency))] = new(plantEating) }), this.world)
             .Connect("will", ("on", EatEffector.UniqueId, 100));
@@ -112,22 +112,27 @@ public sealed class MeatTests
     [TestMethod]
     [DataRow(1)]
     [DataRow(10)]
-    public void StaysFullOfEnergyWithAnythingInItsStomach(float plantEating)
+    public void RunsDownSlowerButStillRunsDownWithFoodInItsStomach(float plantEating)
     {
         AddCorpse(richness: 50, radius: 3);
-        var sabpole = Create(stomach: 1, energy: 0.1f, plantEating);
-        LiveFor(sabpole, 60);
-        Assert.IsGreaterThan(0.95f, sabpole.EnergyFraction, "It fills up within a minute.");
+        var (with, without) = (Create(stomach: 1, energy: 4, plantEating), Create(stomach: null, energy: 4, plantEating));
+        LiveFor(with, 10);
+        this.world.Grid.RemoveCorpse(this.world.Grid.At(here).Corpses[0]);
 
-        // As much as nearly any of them ever spends, on top of what it does anyway.
-        for (var i = 0; i < 20 / Step; i++)
+        // As much as they spend when they're evolved and getting on a bit.
+        var (from, fromWithout) = (with.Energy, without.Energy);
+        for (var i = 0; i < 60 / Step; i++)
         {
-            sabpole.Pay(EnergyUse.Upkeep, 0.005f * sabpole.Area * Step);
-            sabpole.Live(Step);
+            foreach (var each in new[] { with, without })
+            {
+                each.Pay(EnergyUse.Upkeep, 0.006f * each.Area * Step);
+                each.Live(Step);
+            }
         }
 
-        Assert.IsGreaterThan(0, sabpole.Body.Stomach!.Contents);
-        Assert.IsGreaterThan(0.95f, sabpole.EnergyFraction);
+        Assert.IsGreaterThan(0, with.Body.Stomach!.Contents);
+        Assert.IsGreaterThan(0.1f, from - with.Energy);
+        Assert.IsGreaterThan(1.5f * (from - with.Energy), fromWithout - without.Energy);
     }
 
     [TestMethod]
@@ -146,7 +151,7 @@ public sealed class MeatTests
     public void DigestsNoMoreThanThereIsRoomFor()
     {
         AddCorpse();
-        var sabpole = Create(stomach: 1, energy: 1);
+        var sabpole = Create(stomach: 1);
         LiveFor(sabpole, 2);
         this.world.Grid.RemoveCorpse(this.world.Grid.At(here).Corpses[0]);
 
@@ -158,10 +163,10 @@ public sealed class MeatTests
     }
 
     [TestMethod]
-    public void StomachsTakeUpRoomForEnergyButNotForPregnancy()
+    public void StomachsLeaveAsMuchRoomForEnergyAsEver()
     {
         var (without, with) = (Create(stomach: null), Create(stomach: 1));
-        Assert.AreEqual(without.Capacity * (1 - this.rules.StomachStorageShare), with.Capacity, 0.001f);
+        Assert.AreEqual(without.Capacity, with.Capacity);
 
         var child = Founders.Create(this.world, new(1));
         foreach (var each in new[] { without, with }) each.Body.Conceive(child, 0.1f);
@@ -241,12 +246,6 @@ public sealed class MeatTests
         }
     }
 
-    [TestMethod]
-    public void ThereIsAlwaysRoomForSomeEnergy()
-    {
-        this.rules.StomachStorageShare = 1.5f;
-        Assert.AreEqual(0.1f * Create(stomach: null).Body.GetStorage(this.world), Create(stomach: 1).Body.GetStorage(this.world), 0.001f);
-    }
 
     [TestMethod]
     public void StomachsGetInTheWayOfEatingPlants()
@@ -355,7 +354,7 @@ public sealed class MeatTests
         var carnivore = Create(stomach: 1);
         LiveFor(carnivore, 2);
         Assert.IsGreaterThan(0, carnivore.Body.Stomach!.Contents);
-        Assert.AreEqual(((1 - this.rules.StomachStorageShare) + (carnivore.Energy / usual)) * float.Exp2(-(1 - StomachOrgan.LeastWorking) / this.rules.CorpseHalvingStomach), carnivore.LeaveCorpse().Richness, 0.001f);
+        Assert.AreEqual((1 + (carnivore.Energy / usual)) * float.Exp2(-(1 - StomachOrgan.LeastWorking) / this.rules.CorpseHalvingStomach), carnivore.LeaveCorpse().Richness, 0.001f);
     }
 
     [TestMethod]

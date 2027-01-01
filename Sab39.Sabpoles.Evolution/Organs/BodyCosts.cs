@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Sleep;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
@@ -52,18 +53,19 @@ public sealed class BodyCosts(World world, SabpoleBody body, Sabpole? sabpole)
     }
 
     /// <summary>
-    /// Has a sabpole pay for having its body for so long, and for whatever it's done with it since it last paid.
+    /// Has a sabpole pay for having its body for so long, much less if it's asleep, and for whatever it's done with it since it last paid.
     /// </summary>
     /// <returns>What it's exerting itself cost, before its health made that dearer.</returns>
     public float Charge(Sabpole sabpole, float seconds)
     {
         var perAreaSecond = sabpole.Area * seconds;
         var grownSeconds = sabpole.GrownFraction * seconds;
+        var kept = sabpole.IsAsleep ? sabpole.World.Get<SleepSettings>().SleepingUpkeep : 1;
 
         foreach (var (type, context) in this.groups)
         {
             var upkeep = type.GetUpkeep(context);
-            var cost = (upkeep.PerArea * perAreaSecond) + (upkeep.FullGrown * grownSeconds);
+            var cost = ((upkeep.PerArea * perAreaSecond) + (upkeep.FullGrown * grownSeconds)) * kept;
             if (cost != 0) sabpole.Pay(type.UpkeepUse, cost);
         }
 

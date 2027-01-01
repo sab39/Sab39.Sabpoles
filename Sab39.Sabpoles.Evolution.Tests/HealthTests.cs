@@ -54,6 +54,8 @@ public sealed class HealthTests
         sabpole.Hurt(0.8f);
         Assert.AreEqual(0.2f, sabpole.Health, 0.0001f);
 
+        // So that what it's spending on everything else hardly matters.
+        this.rules.HealingHalvingExertion = 1000;
         LiveFor(sabpole, this.rules.HealingTime * 0.25f);
 
         Assert.AreEqual(0.45f, sabpole.Health, 0.01f);
@@ -61,6 +63,25 @@ public sealed class HealthTests
 
         // That doesn't count towards aging.
         Assert.IsLessThan(this.rules.HealingCostPerArea * 0.25f / 2, sabpole.SpentPerArea);
+    }
+
+    [TestMethod]
+    public void HealsSlowerTheMoreItSpendsOnEverythingElse()
+    {
+        float healed(float spending)
+        {
+            var sabpole = Create();
+            this.world.Get<BodySettings>().RestingCostPerArea = spending;
+            sabpole.Hurt(0.2f);
+            LiveFor(sabpole, 5);
+
+            return sabpole.Health - 0.8f;
+        }
+
+        var (least, more, most) = (healed(0), healed(0.001f), healed(0.01f));
+        Assert.IsGreaterThan(more, least);
+        Assert.IsGreaterThan(1.3f * most, more);
+        Assert.IsGreaterThan(0, most);
     }
 
     [TestMethod]
