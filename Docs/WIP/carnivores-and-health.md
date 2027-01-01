@@ -49,13 +49,18 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 
 **What it gets to:** with breeding going by what's in the stomach, but small stomachs still able to live on plants, three of six worlds had a thriving species of carnivores at eight hours, a quarter to a half of everybody, with about as many children each as herbivores in two of them. With stomachs ruling out plants and dormant ones, carnivores had over one child each at four hours in all six worlds, and about as many as herbivores in two. With meals finished before sleeping, two of six worlds were about half carnivores at six hours, with as many children as herbivores, and the other four were under a quarter, with from half a child to one and two thirds each. Carnivores can last: in a copy of a world of Stuart's, from before that, they were still over half of everybody at eight hours, with as many children as herbivores.
 
+**Hardly being able to breed with each other isn't the same as growing apart.** In every world looked at after the first few hours, those living on meat and those living on plants were fertile with each other well under 1% of the time. But in most, including one of Stuart's at five hours that looked very stable, that was all down to `StomachDistance`. Without that they'd have been as alike as any two of the same kind, and no mutation was found in nearly all of one kind and hardly any of the other. So they were one population, with its stomachs switched on or off. In two of eight trials that had got to five hours or more, they really had grown apart, between about four hours and six or seven: 50 to 100 mutations each that the other didn't have, and hardly fertile even without `StomachDistance`. Those two also had the most children per carnivore, about 2.6, and next to no dormant stomachs.
+
 **Judging a world:**
 
 - **Count carnivores' children, not carnivores.** A world can keep up to about a fifth carnivores that are nearly all new mutants, with far under one child each.
+- **Look for mutations that only one kind has**, as well as at how fertile they are with each other.
 - **Look at how many share a stomach mutation.** In a real family that's dozens or hundreds, and among new mutants it's two or three.
 
 **Still open:**
 
+- What keeps most worlds' carnivores and herbivores from really growing apart. Stomachs going dormant and coming back would do it, since each brings all of its family's mutations across, but so would the odd pair that's fertile anyway.
+- **Claws on herbivores.** In one of ten worlds they spread to 61% of everybody, mostly in one species of herbivore, and nearly a hundred died of them in an hour. In the rest, up to eight hours, it was 1 to 26 in all.
 - Whether carnivores last beyond eight hours, and how many worlds keep them that long.
 - Whether meals lasting as long as they're rich makes hunting pay, or makes life any harder for scavengers. A starved herbivore's worth just what it was before.
 - Whether richer corpses helped carnivores before that. Three worlds carried on from four hours with them, twice each, went from about 1.2 to 2.4 children per carnivore to about 1.4 to 2.3 one or two hours later. Nothing was carried on without them to compare with.
