@@ -78,7 +78,8 @@ public sealed class SleepTests
     [TestMethod]
     public void WakesOnceItHasEnoughEnergyOrNoMoreFood()
     {
-        var fed = Create(0.15f, contents: 1);
+        // More than enough to fill it up.
+        var fed = Create(0.15f, contents: 3);
         while (fed.IsAsleep && fed.Age < 1000) LiveOnce(fed);
         Assert.AreEqual(this.rules.WakingEnergy, fed.EnergyFraction, 0.01f);
         Assert.IsGreaterThan(0, fed.Body.Stomach!.Contents);

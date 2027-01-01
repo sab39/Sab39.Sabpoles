@@ -18,8 +18,11 @@ public sealed class SleepSettings
     /// <summary>
     /// How full of energy it has to be to wake up again. It wakes before that if its stomach empties.
     /// </summary>
+    /// <remarks>
+    /// Nearly full, because it never gets any fuller than this while it's awake, and the fuller it is, the readier it is to mate and the longer it stays awake.
+    /// </remarks>
     [Rule("Sleep", Max = 1)]
-    public float WakingEnergy { get; set; } = 0.5f;
+    public float WakingEnergy { get; set; } = 0.95f;
 
     /// <summary>
     /// How much of what its body usually costs just to have it costs while it's asleep, as a fraction, its brain and everything else included.
@@ -34,7 +37,7 @@ public sealed class SleepSettings
     /// So that it doesn't have to spend most of its life asleep, even though it can't keep up with what it spends while it's awake.
     /// </remarks>
     [Rule("Sleep", Min = 1)]
-    public float SleepingDigestion { get; set; } = 4;
+    public float SleepingDigestion { get; set; } = 8;
 
     /// <summary>
     /// The most of the energy it gets from its stomach that it can spend on healing while it's asleep, as a fraction, so that it always has more by the time it wakes.
