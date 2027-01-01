@@ -29,11 +29,18 @@ public sealed class MeatScentOrgan(OrganContext context) : ScentOrganBase(contex
     {
         var rules = sabpole.World.Get<ScentSettings>();
         var (missing, source) = (1f, Vector2.Zero);
+        var (reach, half) = (rules.MeatScentReach, rules.HalfScentMeat);
 
-        foreach (var (corpse, offset) in sabpole.World.Grid.CorpsesNear(sabpole.Position, rules.MeatScentReach))
+        // A little further than that, so that rounding makes no difference to who's ruled out.
+        var farthest = reach * reach * 1.001f;
+
+        foreach (var (corpse, offset) in sabpole.World.Grid.CorpsesNear(sabpole.Position, reach))
         {
+            // Nothing smells from further than that, however much meat there is, so that's ruled out before working out how much there is.
+            if (offset.LengthSquared() > farthest) continue;
+
             var distance = offset.Length();
-            var smelt = 1 - float.Exp2(-corpse.Meat / rules.HalfScentMeat) - (distance / rules.MeatScentReach);
+            var smelt = 1 - float.Exp2(-corpse.Meat / half) - (distance / reach);
             if (smelt <= 0) continue;
 
             missing *= 1 - smelt;

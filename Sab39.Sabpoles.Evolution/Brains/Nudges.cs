@@ -5,8 +5,8 @@ namespace Sab39.Sabpoles.Evolution.Brains;
 /// </summary>
 /// <param name="seed">What they're all picked from, so that they don't have to be saved.</param>
 /// <param name="size">Their standard deviation.</param>
-/// <param name="connections">What each is for.</param>
-internal sealed class Nudges(int seed, float size, IReadOnlyList<ConnectionOrgan> connections)
+/// <param name="plasticities">The <see cref="ConnectionOrgan.Plasticity"/> of what each is for.</param>
+internal sealed class Nudges(int seed, float size, float[] plasticities)
 {
     /// <summary>
     /// What there is to save about some nudges.
@@ -24,14 +24,20 @@ internal sealed class Nudges(int seed, float size, IReadOnlyList<ConnectionOrgan
     /// <summary>
     /// How much each weight is changed by. None for one that never learns.
     /// </summary>
-    public float[] Values { get; } = Pick(new(seed), size, connections);
+    public float[] Values { get; } = Pick(new(seed), size, plasticities);
 
-    private static float[] Pick(Random random, float size, IReadOnlyList<ConnectionOrgan> connections)
-        => [.. connections.Select(connection =>
+    private static float[] Pick(Random random, float size, float[] plasticities)
+    {
+        var values = new float[plasticities.Length];
+        for (var i = 0; i < values.Length; i++)
         {
+            // Picked for every one, whether or not it learns, so that what's picked for the rest doesn't depend on that.
             var value = random.NextGaussian() * size;
-            return connection.Plasticity.Value > 0 ? value : 0;
-        })];
+            if (plasticities[i] > 0) values[i] = value;
+        }
+
+        return values;
+    }
 
     private float age;
     private float left = 1;
@@ -75,6 +81,6 @@ internal sealed class Nudges(int seed, float size, IReadOnlyList<ConnectionOrgan
     /// <summary>
     /// The same nudges as <see cref="GetState"/> was from, for a brain made from the same body.
     /// </summary>
-    public static Nudges Restore(State state, IReadOnlyList<ConnectionOrgan> connections)
-        => new(state.Seed, state.Size, connections) { age = state.Age, left = state.Left, Kept = state.Kept };
+    public static Nudges Restore(State state, float[] plasticities)
+        => new(state.Seed, state.Size, plasticities) { age = state.Age, left = state.Left, Kept = state.Kept };
 }

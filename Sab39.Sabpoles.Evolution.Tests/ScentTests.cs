@@ -52,6 +52,9 @@ public sealed class ScentTests
         where TScent : ScentOrganBase, IScentOrgan<TScent>
     {
         var scent = sabpole.Body.GetOrgan<TScent>()!;
+
+        // As its brain would have it do at each step, since others might have moved.
+        sabpole.NearbyMates.Forget();
         ((ScentOrganType<TScent>)scent.Type).Sense(sabpole, [scent]);
 
         return scent;

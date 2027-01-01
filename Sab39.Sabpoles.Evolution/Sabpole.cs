@@ -8,6 +8,7 @@ using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
 using Sab39.Sabpoles.Evolution.Sleep;
+using Sab39.Sabpoles.Evolution.Smell;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution;
@@ -31,6 +32,7 @@ public sealed class Sabpole : IMover
     {
         World = world;
         Phenotype = phenotype;
+        Body = phenotype.Body;
         Radius = radius;
         Energy = energy;
         StartingEnergy = energy;
@@ -65,7 +67,10 @@ public sealed class Sabpole : IMover
 
     public Phenotype Phenotype { get; }
 
-    public SabpoleBody Body => Phenotype.Body;
+    /// <remarks>
+    /// The same as its <see cref="Phenotype"/>'s, which never changes. Kept here because getting it from there takes a while, and it's wanted all the time.
+    /// </remarks>
+    public SabpoleBody Body { get; }
 
     /// <summary>
     /// The brain it was born with, as it is now.
@@ -93,6 +98,10 @@ public sealed class Sabpole : IMover
 
     /// <inheritdoc cref="FatherOutput"/>
     internal float MotherOutput => IsAsleep ? -1 : Brain.GetOutput(this.motherIndex);
+
+    // Here as well as in its body, for smelling others, which doesn't need anything else from that.
+    internal float WillingnessToFather => SabpoleBody.GetWillingness(FatherOutput);
+    internal float WillingnessToMother => SabpoleBody.GetWillingness(MotherOutput);
 
     // Its organs, by what they do.
     private readonly (ISensingOrganType Type, IReadOnlyList<IOrgan> Organs)[] sensing;
@@ -128,9 +137,9 @@ public sealed class Sabpole : IMover
     private readonly Dictionary<long, float> distances = [];
 
     /// <summary>
-    /// The settings that <see cref="distances"/> were worked out with.
+    /// Which settings <see cref="distances"/> and <see cref="infertilities"/> were worked out with: see <see cref="DistanceSettings"/>.
     /// </summary>
-    private (float, float, float, float, float) distancesFor;
+    private int distancesFor;
 
     /// <summary>
     /// How genetically different it is from another: see <see cref="GeneticDistance"/>. That's the same all their lives and takes a while to work out, so it's only done once for
@@ -138,14 +147,15 @@ public sealed class Sabpole : IMover
     /// </summary>
     public float GetGeneticDistance(Sabpole other)
     {
-        RefreshDistances();
+        var version = DistanceSettings.GetVersion(World);
+        RefreshDistances(version);
         if (this.distances.TryGetValue(other.identity, out var distance)) return distance;
 
         // The same way round whichever asks, since adding up in another order can change the last bit, and a loaded world has to carry on exactly as it would have.
         var (first, second) = other.Serial < Serial ? (other, this) : (this, other);
         distance = GeneticDistance.Between(first.Phenotype, second.Phenotype, World);
 
-        other.RefreshDistances();
+        other.RefreshDistances(version);
         this.distances[other.identity] = distance;
         other.distances[this.identity] = distance;
 
@@ -153,37 +163,41 @@ public sealed class Sabpole : IMover
     }
 
     /// <summary>
-    /// How likely it is to be infertile with each that's come up so far if it's the mother, by <see cref="identity"/>. That depends on <see cref="distances"/>, and is forgotten along with those.
+    /// How likely it is to be infertile with each that's come up so far, as the mother and as the father, by <see cref="identity"/>. That depends on <see cref="distances"/>, and is forgotten along with those.
     /// </summary>
-    private readonly Dictionary<long, float> infertilities = [];
-
-    private float infertilitiesFor;
+    private readonly Dictionary<long, (float WithFather, float WithMother)> infertilities = [];
 
     /// <summary>
-    /// The chance that it's infertile with another if it's the mother: see <see cref="Mating.GetInfertility"/>. Only worked out once for each pair, like how different they are.
+    /// The chance that it's infertile with another if that's the father, and if that's the mother: see <see cref="Mating.GetInfertility"/>. Only worked out once for each pair, like how different they are.
     /// </summary>
-    public float GetInfertilityWith(Sabpole father)
+    /// <param name="other">The other.</param>
+    /// <param name="version">What <see cref="DistanceSettings.GetVersion"/> says now, so that asking about several doesn't take working that out for each.</param>
+    internal (float WithFather, float WithMother) GetInfertilityWith(Sabpole other, int version)
     {
-        RefreshDistances();
+        RefreshDistances(version);
+        if (this.infertilities.TryGetValue(other.identity, out var infertility)) return infertility;
 
-        var steepness = World.Get<ReproductionSettings>().FertilitySteepness;
-        if (steepness != this.infertilitiesFor) this.infertilities.Clear();
-        this.infertilitiesFor = steepness;
+        var distance = GetGeneticDistance(other);
+        infertility = (Mating.GetInfertility(World, Body, distance), Mating.GetInfertility(World, other.Body, distance));
 
-        if (this.infertilities.TryGetValue(father.identity, out var infertility)) return infertility;
+        other.RefreshDistances(version);
+        this.infertilities[other.identity] = infertility;
+        other.infertilities[this.identity] = (infertility.WithMother, infertility.WithFather);
 
-        return this.infertilities[father.identity] = Mating.GetInfertility(World, Body, GetGeneticDistance(father));
+        return infertility;
     }
 
-    private void RefreshDistances()
+    /// <summary>
+    /// Who it can smell that might mate with it, as of this step of its brain.
+    /// </summary>
+    internal NearbyMates NearbyMates { get; } = new();
+    private void RefreshDistances(int version)
     {
-        var (inheritance, brains) = (World.Get<InheritanceSettings>(), World.Get<BrainSettings>());
-        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize, World.Get<MeatSettings>().StomachDistance);
-        if (settings == this.distancesFor) return;
+        if (version == this.distancesFor) return;
 
         this.distances.Clear();
         this.infertilities.Clear();
-        this.distancesFor = settings;
+        this.distancesFor = version;
     }
 
     // Where it is, and how it looks.
@@ -544,6 +558,7 @@ public sealed class Sabpole : IMover
                 continue;
             }
 
+            NearbyMates.Forget();
             foreach (var (type, organs) in this.sensing) type.Sense(this, organs);
 
             Brain.Sense(this);

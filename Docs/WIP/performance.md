@@ -49,7 +49,7 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 | Bumping into each other | 3% |
 
 - **Older worlds are slower mostly because of their brains.** That world took about 1.2 times as long for each sabpole as it did at three hours, when they averaged 6 neurons and 90 connections. In ones without much bigger brains, it hardly changes with age.
-- **Smelling for mates goes through everyone in reach**, once for fathers and again for mothers, every time the brain steps. So it costs more the more sabpoles have those senses, and the further they reach.
+- **Smelling for mates goes through everyone in reach** every time the brain steps, once for fathers and mothers together (`NearbyMates`), since nearly everybody ends up with both senses. It typically finds about 15 others in 16 squares, half of them in range, and smells one. Smell was about 17% of the time in a three-hour-old world, and smelling for mates 10%, a quarter of that working out how different new pairs are. So it costs more the more sabpoles have those senses, and the further they reach.
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
 - **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since, nor since nudges came four times a second rather than with every step of the brain.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.

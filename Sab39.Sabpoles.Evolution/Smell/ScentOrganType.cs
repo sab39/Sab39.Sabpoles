@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Organs;
 
@@ -12,6 +14,8 @@ public sealed class ScentOrganType<TScent> : OrganType<TScent>, ISensingOrganTyp
     public void Sense(Sabpole sabpole, IReadOnlyList<IOrgan> organs)
     {
         var seconds = 1 / sabpole.World.Get<BrainSettings>().BrainStepsPerSecond;
-        for (var i = 0; i < organs.Count; i++) ((ScentOrganBase)organs[i]).Smell(sabpole, seconds);
+
+        // They can only be of this type, and checking that takes a noticeable part of all the time there is.
+        for (var i = 0; i < organs.Count; i++) Unsafe.As<ScentOrganBase>(organs[i]).Smell(sabpole, seconds);
     }
 }

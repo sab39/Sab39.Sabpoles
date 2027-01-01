@@ -14,9 +14,7 @@ public sealed class FatherScentOrgan(OrganContext context) : PheromoneOrganBase(
 
     public static FatherScentOrgan Create(OrganContext context) => new(context);
 
-    protected override float GetWillingness(SabpoleBody other) => other.WillingnessToFather;
-
-    protected override Sabpole GetMother(Sabpole self, Sabpole other) => self;
+    protected override (float Willing, float Infertility) GetSmell(in NearbyMate mate) => (mate.AsFather, mate.InfertilityWithFather);
 
     /// <summary>
     /// As far as it's ready to mother, since a father's no use to it otherwise.

@@ -24,7 +24,7 @@ public sealed partial class SabpoleBody
 
     // Every willingness is a signal from -1 to 1 read as 0 to 1, so an effector at rest is an
     // average 0.5.
-    private static float GetWillingness(float output) => (output + 1) / 2;
+    internal static float GetWillingness(float output) => (output + 1) / 2;
 
     /// <summary>
     /// How much there is to eat that it's overlapping, as a fraction of its own area, up to 1, as of the last

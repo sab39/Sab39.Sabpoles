@@ -217,7 +217,7 @@ public sealed class Brain
         if (this.nudgeDue > seconds / 2) return;
 
         this.nudgeDue = float.Max(0, this.nudgeDue + rules.NudgeInterval);
-        Nudges more = new(this.world.Randomness.AsRandom.Next(), rules.NudgeSize, this.connections);
+        Nudges more = new(this.world.Randomness.AsRandom.Next(), rules.NudgeSize, this.plasticities);
         this.trying.Add(more);
         AddTo(this.nudges, more.Values, 1);
     }
@@ -464,6 +464,6 @@ public sealed class Brain
         if (state.Learning is not { } learning) return;
 
         (this.chanceSoFar, this.nudgeDue) = (learning.Chance, learning.NudgeDue);
-        this.trying.AddRange(learning.Trying.Select(nudges => Nudges.Restore(nudges, this.connections)));
+        this.trying.AddRange(learning.Trying.Select(nudges => Nudges.Restore(nudges, this.plasticities)));
     }
 }

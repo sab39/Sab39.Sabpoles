@@ -1,8 +1,7 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 using Sab39.Sabpoles.Evolution.Organs;
-using Sab39.Sabpoles.Evolution.Reproduction;
-using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution.Smell;
 
@@ -19,46 +18,25 @@ namespace Sab39.Sabpoles.Evolution.Smell;
 public abstract class PheromoneOrganBase(OrganContext context) : ScentOrganBase(context)
 {
     /// <summary>
-    /// How willing another sabpole is, from 0 to 1, in the way that this smells.
+    /// How strongly somebody smells of what this smells, close up and perfectly matched, and the chance that the two would be infertile like that.
     /// </summary>
-    protected abstract float GetWillingness(SabpoleBody other);
-
-    /// <summary>
-    /// Which of the two would be the mother.
-    /// </summary>
-    protected abstract Sabpole GetMother(Sabpole self, Sabpole other);
+    protected abstract (float Willing, float Infertility) GetSmell(in NearbyMate mate);
 
     protected override void Smell(Sabpole sabpole)
     {
-        var rules = sabpole.World.Get<ScentSettings>();
-        var (position, reach) = (sabpole.Position, rules.PheromoneReach);
         var (missing, source) = (1f, Vector2.Zero);
 
-        // A little further than that, so that rounding makes no difference to who's ruled out.
-        var farthest = reach * reach * 1.001f;
-
-        foreach (var thing in sabpole.World.Grid.ThingsNear(position, reach))
+        foreach (ref readonly var mate in CollectionsMarshal.AsSpan(sabpole.NearbyMates.Find(sabpole)))
         {
-            if (thing == sabpole || thing is not Sabpole other) continue;
+            var (willing, infertility) = GetSmell(mate);
+            if (mate.Faded >= willing) continue;
 
-            // Most of what's near is too far away however well matched it is, so that's ruled out before working out how different it is.
-            var offset = Torus.Offset(position, other.Position);
-            if (offset.LengthSquared() > farthest) continue;
-
-            var distance = offset.Length();
-            var faded = distance / reach;
-            if (faded >= 1) continue;
-
-            var willing = float.Lerp(rules.LeastPheromone, 1, GetWillingness(other.Body));
-            if (faded >= willing) continue;
-
-            var mother = GetMother(sabpole, other);
-            var match = 1 - mother.GetInfertilityWith(mother == sabpole ? other : sabpole);
-            var smelt = (willing * match) - faded;
+            var match = 1 - infertility;
+            var smelt = (willing * match) - mate.Faded;
             if (smelt <= 0) continue;
 
             missing *= 1 - smelt;
-            if (distance > 0) source += offset * (smelt / distance);
+            if (mate.Distance > 0) source += mate.Offset * (smelt / mate.Distance);
         }
 
         (Strength, Source) = (1 - missing, source);
