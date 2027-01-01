@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Claws;
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Vision;
@@ -87,7 +88,9 @@ public sealed class Spread
     // Those that something here goes by in particular.
     public static Spread FinSize => Of(FinsOrgan.Size);
     public static Spread TailLength => Of(TailOrgan.Size);
+    public static Spread StomachSize => Of(StomachOrgan.SizeMeasure);
     public static Spread Eyes => Of(EyeOrgan.Count);
+    public static Spread Claws => Of(ClawOrgan.Count);
     public static Spread Neurons => Of(NeuronBase.Count);
     public static Spread ConnectedNeurons => Of(NeuronBase.ConnectedCount);
     public static Spread Connections => Of(ConnectionOrgan.Count);
@@ -108,7 +111,7 @@ public sealed class Spread
     /// </summary>
     internal static bool HasEverything(Sabpole sabpole) => HasFinsTailAndBrain(sabpole) && Eyes.GetStep(sabpole) is not null;
 
-    internal static bool HasClaws(Sabpole sabpole) => Of(ClawOrgan.Count).GetStep(sabpole) is not null;
+    internal static bool HasClaws(Sabpole sabpole) => Claws.GetStep(sabpole) is not null;
 
     /// <summary>
     /// Every one there is.

@@ -104,13 +104,14 @@ public sealed class Phenotype
             Hues.RandomShift(random),
             int.Max(mother.Generation, father.Generation) + 1);
 
-        OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Where(organ => !organ.IsUseless).Select(organ => organ.Id)];
+        OrganId[] organs = [child.Body.Id, .. child.Body.GetOrgans<IOrgan>().Select(organ => organ.Id)];
         foreach (var id in organs)
         {
             foreach (var type in types)
             {
                 // Looked for again each time, since the last mutation might have removed it, or left it with nothing to do.
-                if (child.Body.Find(id) is not { IsUseless: false } organ) break;
+                if (child.Body.Find(id) is not { } organ) break;
+                if (organ.IsUseless && !type.HappensToUseless) continue;
 
                 if (type.GetMutationFor(new(type, world, child, organ, random)) is { } mutation) child.Add(mutation);
             }

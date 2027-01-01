@@ -43,6 +43,18 @@ public sealed class HuesTests
         => Assert.IsTrue(float.IsFinite(Hues.RandomShift(new FixedRandom(roll))));
 
     [TestMethod]
+    public void LosingABlankConnectionDoesNotChangeHueOrCountForAnything()
+    {
+        Random random = new(1);
+        var finned = Founders.Create(TestWorld.Default, random).Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random);
+        var blank = finned.Body.GetOrgans<ConnectionOrgan>().First(connection => connection.IsBlank);
+        var lost = finned.Mutate<LoseBlankConnectionMutation>(blank.Id, random);
+
+        Assert.AreEqual(finned.Hue, lost.Hue);
+        Assert.AreEqual(0, GeneticDistance.Between(finned, lost, TestWorld.Default), 0.0001f);
+    }
+
+    [TestMethod]
     public void BiggerChangesToWhatThereIsChangeHueMore()
     {
         Random random = new(1);
@@ -61,6 +73,7 @@ public sealed class HuesTests
         Assert.AreEqual(3 * Hues.ShiftSize, spread<GainEyeMutation>(body), 1.5f);
         Assert.AreEqual(2 * Hues.ShiftSize, spread<GainMotherScentMutation>(body), 1);
         Assert.AreEqual(2 * Hues.ShiftSize, spread<FormAddingNeuronMutation>(body.GetOrgans<ConnectionOrgan>().First()), 1);
-        Assert.AreEqual(Hues.ShiftSize, spread<GainConnectionMutation>(body.Find("energy")!), 0.5f);
+        Assert.AreEqual(Hues.ShiftSize, spread<LoseFinsMutation>(founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random).Body.Find(FinsOrgan.UniqueId)!), 0.5f);
+        Assert.AreEqual(Hues.ShiftSize / 2, spread<GainConnectionMutation>(body.Find("energy")!), 0.5f);
     }
 }

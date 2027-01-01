@@ -5,11 +5,8 @@ using Sab39.Sabpoles.Evolution.Mutations;
 namespace Sab39.Sabpoles.Evolution.Brains;
 
 /// <summary>
-/// Loses a connection that's so weak that it hardly does anything.
+/// Loses a connection that's so weak that it hardly does anything. Not one that's blank: see <see cref="LoseBlankConnectionMutation"/>.
 /// </summary>
-/// <remarks>
-/// Losing a blank one makes no difference to anything, and happens so often that those would be most of what makes sabpoles different, so it doesn't count towards that.
-/// </remarks>
 [Mutation]
 public sealed class LoseConnectionMutation(MutationOrigin origin, ImmutableArray<MutationId> undone) : MutationBase<ConnectionOrgan>(origin), IMutation<LoseConnectionMutation>, IUndoingMutation
 {
@@ -19,16 +16,10 @@ public sealed class LoseConnectionMutation(MutationOrigin origin, ImmutableArray
 
     public static float DistanceWeight => 0.5f;
 
-    public static float GetLikelihoodFactor(MutationContext context) => ((ConnectionOrgan)context.Organ).IsBlank ? context.World.Get<BrainSettings>().BlankLossBoost : 1;
+    public static float GetLikelihoodFactor(MutationContext context) => ((ConnectionOrgan)context.Organ).IsBlank ? 0 : 1;
 
     public static LoseConnectionMutation? Create(MutationContext context)
-    {
-        var connection = (ConnectionOrgan)context.Organ;
-        if (float.Abs(connection.Weight.Value) >= context.World.Get<BrainSettings>().DroppableWeight) return null;
-
-        var origin = context.CreateOrigin();
-        return new(connection.IsBlank ? origin with { DistanceFactor = 0 } : origin, context.AddedBy);
-    }
+        => float.Abs(((ConnectionOrgan)context.Organ).Weight.Value) < context.World.Get<BrainSettings>().DroppableWeight ? new(context.CreateOrigin(), context.AddedBy) : null;
 
     /// <summary>
     /// The mutations that had added what this gets rid of, as far as it knows.

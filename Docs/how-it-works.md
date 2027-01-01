@@ -87,7 +87,7 @@ world is drawn while the dashboard shows.
 
 **The numbers along the top** stay there while the graphs scroll. After the world's age and how many sabpoles there are, the rest scroll
 sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
-born, * how many founders were spawned and - how many died. Eyes are counted only among those with any.
+born, * how many founders were spawned and - how many died. Eyes and claws are counted only among those with any. Stomachs that work come first, then dormant ones.
 
 **The graphs** are two to a row if there's room. Drag one by the handle beside its name to move it, or use the arrow
 keys on that, and take it away with its ×. The space after the last of them is for adding another, and for saving which ones are there to a file, loading
@@ -109,7 +109,7 @@ These can be added:
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
 - **the world:** plants, their area, how many have trunks and how many are only trunks, how many separate clusters of them have at least 10 sabpoles living in them, nourishment in the ground, and how many corpses there are;
-- **eating meat:** how many have a stomach, and how much of their energy came from meat;
+- **eating meat:** how many have a stomach that works, and how much of their energy came from meat;
 - **claws:** how many have any, and how many have a stomach as well;
 - **how far weights have moved, learned or not:** on average since birth, and how much of that is in connections that have really learned something (see "Learning against chance"). Another has how many connections learning has pushed far enough past chance;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
@@ -205,6 +205,7 @@ Currently on the list:
 - How much it ages in an hour whatever it spends.
 - How likely each type of mutation is, and how much rarer another eye is the more there are already.
 - What a newly evolved eye, rods, cone, stomach or claw is like.
+- How much energy comes of what's in a stomach.
 - How much each mutation only one of two sabpoles has counts towards genetic distance.
 
 ## World
@@ -324,8 +325,10 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 - **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
 **Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
-moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. What there is to get out of it is its area times its richness, which stays the same as it shrinks. To begin with that comes to `CorpseSustenance` times the energy it could hold when it wasn't pregnant, and
-`CorpseEnergySustenance` for each unit it still had. So one that was well fed is worth twice as much as one that starved, and one that can't hold much, as those with stomachs can't, isn't worth much. What's in its stomach doesn't count.
+moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
+
+**How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, but less for those with stomachs, which can't hold as
+much. What's in its stomach doesn't count. Richness is only a number: what anything gets out of it is up to whatever eats it.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -474,7 +477,7 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 | The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws |
 | Fins, a tail, a stomach, a sense of smell, a claw | lose them |
 | Any receptor, neurons and effectors included | gain a weak connection to something |
-| A connection | form a neuron of any kind in the middle of it, or lose it if its weight is near zero |
+| A connection | form a neuron of any kind in the middle of it, or lose it if it's blank or its weight is near zero |
 | A neuron | split, or be lost |
 | An eye | gain rods or a cone, split, or be lost |
 | Rods, a cone | be lost, and an eye with nothing left to see by goes too; a cone can also split |
@@ -485,7 +488,7 @@ connection rather than replacing it, since it can't pass on what that did.
 
 **Blank wires.** Nothing that evolves comes wired up to do anything in particular. Each new receptor or effector comes with `BlankConnections` connections with weights of zero, to or from random places, and each new neuron with `NeuronBlankConnections` into it and as many out, besides those it formed on. They do nothing
 until learning finds a use for them, and are plastic enough for it to (`BlankPlasticity`). One stays at exactly zero in children, without drifting, unless it's really learned something (see "Learning against chance"). Then it's inherited like any other. While it's blank it's
-`BlankLossBoost` times as likely to be lost, and a neuron is only `BlankNeuronChance` times as likely to form on it, with the connection out of it still blank. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
+8 times as likely to be lost, by a type of mutation of its own that counts for nothing in hue or distance, and a neuron is only `BlankNeuronChance` times as likely to form on it, with the connection out of it still blank. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
 
 **New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Another third,
 it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
@@ -497,7 +500,7 @@ absolute to relative is possible.
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees, or three times that for gaining fins, a tail, a stomach, an eye or a claw, and twice for gaining a sense of smell or forming a neuron, and each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection shifts it like any other, though it doesn't count towards how different sabpoles are.
+**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees times however much that type of mutation counts for in how different sabpoles are (see "Fertility"), so that they look about as different as they are. That's 30 for gaining fins, 10 for losing them, and 5 for a connection. Each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection doesn't count for anything, so it doesn't shift it at all.
 
 ## Body and appearance
 
@@ -641,8 +644,8 @@ They still might try to mate, and still pay for trying, so there's an advantage 
 selective about whom to try with. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
-**How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining or losing fins, a tail, a stomach, an eye or a claw counts for 3 times that,
-rods, a cone or a sense of smell for 1.5, and a connection for half, as does splitting anything, since that leaves behaviour as it was. Losing a connection that's still blank doesn't count at all. Each mutation also varies a little of its own, for good. The values of genes that both have
+**How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining fins, a tail, a stomach, an eye or a claw counts for 3 times that,
+gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Each mutation also varies a little of its own, for good. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
@@ -711,7 +714,7 @@ for twice the storage (`StorageMass`). That makes it slower to get moving, stop 
 
 **Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
-**`EnergyMultiplier`** is one setting for how plentiful energy is: eating gives that many times as much. It makes no difference to what anything costs, to how much a sabpole can hold,
+**`EnergyMultiplier`** is one setting for how plentiful energy is: eating plants gives that many times as much, and meat fills a stomach that many times as much. What comes of what's already in a stomach doesn't change. It makes no difference to what anything costs, to how much a sabpole can hold,
 or to what a mother gives her newborn. `BalancingStrength` can make it more or less for a while: see "Balancing the population".
 
 ## Balancing the population
@@ -767,9 +770,11 @@ down to almost nothing goes. A dying plant gives energy in proportion to how fre
 
 **Eating meat takes a stomach**, which has to evolve. It has genes for its size, how fast it eats corpses, and how fast it digests.
 
-- **Meat goes into the stomach**, by the area eaten times the corpse's richness, until that's full. Then it's digested over time, as long as there's room for the energy. `EnergyMultiplier` applies to that as it does to plants.
+- **Meat goes into the stomach**, by the area eaten times the corpse's richness, times how filling meat is (`MeatFilling`) and how plentiful energy is, until that's full. A full stomach of size 1 has `StomachEnergy` in it for each unit of body area, which is a setting apart from how filling meat is. It's digested over time, as long as there's room for the energy. That's fast enough to fill an empty sabpole within a minute, and about 20 times as fast as they spend energy on average (`DigestedEnergyPerArea`), so one with anything in its stomach stays full unless it's exerting
+  itself unusually hard. Being bad at digesting only makes the stomach empty sooner.
 - **Being good at eating plants makes digestion less efficient:** every `DigestionHalvingPlantEating` of plant-eating efficiency halves what it gives.
-- **A stomach gets in the way of eating plants:** every `PlantEatingHalvingStomach` of its size halves how fast its sabpole can. So it does more harm than good to one that doesn't use it.
+- **A stomach gets in the way of eating plants**, sharply more the bigger it is. A new one leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest that works, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
+- **A stomach smaller than 0.28 is dormant**, as if it weren't there, its receptor and whatever that's connected to included. Its size goes on drifting, so it can come back, and it can be lost altogether like any other. New ones start at 0.3, so they soon go one way or the other: bigger, to live on meat, or too small to work, to live on plants.
 - **A stomach leaves less room for energy**, by `StomachStorageShare` for one of size 1, and more or less in proportion. The extra a pregnant mother can hold stays the same.
 - **It's heavy when it's full**, by `FullStomachMass` for one of size 1.
 - **There's only one mouth**, and one willingness to eat. It eats any meat it can first, and plants with whatever time that leaves.
@@ -809,7 +814,7 @@ Range is capped at 150, and a new eye's is 80, since everything in range has to 
 **Smelling.** There are four senses of smell, each an organ that has to evolve. Each has a receptor for how strong the smell is, from 0 to 1, and one for which way it's coming from, in the same way as for eyes:
 
 - **nourishment:** how fertile the ground is where it is, and which way it gets more nourished fastest;
-- **meat:** how much there is to get out of the corpses around it. Twice `HalfMeatScent` smells three quarters as strong as anything can, and that fades evenly with distance, up to `MeatScentReach`;
+- **meat:** how much meat there is in the corpses around it. Twice `HalfScentMeat` smells three quarters as strong as anything can, and that fades evenly with distance, up to `MeatScentReach`;
 - **fathers and mothers:** how willing other sabpoles are to father, or to mother.
 
 **What sabpoles smell of** is how willing they are, times how likely the two would be to be fertile together, so a better genetic match smells stronger. One that isn't willing at all still smells `LeastPheromone` as strongly as one that couldn't be more so. What's smelt is that

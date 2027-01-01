@@ -20,14 +20,17 @@ public interface IMutationType : IEntityType<IMutation, IMutationType>
 
     /// <summary>
     /// How much a mutation of this type counts towards how genetically different two sabpoles are if only one of them has it, compared with others: see
-    /// <see cref="GeneticDistance"/>.
+    /// <see cref="GeneticDistance"/>. It usually changes hue by as many times more or less than others, too: see <see cref="Hues.ShiftSize"/>.
     /// </summary>
+    /// <remarks>
+    /// The same number for both, so that sabpoles look about as different as they are.
+    /// </remarks>
     float DistanceWeight => 1;
 
     /// <summary>
-    /// How many times as much as others mutations of this type usually change hue: see <see cref="Hues.ShiftSize"/>.
+    /// Whether it can happen to an organ that's useless: see <see cref="Organs.IOrgan.IsUseless"/>. Most don't.
     /// </summary>
-    float HueShiftScale => 1;
+    bool HappensToUseless => false;
 
     /// <summary>
     /// Gives an organ its chance of a mutation of this type: a new one if it happens, or null if it doesn't, for whatever reason.

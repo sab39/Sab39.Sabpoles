@@ -224,6 +224,12 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         "fullDroppingPopulation",
         "noDroppingPopulation",
         "pregnancyComfort",
+        "blankLossBoost",
+        "digestionPerArea",
+        "corpseSustenance",
+        "corpseEnergySustenance",
+        "stomachCapacityPerArea",
+        "halfMeatScent",
     ];
 
     /// <summary>

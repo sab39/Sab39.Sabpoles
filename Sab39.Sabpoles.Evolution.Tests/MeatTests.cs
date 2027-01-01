@@ -56,7 +56,7 @@ public sealed class MeatTests
         return new(this.world, phenotype, 1, energy) { Position = here };
     }
 
-    private Corpse AddCorpse(float richness = 5, float radius = 1)
+    private Corpse AddCorpse(float richness = 0.5f, float radius = 1)
     {
         Corpse corpse = new(this.world, here, radius, richness);
         this.world.Grid.AddCorpse(corpse);
@@ -87,29 +87,53 @@ public sealed class MeatTests
     [TestMethod]
     public void MeatFillsTheStomachAndTurnsIntoEnergyLater()
     {
-        this.rules.DigestionPerArea = 0;
+        this.rules.DigestedEnergyPerArea = 0;
         var corpse = AddCorpse();
         var sabpole = Create(stomach: 1);
         LiveFor(sabpole, 1);
 
         var stomach = sabpole.Body.Stomach!;
         Assert.AreEqual(0, sabpole.Eaten);
-        Assert.AreEqual((Circle.Area(1) - corpse.Area) * corpse.Richness, stomach.Contents, 0.01f);
+        Assert.AreEqual((Circle.Area(1) - corpse.Area) * corpse.Richness * this.rules.MeatFilling * this.world.EnergyMultiplier, stomach.Contents, 0.01f);
 
         this.world.Grid.RemoveCorpse(corpse);
-        this.rules.DigestionPerArea = 0.1f;
+        this.rules.DigestedEnergyPerArea = 0.01f;
         var before = stomach.Contents;
         LiveFor(sabpole, 5);
 
-        Assert.AreEqual(before - (0.1f * sabpole.Area * 5), stomach.Contents, 0.05f);
-        Assert.AreEqual((before - stomach.Contents) * this.world.EnergyMultiplier * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.01f);
+        Assert.AreEqual(0.01f * sabpole.Area * 5, sabpole.Eaten, 0.002f);
+        Assert.AreEqual((before - stomach.Contents) * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.01f);
         Assert.AreEqual(sabpole.Eaten, sabpole.EatenAsMeat);
+    }
+
+    /// <summary>
+    /// However badly it digests, as long as there's some left.
+    /// </summary>
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(10)]
+    public void StaysFullOfEnergyWithAnythingInItsStomach(float plantEating)
+    {
+        AddCorpse(richness: 50, radius: 3);
+        var sabpole = Create(stomach: 1, energy: 0.1f, plantEating);
+        LiveFor(sabpole, 60);
+        Assert.IsGreaterThan(0.95f, sabpole.EnergyFraction, "It fills up within a minute.");
+
+        // As much as nearly any of them ever spends, on top of what it does anyway.
+        for (var i = 0; i < 20 / Step; i++)
+        {
+            sabpole.Pay(EnergyUse.Upkeep, 0.005f * sabpole.Area * Step);
+            sabpole.Live(Step);
+        }
+
+        Assert.IsGreaterThan(0, sabpole.Body.Stomach!.Contents);
+        Assert.IsGreaterThan(0.95f, sabpole.EnergyFraction);
     }
 
     [TestMethod]
     public void NeverHoldsMoreThanItsStomachCan()
     {
-        this.rules.DigestionPerArea = 0;
+        this.rules.DigestedEnergyPerArea = 0;
         AddCorpse(richness: 100, radius: 3);
         var sabpole = Create(stomach: 0.5f);
         LiveFor(sabpole, 10);
@@ -175,7 +199,66 @@ public sealed class MeatTests
 
         var without = eaten(null);
         Assert.AreEqual(without / 2, eaten(this.rules.PlantEatingHalvingStomach), without * 0.01f);
-        Assert.AreEqual(without / 4, eaten(this.rules.PlantEatingHalvingStomach * 2), without * 0.01f);
+        Assert.AreEqual(without * 0.68f, eaten(0.3f), without * 0.02f);
+        Assert.AreEqual(without * 0.4f, eaten(0.4f), without * 0.02f);
+        Assert.AreEqual(without * 0.05f, eaten(0.6f), without * 0.01f);
+        Assert.IsLessThan(without * 0.01f, eaten(this.rules.PlantEatingHalvingStomach * 2));
+    }
+
+    [TestMethod]
+    public void TooSmallAStomachIsAsGoodAsNone()
+    {
+        AddCorpse();
+        var (none, small) = (Create(stomach: null), Create(stomach: StomachOrgan.LeastWorking - 0.01f));
+        foreach (var each in new[] { none, small }) LiveFor(each, 2);
+
+        Assert.IsNull(small.Body.Stomach);
+        Assert.AreEqual(1, this.world.Grid.At(here).Corpses[0].Radius);
+        Assert.AreEqual(none.Capacity, small.Capacity);
+        Assert.AreEqual(none.Density, small.Density);
+        Assert.AreEqual(none.Energy, small.Energy);
+        Assert.AreEqual(none.Body.PlantEatingSpeed, small.Body.PlantEatingSpeed);
+        Assert.AreEqual(0, small.Body.FoodOverlap);
+        Assert.IsNotNull(Create(stomach: StomachOrgan.LeastWorking).Body.Stomach);
+    }
+
+    [TestMethod]
+    public void WhatADormantStomachIsConnectedToIsDormantTooButItCanGrowBack()
+    {
+        Phenotype create(float size) => new Phenotype(new(new([])), this.world)
+            .With(new TestMutation("stomach", (body, builder) =>
+            {
+                var organ = builder.AddOrgan<StomachOrgan>(StomachOrgan.UniqueId, body, (nameof(StomachOrgan.Size), new(size)), (nameof(StomachOrgan.MeatEatingEfficiency), new(1)), (nameof(StomachOrgan.DigestionSpeed), new(1)));
+                builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, organ);
+            }))
+            .Connect("wire", (StomachReceptor.UniqueId, EatEffector.UniqueId, 1));
+
+        var (working, dormant) = (create(0.4f), create(0.27f));
+        Assert.IsFalse(working.GetConnection(StomachReceptor.UniqueId, EatEffector.UniqueId)!.IsUseless);
+        Assert.IsTrue(dormant.GetConnection(StomachReceptor.UniqueId, EatEffector.UniqueId)!.IsUseless);
+        Assert.IsEmpty(new Brain(this.world, dormant.Body).Connections);
+
+        // Its size still drifts, so some of its children's work again.
+        Random random = new(1);
+        List<Phenotype> children = [.. Enumerable.Range(0, 50).Select(_ => Phenotype.ChildOf(dormant, dormant, this.world, [], random))];
+        Assert.IsTrue(children.Any(child => child.Body.Stomach is not null));
+        Assert.IsTrue(children.Any(child => child.Body.Stomach is null));
+    }
+
+    [TestMethod]
+    public void DormantStomachsCanBeLostLikeAnyOther()
+    {
+        Settings.Named("loseStomachChance")![this.world] = 1;
+        var dormant = new Phenotype(new(new([])), this.world).With(new TestMutation("stomach", (body, builder) =>
+        {
+            var organ = builder.AddOrgan<StomachOrgan>(StomachOrgan.UniqueId, body, (nameof(StomachOrgan.Size), new(StomachOrgan.Smallest)), (nameof(StomachOrgan.MeatEatingEfficiency), new(1)), (nameof(StomachOrgan.DigestionSpeed), new(1)));
+            builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, organ);
+        }));
+
+        // Nearly all of them, since how mutable each child is comes into it too.
+        Random random = new(1);
+        var lost = Enumerable.Range(0, 20).Count(_ => Phenotype.ChildOf(dormant, dormant, this.world, [MutationType<LoseStomachMutation>.Instance], random).Body.Find(StomachOrgan.UniqueId) is null);
+        Assert.IsGreaterThan(14, lost);
     }
 
     [TestMethod]
@@ -191,22 +274,49 @@ public sealed class MeatTests
     }
 
     [TestMethod]
-    public void CorpsesAreWorthMoreTheMoreEnergyThereWasButNotWhatWasEaten()
+    public void CorpsesAreRicherTheMoreEnergyThereWasButNotForWhatWasEaten()
     {
-        var empty = Create(stomach: null, energy: 0).LeaveCorpse();
-        var full = Create(stomach: null, energy: 3).LeaveCorpse();
-        Assert.AreEqual(this.rules.CorpseSustenance * Create(stomach: null).UsualCapacity, empty.Sustenance, 0.01f);
-        Assert.AreEqual(empty.Sustenance + (3 * this.rules.CorpseEnergySustenance), full.Sustenance, 0.01f);
+        // All there's usually room for.
+        var usual = Create(stomach: null).UsualCapacity;
+        Assert.AreEqual(this.rules.CorpseRichness, Create(stomach: null, energy: 0).LeaveCorpse().Richness, 0.001f);
+        Assert.AreEqual(this.rules.CorpseRichness + this.rules.CorpseEnergyRichness, Create(stomach: null, energy: usual).LeaveCorpse().Richness, 0.001f);
 
-        this.rules.DigestionPerArea = 0;
+        // However plentiful energy is.
+        this.world.Rules.EnergyMultiplier *= 2;
+        Assert.AreEqual(this.rules.CorpseRichness, Create(stomach: null, energy: 0).LeaveCorpse().Richness, 0.001f);
+
+        this.rules.DigestedEnergyPerArea = 0;
         AddCorpse();
         var carnivore = Create(stomach: 1);
         LiveFor(carnivore, 2);
-        Assert.IsGreaterThan(1, carnivore.Body.Stomach!.Contents);
-        Assert.AreEqual((this.rules.CorpseSustenance * carnivore.UsualCapacity) + (carnivore.Energy * this.rules.CorpseEnergySustenance), carnivore.LeaveCorpse().Sustenance, 0.01f);
-        Assert.IsLessThan(empty.Sustenance, Create(stomach: 1, energy: 0).LeaveCorpse().Sustenance);
+        Assert.IsGreaterThan(0, carnivore.Body.Stomach!.Contents);
+        Assert.AreEqual((1 - this.rules.StomachStorageShare) + (carnivore.Energy / usual), carnivore.LeaveCorpse().Richness, 0.001f);
     }
 
+    [TestMethod]
+    public void HowPlentifulEnergyIsChangesHowFillingMeatIsAndNotWhatComesOfIt()
+    {
+        float fill()
+        {
+            this.rules.DigestedEnergyPerArea = 0;
+            var corpse = AddCorpse();
+            var sabpole = Create(stomach: 1, energy: 0.1f);
+            LiveFor(sabpole, 1);
+            this.world.Grid.RemoveCorpse(corpse);
+
+            var stomach = sabpole.Body.Stomach!;
+            var contents = stomach.Contents;
+            this.rules.DigestedEnergyPerArea = 0.01f;
+            LiveFor(sabpole, 1);
+            Assert.AreEqual((contents - stomach.Contents) * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.001f);
+
+            return contents;
+        }
+
+        var before = fill();
+        this.world.Rules.EnergyMultiplier *= 2;
+        Assert.AreEqual(before * 2, fill(), 0.01f);
+    }
     [TestMethod]
     public void CorpsesDecayIntoNourishmentAndEatingThemLeavesLess()
     {
@@ -254,7 +364,7 @@ public sealed class MeatTests
         Assert.AreEqual(0, scent.Strength);
 
         var settings = this.world.Get<ScentSettings>();
-        AddCorpse(richness: settings.HalfMeatScent / Circle.Area(1));
+        AddCorpse(richness: settings.HalfScentMeat / Circle.Area(1));
         scent.Smell(sabpole);
         Assert.AreEqual(0.5f - (8 / settings.MeatScentReach), scent.Strength, 0.001f);
         Assert.AreEqual(0, sabpole.GetBearing(scent.Source), 0.001f);

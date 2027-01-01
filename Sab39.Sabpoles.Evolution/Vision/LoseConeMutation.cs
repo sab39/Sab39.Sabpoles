@@ -14,7 +14,5 @@ public sealed class LoseConeMutation(MutationOrigin origin, ImmutableArray<Mutat
 
     public static float Likelihood => 0.01f;
 
-    public static float DistanceWeight => 1.5f;
-
     public static LoseConeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 }

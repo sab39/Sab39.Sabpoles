@@ -16,8 +16,6 @@ public sealed class GainFinsMutation(MutationOrigin origin, BlankWires wires) : 
 
     public static float DistanceWeight => 3;
 
-    public static float HueShiftScale => 3;
-
     public static GainFinsMutation? Create(MutationContext context)
         => context.Sabpole.Body.GetOrgan(FinsOrgan.UniqueId) is not null ? null : new(context.CreateOrigin(), BlankWires.PickInto(context, ThrustEffector.UniqueId));
 

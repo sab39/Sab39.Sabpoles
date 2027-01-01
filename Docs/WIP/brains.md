@@ -125,7 +125,7 @@ proposed them, and Stuart agreed to them on that basis, so each is still open.
   and how often each forms.
 - How much likelier a new eye is at the front.
 - How smells work in numbers: how far they reach, how much an unwilling sabpole smells, that they fade evenly and how several add up, that a good match means a likely fertile one, what each sense costs, and how often they come and go. That there are three that have to
-  evolve, each with a strength and a direction, and that better matches and willinger sabpoles smell stronger and from further away, is Stuart's. So is that nothing comes wired up any more.
+  evolve, each with a strength and a direction, and that better matches and willinger sabpoles smell stronger and from further away, is Stuart's. So is that they reach less far than they did, and eyes further, so that eyes are worth having as well. So is that nothing comes wired up any more.
 - That eyes and smells give directions by the way the sabpole is facing.
 
 Still to decide:

@@ -12,9 +12,7 @@ public abstract class GainScentMutationBase<TScent>(MutationOrigin origin, Blank
 {
     public static float Likelihood => 0.04f;
 
-    public static float DistanceWeight => 1.5f;
-
-    public static float HueShiftScale => 2;
+    public static float DistanceWeight => 2;
 
     /// <summary>
     /// Whether it could happen, which is only if there isn't one already.

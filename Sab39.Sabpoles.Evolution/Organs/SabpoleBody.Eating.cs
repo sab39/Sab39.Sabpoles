@@ -7,16 +7,24 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 public sealed partial class SabpoleBody
 {
     /// <summary>
-    /// How much plant it can really eat a second: its <see cref="PlantEatingEfficiency"/>, less for having a stomach. Only for one that's been born.
+    /// How much plant it can really eat a second: its <see cref="PlantEatingEfficiency"/>, less the bigger its stomach is, if it has one that works. Only for one that's been born.
     /// </summary>
     public float PlantEatingSpeed
-        => Stomach is { } stomach ? PlantEatingEfficiency.Value * float.Exp2(-stomach.Size.Value / sabpole.World.Get<MeatSettings>().PlantEatingHalvingStomach) : PlantEatingEfficiency.Value;
+    {
+        get
+        {
+            if (Stomach is not { } stomach) return PlantEatingEfficiency.Value;
 
-    public float WillingnessToEat => GetWillingness(EatEffector.UniqueId);
+            var rules = sabpole.World.Get<MeatSettings>();
+            return PlantEatingEfficiency.Value * float.Exp2(-float.Pow(stomach.Size.Value / rules.PlantEatingHalvingStomach, rules.StomachPlantEatingExponent));
+        }
+    }
+
+    public float WillingnessToEat => GetWillingness(sabpole.Brain[EatEffector.UniqueId]);
 
     // Every willingness is a signal from -1 to 1 read as 0 to 1, so an effector at rest is an
     // average 0.5.
-    private float GetWillingness(OrganId effector) => (sabpole.Brain[effector] + 1) / 2;
+    private static float GetWillingness(float output) => (output + 1) / 2;
 
     /// <summary>
     /// How much there is to eat that it's overlapping, as a fraction of its own area, up to 1, as of the last
@@ -49,7 +57,8 @@ public sealed partial class SabpoleBody
         var grid = world.Grid;
         grid.EnrichByLiving(sabpole.Position, world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds);
 
-        List<(Plant Plant, float Distance)> plants = [];
+        var plants = this.touchedPlants;
+        plants.Clear();
         foreach (var (plant, offset) in grid.PlantsNear(sabpole.Position, sabpole.Radius + grid.LargestPlantRadius))
         {
             // Trunks can't be eaten.
@@ -59,7 +68,8 @@ public sealed partial class SabpoleBody
             if (offset.LengthSquared() < reach * reach) plants.Add((plant, offset.Length()));
         }
 
-        List<(Corpse Corpse, float Distance)> corpses = [];
+        var corpses = this.touchedCorpses;
+        corpses.Clear();
         if (Stomach is not null && grid.CorpseCount > 0)
         {
             foreach (var (corpse, offset) in grid.CorpsesNear(sabpole.Position, sabpole.Radius + grid.LargestCorpseRadius))
@@ -77,6 +87,10 @@ public sealed partial class SabpoleBody
         var left = EatPlants(plants, EatMeat(corpses, time));
         EatingSpeed = float.Clamp((time - left) / seconds, 0, 1);
     }
+
+    // What it's touching while it eats, kept so as not to make new lists each time.
+    private readonly List<(Plant Plant, float Distance)> touchedPlants = [];
+    private readonly List<(Corpse Corpse, float Distance)> touchedCorpses = [];
 
     private float GetFoodOverlap(List<(Plant Plant, float Distance)> plants, List<(Corpse Corpse, float Distance)> corpses)
     {
@@ -106,9 +120,11 @@ public sealed partial class SabpoleBody
             var room = stomach.GetCapacity(sabpole) - stomach.Contents;
             if (time <= 0 || room <= 0) break;
 
-            var eaten = corpse.Shrink(corpse.Richness > 0 ? float.Min(time * efficiency, room / corpse.Richness) : time * efficiency);
+            // How plentiful energy is changes how filling meat is, not what comes of it once it's in there.
+            var filling = world.Get<MeatSettings>().MeatFilling * corpse.Richness * world.EnergyMultiplier;
+            var eaten = corpse.Shrink(filling > 0 ? float.Min(time * efficiency, room / filling) : time * efficiency);
             time -= eaten / efficiency;
-            stomach.Fill(eaten * corpse.Richness);
+            stomach.Fill(eaten * filling);
 
             world.Grid.EnrichByDying(sabpole.Position, world.Rules.DeathNourishmentPerArea * world.Get<MeatSettings>().EatenMeatNourishment * eaten);
             world.Grid.NoteEaten(corpse);

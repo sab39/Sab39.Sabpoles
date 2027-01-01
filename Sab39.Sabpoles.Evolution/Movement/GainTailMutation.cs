@@ -19,8 +19,6 @@ public sealed class GainTailMutation(MutationOrigin origin, BlankWires turnWires
 
     public static float DistanceWeight => 3;
 
-    public static float HueShiftScale => 3;
-
     public static GainTailMutation? Create(MutationContext context)
         => context.Sabpole.Body.GetOrgan(TailOrgan.UniqueId) is not null ? null : new(context.CreateOrigin(), BlankWires.PickInto(context, TurnEffector.UniqueId), BlankWires.PickInto(context, ThrustEffector.UniqueId));
 

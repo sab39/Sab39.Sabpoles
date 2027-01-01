@@ -96,17 +96,27 @@ public sealed class BlankWireTests
     {
         var sabpole = CreateFounder().Mutate<GainFinsMutation>(SabpoleBody.UniqueId, this.random);
         var blank = GetBlank(sabpole)[0];
-        var lose = (MutationType<LoseConnectionMutation>)MutationType<LoseConnectionMutation>.Instance;
+        var used = sabpole.Body.GetOrgans<ConnectionOrgan>().First(connection => !connection.IsBlank);
 
-        Assert.AreEqual(LoseConnectionMutation.Likelihood * this.rules.BlankLossBoost, lose.GetLikelihood(new(lose, TestWorld.Default, sabpole, blank, this.random)), 0.0001f);
+        float likelihood<TMutation>(ConnectionOrgan connection)
+            where TMutation : class, IMutation<TMutation>
+        {
+            var type = (MutationType<TMutation>)MutationType<TMutation>.Instance;
+            return type.GetLikelihood(new(type, TestWorld.Default, sabpole, connection, this.random));
+        }
+
+        Assert.AreEqual(LoseBlankConnectionMutation.Likelihood, likelihood<LoseBlankConnectionMutation>(blank), 0.0001f);
+        Assert.AreEqual(0, likelihood<LoseConnectionMutation>(blank));
+        Assert.AreEqual(LoseConnectionMutation.Likelihood, likelihood<LoseConnectionMutation>(used), 0.0001f);
+        Assert.AreEqual(0, likelihood<LoseBlankConnectionMutation>(used));
+        Assert.IsGreaterThan(LoseConnectionMutation.Likelihood, LoseBlankConnectionMutation.Likelihood);
 
         // It never did anything, so not having it doesn't make a sabpole any different.
-        var lost = sabpole.Mutate<LoseConnectionMutation>(blank.Id, this.random);
+        var lost = sabpole.Mutate<LoseBlankConnectionMutation>(blank.Id, this.random);
         Assert.IsNull(lost.Body.Find(blank.Id));
         Assert.AreEqual(0, GeneticDistance.Between(sabpole, lost, TestWorld.Default), 0.0001f);
 
         var form = (MutationType<FormAddingNeuronMutation>)MutationType<FormAddingNeuronMutation>.Instance;
-        var used = sabpole.Body.GetOrgans<ConnectionOrgan>().First(connection => !connection.IsBlank);
         Assert.AreEqual(
             form.GetLikelihood(new(form, TestWorld.Default, sabpole, used, this.random)) * this.rules.BlankNeuronChance,
             form.GetLikelihood(new(form, TestWorld.Default, sabpole, blank, this.random)),

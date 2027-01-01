@@ -119,7 +119,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     public Gene EnergyStorage { get; private init; }
 
     /// <summary>
-    /// What it eats meat with, or null if it can't.
+    /// What it eats meat with, or null if it can't: if it hasn't got a stomach, or has one that's too small to work.
     /// </summary>
     /// <remarks>
     /// Its organs don't change once it's alive, so it doesn't have to be looked for again.
@@ -130,7 +130,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         private set;
     }
 
-    private StomachOrgan? FindStomach() => (StomachOrgan?)Find(StomachOrgan.UniqueId);
+    private StomachOrgan? FindStomach() => Find(StomachOrgan.UniqueId) is StomachOrgan { IsUseless: false } stomach ? stomach : null;
 
     /// <summary>
     /// How much energy it can hold for each unit of body area when it isn't pregnant. A stomach leaves less room for it.

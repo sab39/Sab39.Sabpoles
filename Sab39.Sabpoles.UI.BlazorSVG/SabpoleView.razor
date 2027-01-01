@@ -518,7 +518,7 @@
     // What bodies and eyes are drawn relative to, the same in every world, so that sabpoles from different ones can be compared by eye.
     private const float UsualTailLength = 2;
     private const float UsualFinStrength = 0.3f;
-    private const float UsualSightRange = 40;
+    private const float UsualSightRange = 80;
     private const float UsualFieldOfView = 90;
 
     /// <summary>
@@ -689,7 +689,7 @@
         List<OrganId> inputs =
         [
             .. eyes.Where(eye => eye.Direction.Value < 0).SelectMany(eye => eye.Children).Select(sensor => sensor.Id),
-            .. body.GetOrgans<ISense>().Where(sense => sense is not (SensorBase or EyeDirectionReceptor)).Select(receptor => receptor.Id),
+            .. body.GetOrgans<ISense>().Where(sense => !sense.IsUseless && sense is not (SensorBase or EyeDirectionReceptor)).Select(receptor => receptor.Id),
             .. eyes.Where(eye => eye.Direction.Value >= 0).SelectMany(eye => eye.Children).Select(sensor => sensor.Id),
         ];
 

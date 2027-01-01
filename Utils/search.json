@@ -36,6 +36,7 @@
     "gridSquareSize",
     "brainStepsPerSecond",
     "plantHue",
+    "corpseHue",
 
     // This holds the population in range by force, so turning it on would be cheating.
     "balancingStrength",

@@ -15,7 +15,7 @@ Everything sabpoles could already do is built this way now, besides two things t
 
 Also:
 
-- **eating and reproduction as organs of their own**, rather than part of the body. Stuart put that off until the rest was done, and it's needed before anything can eat meat as well;
+- **eating and reproduction as organs of their own**, rather than part of the body. Stuart put that off until the rest was done. Stomachs are an organ, but the eating itself is still the body's, for meat as well as plants;
 - later, ideally, source-generating how mutations are saved, rather than going by reflection: `save-format.md`.
 
 Stuart expects it to need some deliberate optimization too, since a nice open-ended, generic architecture often doesn't perform as well without it.
@@ -47,7 +47,7 @@ Stuart expects it to need some deliberate optimization too, since a nice open-en
 
 - **Hue changes with each mutation, and only with mutations.** It isn't a gene that drifts, so each specific genome has a canonical colour.
 - Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
-  Stuart's inclination is for it to be random, normally distributed around zero with a standard deviation of about 10 degrees, but three times that for gaining fins, a tail or an eye, and twice for a scent organ or a neuron.
+  It's random, normally distributed around zero with a standard deviation of about 10 degrees times how much that type of mutation counts towards genetic distance. That those two are one number, and that only gaining something big gets a bump rather than losing it, is Stuart's.
 - Individual sabpoles might be born with a slight randomness to their hue. Other sabpoles see it too, which discourages evolving to recognise
   exactly one hue, since that would resist mutations. It probably follows the same distribution as a single mutation's change in hue, so that a
   difference of only a couple of mutations generally isn't noticeable, which is deliberate.
@@ -94,7 +94,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
 - **Mutations are saved by serializing them as they are.** So each has one constructor, which takes its `MutationOrigin` and whatever else there is to it, and a public property for
   each of those. Anything random is picked in `Create`.
-- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees, though it's more for some types of mutation (`HueShiftScale`).
+- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees, times `DistanceWeight` for a mutation's.
 - What a sabpole is born as, genome and body, is its `Phenotype`. What organs can do, sense and cost is up to them: see "Organs" in `Docs/how-it-works.md`.
 - **What new organs' genes start as** can go by the world's settings, through `BodyBuilder.World`. Nothing else that a mutation does can, since it has to do the same wherever it ends up.
 - **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
@@ -126,11 +126,11 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - Splitting, merging and forming a neuron replace organs with new ones, which start with whatever values the old ones had at the time.
   - Each half knows what it was before it split, so that neurons that take the highest or lowest can still add halves up first.
   - Neurons that can't do anything are still in the body, but marked with `IsUseless`. No mutations happen to them, nothing new connects to them, and they
-    shouldn't cost anything.
+    shouldn't cost anything. The same goes for stomachs too small to work, and their receptors, except that those can still be lost (`HappensToUseless`).
   - Chances are for each organ, set to come to about what they used to for a simple sabpole.
 - **Eyes and neurons that evolved separately are never blended**, unlike before.
 - Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
-  change them; Movement, with fins and a tail and what they can do; Eating; Reproduction; Vision; and so on.
+  change them; Movement, with fins and a tail and what they can do; Eating, with stomachs; Claws; Healing; Smell; Reproduction; Vision; and so on.
 
 ## Whether species emerge
 

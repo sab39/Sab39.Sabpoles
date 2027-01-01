@@ -15,7 +15,7 @@ public static class Hues
     /// mutations make it.
     /// </summary>
     /// <remarks>
-    /// The same for both, so that a difference of only a couple of mutations generally isn't noticeable. Some that matter more change it by more: see <see cref="Mutations.IMutationType.HueShiftScale"/>.
+    /// The same for both, so that a difference of only a couple of mutations generally isn't noticeable. Each type of mutation changes it by more or less the more or less it matters: see <see cref="Mutations.IMutationType.DistanceWeight"/>.
     /// </remarks>
     public const float ShiftSize = 10;
 

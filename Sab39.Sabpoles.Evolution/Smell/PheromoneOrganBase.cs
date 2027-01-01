@@ -26,7 +26,7 @@ public abstract class PheromoneOrganBase(OrganContext context) : ScentOrganBase(
     /// <summary>
     /// Which of the two would be the mother.
     /// </summary>
-    protected abstract SabpoleBody GetMother(SabpoleBody self, SabpoleBody other);
+    protected abstract Sabpole GetMother(Sabpole self, Sabpole other);
 
     protected internal override void Smell(Sabpole sabpole)
     {
@@ -34,12 +34,17 @@ public abstract class PheromoneOrganBase(OrganContext context) : ScentOrganBase(
         var (position, reach) = (sabpole.Position, rules.PheromoneReach);
         var (missing, source) = (1f, Vector2.Zero);
 
+        // A little further than that, so that rounding makes no difference to who's ruled out.
+        var farthest = reach * reach * 1.001f;
+
         foreach (var thing in sabpole.World.Grid.ThingsNear(position, reach))
         {
             if (thing == sabpole || thing is not Sabpole other) continue;
 
             // Most of what's near is too far away however well matched it is, so that's ruled out before working out how different it is.
             var offset = Torus.Offset(position, other.Position);
+            if (offset.LengthSquared() > farthest) continue;
+
             var distance = offset.Length();
             var faded = distance / reach;
             if (faded >= 1) continue;
@@ -47,7 +52,8 @@ public abstract class PheromoneOrganBase(OrganContext context) : ScentOrganBase(
             var willing = float.Lerp(rules.LeastPheromone, 1, GetWillingness(other.Body));
             if (faded >= willing) continue;
 
-            var match = 1 - Mating.GetInfertility(sabpole.World, GetMother(sabpole.Body, other.Body), sabpole.GetGeneticDistance(other));
+            var mother = GetMother(sabpole, other);
+            var match = 1 - mother.GetInfertilityWith(mother == sabpole ? other : sabpole);
             var smelt = (willing * match) - faded;
             if (smelt <= 0) continue;
 

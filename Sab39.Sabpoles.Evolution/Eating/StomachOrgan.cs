@@ -20,12 +20,22 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public static OrganId UniqueId { get; } = "stomach";
 
     /// <summary>
-    /// How big it is, for the size of its sabpole.
+    /// How big it is, for the size of its sabpole. Smaller than <see cref="LeastWorking"/>, it's dormant.
     /// </summary>
     [Gene(Min = Smallest, Max = 1.5f, DriftSize = 0.05f)]
     public Gene Size { get; private init; }
 
     public const float Smallest = 0.1f;
+
+    /// <summary>
+    /// How big it has to be to do anything at all. A new one is only just bigger, so it can soon go either way.
+    /// </summary>
+    public const float LeastWorking = 0.28f;
+
+    /// <summary>
+    /// Whether it's too small to work. Then it's as if it weren't there, its receptor included: it does nothing, costs nothing and gets in the way of nothing. But it can still grow back over generations.
+    /// </summary>
+    public override bool IsUseless => Size.Value < LeastWorking;
 
     /// <summary>
     /// How much of a corpse it eats per second while eating, in units of area.
@@ -34,7 +44,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public Gene MeatEatingEfficiency { get; private init; }
 
     /// <summary>
-    /// How fast it digests, as a multiple of <see cref="MeatSettings.DigestionPerArea"/>.
+    /// How fast it digests, as a multiple of <see cref="MeatSettings.DigestedEnergyPerArea"/>.
     /// </summary>
     [Gene(Min = 0.1f, Max = 5, DriftSize = 0.05f)]
     public Gene DigestionSpeed { get; private init; }
@@ -44,12 +54,12 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// How big it is, of the sabpoles that have one.
     /// </summary>
-    public static OrganMeasure SizeMeasure { get; } = new("stomachSize", "Stomach sizes", body => body.GetOrgan<StomachOrgan>()?.Size.Value) { Note = "Of those that have one." };
+    public static OrganMeasure SizeMeasure { get; } = new("stomachSize", "Stomach sizes", body => body.Stomach?.Size.Value) { Note = "Of those that have one that's big enough to work." };
 
     public static IReadOnlyList<OrganMeasure> Measures => [SizeMeasure];
 
     /// <summary>
-    /// How much there is in it, in the same units as <see cref="Universe.Corpse.Sustenance"/>.
+    /// How much there is in it, where 1 fills one of size 1 for each unit of its sabpole's area. That's neither how much meat went in nor how much energy it'll give.
     /// </summary>
     [State]
     public float Contents { get; private set; }
@@ -57,7 +67,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// How much it can hold, which grows as its sabpole does.
     /// </summary>
-    public float GetCapacity(Sabpole sabpole) => sabpole.World.Get<MeatSettings>().StomachCapacityPerArea * Size.Value * sabpole.Area;
+    public float GetCapacity(Sabpole sabpole) => Size.Value * sabpole.Area;
 
     /// <summary>
     /// How full it is, from 0 to 1.
@@ -67,7 +77,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// Puts in what's just been eaten.
     /// </summary>
-    internal void Fill(float sustenance) => Contents += sustenance;
+    internal void Fill(float amount) => Contents += amount;
 
     /// <summary>
     /// How much of the energy in what's digested a sabpole gets, as a fraction: less the better it is at eating plants.
@@ -82,15 +92,15 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     {
         if (Contents <= 0) return;
 
-        var energyPerUnit = sabpole.World.EnergyMultiplier * GetDigestionEfficiency(sabpole);
+        var energyPerUnit = sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
         if (energyPerUnit <= 0) return;
 
-        var most = sabpole.World.Get<MeatSettings>().DigestionPerArea * DigestionSpeed.Value * sabpole.Area * sabpole.Effectiveness * seconds;
-        var room = float.Max(0, sabpole.Capacity - sabpole.Energy) / energyPerUnit;
-        var digested = float.Min(Contents, float.Min(most, room));
+        var fastest = sabpole.World.Get<MeatSettings>().DigestedEnergyPerArea * DigestionSpeed.Value * sabpole.Area * sabpole.Effectiveness * seconds;
+        var room = float.Max(0, sabpole.Capacity - sabpole.Energy);
+        var energy = float.Min(Contents * energyPerUnit, float.Min(fastest, room));
 
-        Contents -= digested;
-        sabpole.GainFromMeat(digested * energyPerUnit);
+        Contents = float.Max(0, Contents - (energy / energyPerUnit));
+        sabpole.GainFromMeat(energy);
     }
 
     // What it costs.

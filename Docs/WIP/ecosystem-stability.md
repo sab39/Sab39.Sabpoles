@@ -2,6 +2,8 @@
 
 Read `sabpoles.md` and `Docs/how-it-works.md` first, if you haven't already. The tools and trial worlds are in `ecosystem-stability.local.md`.
 
+**All of it is from before there were corpses, stomachs and claws, health, shorter scents and longer sight.** What worlds do with those is in `carnivores-and-health.md`.
+
 **Start with "Where it's got to".** Everything from "Before nothing came wired up" on is older. From "Tried before trunks" on, it's from before trunks, crowds calming eddies, cheap small fins and blank wires, and from "Holding it steady by force" on, mostly from when balancing changed what everything cost. "What happens" and "Why" are from
 before pregnancies waited for food, and are about `gentle` worlds.
 

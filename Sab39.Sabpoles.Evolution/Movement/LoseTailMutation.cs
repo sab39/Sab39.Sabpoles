@@ -15,8 +15,6 @@ public sealed class LoseTailMutation(MutationOrigin origin, ImmutableArray<Mutat
 
     public static float Likelihood => 0.01f;
 
-    public static float DistanceWeight => 3;
-
     public static LoseTailMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
     /// <summary>

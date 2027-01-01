@@ -16,5 +16,5 @@ public sealed class MotherScentOrgan(OrganContext context) : PheromoneOrganBase(
 
     protected override float GetWillingness(SabpoleBody other) => other.WillingnessToMother;
 
-    protected override SabpoleBody GetMother(SabpoleBody self, SabpoleBody other) => other;
+    protected override Sabpole GetMother(Sabpole self, Sabpole other) => other;
 }

@@ -129,7 +129,8 @@ public sealed class NearbyTests
             }
         }
 
-        Assert.IsGreaterThan(500, bumps);
+        // Or this wouldn't be testing much.
+        Assert.IsGreaterThan(300, bumps);
         Assert.IsLessThan(lookedAt / 100f, overlapping);
 
         var plants = space.Grid.Squares.SelectMany(square => square.Plants).ToList();

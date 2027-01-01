@@ -6,6 +6,7 @@ using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Healing;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Reproduction;
 using Sab39.Sabpoles.Universe;
 
 namespace Sab39.Sabpoles.Evolution;
@@ -35,6 +36,10 @@ public sealed class Sabpole : IMover
 
         Body.ComeAlive(this);
         Brain = new(world, Body);
+        this.thrustIndex = Brain.GetIndex(ThrustEffector.UniqueId);
+        this.turnIndex = Brain.GetIndex(TurnEffector.UniqueId);
+        this.fatherIndex = Brain.GetIndex(FatherEffector.UniqueId);
+        this.motherIndex = Brain.GetIndex(MotherEffector.UniqueId);
 
         List<IOrgan> organs = [.. Body.GetOrgans<IOrgan>().Prepend(Body).Where(organ => !organ.IsUseless)];
         this.sensing =
@@ -65,6 +70,26 @@ public sealed class Sabpole : IMover
     /// The brain it was born with, as it is now.
     /// </summary>
     public Brain Brain { get; }
+
+    // Where the effectors that are wanted most often are in it.
+    private readonly int thrustIndex;
+    private readonly int turnIndex;
+    private readonly int fatherIndex;
+    private readonly int motherIndex;
+
+    /// <summary>
+    /// What its <see cref="ThrustEffector"/> says, or 0 without one.
+    /// </summary>
+    internal float ThrustOutput => Brain.GetOutput(this.thrustIndex);
+
+    /// <inheritdoc cref="ThrustOutput"/>
+    internal float TurnOutput => Brain.GetOutput(this.turnIndex);
+
+    /// <inheritdoc cref="ThrustOutput"/>
+    internal float FatherOutput => Brain.GetOutput(this.fatherIndex);
+
+    /// <inheritdoc cref="ThrustOutput"/>
+    internal float MotherOutput => Brain.GetOutput(this.motherIndex);
 
     // Its organs, by what they do.
     private readonly (ISensingOrganType Type, IReadOnlyList<IOrgan> Organs)[] sensing;
@@ -124,6 +149,29 @@ public sealed class Sabpole : IMover
         return distance;
     }
 
+    /// <summary>
+    /// How likely it is to be infertile with each that's come up so far if it's the mother, by <see cref="identity"/>. That depends on <see cref="distances"/>, and is forgotten along with those.
+    /// </summary>
+    private readonly Dictionary<long, float> infertilities = [];
+
+    private float infertilitiesFor;
+
+    /// <summary>
+    /// The chance that it's infertile with another if it's the mother: see <see cref="Mating.GetInfertility"/>. Only worked out once for each pair, like how different they are.
+    /// </summary>
+    public float GetInfertilityWith(Sabpole father)
+    {
+        RefreshDistances();
+
+        var steepness = World.Get<ReproductionSettings>().FertilitySteepness;
+        if (steepness != this.infertilitiesFor) this.infertilities.Clear();
+        this.infertilitiesFor = steepness;
+
+        if (this.infertilities.TryGetValue(father.identity, out var infertility)) return infertility;
+
+        return this.infertilities[father.identity] = Mating.GetInfertility(World, Body, GetGeneticDistance(father));
+    }
+
     private void RefreshDistances()
     {
         var (inheritance, brains) = (World.Get<InheritanceSettings>(), World.Get<BrainSettings>());
@@ -131,6 +179,7 @@ public sealed class Sabpole : IMover
         if (settings == this.distancesFor) return;
 
         this.distances.Clear();
+        this.infertilities.Clear();
         this.distancesFor = settings;
     }
 
@@ -199,7 +248,10 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Whether it's run out of energy or health.
     /// </summary>
-    public bool IsDead => Energy <= 0 || Health <= 0;
+    /// <remarks>
+    /// Aging never takes away all of its health, so that doesn't have to be worked out, since this is asked every tick.
+    /// </remarks>
+    public bool IsDead => Energy <= 0 || HealthBesidesAge <= 0;
 
     // Aging and health.
 
@@ -347,14 +399,17 @@ public sealed class Sabpole : IMover
     }
 
     /// <summary>
-    /// What's left of it now that it's dead: more for how much energy it still had, and for how much it could hold when it wasn't pregnant. What's in its stomach doesn't count.
+    /// What's left of it now that it's dead, as big as it was: richer for how much energy it still had, and for how much it could hold when it wasn't pregnant. What's in its stomach doesn't count.
     /// </summary>
     public Corpse LeaveCorpse()
     {
         var rules = World.Get<MeatSettings>();
-        var sustenance = (rules.CorpseSustenance * UsualCapacity) + (rules.CorpseEnergySustenance * float.Max(0, Energy));
 
-        return new(World, Position, Radius, sustenance / Area);
+        // What one its size could usually hold.
+        var usual = World.Get<BodySettings>().EnergyPerArea * Area;
+        var richness = ((rules.CorpseRichness * UsualCapacity) + (rules.CorpseEnergyRichness * float.Max(0, Energy))) / usual;
+
+        return new(World, Position, Radius, richness);
     }
 
     /// <summary>

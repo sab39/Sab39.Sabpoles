@@ -11,8 +11,8 @@ public sealed partial class SabpoleBody
 {
     private ReproductionSettings reproductionRules => sabpole.World.Get<ReproductionSettings>();
 
-    public float WillingnessToFather => GetWillingness(FatherEffector.UniqueId);
-    public float WillingnessToMother => GetWillingness(MotherEffector.UniqueId);
+    public float WillingnessToFather => GetWillingness(sabpole.FatherOutput);
+    public float WillingnessToMother => GetWillingness(sabpole.MotherOutput);
 
     /// <summary>
     /// What being willing to mate costs, as a fraction of what it's exerting itself does.

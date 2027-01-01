@@ -112,7 +112,7 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
     public OrganId Unsplit => Lineage.Unsplit;
 
     /// <summary>
-    /// Marks every neuron in a body that can't do anything, and every connection to or from one: those that nothing gets to from a receptor, or that
+    /// Marks every neuron in a body that can't do anything, and every connection to or from one, or from a receptor that's useless itself: those that nothing gets to from a receptor, or that
     /// don't get to an effector. Works out which neurons are connected too.
     /// </summary>
     /// <remarks>
@@ -121,11 +121,12 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
     internal static void MarkUseless(SabpoleBody body)
     {
         List<NeuronBase> neurons = [.. body.GetOrgans<NeuronBase>()];
-        if (neurons.Count == 0) return;
+        var useless = body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && receptor.IsUseless).Select(receptor => receptor.Id).ToHashSet();
+        if (neurons.Count == 0 && useless.Count == 0) return;
 
         List<ConnectionOrgan> connections = [.. body.GetOrgans<ConnectionOrgan>()];
 
-        List<IReceptor> receptors = [.. body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && receptor.Constant != 0)];
+        List<IReceptor> receptors = [.. body.GetOrgans<IReceptor>().Where(receptor => receptor is not IEffector && receptor.Constant != 0 && !receptor.IsUseless)];
         List<IEffector> effectors = [.. body.GetOrgans<IEffector>().Where(effector => effector is not NeuronBase)];
 
         // Everything that's on the way from a receptor to an effector by these.
@@ -140,7 +141,7 @@ public abstract class NeuronBase(OrganContext context) : OrganBase<SabpoleBody>(
         var (useful, connected) = (between(connections), between([.. connections.Where(connection => !connection.IsBlank)]));
         foreach (var neuron in neurons) (neuron.IsUseless, neuron.IsConnected) = (!useful.Contains(neuron.Id), connected.Contains(neuron.Id));
 
-        var useless = neurons.Where(neuron => neuron.IsUseless).Select(neuron => neuron.Id).ToHashSet();
+        useless.UnionWith(neurons.Where(neuron => neuron.IsUseless).Select(neuron => neuron.Id));
         foreach (var connection in connections) connection.IsUseless = useless.Contains(connection.Source) || useless.Contains(connection.Target);
     }
 

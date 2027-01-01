@@ -19,8 +19,6 @@ public sealed class GainClawMutation(MutationOrigin origin, float direction, Bla
 
     public static float DistanceWeight => 3;
 
-    public static float HueShiftScale => 3;
-
     public const float LikeliestAngle = 45;
 
     public static float GetLikelihoodFactor(MutationContext context)

@@ -21,6 +21,20 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 | Telling the UI's objects what's changed, whether or not anything's watching | 2% |
 | `PopulationHistory` taking stock once a simulated second | 2% |
 
+**With corpses, stomachs and claws**, an hour-old world with 430 sabpoles, 40 of them with eyes and about half with senses of smell, runs at 13 times real time by itself. Before fertility was remembered for each pair, its time went on:
+
+| | |
+|---|---|
+| Smell, nearly all of it for mates | 21% |
+| Eyes | 14% |
+| Moving | 13% |
+| Living | 12% |
+| Learning | 10% |
+| Bumping into each other | 7% |
+| `PopulationHistory` | 2% |
+| Corpses decaying and drifting | under 1% |
+
+- **Smelling for mates goes through everyone in reach**, once for fathers and again for mothers, every time the brain steps. So it costs more the more sabpoles have those senses, and the further they reach.
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
 - **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since, nor since nudges came four times a second rather than with every step of the brain.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.

@@ -27,10 +27,10 @@ public sealed class ScentSettings
     public float MeatScentReach { get; set; } = 20;
 
     /// <summary>
-    /// How much there has to be to get out of a corpse for it to smell half as strong as anything can. Twice as much smells three quarters as strong.
+    /// How much meat there has to be in a corpse, by its area times how rich it is, for it to smell half as strong as anything can. Twice as much smells three quarters as strong.
     /// </summary>
     [Rule("Corpses and meat", Min = 0.01f)]
-    public float HalfMeatScent { get; set; } = 10;
+    public float HalfScentMeat { get; set; } = 0.55f;
 
     /// <summary>
     /// How strongly a sabpole that isn't willing to mate at all smells, as a fraction of how strongly one that couldn't be more willing does.

@@ -246,12 +246,6 @@ public sealed class BrainSettings
     public float BlankNeuronChance { get; set; } = 0.1f;
 
     /// <summary>
-    /// How many times as likely as others a connection that's still blank is to be lost.
-    /// </summary>
-    [Rule("Inheritance and mutation")]
-    public float BlankLossBoost { get; set; } = 8;
-
-    /// <summary>
     /// How close to zero a weight has to be for a mutation to be able to drop the connection.
     /// </summary>
     [Rule("Inheritance and mutation")]

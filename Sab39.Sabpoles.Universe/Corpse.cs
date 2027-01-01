@@ -32,14 +32,14 @@ public sealed class Corpse(World world, Vector2 position, float startingRadius, 
     public float Area => Circle.Area(Radius);
 
     /// <summary>
-    /// How much energy there is in each unit of its area, for something that could digest it perfectly, before how plentiful energy is.
+    /// How much good each unit of its area is to eat, compared with the corpse of a usual sabpole that starved. What something gets out of that is up to whatever eats it.
     /// </summary>
     public float Richness { get; } = richness;
 
     /// <summary>
-    /// How much there is in all of what's left.
+    /// How much meat there is in all of what's left: its area, counting for more the richer it is.
     /// </summary>
-    public float Sustenance => Area * Richness;
+    public float Meat => Area * Richness;
 
     public float Hue => this.world.Rules.CorpseHue;
 

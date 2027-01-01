@@ -20,8 +20,6 @@ public sealed class GainEyeMutation(MutationOrigin origin, float direction, NewC
 
     public static float DistanceWeight => 3;
 
-    public static float HueShiftScale => 3;
-
     public static float GetLikelihoodFactor(MutationContext context) => EyeRarity.GetFactor(context);
 
     public static GainEyeMutation? Create(MutationContext context)

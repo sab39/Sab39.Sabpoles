@@ -16,8 +16,6 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
 
     public static float DistanceWeight => 3;
 
-    public static float HueShiftScale => 3;
-
     public static GainStomachMutation? Create(MutationContext context)
         => context.Sabpole.Body.Find(StomachOrgan.UniqueId) is null ? new(context.CreateOrigin(), BlankWires.PickFrom(context)) : null;
 

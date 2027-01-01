@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 15, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 16, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
@@ -40,7 +40,7 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 15,
+  "format": 16,
   "mutations": [
     { "type": "Founder" },
     {
@@ -68,7 +68,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 15,
+  "format": 16,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
@@ -90,7 +90,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 15,
+  "format": 16,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -137,7 +137,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 15,
+  "format": 16,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -161,7 +161,7 @@ What a sabpole was born as. Shortened too.
     { "position": [101.5, 88.2], "radius": 0.9, "freshness": 1, "isGrowing": true, "areaAfterGrowing": 2.54 },
     { "position": [104.2, 91.7], "radius": 0, "freshness": 0, "isGrowing": false, "areaAfterGrowing": 0, "trunkRadius": 0.9, "bareFor": 3.2 }
   ],
-  "corpses": [{ "position": [88.1, 90.4], "radius": 0.7, "startingRadius": 1.02, "richness": 3.6 }],
+  "corpses": [{ "position": [88.1, 90.4], "radius": 0.7, "startingRadius": 1.02, "richness": 0.9 }],
   "sabpoles": ["mwpxjdlu", "qhvtkzra"],
   "touching": [["mwpxjdlu", "qhvtkzra"]]
 }
@@ -179,6 +179,7 @@ What a sabpole was born as. Shortened too.
 - `pregnancyPatience`, from when that was in seconds, is ignored, and so is `pregnancySecondsPerArea` along with it, since they only made sense together.
 - Settings and `rootRadius` from when trunks were called roots are read as what they're called now.
 - `nudgeMemory` and `learningNoiseSize`, from when nudges were judged as soon as they were tried out, are ignored.
+- `digestionPerArea`, `corpseSustenance`, `corpseEnergySustenance`, `stomachCapacityPerArea` and `halfMeatScent`, from when corpses and stomachs were measured in energy, are ignored.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
 - `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.
 - `untilDrop` is how long it would be until nourishment next drops if there weren't any plants. `isDropping`, from when it could stop, is ignored.
@@ -195,7 +196,7 @@ What a sabpole was born as. Shortened too.
 - `sabpoles` is only the order the engine keeps them in, which a repeatable run depends on. Any with
   files but not listed go at the end, in order of ID, and any listed without files are ignored.
 - `touching` is the pairs of sabpoles in contact, so that they don't count as newly met.
-- `corpses` have what they were to begin with as well as what they are, since how fast they decay goes by that, and their `richness`: how much there is to get out of each unit of area.
+- `corpses` have what they were to begin with as well as what they are, since how fast they decay goes by that, and their `richness`.
 
 ## History
 
@@ -203,7 +204,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 15,
+  "format": 16,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

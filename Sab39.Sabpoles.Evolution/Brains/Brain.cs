@@ -69,7 +69,7 @@ public sealed class Brain
         this.world = world;
 
         List<IEffector> effectors = [.. body.GetOrgans<IEffector>().Where(effector => !effector.IsUseless)];
-        this.senses = [.. body.GetOrgans<ISense>()];
+        this.senses = [.. body.GetOrgans<ISense>().Where(sense => !sense.IsUseless)];
         this.receptors = [.. this.senses, .. effectors];
         this.indices = this.receptors.Index().ToDictionary(pair => pair.Item.Id, pair => pair.Index);
 
@@ -106,6 +106,16 @@ public sealed class Brain
     /// What a receptor or effector last output, from -1 to 1, or 0 if it doesn't have that.
     /// </summary>
     public float this[OrganId id] => this.indices.TryGetValue(id, out var index) ? this.activations[index] : 0;
+
+    /// <summary>
+    /// Where a receptor or effector is, for <see cref="GetOutput"/>, or -1 if it doesn't have that. It's the same all its life.
+    /// </summary>
+    internal int GetIndex(OrganId id) => this.indices.GetValueOrDefault(id, -1);
+
+    /// <summary>
+    /// The same as looking it up by ID, but quicker, for what's wanted every tick.
+    /// </summary>
+    internal float GetOutput(int index) => index < 0 ? 0 : this.activations[index];
 
     /// <summary>
     /// Has everything that only senses read what there is to sense now, for the next step to see.

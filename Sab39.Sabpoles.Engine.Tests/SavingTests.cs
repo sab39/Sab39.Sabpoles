@@ -168,7 +168,7 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 15, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 16, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
         var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");

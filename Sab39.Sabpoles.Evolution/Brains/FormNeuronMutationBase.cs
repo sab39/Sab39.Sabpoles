@@ -20,7 +20,7 @@ public abstract class FormNeuronMutationBase<TNeuron>(MutationOrigin origin, Imm
     /// </summary>
     protected const float AnyLikelihood = 0.003f;
 
-    public static float HueShiftScale => 2;
+    public static float DistanceWeight => 2;
 
     /// <summary>
     /// Likelier in a small brain, and less likely on a blank connection: see <see cref="BrainSettings.BlankNeuronChance"/>.

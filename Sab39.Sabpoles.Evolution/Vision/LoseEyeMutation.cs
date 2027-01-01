@@ -14,8 +14,6 @@ public sealed class LoseEyeMutation(MutationOrigin origin, ImmutableArray<Mutati
 
     public static float Likelihood => 0.01f;
 
-    public static float DistanceWeight => 3;
-
     public static LoseEyeMutation? Create(MutationContext context) => new(context.CreateOrigin(), context.AddedBy);
 
     /// <summary>
