@@ -21,7 +21,7 @@ public sealed class MeatScentOrgan(OrganContext context) : ScentOrganBase(contex
     public static MeatScentOrgan Create(OrganContext context) => new(context);
 
     /// <summary>
-    /// Only with a stomach, or herbivores would learn to go after corpses.
+    /// Only with a stomach that works, or herbivores would learn to go after corpses.
     /// </summary>
     protected override float GetAppeal(Sabpole sabpole) => sabpole.Body.Stomach is null ? 0 : 1;
 

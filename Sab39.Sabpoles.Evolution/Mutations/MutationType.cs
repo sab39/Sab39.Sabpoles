@@ -25,6 +25,8 @@ public class MutationType<TMutation> : EntityTypeBase<TMutation, IMutation, IMut
 
     public virtual float DistanceWeight => TMutation.DistanceWeight;
 
+    public virtual bool HappensToUseless => TMutation.HappensToUseless;
+
     /// <summary>
     /// The chance of this type of mutation happening to one organ in particular, which is less the lower <see cref="SabpoleBody.Mutability"/> is.
     /// </summary>

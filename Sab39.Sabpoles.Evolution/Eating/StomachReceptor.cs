@@ -17,5 +17,10 @@ public sealed class StomachReceptor(OrganContext context) : OrganBase<StomachOrg
 
     public static StomachReceptor Create(OrganContext context) => new(context);
 
+    /// <summary>
+    /// It goes with the stomach.
+    /// </summary>
+    public override bool IsUseless => Parent.IsUseless;
+
     public float Read(Sabpole sabpole) => (2 * Parent.GetFullness(sabpole)) - 1;
 }

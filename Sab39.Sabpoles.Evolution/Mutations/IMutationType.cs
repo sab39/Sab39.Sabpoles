@@ -29,6 +29,11 @@ public interface IMutationType : IEntityType<IMutation, IMutationType>
     float DistanceWeight => 1;
 
     /// <summary>
+    /// Whether it can happen to an organ that's useless: see <see cref="Organs.IOrgan.IsUseless"/>. Most don't.
+    /// </summary>
+    bool HappensToUseless => false;
+
+    /// <summary>
     /// Gives an organ its chance of a mutation of this type: a new one if it happens, or null if it doesn't, for whatever reason.
     /// </summary>
     IMutation? GetMutationFor(MutationContext context);

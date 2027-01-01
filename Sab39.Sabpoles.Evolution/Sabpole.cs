@@ -130,7 +130,7 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// The settings that <see cref="distances"/> were worked out with.
     /// </summary>
-    private (float, float, float, float, float, float) distancesFor;
+    private (float, float, float, float, float) distancesFor;
 
     /// <summary>
     /// How genetically different it is from another: see <see cref="GeneticDistance"/>. That's the same all their lives and takes a while to work out, so it's only done once for
@@ -178,7 +178,7 @@ public sealed class Sabpole : IMover
     private void RefreshDistances()
     {
         var (inheritance, brains) = (World.Get<InheritanceSettings>(), World.Get<BrainSettings>());
-        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize, World.Get<MeatSettings>().StomachSizeDistance, World.Get<MeatSettings>().MostDistantStomach);
+        var settings = (inheritance.MutationDistance, inheritance.GeneDistance, brains.BrainMutationSize, brains.PlasticityMutationSize, World.Get<MeatSettings>().StomachDistance);
         if (settings == this.distancesFor) return;
 
         this.distances.Clear();
@@ -473,7 +473,7 @@ public sealed class Sabpole : IMover
         // What one its size could usually hold.
         var usual = World.Get<BodySettings>().EnergyPerArea * Area;
         var richness = ((rules.CorpseRichness * UsualCapacity) + (rules.CorpseEnergyRichness * float.Max(0, Energy))) / usual;
-        if (Body.Stomach is { } stomach) richness *= float.Exp2(-(stomach.Size.Value - StomachOrgan.Smallest) / rules.CorpseHalvingStomach);
+        if (Body.Stomach is { } stomach) richness *= float.Exp2(-stomach.Size.Value / rules.HalfCorpseStomach);
 
         return new(World, Position, Radius, richness);
     }

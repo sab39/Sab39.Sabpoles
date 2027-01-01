@@ -273,12 +273,13 @@ public sealed class MeatTests
         }
 
         var best = float.Exp2(-2 / this.rules.DigestionHalvingPlantEating);
+        // The smallest that works is still worth having.
         Assert.AreEqual(best / 2, efficiency(this.rules.HalfDigestingStomach), 0.001f);
-        Assert.IsLessThan(0.1f * best, efficiency(0.35f));
+        Assert.AreEqual(best / 2, efficiency(StomachOrgan.LeastWorking), 0.001f);
         Assert.IsGreaterThan(0.95f * best, efficiency(0.7f));
 
         this.rules.HalfDigestingStomach = 0;
-        Assert.AreEqual(best, efficiency(0.35f), 0.001f);
+        Assert.AreEqual(best, efficiency(StomachOrgan.LeastWorking), 0.001f);
     }
 
     [TestMethod]
@@ -310,7 +311,7 @@ public sealed class MeatTests
     [TestMethod]
     public void CorpsesOfThoseWithStomachsGiveLessThanTheyWereBornWith()
     {
-        for (var size = StomachOrgan.Smallest; size <= 1.5f; size += 0.01f)
+        for (var size = StomachOrgan.LeastWorking; size <= 1.5f; size += 0.01f)
         {
             // As full as it can be, and eaten by another just like it that's as good at digesting as any could be.
             var eater = Create(size, plantEating: 0.1f);
@@ -338,16 +339,72 @@ public sealed class MeatTests
         var without = eaten(null);
 
         // However small.
-        Assert.AreEqual(0, eaten(StomachOrgan.Smallest), 0.0001f);
+        Assert.AreEqual(0, eaten(StomachOrgan.LeastWorking), 0.0001f);
 
         // Unless the settings say otherwise.
-        this.rules.PlantEatingHalvingStomach = 0.365f;
+        this.rules.PlantEatingHalvingStomach = 0.5f;
         Assert.AreEqual(without / 2, eaten(this.rules.PlantEatingHalvingStomach), without * 0.01f);
-        Assert.AreEqual(without * 0.68f, eaten(0.3f), without * 0.02f);
-        Assert.AreEqual(without * 0.4f, eaten(0.4f), without * 0.02f);
-        Assert.AreEqual(without * 0.05f, eaten(0.6f), without * 0.01f);
         Assert.IsLessThan(without * 0.01f, eaten(this.rules.PlantEatingHalvingStomach * 2));
     }
+
+    [TestMethod]
+    public void TooSmallAStomachIsAsGoodAsNone()
+    {
+        AddCorpse();
+        var (none, small) = (Create(stomach: null), Create(stomach: StomachOrgan.LeastWorking - 0.01f));
+        foreach (var each in new[] { none, small }) LiveFor(each, 2);
+
+        Assert.IsNull(small.Body.Stomach);
+        Assert.AreEqual(1, this.world.Grid.At(here).Corpses[0].Radius);
+        Assert.AreEqual(none.Capacity, small.Capacity);
+        Assert.AreEqual(none.Density, small.Density);
+        Assert.AreEqual(none.Energy, small.Energy);
+        Assert.AreEqual(none.Body.PlantEatingSpeed, small.Body.PlantEatingSpeed);
+        Assert.AreEqual(0, small.Body.FoodOverlap);
+        Assert.IsNotNull(Create(stomach: StomachOrgan.LeastWorking).Body.Stomach);
+    }
+
+
+    [TestMethod]
+    public void WhatADormantStomachIsConnectedToIsDormantTooButItCanGrowBack()
+    {
+        Phenotype create(float size) => new Phenotype(new(new([])), this.world)
+            .With(new TestMutation("stomach", (body, builder) =>
+            {
+                var organ = builder.AddOrgan<StomachOrgan>(StomachOrgan.UniqueId, body, (nameof(StomachOrgan.Size), new(size)), (nameof(StomachOrgan.MeatEatingEfficiency), new(1)), (nameof(StomachOrgan.DigestionSpeed), new(1)));
+                builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, organ);
+            }))
+            .Connect("wire", (StomachReceptor.UniqueId, EatEffector.UniqueId, 1));
+
+        var (working, dormant) = (create(StomachOrgan.LeastWorking), create(StomachOrgan.LeastWorking - 0.01f));
+        Assert.IsFalse(working.GetConnection(StomachReceptor.UniqueId, EatEffector.UniqueId)!.IsUseless);
+        Assert.IsTrue(dormant.GetConnection(StomachReceptor.UniqueId, EatEffector.UniqueId)!.IsUseless);
+        Assert.IsEmpty(new Brain(this.world, dormant.Body).Connections);
+
+        // Its size still drifts, so some of its children's work again.
+        Random random = new(1);
+        List<Phenotype> children = [.. Enumerable.Range(0, 50).Select(_ => Phenotype.ChildOf(dormant, dormant, this.world, [], random))];
+        Assert.IsTrue(children.Any(child => child.Body.Stomach is not null));
+        Assert.IsTrue(children.Any(child => child.Body.Stomach is null));
+    }
+
+
+    [TestMethod]
+    public void DormantStomachsCanBeLostLikeAnyOther()
+    {
+        Settings.Named("loseStomachChance")![this.world] = 1;
+        var dormant = new Phenotype(new(new([])), this.world).With(new TestMutation("stomach", (body, builder) =>
+        {
+            var organ = builder.AddOrgan<StomachOrgan>(StomachOrgan.UniqueId, body, (nameof(StomachOrgan.Size), new(StomachOrgan.Smallest)), (nameof(StomachOrgan.MeatEatingEfficiency), new(1)), (nameof(StomachOrgan.DigestionSpeed), new(1)));
+            builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, organ);
+        }));
+
+        // Nearly all of them, since how mutable each child is comes into it too.
+        Random random = new(1);
+        var lost = Enumerable.Range(0, 20).Count(_ => Phenotype.ChildOf(dormant, dormant, this.world, [MutationType<LoseStomachMutation>.Instance], random).Body.Find(StomachOrgan.UniqueId) is null);
+        Assert.IsGreaterThan(14, lost);
+    }
+
 
     [TestMethod]
     public void FullStomachsAreHeavy()
@@ -378,7 +435,7 @@ public sealed class MeatTests
         var carnivore = Create(stomach: 1);
         LiveFor(carnivore, 2);
         Assert.IsGreaterThan(0, carnivore.Body.Stomach!.Contents);
-        Assert.AreEqual((1 + (carnivore.Energy / usual)) * float.Exp2(-(1 - StomachOrgan.Smallest) / this.rules.CorpseHalvingStomach), carnivore.LeaveCorpse().Richness, 0.001f);
+        Assert.AreEqual((1 + (carnivore.Energy / usual)) * float.Exp2(-1 / this.rules.HalfCorpseStomach), carnivore.LeaveCorpse().Richness, 0.001f);
     }
 
     [TestMethod]

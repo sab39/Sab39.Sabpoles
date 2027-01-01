@@ -134,6 +134,11 @@ public enum Level
     /// The share that had both.
     /// </summary>
     HaveStomachAndClaws,
+
+    /// <summary>
+    /// The share that had a stomach too small to work. 0 if that wasn't recorded, too.
+    /// </summary>
+    HaveDormantStomach,
 }
 
 /// <summary>
@@ -435,6 +440,7 @@ public sealed class PopulationHistory : IChangeNotifier
             sabpoles.Count(sabpole => sabpole.Body.Stomach is not null) / float.Max(1, sabpoles.Count),
             sabpoles.Count(Spread.HasClaws) / float.Max(1, sabpoles.Count),
             sabpoles.Count(sabpole => sabpole.Body.Stomach is not null && Spread.HasClaws(sabpole)) / float.Max(1, sabpoles.Count),
+            sabpoles.Count(sabpole => sabpole.Body.Find(StomachOrgan.UniqueId) is { IsUseless: true }) / float.Max(1, sabpoles.Count),
         ];
 
         // Rounded, since there's no use in more and it all gets saved.

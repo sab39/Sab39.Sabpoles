@@ -17,7 +17,7 @@ namespace Sab39.Sabpoles.Evolution;
 /// there is to sabpoles, the more they'd differ just by drifting. It's the values they were born with, so what they've learned makes no difference. Those of an organ that's
 /// useless in either don't count, as if it weren't there.
 ///
-/// How big their stomachs are can count as well, by <see cref="MeatSettings.StomachSizeDistance"/>.
+/// Having a stomach that works when the other doesn't counts as well, by <see cref="MeatSettings.StomachDistance"/>.
 /// </remarks>
 public static class GeneticDistance
 {
@@ -27,12 +27,8 @@ public static class GeneticDistance
 
         return (GetMutationDifference(first, second) * rules.MutationDistance)
             + (GetGeneDifference(first, second, world) * rules.GeneDistance)
-            + (float.Abs(GetStomachSize(first, world) - GetStomachSize(second, world)) * world.Get<MeatSettings>().StomachSizeDistance);
+            + ((first.Body.Stomach is null) == (second.Body.Stomach is null) ? 0 : world.Get<MeatSettings>().StomachDistance);
     }
-
-    // How much bigger it is than the smallest there can be, so that there's no sudden difference between one of those and none.
-    private static float GetStomachSize(Phenotype sabpole, World world)
-        => sabpole.Body.Stomach is { } stomach ? float.Min(stomach.Size.Value, world.Get<MeatSettings>().MostDistantStomach) - StomachOrgan.Smallest : 0;
 
     /// <summary>
     /// How much more each mutation counts for in one than in the other, added up. It counts for nothing in one that doesn't have it.

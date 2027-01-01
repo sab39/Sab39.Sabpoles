@@ -36,7 +36,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         if (this.isAlive) throw new InvalidOperationException("It's somebody's body already.");
 
         (this.isAlive, this.sabpole) = (true, sabpole);
-        Stomach = Find(StomachOrgan.UniqueId) as StomachOrgan;
+        Stomach = FindStomach();
     }
 
     private bool isAlive;
@@ -119,16 +119,18 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     public Gene EnergyStorage { get; private init; }
 
     /// <summary>
-    /// What it eats meat with, or null if it can't.
+    /// What it eats meat with, or null if it can't: if it hasn't got a stomach, or has one that's too small to work.
     /// </summary>
     /// <remarks>
     /// Its organs don't change once it's alive, so it doesn't have to be looked for again.
     /// </remarks>
     public StomachOrgan? Stomach
     {
-        get => this.isAlive ? field : Find(StomachOrgan.UniqueId) as StomachOrgan;
+        get => this.isAlive ? field : FindStomach();
         private set;
     }
+
+    private StomachOrgan? FindStomach() => Find(StomachOrgan.UniqueId) is StomachOrgan { IsUseless: false } stomach ? stomach : null;
 
     /// <summary>
     /// How much energy it can hold for each unit of body area when it isn't pregnant. What's in a stomach is on top of that.

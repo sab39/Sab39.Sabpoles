@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 public sealed partial class SabpoleBody
 {
     /// <summary>
-    /// How much plant it can really eat a second: its <see cref="PlantEatingEfficiency"/>, less the bigger its stomach is, if it has one. Only for one that's been born.
+    /// How much plant it can really eat a second: its <see cref="PlantEatingEfficiency"/>, less the bigger its stomach is, if it has one that works. Only for one that's been born.
     /// </summary>
     public float PlantEatingSpeed
     {
