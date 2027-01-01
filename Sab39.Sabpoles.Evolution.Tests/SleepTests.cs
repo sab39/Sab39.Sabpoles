@@ -182,7 +182,8 @@ public sealed class SleepTests
         LiveFor(sleeper, 5);
         Assert.AreEqual(victim.MaxHealth, victim.Health);
 
-        // Once it's awake, its claw's where it was, so moving it costs nothing.
+        // Once it's awake, its claw's where it was, so moving it costs nothing. Hurting anybody would.
+        this.world.Grid.RemoveThing(victim);
         var moving = ClawOrgan.TakeExertion(new(this.world, sleeper.Body, [claw], sleeper));
         sleeper.Gain(1000);
         LiveFor(sleeper, Step);

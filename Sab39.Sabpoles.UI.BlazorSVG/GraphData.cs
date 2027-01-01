@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Engine;
+using Sab39.Sabpoles.Evolution;
 
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
@@ -41,6 +42,13 @@ public sealed class GraphData
     /// </summary>
     public IReadOnlyList<Sample> Hovers { get; }
 
+    private IReadOnlyList<int> middleHues => field ??= HueMiddles.Find([.. Samples.Select(sample => (sample.Seconds, sample[Spread.Hue]))], Hues.Starting);
+
+    /// <summary>
+    /// Which step of hues goes just past the middle of a graph of them as they were at a time: see <see cref="HueMiddles"/>.
+    /// </summary>
+    public int GetMiddleHue(float seconds) => middleHues[IndexAt(seconds)];
+
     public float First => Samples[0].Seconds;
     public float Last => Now.Seconds;
 
@@ -59,16 +67,18 @@ public sealed class GraphData
     /// <summary>
     /// The last sample from at least this long before a time, or the first if none is.
     /// </summary>
-    public Sample Before(float seconds, float by)
+    public Sample Before(float seconds, float by) => Samples[IndexAt(seconds - by)];
+
+    private int IndexAt(float seconds)
     {
         var (low, high) = (0, Samples.Count - 1);
         while (low < high)
         {
             var middle = (low + high + 1) / 2;
-            if (Samples[middle].Seconds <= seconds - by) low = middle; else high = middle - 1;
+            if (Samples[middle].Seconds <= seconds) low = middle; else high = middle - 1;
         }
 
-        return Samples[low];
+        return low;
     }
 
     /// <summary>

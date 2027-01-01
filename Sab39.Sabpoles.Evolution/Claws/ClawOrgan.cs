@@ -68,10 +68,16 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
     private float? lastExtension { get; set; }
 
     /// <summary>
-    /// How far it's been extended and withdrawn since its sabpole last paid for that.
+    /// How much it's been extended and withdrawn since its sabpole last paid for that, as how fast squared, times how long for.
     /// </summary>
     [State]
     private float unpaidMoving { get; set; }
+
+    /// <summary>
+    /// How much harm it's done since its sabpole last paid for that, as how much health it took times the area of whoever it took it from.
+    /// </summary>
+    [State]
+    private float unpaidHarm { get; set; }
 
     /// <summary>
     /// Hurts whoever's in reach, by how much of them is, compared with how big they are: more the further it's extended and the stronger and healthier its sabpole is, more
@@ -86,7 +92,7 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
         var extension = GetExtension(sabpole);
         var change = extension - (lastExtension ?? extension);
         lastExtension = extension;
-        unpaidMoving += float.Abs(change);
+        if (seconds > 0) unpaidMoving += change * change / seconds;
 
         if (sabpole.Age < rules.ClawlessTime) return;
 
@@ -103,7 +109,7 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
             if (thing == sabpole || thing is not Sabpole other || other.Age < rules.ClawlessTime) continue;
 
             var overlap = Circle.Overlap(reach, other.Radius, Torus.Offset(position, other.Position).Length());
-            if (overlap > 0) other.Hurt(harm * overlap / other.Area);
+            if (overlap > 0) unpaidHarm += other.Hurt(harm * overlap / other.Area) * other.Area;
         }
     }
 
@@ -135,28 +141,33 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
 
     public static EnergyUse ExertionUse => Clawing;
 
+    /// <summary>
+    /// For moving them, by the square of how fast, and for whatever harm they did.
+    /// </summary>
     public static float TakeExertion(OrganCostContext context)
     {
-        var total = 0f;
+        var (total, harm) = (0f, 0f);
         foreach (ClawOrgan claw in context.Organs)
         {
             total += claw.unpaidMoving * claw.GetMovingCost(context.World);
-            claw.unpaidMoving = 0;
+            harm += claw.unpaidHarm;
+            (claw.unpaidMoving, claw.unpaidHarm) = (0, 0);
         }
 
-        return total;
+        // That costs the same however big the one that did it is, and this is for each unit of its area.
+        return harm > 0 && context.Sabpole is { } sabpole ? total + (harm * context.World.Get<ClawSettings>().ClawHarmCostPerArea / sabpole.Area) : total;
     }
 
     /// <summary>
-    /// As if it moved them all the way once a second.
+    /// As if it kept moving them fast enough to go all the way in a second.
     /// </summary>
     public static float GetFullExertion(OrganCostContext context) => context.Organs.Sum(claw => ((ClawOrgan)claw).GetMovingCost(context.World));
 
-    // What moving it all the way costs, for each unit of body area.
+    // What moving it all the way in a second costs, for each unit of body area.
     private float GetMovingCost(World world)
     {
         var rules = world.Get<ClawSettings>();
-        return rules.ClawMovingCostPerArea * SuperLinear.Of(Strength.Value, rules.SteepClawStrength);
+        return rules.ClawSpeedCostPerArea * SuperLinear.Of(Strength.Value, rules.SteepClawStrength);
     }
 
     /// <summary>

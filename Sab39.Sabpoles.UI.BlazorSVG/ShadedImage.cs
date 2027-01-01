@@ -1,7 +1,3 @@
-using System.Buffers.Binary;
-using System.IO.Compression;
-using System.Text;
-
 namespace Sab39.Sabpoles.UI.BlazorSVG;
 
 /// <summary>
@@ -14,10 +10,8 @@ namespace Sab39.Sabpoles.UI.BlazorSVG;
 /// </remarks>
 /// <param name="width">How many places across it is.</param>
 /// <param name="height">How many places down it is.</param>
-/// <param name="isVeil">Whether it's black instead, and the more there is somewhere the clearer it is, to go over colours that show through: none for nothing, and all for the most.</param>
-public sealed class ShadedImage(int width, int height, bool isVeil = false)
+public sealed class ShadedImage(int width, int height)
 {
-    private readonly bool isVeil = isVeil;
     private readonly int width = width;
     private readonly int height = height;
 
@@ -25,7 +19,7 @@ public sealed class ShadedImage(int width, int height, bool isVeil = false)
     private readonly byte[] rows = new byte[height * (width + 1)];
 
     /// <summary>
-    /// How much there is at a place, from 0 for nothing, which is left clear, to 1 for the lightest shade. Or for a veil, from 0 for black to 1 for clear.
+    /// How much there is at a place, from 0 for nothing, which is left clear, to 1 for the lightest shade.
     /// </summary>
     public float this[int x, int y]
     {
@@ -57,41 +51,7 @@ public sealed class ShadedImage(int width, int height, bool isVeil = false)
     /// <summary>
     /// The picture as an address that can go straight into the page.
     /// </summary>
-    public string ToDataUri()
-    {
-        using MemoryStream png = new();
-        png.Write([0x89, .. "PNG\r\n"u8, 0x1a, (byte)'\n']);
-
-        var header = new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(header, this.width);
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), this.height);
-
-        // Eight bits for each place, which say where in the palette its colour is.
-        (header[8], header[9]) = (8, 3);
-
-        WriteChunk(png, "IHDR", header);
-        WriteChunk(png, "PLTE", this.isVeil ? new byte[palette.Length] : palette);
-
-        // How solid each colour in the palette is, and any not mentioned are altogether.
-        WriteChunk(png, "tRNS", this.isVeil ? [255, .. Enumerable.Range(0, ShadeCount).Select(index => (byte)(255 - (255 * index / (ShadeCount - 1))))] : [0]);
-        WriteChunk(png, "IDAT", Compressed());
-        WriteChunk(png, "IEND", []);
-
-        return $"data:image/png;base64,{Convert.ToBase64String(png.ToArray())}";
-    }
-
-    private byte[] Compressed()
-    {
-        using MemoryStream compressed = new();
-
-        // Closed before what's in it is read, so that everything has been written.
-        using (ZLibStream zlib = new(compressed, CompressionLevel.Fastest))
-        {
-            zlib.Write(this.rows);
-        }
-
-        return compressed.ToArray();
-    }
+    public string ToDataUri() => Png.ToDataUri(this.width, this.height, this.rows, palette);
 
     private static readonly byte[] palette = [0, 0, 0, .. Enumerable.Range(0, ShadeCount).SelectMany(Shade)];
 
@@ -104,32 +64,5 @@ public sealed class ShadedImage(int width, int height, bool isVeil = false)
         byte blend(byte one, byte other) => (byte)float.Round(float.Lerp(one, other, place - from));
 
         return [blend(first.Red, second.Red), blend(first.Green, second.Green), blend(first.Blue, second.Blue)];
-    }
-
-    private static void WriteChunk(Stream png, string type, byte[] data)
-    {
-        byte[] checkedPart = [.. Encoding.ASCII.GetBytes(type), .. data];
-
-        Span<byte> number = stackalloc byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(number, data.Length);
-        png.Write(number);
-        png.Write(checkedPart);
-        BinaryPrimitives.WriteUInt32BigEndian(number, Checksum(checkedPart));
-        png.Write(number);
-    }
-
-    /// <summary>
-    /// The CRC-32 that a PNG has after each part of it.
-    /// </summary>
-    private static uint Checksum(byte[] data)
-    {
-        var remainder = uint.MaxValue;
-        foreach (var value in data)
-        {
-            remainder ^= value;
-            for (var bit = 0; bit < 8; bit++) remainder = (remainder >> 1) ^ ((remainder & 1) == 0 ? 0 : 0xedb88320);
-        }
-
-        return ~remainder;
     }
 }

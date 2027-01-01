@@ -357,13 +357,17 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Takes away some of its health, which it feels.
     /// </summary>
-    public void Hurt(float damage)
+    /// <returns>How much it lost, which is never more than it had.</returns>
+    public float Hurt(float damage)
     {
         var before = Health;
-        if (before <= 0 || damage <= 0) return;
+        if (before <= 0 || damage <= 0) return 0;
 
         HealthBesidesAge = float.Max(0, before - damage);
-        Body.NoteHurt((before - HealthBesidesAge) / MaxHealth);
+        var lost = before - HealthBesidesAge;
+        Body.NoteHurt(lost / MaxHealth);
+
+        return lost;
     }
 
     /// <summary>

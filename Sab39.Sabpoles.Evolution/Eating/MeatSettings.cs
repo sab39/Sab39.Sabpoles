@@ -18,18 +18,21 @@ public sealed class MeatSettings
     /// <summary>
     /// How much richer it is for as much energy as the usual amount it could hold for its size. Less energy makes it proportionally less richer.
     /// </summary>
+    /// <remarks>
+    /// Most that die by themselves have run out, so this is mainly what makes killing somebody worth more than finding them dead.
+    /// </remarks>
     [Rule("Corpses and meat")]
-    public float CorpseEnergyRichness { get; set; } = 1;
+    public float CorpseEnergyRichness { get; set; } = 3;
 
     /// <summary>
     /// How big a stomach has to be to halve how rich its sabpole's corpse is. One twice as big quarters it, and so on. That's so of
     /// what it gets for the energy it still had, too.
     /// </summary>
     /// <remarks>
-    /// So that those living on meat can't live on each other, and need others that live on plants. At 0.16, one always gives less energy than it was born with.
+    /// So that those living on meat can't live on each other, and need others that live on plants. At 0.125, one always gives less energy than it was born with.
     /// </remarks>
     [Rule("Corpses and meat", Min = 0.01f)]
-    public float HalfCorpseStomach { get; set; } = 0.16f;
+    public float HalfCorpseStomach { get; set; } = 0.125f;
 
     /// <summary>
     /// How much each unit of area eaten of a corpse with a <see cref="Corpse.Richness"/> of 1 puts in a stomach, before how plentiful energy is: see <see cref="WorldRules.EnergyMultiplier"/>. 1 is what fills one of size 1 for

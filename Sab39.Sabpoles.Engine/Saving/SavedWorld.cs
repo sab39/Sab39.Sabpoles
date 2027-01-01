@@ -234,6 +234,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         "halfMeatScent",
         "stomachStorageShare",
         "vividCorpseRichness",
+        "clawMovingCostPerArea",
         "corpseHalvingStomach",
         "stomachSizeDistance",
         "mostDistantStomach",

@@ -31,34 +31,35 @@
         break;
 
     case HuesOverTimeGraph:
-        var (veil, _, mostOfAnyHue) = Shading(Spread.Hue, Spread.HueSteps, isVeil: true, firstRow: HueAt(0));
-        const float hueRowHeight = (Bottom - Top) / Spread.HueSteps;
+        var (rainbow, mostOfAnyHue) = Rainbow();
+        var (firstMiddle, lastMiddle) = (Data.GetMiddleHue(Data.First), Data.GetMiddleHue(Data.Last));
 
         <p class="key"><span>0<i class="gradient" style="background: linear-gradient(to right, black, @HueColour(MostEverHue()))"></i>@mostOfAnyHue sabpoles of the same hue, the most there have been</span></p>
-        <svg viewBox="0 0 @Width @Height">
-            @TimeAxes(Spread.HueSteps, place => HueLabel(place))
-
-            @* Every hue all the way along, a little taller than its row so that nothing shows between them, and then black over that wherever there weren't many. *@
-            @for (var place = 0; place < Spread.HueSteps; place++)
+        <svg viewBox="0 0 @(Width + HueLabelWidth) @Height">
+            @* Which hue is where can be different at each end, so both have a scale. *@
+            @TimeAxes(Spread.HueSteps, place => HueLabel(firstMiddle, place))
+            @foreach (var place in new[] { 0, Spread.HueSteps / 2, Spread.HueSteps })
             {
-                <rect x="@Left" y="@Coordinate(Y(place + 1, Spread.HueSteps))" width="@PlotWidth" height="@Coordinate(float.Min(hueRowHeight + 0.5f, Bottom - Y(place + 1, Spread.HueSteps)))" style="fill: @HueColour(HueAt(place))" />
+                <g><text x="@(Left + PlotWidth + 6)" y="@Coordinate(Y(place, Spread.HueSteps) + 4)">@HueLabel(lastMiddle, place)</text></g>
             }
-            <image href="@veil" x="@Left" y="@Top" width="@PlotWidth" height="@(Bottom - Top)" preserveAspectRatio="none" />
-            @Hovers(sample => sample[Spread.Hue] is { Total: > 0 } hues ? $"{sample.Population} sabpoles\n{HueCounts(hues)}" : $"{sample.Population} sabpoles, hues not known")
+
+            <image href="@rainbow" x="@Left" y="@Top" width="@PlotWidth" height="@(Bottom - Top)" preserveAspectRatio="none" />
+            @Hovers(sample => sample[Spread.Hue] is { Total: > 0 } hues ? $"{sample.Population} sabpoles\n{HueCounts(hues, Data.GetMiddleHue(sample.Seconds))}" : $"{sample.Population} sabpoles, hues not known")
         </svg>
         break;
 
     case HuesNowGraph:
         var huesNow = Data.Now[Spread.Hue];
         var mostOfHue = RoundedUp(Enumerable.Range(0, Spread.HueSteps).Max(step => huesNow[step]));
+        var middleNow = Data.GetMiddleHue(Data.Last);
         const float hueBarWidth = PlotWidth / Spread.HueSteps;
 
         <svg viewBox="0 0 @Width @Height">
-            @Axes(mostOfHue, Graph.Number, HueLabel(0), HueLabel(Spread.HueSteps))
-            <text class="middle" x="@(Left + (PlotWidth / 2))" y="@(Bottom + 18)">@HueLabel(Spread.HueSteps / 2)</text>
+            @Axes(mostOfHue, Graph.Number, HueLabel(middleNow, 0), HueLabel(middleNow, Spread.HueSteps))
+            <text class="middle" x="@(Left + (PlotWidth / 2))" y="@(Bottom + 18)">@HueLabel(middleNow, Spread.HueSteps / 2)</text>
             @for (var i = 0; i < Spread.HueSteps; i++)
             {
-                var step = HueAt(i);
+                var step = HueAt(middleNow, i);
                 var barTop = Y(huesNow[step], mostOfHue);
                 <rect x="@Coordinate(Left + (i * hueBarWidth) + 1)" y="@Coordinate(barTop)" width="@Coordinate(hueBarWidth - 2)" height="@Coordinate(Bottom - barTop)" style="fill: @HueColour(step)">
                     <title>@HueName(step): @huesNow[step] sabpoles</title>
@@ -224,14 +225,19 @@
     // Hues.
 
     /// <summary>
-    /// Which step of hues is at each place along a graph of them. They go round in a circle, so they start from wherever puts the hue that sabpoles start with in the middle.
+    /// Room after the end of hues over time for a scale there.
     /// </summary>
-    private static int HueAt(int place) => ((int)(Hues.Starting / Spread.HueStep) + (Spread.HueSteps / 2) + place) % Spread.HueSteps;
+    private const float HueLabelWidth = 30;
+
+    /// <summary>
+    /// Which step of hues is at each place along a graph of them. They go round in a circle, so they start from wherever puts most sabpoles near the middle: see <see cref="GraphData.GetMiddleHue"/>.
+    /// </summary>
+    private static int HueAt(int middle, int place) => (middle + (Spread.HueSteps / 2) + place) % Spread.HueSteps;
 
     /// <summary>
     /// The hue that a place along a graph of them starts at.
     /// </summary>
-    private static string HueLabel(float place) => $"{(Hues.Starting + 180 + (place * Spread.HueStep)) % 360:0}°";
+    private static string HueLabel(int middle, float place) => $"{((middle * Spread.HueStep) + 180 + (place * Spread.HueStep)) % 360:0}°";
 
     /// <summary>
     /// The step of hues that the most sabpoles there have ever been of any one were.
@@ -250,8 +256,29 @@
     /// <summary>
     /// How many there were of each hue there was any of, from the top of the graph down.
     /// </summary>
-    private static string HueCounts(Tally hues)
-        => string.Join('\n', Enumerable.Range(0, Spread.HueSteps).Reverse().Select(HueAt).Where(step => hues[step] > 0).Select(step => $"{HueName(step)}: {hues[step]}"));
+    private static string HueCounts(Tally hues, int middle)
+        => string.Join('\n', Enumerable.Range(0, Spread.HueSteps).Reverse().Select(place => HueAt(middle, place)).Where(step => hues[step] > 0).Select(step => $"{HueName(step)}: {hues[step]}"));
+
+    /// <summary>
+    /// How many sabpoles there were of each hue over time, as a picture in those hues: from black for none to its full colour for the most there have been of any of them at any time.
+    /// </summary>
+    private (string Image, int Most) Rainbow()
+    {
+        var most = int.Max(1, Data.Samples.Max(sample => Enumerable.Range(0, Spread.HueSteps).Max(step => sample[Spread.Hue][step])));
+
+        ColouredImage image = new(ShadingWidth, Spread.HueSteps);
+        foreach (var (x, sample) in Columns())
+        {
+            var (hues, middle) = (sample[Spread.Hue], Data.GetMiddleHue(sample.Seconds));
+            for (var place = 0; place < Spread.HueSteps; place++)
+            {
+                var step = HueAt(middle, place);
+                if (hues[step] > 0) image[x, Spread.HueSteps - 1 - place] = SabpoleColours.Darkened((step + 0.5f) * Spread.HueStep, (float)hues[step] / most);
+            }
+        }
+
+        return (image.ToDataUri(), most);
+    }
 
     // How many there have been at each step of something.
 
@@ -259,6 +286,12 @@
     /// How many places across the shading over time is.
     /// </summary>
     private const int ShadingWidth = 371;
+
+    /// <summary>
+    /// What each of those shows.
+    /// </summary>
+    private IEnumerable<(int X, Sample Sample)> Columns()
+        => Enumerable.Range(0, ShadingWidth).Select(x => (x, Data.Before(Data.First + ((Data.Last - Data.First) * (x + 1) / ShadingWidth), 0)));
 
     /// <summary>
     /// The most rows the shading has. Any more steps than that share them.
@@ -276,10 +309,8 @@
     /// </summary>
     /// <param name="spread">What to show.</param>
     /// <param name="steps">How many steps there are.</param>
-    /// <param name="isVeil">Whether it's to go over colours that show through where there are the most: see <see cref="ShadedImage"/>.</param>
-    /// <param name="firstRow">Which row goes at the bottom, with those before it going round to the top.</param>
     /// <returns>The picture, what step its top is at, and how many sabpoles the lightest shade is.</returns>
-    private (string Image, int Top, int Most) Shading(Spread spread, int steps, bool isVeil = false, int firstRow = 0)
+    private (string Image, int Top, int Most) Shading(Spread spread, int steps)
     {
         var rowSize = RowSize(steps);
         var rows = ((steps - 1) / rowSize) + 1;
@@ -298,7 +329,7 @@
 
         var most = counted.SelectMany(sample => sample).Select(row => row.Count).DefaultIfEmpty(1).Max();
 
-        ShadedImage image = new(ShadingWidth, rows, isVeil);
+        ShadedImage image = new(ShadingWidth, rows);
         var index = 0;
         for (var x = 0; x < ShadingWidth; x++)
         {
@@ -307,7 +338,7 @@
 
             foreach (var (row, count) in counted[index])
             {
-                if (row < rows) image[x, rows - 1 - ((row - firstRow + rows) % rows)] = (float)count / most;
+                if (row < rows) image[x, rows - 1 - row] = (float)count / most;
             }
         }
 

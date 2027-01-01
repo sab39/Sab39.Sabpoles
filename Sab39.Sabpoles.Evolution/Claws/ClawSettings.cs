@@ -14,7 +14,7 @@ public sealed class ClawSettings
     /// proportionally less from one that's only partly inside.
     /// </summary>
     [Rule("Claws")]
-    public float ClawDamage { get; set; } = 10;
+    public float ClawDamage { get; set; } = 40;
 
     /// <summary>
     /// How much faster than evenly the harm a claw does goes up with how far it's extended: it goes by that to the power of this, on top of reaching less far. At 2, half extended does a quarter as much.
@@ -40,8 +40,11 @@ public sealed class ClawSettings
     /// <summary>
     /// How much a small claw that's fully extended adds to the cost of staying alive, for each of how strong it is and how far it reaches, as a fraction of what only being alive costs.
     /// </summary>
+    /// <remarks>
+    /// A new one that's half extended, as it is when nothing's telling it otherwise, costs a typical herbivore about a fifteenth of everything it spends.
+    /// </remarks>
     [Rule("Energy and aging")]
-    public float ClawUpkeep { get; set; } = 1;
+    public float ClawUpkeep { get; set; } = 0.6f;
 
     /// <summary>
     /// How much of <see cref="ClawUpkeep"/> it costs with the claw fully withdrawn, as a fraction.
@@ -50,10 +53,19 @@ public sealed class ClawSettings
     public float WithdrawnClawUpkeep { get; set; } = 0.25f;
 
     /// <summary>
-    /// How much energy extending or withdrawing a claw all the way costs, per unit of body area, for how strong it is.
+    /// How much energy extending or withdrawing a claw all the way over a second costs, per unit of body area, for how strong it is. It goes by the square of how fast it moves, so doing that twice as fast costs twice as much altogether.
     /// </summary>
     [Rule("Energy and aging")]
-    public float ClawMovingCostPerArea { get; set; } = 0.004f;
+    public float ClawSpeedCostPerArea { get; set; } = 0.0015f;
+
+    /// <summary>
+    /// How much energy it costs to take all the health from somebody, per unit of their body area.
+    /// </summary>
+    /// <remarks>
+    /// Little compared with what eating them gives, but it's all loss for one that can't.
+    /// </remarks>
+    [Rule("Energy and aging")]
+    public float ClawHarmCostPerArea { get; set; } = 0.1f;
 
     /// <summary>
     /// About how strong a claw has to be for having and moving it to get a lot dearer, in the same way as <see cref="Brains.BrainSettings.SteepNeurons"/>.

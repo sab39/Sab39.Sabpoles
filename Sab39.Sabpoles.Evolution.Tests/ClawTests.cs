@@ -148,7 +148,7 @@ public sealed class ClawTests
         }
 
         var eye = this.world.Get<BodySettings>().RestingCostPerArea * this.world.Get<Vision.VisionSettings>().EyeUpkeep;
-        Assert.IsGreaterThan(3 * eye, upkeep(this.rules.NewClawStrength));
+        Assert.IsGreaterThan(2 * eye, upkeep(this.rules.NewClawStrength));
         Assert.IsGreaterThan(2.5f * upkeep(1), upkeep(2));
         Assert.IsGreaterThan(2 * upkeep(1, will: -100), upkeep(1, will: 100));
     }
@@ -165,6 +165,68 @@ public sealed class ClawTests
         Act(sabpole);
         Assert.IsGreaterThan(0, ClawOrgan.TakeExertion(new(this.world, sabpole.Body, [claw], sabpole)));
         Assert.AreEqual(0, ClawOrgan.TakeExertion(new(this.world, sabpole.Body, [claw], sabpole)));
+    }
+
+    [TestMethod]
+    public void MovingThemFasterCostsMoreAltogether()
+    {
+        float cost(int steps)
+        {
+            var sabpole = Add(Vector2.Zero, 100);
+            var claw = sabpole.Body.GetOrgan<ClawOrgan>()!;
+            var before = claw.Type.State.Single(state => state.Name == "lastExtension");
+
+            // All the way, in this many equal parts.
+            for (var i = 0; i < steps; i++)
+            {
+                before.Set(claw, 1 - (1f / steps));
+                Act(sabpole);
+            }
+
+            // So that there's nobody there for the next to hurt, which would cost it as well.
+            this.world.Grid.RemoveThing(sabpole);
+            return ClawOrgan.TakeExertion(new(this.world, sabpole.Body, [claw], sabpole));
+        }
+
+        Assert.AreEqual(4 * cost(4), cost(1), cost(1) * 0.01f);
+    }
+
+    [TestMethod]
+    public void HurtingCostsByHowMuchHealthItReallyTook()
+    {
+        var (attacker, victim) = (Add(Vector2.Zero, 100), Add(new(2, 0)));
+        var claw = attacker.Body.GetOrgan<ClawOrgan>()!;
+        float cost() => ClawOrgan.TakeExertion(new(this.world, attacker.Body, [claw], attacker)) * attacker.Area;
+
+        Act(attacker);
+        Assert.AreEqual(this.rules.ClawHarmCostPerArea * victim.Area * (1 - victim.Health), cost(), 0.0001f);
+        Assert.AreEqual(0, cost());
+
+        // Far more than enough to kill it only costs for what it had left.
+        var left = victim.Health;
+        Act(attacker, seconds: 1000);
+        Assert.IsTrue(victim.IsDead);
+        Assert.AreEqual(this.rules.ClawHarmCostPerArea * victim.Area * left, cost(), 0.0001f);
+    }
+
+    /// <summary>
+    /// Or there'd be nothing for a carnivore to gain by turning into a predator.
+    /// </summary>
+    [TestMethod]
+    public void KillingIsWorthMuchMoreThanItCostsAndThanFindingThemDead()
+    {
+        var meat = this.world.Get<Eating.MeatSettings>();
+        var (attacker, victim) = (Add(Vector2.Zero, 100), Add(new(2, 0)));
+        var starved = new Sabpole(this.world, new(new(new([])), this.world), 1, 0).LeaveCorpse();
+        var killed = victim.LeaveCorpse();
+        Assert.IsGreaterThan(2 * starved.Meat, killed.Meat);
+
+        Act(attacker, seconds: 1000);
+        var cost = ClawOrgan.TakeExertion(new(this.world, attacker.Body, [attacker.Body.GetOrgan<ClawOrgan>()!], attacker)) * attacker.Area;
+        var stomachful = meat.NewStomachSize * meat.StomachEnergy * attacker.Area;
+        Assert.IsGreaterThan(0, cost);
+        Assert.IsLessThan(stomachful / 10, cost);
+        Assert.IsGreaterThan(5 * meat.NewStomachSize * attacker.Area, killed.Meat * meat.MeatFilling * this.world.Rules.EnergyMultiplier);
     }
 
     [TestMethod]

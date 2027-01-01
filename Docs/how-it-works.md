@@ -105,7 +105,7 @@ These can be added:
 
 - **over time and now, like generations:** ages, energy, health, body, fin and tail sizes, neurons, connections, eyes, how long pregnancies take, and how
   much of what's changed in each sabpole's brain is really learned. Any type of organ can add more of these, with an `OrganMeasure`;
-- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time, with the one that sabpoles start with in the middle. Over time, it's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
+- **hues**, over time and now, both drawn in the hues themselves, ten degrees at a time, with most sabpoles near the middle. Hues go round in a circle, so which one's in the middle drifts along with the average, smoothed over about ten minutes (`HueMiddles`), and over time there's a scale at each end. That one's a rainbow, each hue going from black for none up to its full colour for the most sabpoles there have ever been of any one;
 - **what happens:** births, deaths and founders, life expectancy, causes of death, tries at mating and what came of them, and how many children each has in its
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
@@ -328,8 +328,8 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 **Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through, redder the richer it is and greyer the poorer (`HalfColourCorpseRichness`), without ever getting as red as can be, to cones as well as on screen. On screen the poorer ones are paler too. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
-**How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, and what's in its stomach doesn't count. All of
-that is halved by every `HalfCorpseStomach` of its stomach's size, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
+**How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 4 for one that died full. Most that die by themselves have run out of energy, so killing one that's healthy is worth about three times as much. What's in its stomach doesn't count. All of
+that is halved by every `HalfCorpseStomach` of its stomach's size, so a typical carnivore's is worth under a twentieth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -498,7 +498,7 @@ it's a cone that's as likely to be near the plants' green, meat's reddish brown 
 sabpole's own hue, nearly absolute for the first two and nearly relative to its own for the last (see Seeing). Near is only likelier: any hue and anything from
 absolute to relative is possible.
 
-**New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're half as likely as eyes to begin with.
+**New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're as likely as eyes to begin with.
 
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
@@ -719,7 +719,7 @@ for twice the storage (`StorageMass`). That makes it slower to get moving, stop 
 **A stomach** costs to have by how big it is, how fast it digests, and how good it is at eating meat, which costs as much as being good at eating plants does. Each goes up faster than evenly by itself.
 
 **Claws** cost much more than eyes, by how strong they are and how far they reach, each going up faster than evenly by itself. A claw that's half extended, as they are by default, costs a bit over half what it does fully extended, and a quarter of that when it's withdrawn (`ClawUpkeep` and
-`WithdrawnClawUpkeep`). Extending or withdrawing one costs as well, by how strong it is and how far it moves.
+`WithdrawnClawUpkeep`). Half extended, a new one costs a typical herbivore about a fifteenth of everything it spends. Extending or withdrawing one costs as well, by how strong it is and the square of how fast it moves (`ClawSpeedCostPerArea`), so a quick lunge costs much more than the same done slowly. So does doing any harm, by how much health it takes and how big whoever it takes it from is (`ClawHarmCostPerArea`): killing another its own size costs about a twentieth of what a stomachful of meat gives.
 
 **Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
@@ -799,7 +799,7 @@ circle that big round where it is on the skin:
 
 - **by how much of them is inside**, compared with how big they are, so it takes more to kill bigger ones;
 - **by how strong it is**, and how healthy its owner is;
-- **by the square of how far it's extended** (`ClawExtensionExponent`), as well as that making the circle bigger. So weak ones only scratch by default, and held out all the way they do much more than twice as much as half way;
+- **by the square of how far it's extended** (`ClawExtensionExponent`), as well as that making the circle bigger. So weak ones only scratch by default, and held out all the way they do much more than twice as much as half way. A new one held out all the way kills in a second or two of touching, and half way takes about half a minute;
 - **more while it's being extended, and less while it's being withdrawn.** Extending one all the way is worth `ClawLungeTime`, a second, of holding it there.
 
 For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do its own hurt anybody, since it's born touching its mother. There's nothing to stop claws hurting mates: keeping them in is up to evolution.

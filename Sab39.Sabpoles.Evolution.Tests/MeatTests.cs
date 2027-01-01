@@ -435,7 +435,7 @@ public sealed class MeatTests
         var carnivore = Create(stomach: 1);
         LiveFor(carnivore, 2);
         Assert.IsGreaterThan(0, carnivore.Body.Stomach!.Contents);
-        Assert.AreEqual((1 + (carnivore.Energy / usual)) * float.Exp2(-1 / this.rules.HalfCorpseStomach), carnivore.LeaveCorpse().Richness, 0.001f);
+        Assert.AreEqual((this.rules.CorpseRichness + (this.rules.CorpseEnergyRichness * carnivore.Energy / usual)) * float.Exp2(-1 / this.rules.HalfCorpseStomach), carnivore.LeaveCorpse().Richness, 0.001f);
     }
 
     [TestMethod]

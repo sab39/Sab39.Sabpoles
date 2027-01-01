@@ -26,6 +26,7 @@ All of this is Stuart's:
 - **There's meant to be pressure on carnivores to get worse at eating plants**, from that making digestion less efficient.
 - **Claws are meant to be useless without carnivores**, and too expensive for herbivores to keep. They're only for a carnivore to become a predator.
 - **Herbivores can evolve claws, but it isn't meant to pay** without the energy that meat gives, and being able to eat what they kill.
+- **Killing should be worth more than scavenging**, in principle at least, so that there's something to gain by turning into a predator. A claw no bigger than a new one, and no further out than it is by default, should definitely be selected against in herbivores without being a big deal for carnivores. Moving one costs by the square of how fast, and doing harm costs as well.
 - **Keeping claws in while mating** is for evolution to work out.
 - **Pain isn't meant to be something they get used to.**
 
@@ -58,10 +59,12 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 - Whether carnivores last beyond eight hours, and how many worlds keep them that long.
 - Why carnivores get through the crash in some worlds and not in others.
 - Whether eating whole meals before sleeping makes the crash worse, by using up corpses faster.
-- **Claws don't pay.** Hardly any carnivores have them, even in worlds where they're thriving, and making them stronger, longer and cheaper didn't help.
+- **Whether claws can pay.** Before kills were worth more than natural deaths and claws could kill quickly, carnivores had them no oftener than herbivores, 2 to 5% of either.
+- **Carnivores are short of finding meat, not of meat.** In four worlds at four hours they ate 5 to 22% of it, while 12 to 31% of them had empty stomachs. They were only within a new claw's reach of a herbivore 3 to 9% of the time they were awake.
 - **Eyes only sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species.
 - **Carnivores are no likelier than herbivores to be able to smell meat.**
 - **Nearly every world is down to one cluster by four hours**, so its species live in the same place.
+
 ## Provisional choices
 
 Claude's, to get something working, so they're open:

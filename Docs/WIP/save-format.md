@@ -188,6 +188,7 @@ What a sabpole was born as. Shortened too.
 - `agingEnergy`, from when aging went by how much was spent for each unit of body area, is read as `agingExertion`, divided by `energyPerArea`.
 - `corpseHalvingStomach`, `stomachSizeDistance` and `mostDistantStomach`, from when how big a stomach was counted for more, are ignored.
 - `vividCorpseRichness`, from when a corpse's colour was as strong as could be at that richness, is ignored.
+- `clawMovingCostPerArea`, from when moving a claw cost the same however fast it went, is ignored.
 - `dropHalvingPlantCover`, from before corpses counted towards it, is read as `dropHalvingCover`.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
 - `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.
