@@ -105,7 +105,7 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
 
     /// <summary>
     /// How ready the mother is to give birth to the child at the size it is now, from 0 if that would kill her to 1 if she'd be well
-    /// enough fed afterwards: see <see cref="ReproductionSettings.EnergyAfterBirth"/>. It only goes by how much energy she has.
+    /// enough fed afterwards: see <see cref="ReproductionSettings.EnergyAfterBirth"/>. It only goes by how much energy she has, what's in her stomach included: see <see cref="Sabpole.Reserves"/>.
     /// </summary>
     /// <remarks>
     /// That's how fast the child grows, as a fraction of full speed, so that it waits for her to eat rather than outgrowing what
@@ -117,8 +117,10 @@ public sealed class Pregnancy(World world, Phenotype child, float distance)
         var birth = (DeliveryCost * mother.CostFactor) + ChildCapacity;
         var enough = float.Min(birth + (rules.EnergyAfterBirth * mother.UsualCapacity), NearlyFull * mother.Capacity);
 
-        if (mother.Energy >= enough) return 1;
-        return mother.Energy <= birth ? 0 : (mother.Energy - birth) / (enough - birth);
+        var has = mother.Reserves;
+        if (has >= enough) return 1;
+
+        return has <= birth ? 0 : (has - birth) / (enough - birth);
     }
 
     /// <summary>

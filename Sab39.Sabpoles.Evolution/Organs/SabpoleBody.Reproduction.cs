@@ -56,14 +56,14 @@ public sealed partial class SabpoleBody
 
     /// <summary>
     /// How ready it is to father on contact, which is just the chance that it tries: how willing it is times
-    /// how full of energy it is, or 0 while it can't try at all, during the cooldown or while pregnant.
+    /// how full of energy it is, what's in its stomach included, or 0 while it can't try at all, during the cooldown or while pregnant.
     /// </summary>
-    public float ReadinessToFather => CanTryToFather ? WillingnessToFather * sabpole.EnergyFraction : 0;
+    public float ReadinessToFather => CanTryToFather ? WillingnessToFather * sabpole.ReserveFraction : 0;
 
     /// <summary>
     /// How ready it is to mother on contact, as for <see cref="ReadinessToFather"/>.
     /// </summary>
-    public float ReadinessToMother => CanTryToMother ? WillingnessToMother * sabpole.EnergyFraction : 0;
+    public float ReadinessToMother => CanTryToMother ? WillingnessToMother * sabpole.ReserveFraction : 0;
 
     // What it senses or feels of things that have just happened: 1 at the time, fading to 0.
 
@@ -99,7 +99,7 @@ public sealed partial class SabpoleBody
     private void CarryOn(float seconds)
     {
         // It waits while its mother's asleep.
-        if (Pregnancy is { } pregnancy && !sabpole.IsAsleep) sabpole.Pay(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole));
+        if (Pregnancy is { } pregnancy && !sabpole.IsAsleep) sabpole.PayForChild(EnergyUse.Pregnancy, pregnancy.Advance(seconds, sabpole));
 
         FatheringCooldown = float.Max(0, FatheringCooldown - seconds);
         MotheringCooldown = float.Max(0, MotheringCooldown - seconds);
@@ -194,7 +194,7 @@ public sealed partial class SabpoleBody
     /// <summary>
     /// The child, as big as it grew, with the energy its mother gives it. The mother pays the cost of
     /// birth, made dearer by her age and by how complex the child is, and then fills the child up, or
-    /// gives it all she has left if that isn't enough, which kills her unless there's something in her stomach. If the child is very different from her, not all of that
+    /// gives it all she has left if that isn't enough, which kills her. All of it comes out of her stomach first. If the child is very different from her, not all of that
     /// gets to it, or if it's different enough, none does, and it doesn't live.
     /// </summary>
     /// <returns>The child, and how much of the energy she gave it was lost.</returns>
@@ -205,7 +205,7 @@ public sealed partial class SabpoleBody
         FatheringCooldown = float.Max(FatheringCooldown, reproductionRules.CooldownAfterBirth);
         MotheringCooldown = reproductionRules.CooldownAfterBirth;
 
-        sabpole.Pay(EnergyUse.Birth, pregnancy.DeliveryCost);
+        sabpole.PayForChild(EnergyUse.Birth, pregnancy.DeliveryCost);
 
         var given = sabpole.GiveUp(pregnancy.ChildCapacity);
         sabpole.Mothered++;

@@ -3,7 +3,7 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Eating;
 
 /// <summary>
-/// How full of energy a sabpole is: -1 empty, 0 half full, 1 full.
+/// How full of energy a sabpole is, counting what's in its stomach: -1 empty, 0 half full, 1 full or more. See <see cref="Sabpole.ReserveFraction"/>.
 /// </summary>
 [Organ]
 public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<EnergyReceptor>, ISense
@@ -19,5 +19,5 @@ public sealed class EnergyReceptor(OrganContext context) : OrganBase<SabpoleBody
 
     public static EnergyReceptor Create(OrganContext context) => new(context);
 
-    public float Read(Sabpole sabpole) => (2 * sabpole.EnergyFraction) - 1;
+    public float Read(Sabpole sabpole) => (2 * sabpole.ReserveFraction) - 1;
 }

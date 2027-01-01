@@ -581,7 +581,7 @@ find out.
 
 **Mating.** "Willingness to father" and "willingness to mother" are network outputs, present at all
 times. When two creatures collide, each one might try to mate, in either role or both, which costs energy. The
-chance for each role is its willingness times how full of energy it is, so a hungry one is less likely to try but still can. It's put off mothering as often as the two
+chance for each role is its willingness times how full of energy it is, so a hungry one is less likely to try but still can. Here and for having children, and in its own sense of how much energy it has, what's in its stomach counts as energy, since it will be before long. It's put off mothering as often as the two
 would be infertile (`DistantMotheringReluctance`), so it tries less with those very different from it. If both try, and between them they make a complementary mother-father pair, the
 mother becomes pregnant. Nothing mates until it's full grown (within 5% of its adult size), and an
 adult bumping into a juvenile doesn't try either. Neither role can be tried while pregnant. After trying to father, a
@@ -598,7 +598,7 @@ cone, each claw, and having fins, a tail and a stomach, though ones smaller than
 that time, as long as its mother has the energy.
 
 **It waits for food.** It's born once it's done growing and its mother has enough energy to fill it and still be at least half full herself afterwards (`EnergyAfterBirth`), or is nearly as full as she can
-get. Only how much energy she has matters, not whether she's on a plant. The child also only grows at full speed while she'd have that much left after giving birth to it at the size it is now. With less it grows slower, and with only
+get. Only how much energy she has matters, what's in her stomach included, not whether she's on a plant. The child also only grows at full speed while she'd have that much left after giving birth to it at the size it is now. With less it grows slower, and with only
 just enough for the birth or less, not at all, so it doesn't outgrow what she can afford.
 
 She can't hold it back for ever. `PregnancyPatienceFraction` is how much longer than it should take she can make it last: at 1, up to exactly twice as long. The least the child can have
@@ -616,6 +616,8 @@ Giving birth costs her more on top, in proportion to the child's size, plus a se
 way, which builds up as the child grows. Then she fills the newborn with energy, or gives it all she has left if that isn't enough, which kills her. A child
 nearly as big as its mother, as many founders' are, takes more than she could hold if she weren't pregnant, so
 she only survives it if she eats while she's carrying it, and there's pressure to be born smaller.
+
+**A stomach pays for children.** Everything that carrying a child, giving birth to it and filling it with energy take comes straight out of its mother's stomach while there's anything in that, on top of what she's digesting anyway.
 
 **Children very different from their mother are born weaker.** She gives as much as ever, but the child gets less of it the more different they are, by twice the average
 difference (`DistantChildWeakness`). So at a tenth different it gets 80%, and from half different on it gets nothing and doesn't live. What it doesn't get becomes nourishment

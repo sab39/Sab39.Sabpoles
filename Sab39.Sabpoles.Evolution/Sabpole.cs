@@ -249,6 +249,18 @@ public sealed class Sabpole : IMover
     public float EnergyFraction => float.Clamp(Energy / Capacity, 0, 1);
 
     /// <summary>
+    /// How much energy it has to draw on: what it has now, and what it would get from everything in its stomach.
+    /// </summary>
+    public float Reserves => Energy + stomachEnergy;
+
+    private float stomachEnergy => Body.Stomach?.GetEnergy(this) ?? 0;
+
+    /// <summary>
+    /// <see cref="Reserves"/> as a fraction of capacity, but never more than 1. That's what breeding goes by, and how much energy it feels it has, since one with a full stomach has plenty however little of it has turned into energy yet.
+    /// </summary>
+    public float ReserveFraction => float.Clamp(Reserves / Capacity, 0, 1);
+
+    /// <summary>
     /// Whether it's run out of energy or health.
     /// </summary>
     /// <remarks>
@@ -310,7 +322,7 @@ public sealed class Sabpole : IMover
     /// So that those with plenty to live on, such as carnivores that have just eaten, don't grow old so fast for spending more. They do when they're hungry.
     /// </remarks>
     private float exertionCapacity
-        => UsualCapacity + (Body.Stomach is { } stomach ? stomach.GetEnergy(this) : 0);
+        => UsualCapacity + stomachEnergy;
 
     /// <summary>
     /// The healthiest it can be: 1 at birth, falling towards 0 as it ages.
@@ -394,6 +406,15 @@ public sealed class Sabpole : IMover
     }
 
     /// <summary>
+    /// The same, for what having a child costs, which comes straight out of its stomach as long as there's anything in that. So that's on top of what it digests anyway, and doesn't leave it with any less energy.
+    /// </summary>
+    internal void PayForChild(EnergyUse use, float cost)
+    {
+        Pay(use, cost);
+        Body.Stomach?.Digest(this, cost * CostFactor);
+    }
+
+    /// <summary>
     /// How much it's spent so far this time it's lived, which is only for working out how fast it heals.
     /// </summary>
     private float spentLiving;
@@ -458,13 +479,14 @@ public sealed class Sabpole : IMover
     }
 
     /// <summary>
-    /// Hands over energy, whatever its age. Never more than it has, or dying of that would make energy out of nothing.
+    /// Hands over energy, whatever its age, straight out of its stomach as far as there's enough in that. Never more than it has altogether, or dying of that would make energy out of nothing.
     /// </summary>
     /// <returns>How much it gave.</returns>
     internal float GiveUp(float energy)
     {
-        var given = float.Clamp(Energy, 0, energy);
+        var given = float.Clamp(Reserves, 0, energy);
         Energy -= given;
+        Body.Stomach?.Digest(this, given);
         KeepAlive();
 
         return given;

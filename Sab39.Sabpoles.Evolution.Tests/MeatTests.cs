@@ -173,6 +173,45 @@ public sealed class MeatTests
     }
 
     [TestMethod]
+    public void BreedingCountsWhatIsInTheStomachAsEnergy()
+    {
+        Sabpole create(float contents)
+        {
+            var sabpole = Create(stomach: 1, energy: 0.3f);
+            sabpole.Body.Stomach!.Fill(contents);
+            sabpole.Body.Conceive(Founders.Create(this.world, new(1)), 0);
+            sabpole.Body.Pregnancy!.Restore(1, 0.1f);
+            sabpole.Think(Step);
+
+            return sabpole;
+        }
+
+        var (hungry, full) = (create(0), create(3));
+        Assert.AreEqual(hungry.EnergyFraction, full.EnergyFraction, 0.001f);
+        Assert.AreEqual(hungry.EnergyFraction, hungry.ReserveFraction);
+        Assert.AreEqual(1, full.ReserveFraction);
+        Assert.AreEqual(0, hungry.Body.Pregnancy!.GetReadiness(hungry));
+        Assert.AreEqual(1, full.Body.Pregnancy!.GetReadiness(full));
+
+        // It costs as much, but out of its stomach.
+        var (energy, contents) = (full.Energy, full.Body.Stomach!.Contents);
+        full.PayForChild(EnergyUse.Pregnancy, 0.1f);
+        Assert.AreEqual(energy, full.Energy, 0.001f);
+        Assert.IsLessThan(contents, full.Body.Stomach.Contents);
+        Assert.AreEqual(0.2f, full.GiveUp(0.2f), 0.001f);
+        Assert.AreEqual(energy, full.Energy, 0.001f);
+
+        hungry.PayForChild(EnergyUse.Pregnancy, 0.1f);
+        Assert.AreEqual(0.2f, hungry.Energy, 0.01f);
+
+        // Never more than there is altogether.
+        Assert.AreEqual(hungry.Energy, hungry.GiveUp(5), 0.001f);
+        Assert.IsTrue(hungry.IsDead);
+        var all = full.Reserves;
+        Assert.AreEqual(all, full.GiveUp(100), 0.01f);
+    }
+
+    [TestMethod]
     public void StomachsLeaveAsMuchRoomForEnergyAsEver()
     {
         var (without, with) = (Create(stomach: null), Create(stomach: 1));
