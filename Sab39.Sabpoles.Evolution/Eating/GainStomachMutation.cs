@@ -24,6 +24,11 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
     /// </summary>
     public BlankWires Wires { get; } = wires;
 
+    /// <summary>
+    /// Nothing without a stomach that works, so one that's dormant or lost makes no difference.
+    /// </summary>
+    public override float GetDistanceIn(Phenotype sabpole) => sabpole.Body.Stomach is null ? 0 : Distance;
+
     private const float StartingSize = 0.3f;
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)

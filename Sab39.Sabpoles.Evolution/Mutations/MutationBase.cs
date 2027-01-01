@@ -30,9 +30,12 @@ public abstract class MutationBase<TOrgan>(MutationOrigin origin)
     [JsonIgnore]
     public float HueShift => Origin.HueShift;
 
-    /// <inheritdoc cref="IMutation.DistanceFactor"/>
+    /// <inheritdoc cref="IMutation.Distance"/>
     [JsonIgnore]
-    public float DistanceFactor => Origin.DistanceFactor;
+    public float Distance => Origin.Distance;
+
+    /// <inheritdoc cref="IMutation.GetDistanceIn"/>
+    public virtual float GetDistanceIn(Phenotype sabpole) => Distance;
 
     /// <inheritdoc cref="IMutation.Sequence"/>
     [JsonIgnore]

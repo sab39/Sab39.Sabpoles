@@ -35,13 +35,21 @@ public sealed class MutationContext(IMutationType type, World world, Phenotype s
     public ImmutableArray<MutationId> AddedBy => Sabpole.Body.GetAddedBy(Organ.Id);
 
     /// <summary>
-    /// What a new mutation has from happening here and now, with an ID, hue shift and distance factor of its own.
+    /// What a new mutation has from happening here and now, with an ID, hue shift and distance of its own.
     /// </summary>
-    public MutationOrigin CreateOrigin()
-        => new(
+    /// <param name="distanceWeight">
+    /// How much this one counts for, give or take a little, and how much it usually changes hue, compared with an ordinary mutation. Without it, that's what's usual for its type:
+    /// <see cref="IMutationType.DistanceWeight"/>.
+    /// </param>
+    public MutationOrigin CreateOrigin(float? distanceWeight = null)
+    {
+        var weight = distanceWeight ?? Type.DistanceWeight;
+
+        return new(
             MutationId.Create(Random),
             Sabpole.Mutations.NextSequence,
-            Hues.RandomShift(Random) * Type.DistanceWeight,
-            float.Exp(Random.NextGaussian() * World.Get<InheritanceSettings>().MutationDistanceSpread),
+            Hues.RandomShift(Random) * weight,
+            weight * float.Exp(Random.NextGaussian() * World.Get<InheritanceSettings>().MutationDistanceSpread),
             Organ.Id);
+    }
 }

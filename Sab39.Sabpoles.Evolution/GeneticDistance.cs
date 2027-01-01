@@ -9,11 +9,12 @@ namespace Sab39.Sabpoles.Evolution;
 /// How genetically different two sabpoles are: 0 for the same, with no limit to how much it can be.
 /// </summary>
 /// <remarks>
-/// Mostly that's by which mutations only one of them has, added up. Each type of mutation counts for its own amount
-/// (<see cref="IMutationType.DistanceWeight"/>), give or take a little for each mutation (<see cref="IMutation.DistanceFactor"/>).
+/// Mostly that's by which mutations only one of them has, added up. Each mutation counts for its own amount (<see cref="IMutation.Distance"/>), which can go by
+/// the sabpole that has it (<see cref="IMutation.GetDistanceIn"/>). One that both have counts for the difference between what it does in each, which is usually none.
 ///
 /// The values of genes that both have count a little too, by how far apart they are on average. An average rather than adding up, because otherwise the more
-/// there is to sabpoles, the more they'd differ just by drifting. It's the values they were born with, so what they've learned makes no difference.
+/// there is to sabpoles, the more they'd differ just by drifting. It's the values they were born with, so what they've learned makes no difference. Those of an organ that's
+/// useless in either don't count, as if it weren't there.
 /// </remarks>
 public static class GeneticDistance
 {
@@ -21,21 +22,38 @@ public static class GeneticDistance
     {
         var rules = world.Get<InheritanceSettings>();
 
-        var mutations = 0f;
-        foreach (var mutation in first.Mutations.GetDifferences(second.Mutations)) mutations += mutation.Type.DistanceWeight * mutation.DistanceFactor;
-
-        return (mutations * rules.MutationDistance) + (GetGeneDifference(first, second, world) * rules.GeneDistance);
+        return (GetMutationDifference(first, second) * rules.MutationDistance) + (GetGeneDifference(first, second, world) * rules.GeneDistance);
     }
 
     /// <summary>
-    /// How different the genes that both have are on average, from 0 to 1.
+    /// How much more each mutation counts for in one than in the other, added up. It counts for nothing in one that doesn't have it.
+    /// </summary>
+    private static float GetMutationDifference(Phenotype first, Phenotype second)
+    {
+        var total = 0f;
+        foreach (var mutation in first.Mutations.Mutations)
+        {
+            var inSecond = second.Mutations.Contains(mutation.Id) ? mutation.GetDistanceIn(second) : 0;
+            total += float.Abs(mutation.GetDistanceIn(first) - inSecond);
+        }
+
+        foreach (var mutation in second.Mutations.Mutations)
+        {
+            if (!first.Mutations.Contains(mutation.Id)) total += mutation.GetDistanceIn(second);
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// How different the genes that both have are on average, from 0 to 1, leaving out those of anything that's useless in either.
     /// </summary>
     private static float GetGeneDifference(Phenotype first, Phenotype second, World world)
     {
         var (total, count) = (0f, 0);
         foreach (var organ in first.Body.GetOrgans<IOrgan>().Prepend(first.Body))
         {
-            if (organ.Type.Genes.Count == 0 || second.Body.Find(organ.Id) is null) continue;
+            if (organ.Type.Genes.Count == 0 || organ.IsUseless || second.Body.Find(organ.Id) is not { IsUseless: false }) continue;
 
             foreach (var type in organ.Type.Genes)
             {

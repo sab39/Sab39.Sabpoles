@@ -34,12 +34,6 @@ public sealed class MutationSet(IEnumerable<IMutation> mutations)
     public bool Contains(MutationId id) => this.ids.Contains(id);
 
     /// <summary>
-    /// The mutations that only one of two sets has.
-    /// </summary>
-    public IEnumerable<IMutation> GetDifferences(MutationSet other)
-        => Mutations.Where(mutation => !other.Contains(mutation.Id)).Concat(other.Mutations.Where(mutation => !Contains(mutation.Id)));
-
-    /// <summary>
     /// The mutations a child inherits: all that its parents share, and each that only one of them has half the time.
     /// </summary>
     /// <remarks>

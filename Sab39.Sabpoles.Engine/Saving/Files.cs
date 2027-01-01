@@ -259,7 +259,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 16;
+    public const int Format = 17;
 
     /// <summary>
     /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.

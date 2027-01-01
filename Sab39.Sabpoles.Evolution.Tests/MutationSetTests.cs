@@ -79,16 +79,5 @@ public sealed class MutationSetTests
         Assert.AreEqual(0, new MutationSet([]).NextSequence);
     }
 
-    [TestMethod]
-    public void DifferencesAreWhatOnlyOneOfThemHas()
-    {
-        MutationSet first = new([new TestMutation("a"), new TestMutation("b"), new TestMutation("c")]);
-        MutationSet second = new([new TestMutation("c"), new TestMutation("d")]);
-
-        CollectionAssert.AreEquivalent(new[] { "a", "b", "d" }, first.GetDifferences(second).Select(mutation => mutation.Id.Value).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "a", "b", "d" }, second.GetDifferences(first).Select(mutation => mutation.Id.Value).ToArray());
-        Assert.IsEmpty(first.GetDifferences(first));
-    }
-
     private static string[] GetIds(MutationSet mutations) => [.. mutations.Mutations.Select(mutation => mutation.Id.Value)];
 }

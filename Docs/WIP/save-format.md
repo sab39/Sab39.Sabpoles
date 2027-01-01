@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 16, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 17, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
@@ -40,13 +40,13 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 16,
+  "format": 17,
   "mutations": [
     { "type": "Founder" },
     {
       "type": "GainConnection",
       "connection": { "target": "eat", "weight": 0.08 },
-      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "distanceFactor": 0.93, "organ": "food" }
+      "origin": { "id": "sqmjxycp", "sequence": 12, "hueShift": -4.1, "distance": 0.47, "organ": "food" }
     }
   ],
   "types": ["FormAddingNeuron", "GainConnection", "..."]
@@ -68,7 +68,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 16,
+  "format": 17,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
@@ -90,7 +90,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 16,
+  "format": 17,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
@@ -137,7 +137,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 16,
+  "format": 17,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
@@ -204,7 +204,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 16,
+  "format": 17,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

@@ -16,7 +16,7 @@ public sealed class TestMutation(MutationId id, Action<IOrgan, BodyBuilder>? app
 
     public float HueShift { get; init; }
 
-    public float DistanceFactor { get; init; } = 1;
+    public float Distance { get; init; } = 1;
 
     public int Sequence { get; init; }
 

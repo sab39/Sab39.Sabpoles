@@ -156,7 +156,7 @@ public sealed class SavingTests
 
         const string moved = "sabpoles/zzzzzzzz";
         const string mutation = """
-            { "type": "GainConnection", "connection": { "target": "eat", "weight": 0.5 }, "origin": { "id": "abcdefgh", "sequence": 99, "hueShift": 1, "distanceFactor": 1.1, "organ": "bump" } }
+            { "type": "GainConnection", "connection": { "target": "eat", "weight": 0.5 }, "origin": { "id": "abcdefgh", "sequence": 99, "hueShift": 1, "distance": 0.55, "organ": "bump" } }
             """;
         var newGenome = genome.Value.Replace("\"founder\"", "\"founder\", \"abcdefgh\"")
             .Replace("\"genes\": {", "\"genes\": { \"bump->eat\": { \"weight\": { \"value\": 0.5 }, \"plasticity\": { \"value\": 0.1 } },");
@@ -168,7 +168,7 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 16, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 17, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
         var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");

@@ -23,7 +23,8 @@ public sealed class InheritanceSettings
     public float MutationDistance { get; set; } = 0.01f;
 
     /// <summary>
-    /// How much each mutation varies in how much it counts for, whatever its type: the standard deviation of the log of what that's multiplied by.
+    /// How much each mutation varies in how much it counts for, whatever its type: the standard deviation of the log of what that's multiplied by. It only
+    /// makes a difference to new ones.
     /// </summary>
     [Rule("Mating")]
     public float MutationDistanceSpread { get; set; } = 0.2f;

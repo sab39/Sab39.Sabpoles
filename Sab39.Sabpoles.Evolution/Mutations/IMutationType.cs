@@ -19,11 +19,12 @@ public interface IMutationType : IEntityType<IMutation, IMutationType>
     float Likelihood => 0;
 
     /// <summary>
-    /// How much a mutation of this type counts towards how genetically different two sabpoles are if only one of them has it, compared with others: see
-    /// <see cref="GeneticDistance"/>. It usually changes hue by as many times more or less than others, too: see <see cref="Hues.ShiftSize"/>.
+    /// How much a new mutation of this type usually counts towards how genetically different two sabpoles are if only one of them has it, compared with others: see
+    /// <see cref="IMutation.Distance"/>. It usually changes hue by as many times more or less than others, too: see <see cref="Hues.ShiftSize"/>.
     /// </summary>
     /// <remarks>
-    /// The same number for both, so that sabpoles look about as different as they are.
+    /// The same number for both, so that sabpoles look about as different as they are. A type can give any one mutation another instead, by
+    /// <see cref="MutationContext.CreateOrigin"/>.
     /// </remarks>
     float DistanceWeight => 1;
 

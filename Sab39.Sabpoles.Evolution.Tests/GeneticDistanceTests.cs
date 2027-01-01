@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
@@ -32,16 +33,66 @@ public sealed class GeneticDistanceTests
         TestMutation shared = new("shared");
 
         Assert.AreEqual(0.03f, GetDistance(Create(1, shared, new("a"), new("b")), Create(1, shared, new("c"))), Tolerance);
-        Assert.AreEqual(0.02f, GetDistance(Create(1), Create(1, new TestMutation("a") { DistanceFactor = 2 })), Tolerance);
+        Assert.AreEqual(0.02f, GetDistance(Create(1), Create(1, new TestMutation("a") { Distance = 2 })), Tolerance);
     }
 
     [TestMethod]
     public void SomeTypesCountForMore()
     {
+        var world = Settings.CreateWorld();
+        world.Get<InheritanceSettings>().MutationDistanceSpread = 0;
         var plain = Create(1);
-        MutationOrigin origin = new("fins", 0, 0, 1, SabpoleBody.UniqueId);
 
-        Assert.AreEqual(0.03f, GetDistance(plain, plain.With(new GainFinsMutation(origin, BlankWires.None))), Tolerance);
+        MutationContext context = new(MutationType<GainFinsMutation>.Instance, world, plain, plain.Body, new Random(1));
+        Assert.AreEqual(0.03f, GetDistance(plain, plain.With(new GainFinsMutation(context.CreateOrigin(), BlankWires.None))), Tolerance);
+    }
+
+    [TestMethod]
+    public void OneMutationCanCountForMoreThanIsUsualForItsType()
+    {
+        var plain = Create(1);
+        MutationOrigin create(float? distanceWeight)
+            => new MutationContext(MutationType<GainFinsMutation>.Instance, TestWorld.Default, plain, plain.Body, new Random(1)).CreateOrigin(distanceWeight);
+
+        var usual = create(null);
+        var doubled = create(6);
+
+        // Hue goes by the same number.
+        Assert.AreEqual(2 * usual.Distance, doubled.Distance, Tolerance);
+        Assert.AreEqual(2 * usual.HueShift, doubled.HueShift, Tolerance);
+        Assert.AreEqual(0, create(0).Distance);
+    }
+
+    /// <summary>
+    /// The same sabpole with its stomach a different size.
+    /// </summary>
+    private static Phenotype WithStomach(Phenotype sabpole, float size)
+        => new(new(sabpole.Mutations, new Dictionary<GeneId, Gene>(sabpole.Genome.Genes) { [new(StomachOrgan.UniqueId, nameof(StomachOrgan.Size))] = new(size) }), TestWorld.Default);
+
+    [TestMethod]
+    public void DormantOrLostStomachsMakeNoDifference()
+    {
+        Random random = new(1);
+        var never = Create(1);
+        var gained = never.Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
+        var (working, dormant) = (WithStomach(gained, 0.5f), WithStomach(gained, 0.2f));
+
+        // With a stomach of its own, from a different mutation.
+        var separate = WithStomach(Create(2, new TestMutation("a")).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), 0.4f);
+
+        Phenotype[] withoutOne = [dormant, working.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random), dormant.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random)];
+        foreach (var sabpole in withoutOne)
+        {
+            Assert.AreEqual(0, GetDistance(never, sabpole));
+            foreach (var other in new[] { working, separate, dormant, Create(3, new TestMutation("b")) })
+            {
+                Assert.AreEqual(GetDistance(never, other), GetDistance(sabpole, other), Tolerance);
+            }
+        }
+
+        // One that works still counts, even compared with one that has the same mutation.
+        Assert.IsGreaterThan(0.015f, GetDistance(never, working));
+        Assert.IsGreaterThan(0.015f, GetDistance(dormant, working));
     }
 
     [TestMethod]

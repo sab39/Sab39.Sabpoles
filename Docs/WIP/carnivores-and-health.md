@@ -23,15 +23,16 @@ All of this is Stuart's:
 
 ## What worlds do with it
 
-From four worlds with each of three sets of settings, for two and a half hours or more: the defaults, a sharper fertility cut-off (`FertilitySteepness` of 8) and scarcer energy (`EnergyMultiplier` of 0.15). They came out much the same as each other. They're from just before losing a blank connection
+From four worlds with each of three sets of settings, for four hours: the defaults, a sharper fertility cut-off (`FertilitySteepness` of 8) and scarcer energy (`EnergyMultiplier` of 0.15). They came out much the same as each other. They're from just before losing a blank connection
 became a type of mutation of its own, and before scents and neurons counted for more towards genetic distance. Diets go by what each has lived on: carnivores have got at least half of their energy from meat, and herbivores less than a tenth.
 
-- **Nearly everybody ends up with a stomach, working or dormant**: 95% or more of them. Between 6 and 35% are dormant in most worlds, and 58% in one.
-- **About 30 to 50% are carnivores, 20 to 40% omnivores and 15 to 45% herbivores**, by two and a half hours.
-- **Nothing's splitting into two species by diet.** Carnivores are as fertile with herbivores as either are among themselves, and about as good at eating plants. When there were two genetic groups, they didn't go with diet.
-- **Stomachs don't go all the way.** Working ones average about 0.38 at one hour and 0.35 to 0.41 from then on. Under 20% are over 0.45, and hardly any reach 0.6.
-- **Hardly any have claws**, 0 to 5% of carnivores, no stronger than new ones, and none of those worlds had anybody killed by them.
-- **They don't crash**, and only one or two went over 600 sabpoles for a while. Most have fins, a tail and three connected neurons by the third hour, as they did before.
+- **Nothing's splitting into two species by diet.** At four hours, 24 to 47% are carnivores, 21 to 36% omnivores and 23 to 50% herbivores. Carnivores are as fertile with herbivores as either are among themselves, and about as good at eating plants.
+- **Two worlds of the twelve had two genetic groups at the end**, and had for over an hour, one with each of the changed settings. Those had two separate clusters as well for most of that time, and the groups didn't go with diet.
+- **Stomachs don't go all the way.** Working ones average about 0.38 at one hour, and then shrink a little, to 0.34 to 0.37 by four. Hardly any ever reach 0.6.
+- **Nearly everybody has a stomach, working or dormant**: 95% or more of them by two hours. 52 to 84% have one that works at four.
+- **Claws come to nothing.** 0 to 5% of carnivores have any, no stronger than new ones, and one sabpole was killed by them in about 149,000 deaths.
+- **They don't boom or crash**: they stay between about 160 and 760 sabpoles. About nine in ten have fins, a tail and three connected neurons by four hours.
+- **Eyes are usually on under 12%, but two worlds had them on over half.**
 
 From one hour each, four worlds at a time, before stomachs could be dormant:
 

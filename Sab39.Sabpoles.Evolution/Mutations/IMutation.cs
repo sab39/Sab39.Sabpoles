@@ -20,10 +20,19 @@ public interface IMutation : IEntity<IMutation, IMutationType>
     float HueShift => 0;
 
     /// <summary>
-    /// How many times as much as usual for its type this counts towards how genetically different two sabpoles are if only one of them has it: see
-    /// <see cref="GeneticDistance"/>.
+    /// How much this counts towards how genetically different two sabpoles are if only one of them has it, compared with an ordinary mutation: see
+    /// <see cref="GeneticDistance"/>. It's settled when the mutation happens, and never changes.
     /// </summary>
-    float DistanceFactor => 1;
+    float Distance => 1;
+
+    /// <summary>
+    /// How much this counts for in one sabpole in particular, which has it: <see cref="Distance"/>, unless it goes by what else there is to the sabpole.
+    /// </summary>
+    /// <remarks>
+    /// If this is 0, that sabpole is no different for having it. Two that both have it differ by however much more it counts for in one than in the other.
+    /// It can only go by what never changes once the sabpole's born, since how different two are is only worked out once.
+    /// </remarks>
+    float GetDistanceIn(Phenotype sabpole) => Distance;
 
     /// <summary>
     /// Where this comes in the order mutations are applied in: after every other mutation that the sabpole it first happened to had already.

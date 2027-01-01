@@ -94,7 +94,9 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
 - **Mutations are saved by serializing them as they are.** So each has one constructor, which takes its `MutationOrigin` and whatever else there is to it, and a public property for
   each of those. Anything random is picked in `Create`.
-- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees, times `DistanceWeight` for a mutation's.
+- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees, times its distance weight for a mutation's.
+- **How much a mutation counts towards genetic distance is settled when it's created**, and it keeps that as its `Distance`. By default it's its type's `DistanceWeight`, give or take a little, but a type can give any one mutation a weight of its own by passing it to `CreateOrigin`.
+- **It can count for something else in a particular sabpole**, by `GetDistanceIn`, which is given the `Phenotype` that has it. That a dormant stomach counts as never having had one is Stuart's. That a lost one does too was Claude's choice, as was leaving out the genes of every useless organ. Hue doesn't go by any of this: a dormant stomach's mutation still shifts it.
 - What a sabpole is born as, genome and body, is its `Phenotype`. What organs can do, sense and cost is up to them: see "Organs" in `Docs/how-it-works.md`.
 - **What new organs' genes start as** can go by the world's settings, through `BodyBuilder.World`. Nothing else that a mutation does can, since it has to do the same wherever it ends up.
 - **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
