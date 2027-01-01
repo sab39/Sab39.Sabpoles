@@ -7,7 +7,7 @@ namespace Sab39.Sabpoles.Evolution.Eating;
 /// What it takes to eat meat. That fills it, and it gets energy out of that over time.
 /// </summary>
 /// <remarks>
-/// It takes up room that could have held energy: see <see cref="SabpoleBody.GetStorage"/>. Eating itself is up to the body, since that's the same mouth as for plants.
+/// It takes up room that could have held energy, and gets in the way of eating plants: see <see cref="SabpoleBody.GetStorage"/> and <see cref="SabpoleBody.PlantEatingSpeed"/>. Eating itself is up to the body, since that's the same mouth as for plants.
 /// </remarks>
 [Organ]
 public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(context), IOrgan<StomachOrgan>, IActiveOrgan
@@ -22,7 +22,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// How big it is, for the size of its sabpole.
     /// </summary>
-    [Gene(Min = Smallest, Max = 2, DriftSize = 0.05f)]
+    [Gene(Min = Smallest, Max = 1.5f, DriftSize = 0.05f)]
     public Gene Size { get; private init; }
 
     public const float Smallest = 0.1f;

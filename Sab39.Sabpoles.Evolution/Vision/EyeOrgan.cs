@@ -28,7 +28,7 @@ public sealed class EyeOrgan(OrganContext context) : OrganBase<SabpoleBody>(cont
     /// <summary>
     /// How far it can see, in world units.
     /// </summary>
-    [Gene(Min = 5, Max = 100, DriftSize = 2)]
+    [Gene(Min = 5, Max = 150, DriftSize = 2)]
     public Gene Range { get; private init; }
 
     /// <summary>

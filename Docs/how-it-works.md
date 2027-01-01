@@ -323,7 +323,7 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
   completely bare ground, or 5 where there's half what they need. Growing back starts it again.
 - **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
-**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through. It decays evenly over `CorpseDecayTime`, two minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
+**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. What there is to get out of it is its area times its richness, which stays the same as it shrinks. To begin with that comes to `CorpseSustenance` times the energy it could hold when it wasn't pregnant, and
 `CorpseEnergySustenance` for each unit it still had. So one that was well fed is worth twice as much as one that starved, and one that can't hold much, as those with stomachs can't, isn't worth much. What's in its stomach doesn't count.
 
@@ -769,6 +769,7 @@ down to almost nothing goes. A dying plant gives energy in proportion to how fre
 
 - **Meat goes into the stomach**, by the area eaten times the corpse's richness, until that's full. Then it's digested over time, as long as there's room for the energy. `EnergyMultiplier` applies to that as it does to plants.
 - **Being good at eating plants makes digestion less efficient:** every `DigestionHalvingPlantEating` of plant-eating efficiency halves what it gives.
+- **A stomach gets in the way of eating plants:** every `PlantEatingHalvingStomach` of its size halves how fast its sabpole can. So it does more harm than good to one that doesn't use it.
 - **A stomach leaves less room for energy**, by `StomachStorageShare` for one of size 1, and more or less in proportion. The extra a pregnant mother can hold stays the same.
 - **It's heavy when it's full**, by `FullStomachMass` for one of size 1.
 - **There's only one mouth**, and one willingness to eat. It eats any meat it can first, and plants with whatever time that leaves.
@@ -803,7 +804,7 @@ how it's inherited: a child's cone hue shifts by that much of the way its own hu
 **Which way what it sees is** goes to the brain as well: the average way to everything in view, by how strongly the eye's rods and cones respond to each thing between them. It's by the way the sabpole is facing, not the way the eye is: 0 straight ahead, up to
 1 clockwise and down to -1 anticlockwise for right behind. It's 0 when there's nothing to see.
 
-Range is capped at 100, since everything in range has to be looked at. How far an eye sees makes no difference to what it costs.
+Range is capped at 150, and a new eye's is 80, since everything in range has to be looked at. How far an eye sees makes no difference to what it costs.
 
 **Smelling.** There are four senses of smell, each an organ that has to evolve. Each has a receptor for how strong the smell is, from 0 to 1, and one for which way it's coming from, in the same way as for eyes:
 

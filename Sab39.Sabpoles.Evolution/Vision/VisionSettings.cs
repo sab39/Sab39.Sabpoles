@@ -84,7 +84,7 @@ public sealed class VisionSettings
     /// The <see cref="EyeOrgan.Range"/> of a newly evolved eye.
     /// </summary>
     [Rule("New eyes")]
-    public float NewEyeRange { get; set; } = 40;
+    public float NewEyeRange { get; set; } = 80;
 
     /// <summary>
     /// Every dimorphism gene of a newly evolved eye or cone.

@@ -26,7 +26,7 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
 
 - change what kind a neuron is.
 
-## Eyes
+## Eyes and scents
 
 - **Rods see further.** Rods have a longer range than cones for the same cost, which gives them some
   evolutionary value of their own.
@@ -38,6 +38,7 @@ What's built is in `Docs/how-it-works.md`. The possible mutations to the structu
   start low. How much of a head start it gets is part of the data, down to none at all, to see what
   can evolve from there.
 - **Maybe stronger signals.** What eyes see got much weaker when they started going by how big things look. We might want to bump the signal up, so that it averages out closer to what it was before.
+- **Scents that are more like real ones**, for some time later. They'd have some of the downsides of actual scent, such as a delay, and getting less accurate over time and with distance, so that how precise eyes are has value of its own.
 - **Detecting patterns.** Once creatures can have patterns (spots and stripes, in `sabpoles.md`),
   eyes should be able to evolve the ability to detect them, and to perceive several colours on one
   creature.

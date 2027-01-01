@@ -6,6 +6,12 @@ namespace Sab39.Sabpoles.Evolution.Organs;
 // Eating.
 public sealed partial class SabpoleBody
 {
+    /// <summary>
+    /// How much plant it can really eat a second: its <see cref="PlantEatingEfficiency"/>, less for having a stomach. Only for one that's been born.
+    /// </summary>
+    public float PlantEatingSpeed
+        => Stomach is { } stomach ? PlantEatingEfficiency.Value * float.Exp2(-stomach.Size.Value / sabpole.World.Get<MeatSettings>().PlantEatingHalvingStomach) : PlantEatingEfficiency.Value;
+
     public float WillingnessToEat => GetWillingness(EatEffector.UniqueId);
 
     // Every willingness is a signal from -1 to 1 read as 0 to 1, so an effector at rest is an
@@ -82,7 +88,7 @@ public sealed partial class SabpoleBody
         var meatOverlap = 0f;
         foreach (var (corpse, distance) in corpses) meatOverlap += Circle.Overlap(sabpole.Radius, corpse.Radius, distance);
 
-        var (forPlants, forMeat) = (PlantEatingEfficiency.Value, stomach.MeatEatingEfficiency.Value * stomach.GetDigestionEfficiency(sabpole));
+        var (forPlants, forMeat) = (PlantEatingSpeed, stomach.MeatEatingEfficiency.Value * stomach.GetDigestionEfficiency(sabpole));
         return float.Min(1, ((plantOverlap * forPlants) + (meatOverlap * forMeat)) / (float.Max(forPlants, forMeat) * sabpole.Area));
     }
 
@@ -125,7 +131,7 @@ public sealed partial class SabpoleBody
 
         var world = sabpole.World;
         var plantEnergy = world.Rules.PlantEnergyPerArea * world.EnergyMultiplier;
-        var appetite = PlantEatingEfficiency.Value * time;
+        var appetite = PlantEatingSpeed * time;
         var total = 0f;
 
         foreach (var (plant, _) in plants)
@@ -149,6 +155,6 @@ public sealed partial class SabpoleBody
             if (plant.IsGone) world.Grid.ClearAway(plant);
         }
 
-        return float.Max(0, time - (total / PlantEatingEfficiency.Value));
+        return float.Max(0, time - (total / PlantEatingSpeed));
     }
 }

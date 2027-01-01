@@ -29,7 +29,7 @@ public sealed class SettingsTests
         var world = Settings.CreateWorld(KeyValuePair.Create("newEyeRange", 12f));
 
         Assert.AreEqual(12, world.Get<VisionSettings>().NewEyeRange);
-        Assert.AreEqual(40, TestWorld.Default.Get<VisionSettings>().NewEyeRange);
+        Assert.AreEqual(new VisionSettings().NewEyeRange, TestWorld.Default.Get<VisionSettings>().NewEyeRange);
         Assert.ThrowsExactly<InvalidDataException>(() => Settings.CreateWorld(KeyValuePair.Create("noSuchThing", 1f)));
     }
 

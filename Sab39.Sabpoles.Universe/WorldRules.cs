@@ -175,7 +175,7 @@ public sealed class WorldRules
     /// How long a corpse that nothing eats takes to decay away, in seconds. It loses as much of its area a second all along, and leaves the nourishment in that as it goes.
     /// </summary>
     [Rule("Corpses and meat", Min = 0.1f)]
-    public float CorpseDecayTime { get; set; } = 120;
+    public float CorpseDecayTime { get; set; } = 600;
 
     /// <summary>
     /// How many times heavier than a sabpole its size a corpse is, for how much the water carries it along.

@@ -160,6 +160,25 @@ public sealed class MeatTests
     }
 
     [TestMethod]
+    public void StomachsGetInTheWayOfEatingPlants()
+    {
+        float eaten(float? stomach)
+        {
+            Plant plant = new(this.world, here, 3);
+            this.world.Grid.AddPlant(plant);
+            var sabpole = Create(stomach, energy: 0.1f);
+            sabpole.Live(Step);
+            this.world.Grid.RemovePlant(plant);
+
+            return Circle.Area(3) - plant.Area;
+        }
+
+        var without = eaten(null);
+        Assert.AreEqual(without / 2, eaten(this.rules.PlantEatingHalvingStomach), without * 0.01f);
+        Assert.AreEqual(without / 4, eaten(this.rules.PlantEatingHalvingStomach * 2), without * 0.01f);
+    }
+
+    [TestMethod]
     public void FullStomachsAreHeavy()
     {
         AddCorpse();

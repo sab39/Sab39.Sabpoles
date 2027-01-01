@@ -55,6 +55,7 @@ In `brains.md`:
 - Plasticity that partly comes from what the parent learned.
 - Maybe bumping up the strength of what eyes see.
 - Rods that see further than cones.
+- Scents with the downsides of real ones: a delay, and getting less accurate over time and with distance.
 - New eyes as data.
 - Eyes that detect patterns, once there are any.
 

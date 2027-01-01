@@ -8,10 +8,13 @@ Health, corpses, stomachs and claws are built: see "Health and aging", "World", 
 
 All of this is Stuart's:
 
-- **Scavenging should be worth evolving by itself**, from the corpses of those that nothing killed. So what those are worth is a setting, fairly low but enough for that.
+- **Carnivores and herbivores should turn into separate species**, and ideally some of the carnivores get claws too.
+- **Scavenging should be worth evolving by itself**, from the corpses of those that nothing killed. What those are worth errs on the side of too much for now.
+- **Stomachs should clearly be a disadvantage** to anything that isn't making use of them.
 - **Eating meat should give a species much more energy overall than plants do**, only not straight away.
 - **A species shouldn't be able to live on its own dead children.** So corpses go by how much energy a sabpole could hold, which is less with a stomach, and what's in a dead one's stomach counts for nothing. Corpses that would keep it going as herbivores aren't enough as carnivores.
 - **There's meant to be pressure on carnivores to get worse at eating plants**, from that making digestion less efficient.
+- **Claws are meant to be useless without carnivores**, and too expensive for herbivores to keep. They're only for a carnivore to become a predator.
 - **Herbivores can evolve claws, but it isn't meant to pay** without the energy that meat gives, and being able to eat what they kill.
 - **Keeping claws in while mating** is for evolution to work out.
 - **Pain isn't meant to be something they get used to.**
