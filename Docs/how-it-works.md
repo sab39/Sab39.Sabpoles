@@ -804,7 +804,7 @@ circle that big round where it is on the skin:
 
 For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do its own hurt anybody, since it's born touching its mother. There's nothing to stop claws hurting mates: keeping them in is up to evolution.
 
-**Sleeping.** A sabpole with anything in its stomach falls asleep when it's less than `SleepingEnergy` full of energy, a fifth, and wakes when it's `WakingEnergy` full, 95%, or when its stomach's empty. Those without a stomach never do.
+**Sleeping.** A sabpole with anything in its stomach falls asleep when it's less than `SleepingEnergy` full of energy, a fifth, and wakes when it's `WakingEnergy` full, 95%, or when its stomach's empty. Those without a stomach never do. Nor does one in the middle of eating meat, until its stomach's nearly full or there's no more in reach.
 
 - **Everything that costs energy shuts down.** It doesn't sense, think or learn, swim, turn, eat, mate or grow, and nor does any child it's carrying. Having its body, brain and all, costs `SleepingUpkeep` of what it usually does. The water still carries it about.
 - **It digests `SleepingDigestion` times as fast**, so that carnivores are awake for more than half of their lives, even though what they digest then doesn't keep up with what they spend.

@@ -504,12 +504,12 @@ public sealed class Sabpole : IMover
     public bool IsAsleep { get; private set; }
 
     /// <summary>
-    /// Falls asleep if it's low on energy with food in its stomach, and wakes up when it has enough again or has no more food.
+    /// Falls asleep if it's low on energy with food in its stomach, and wakes up when it has enough again or has no more food. But never in the middle of a meal, or one that woke up because its stomach was empty would only ever get one bite.
     /// </summary>
     private void SleepOrWake()
     {
         var rules = World.Get<SleepSettings>();
-        IsAsleep = Body.Stomach is { Contents: > 0 } && EnergyFraction < (IsAsleep ? rules.WakingEnergy : rules.SleepingEnergy);
+        IsAsleep = Body.Stomach is { Contents: > 0 } && !Body.IsFillingStomach && EnergyFraction < (IsAsleep ? rules.WakingEnergy : rules.SleepingEnergy);
     }
 
     // Thinking.

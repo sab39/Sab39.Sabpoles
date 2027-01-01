@@ -91,6 +91,45 @@ public sealed class SleepTests
     }
 
     [TestMethod]
+    public void NeverFallsAsleepInTheMiddleOfAMeal()
+    {
+        var hungry = Create(0.1f, contents: 0);
+        Corpse corpse = new(this.world, here, 2, 1);
+        this.world.Grid.AddCorpse(corpse);
+
+        // Staying where it is, so that it can finish.
+        void eat()
+        {
+            hungry.Position = here;
+            LiveOnce(hungry);
+        }
+
+        var stomach = hungry.Body.Stomach!;
+        eat();
+        Assert.IsGreaterThan(0, stomach.Contents);
+        while (stomach.GetFullness(hungry) < 0.9f)
+        {
+            Assert.IsFalse(hungry.IsAsleep);
+            Assert.IsLessThan(100, hungry.Age);
+            eat();
+        }
+
+        // But it does once it's full, even though there's more there.
+        for (var i = 0; i < 100; i++) eat();
+        Assert.IsFalse(corpse.IsGone);
+        Assert.IsTrue(hungry.IsAsleep);
+
+        // Or once there's nothing left to eat.
+        var interrupted = Create(0.1f, contents: 0);
+        interrupted.Position = here;
+        LiveOnce(interrupted);
+        Assert.IsFalse(interrupted.IsAsleep);
+        this.world.Grid.RemoveCorpse(corpse);
+        LiveOnce(interrupted);
+        Assert.IsTrue(interrupted.IsAsleep);
+    }
+
+    [TestMethod]
     public void DigestsFasterAsleep()
     {
         float digested(float speed)

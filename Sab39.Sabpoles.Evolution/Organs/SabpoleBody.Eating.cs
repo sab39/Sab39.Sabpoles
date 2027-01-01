@@ -45,6 +45,18 @@ public sealed partial class SabpoleBody
     public float EatingSpeed { get; private set; }
 
     /// <summary>
+    /// Whether it's in the middle of a meal of meat: it ate some the last time it lived, and its stomach still has room for a good bit more.
+    /// </summary>
+    /// <remarks>
+    /// Digesting always makes a tiny bit of room, so one that's only topping up a full stomach doesn't count.
+    /// </remarks>
+    internal bool IsFillingStomach => this.ateMeat && Stomach is { } stomach && stomach.GetFullness(sabpole) < NearlyFullStomach;
+
+    private const float NearlyFullStomach = 0.95f;
+
+    private bool ateMeat;
+
+    /// <summary>
     /// Eats from whatever it's touching, and leaves some nourishment in the ground, a little of it only for being there.
     /// </summary>
     /// <remarks>
@@ -56,6 +68,7 @@ public sealed partial class SabpoleBody
         var world = sabpole.World;
         var grid = world.Grid;
         grid.EnrichByLiving(sabpole.Position, world.Rules.PresenceNourishmentPerArea * sabpole.Area * seconds);
+        this.ateMeat = false;
 
         if (sabpole.IsAsleep)
         {
@@ -131,6 +144,7 @@ public sealed partial class SabpoleBody
             var eaten = corpse.Shrink(filling > 0 ? float.Min(time * efficiency, room / filling) : time * efficiency);
             time -= eaten / efficiency;
             stomach.Fill(eaten * filling);
+            this.ateMeat |= eaten > 0;
 
             world.Grid.EnrichByDying(sabpole.Position, world.Rules.DeathNourishmentPerArea * world.Get<MeatSettings>().EatenMeatNourishment * eaten);
             world.Grid.NoteEaten(corpse);
