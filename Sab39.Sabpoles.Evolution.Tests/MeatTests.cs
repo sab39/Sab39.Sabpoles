@@ -336,6 +336,12 @@ public sealed class MeatTests
         }
 
         var without = eaten(null);
+
+        // However small.
+        Assert.AreEqual(0, eaten(StomachOrgan.Smallest), 0.0001f);
+
+        // Unless the settings say otherwise.
+        this.rules.PlantEatingHalvingStomach = 0.365f;
         Assert.AreEqual(without / 2, eaten(this.rules.PlantEatingHalvingStomach), without * 0.01f);
         Assert.AreEqual(without * 0.68f, eaten(0.3f), without * 0.02f);
         Assert.AreEqual(without * 0.4f, eaten(0.4f), without * 0.02f);

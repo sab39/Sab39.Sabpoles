@@ -56,14 +56,17 @@ public sealed class MeatSettings
     /// <summary>
     /// How big a stomach has to be to halve how fast its sabpole eats plants.
     /// </summary>
+    /// <remarks>
+    /// Much smaller than any can be, so that having one at all rules out living on plants. Otherwise those that used to live on meat can go back to plants with a small one, and hardly be any worse off for it.
+    /// </remarks>
     [Rule("Corpses and meat", Min = 0.01f)]
-    public float PlantEatingHalvingStomach { get; set; } = 0.365f;
+    public float PlantEatingHalvingStomach { get; set; } = 0.05f;
 
     /// <summary>
     /// How sharply that gets worse as a stomach grows. How many times it's halved goes by how many times as big as that it is, to the power of this. At 3, a stomach twice as big halves it 8 times.
     /// </summary>
     /// <remarks>
-    /// So that there's a clear way to go from a middling stomach: either grow it, and live on meat, or shrink it until it stops working, and live on plants. Digestion goes by size for the same reason: see <see cref="HalfDigestingStomach"/>.
+    /// This only matters if <see cref="PlantEatingHalvingStomach"/> is big enough for some stomachs to leave any at all.
     /// </remarks>
     [Rule("Corpses and meat", Min = 1, Max = 10)]
     public float StomachPlantEatingExponent { get; set; } = 3;
