@@ -518,7 +518,7 @@ newborn's size is a gene of its own, as a fraction of its adult radius. A founde
 have it born at.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
-sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, which only being old doesn't do. Pregnancy shows as a smaller circle in the
+sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, and there's a red line along its black outline, thicker the worse that is. Only being old doesn't do either. Whenever a claw hurts one, a red drop flies off it and fades (`Splashes`), with an area that goes by how much health it lost and how big it is. Pregnancy shows as a smaller circle in the
 belly, towards the back and to the right. A stomach shows as an ellipse further forward on the left, as big as its size gene says, filled from the back as far as a line across it. Claws stick out from the skin as far as they're extended, wider the stronger they are. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
 with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
 father and the cross as readiness to mother, each being the chance that it tries that role on contact, certain

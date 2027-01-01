@@ -1,0 +1,49 @@
+@using System.Globalization
+@inherits SubscribingViewBase<WorldDrawing>
+
+@* What comes off sabpoles as claws hurt them: little red drops that fly out, slow down and fade. Over the sabpoles, and apart from
+   them, so that what comes off one as it dies is still there once it's gone. Only those on screen, and not redrawn while there aren't any. *@
+@if (Space is not null)
+{
+    @foreach (var splash in Space.World.Splashes.All)
+    {
+        if (!IsOnScreen(splash)) continue;
+
+        <circle @key="splash" cx="@Number(splash.Position.X)" cy="@Number(splash.Position.Y)" r="@Number(splash.Radius)" fill="#e01818" opacity="@Number(1 - (splash.Progress * splash.Progress))" />
+    }
+}
+
+@code {
+    [Parameter]
+    public WorldDrawing? Drawing { get; set; }
+
+    [Parameter]
+    public SabpolesSpace? Space { get; set; }
+
+    [CascadingParameter]
+    public Camera? Camera { get; set; }
+
+    [CascadingParameter]
+    public VisibleArea? VisibleArea { get; set; }
+
+    private bool IsOnScreen(Splash splash) => Camera is null || VisibleArea is null || VisibleArea.Shows(Camera, splash.Position, splash.Radius);
+
+    protected override WorldDrawing? Source => Drawing;
+
+    protected override void Subscribe(WorldDrawing source) => source.Drawn += HandleDrawn;
+    protected override void Unsubscribe(WorldDrawing source) => source.Drawn -= HandleDrawn;
+
+    /// <summary>
+    /// Whether there were any the last time, and so they might still need taking away.
+    /// </summary>
+    private bool hadAny;
+
+    private void HandleDrawn(object? sender, EventArgs args)
+    {
+        var hasAny = Space is { World.Splashes.All.Count: > 0 };
+        if (hasAny || this.hadAny) Invalidate();
+        this.hadAny = hasAny;
+    }
+
+    private static string Number(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
+}

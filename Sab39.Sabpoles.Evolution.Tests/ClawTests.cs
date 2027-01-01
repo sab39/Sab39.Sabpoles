@@ -209,6 +209,28 @@ public sealed class ClawTests
         Assert.AreEqual(this.rules.ClawHarmCostPerArea * victim.Area * left, cost(), 0.0001f);
     }
 
+    [TestMethod]
+    public void HurtingShowsForAMomentTheBiggerTheWorse()
+    {
+        var splashes = this.world.Splashes;
+        var (attacker, victim) = (Add(Vector2.Zero, 100), Add(new(2, 0)));
+
+        Act(attacker, seconds: 0.01f);
+        var light = Assert.ContainsSingle(splashes.All).Radius;
+        splashes.Advance(Splash.Duration / 2);
+        Assert.HasCount(1, splashes.All);
+        splashes.Advance(Splash.Duration);
+        Assert.IsEmpty(splashes.All);
+
+        Act(attacker, seconds: 1000);
+        Assert.IsGreaterThan(light, Assert.ContainsSingle(splashes.All).Radius);
+
+        // Nothing more comes off once it's dead.
+        Assert.IsTrue(victim.IsDead);
+        Act(attacker);
+        Assert.HasCount(1, splashes.All);
+    }
+
     /// <summary>
     /// Or there'd be nothing for a carnivore to gain by turning into a predator.
     /// </summary>

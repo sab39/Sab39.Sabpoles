@@ -6,6 +6,11 @@
     stroke-width: 0.1;
 }
 
+.sabpole-injury {
+    fill: none;
+    stroke: #f01818;
+}
+
 .sabpole-fetus {
     stroke: rgb(0 0 0 / 0.4);
     stroke-width: 0.06;

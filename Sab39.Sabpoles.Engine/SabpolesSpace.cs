@@ -131,6 +131,7 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
         var seconds = delta / 1000f;
 
         currents.Update(Session.TotalMillis);
+        World.Splashes.Advance(seconds);
 
         // Births and deaths make new lists rather than changing these.
         var (objects, sabpoles) = this.living ??= ListLiving();

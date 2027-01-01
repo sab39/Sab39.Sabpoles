@@ -134,6 +134,11 @@ public sealed class World
     public Currents Currents => field ??= new(this, Grid, Seed);
 
     /// <summary>
+    /// What's come off anything that's been hurt in the last moment.
+    /// </summary>
+    public Splashes Splashes { get; } = new();
+
+    /// <summary>
     /// How many times as much energy eating plants gives just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
     /// <see cref="Balancing"/> makes of it.
     /// </summary>

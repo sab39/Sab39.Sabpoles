@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
@@ -109,8 +111,38 @@ public sealed class ClawOrgan(OrganContext context) : OrganBase<SabpoleBody>(con
             if (thing == sabpole || thing is not Sabpole other || other.Age < rules.ClawlessTime) continue;
 
             var overlap = Circle.Overlap(reach, other.Radius, Torus.Offset(position, other.Position).Length());
-            if (overlap > 0) unpaidHarm += other.Hurt(harm * overlap / other.Area) * other.Area;
+            if (overlap <= 0) continue;
+
+            var lost = other.Hurt(harm * overlap / other.Area);
+            if (lost <= 0) continue;
+
+            unpaidHarm += lost * other.Area;
+            Splash(other, position, lost);
         }
+    }
+
+    /// <summary>
+    /// How far across what comes off one that loses all its health at once is, as a fraction of how far across it is itself.
+    /// </summary>
+    private const float SplashSize = 0.5f;
+
+    /// <summary>
+    /// The smallest there is, in the same way, so that a scratch shows at all.
+    /// </summary>
+    private const float SmallestSplash = 0.04f;
+
+    /// <summary>
+    /// Shows that somebody's been hurt, with something coming off them on the side the claw's on. Its area goes by how much health they lost and how big they are.
+    /// </summary>
+    private static void Splash(Sabpole other, Vector2 claw, float lost)
+    {
+        var way = Torus.Offset(other.Position, claw);
+
+        // Not the world's own random numbers, since this is only for show and mustn't change what happens.
+        var angle = float.Atan2(way.Y, way.X) + ((Random.Shared.NextSingle() - 0.5f) * float.Pi * 0.8f);
+        var skin = other.Position + (way == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(way) * other.Radius);
+
+        other.World.Splashes.Add(new(skin, Sabpole.GetHeading(angle) * other.Radius, other.Radius * float.Max(SmallestSplash, SplashSize * float.Sqrt(lost))));
     }
 
     // What they cost, each by itself.
