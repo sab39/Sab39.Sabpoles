@@ -51,11 +51,21 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 
 **Hardly being able to breed with each other isn't the same as growing apart.** In every world looked at after the first few hours, those living on meat and those living on plants were fertile with each other well under 1% of the time. But in most, including one of Stuart's at five hours that looked very stable, that was all down to `StomachDistance`. Without that they'd have been as alike as any two of the same kind, and no mutation was found in nearly all of one kind and hardly any of the other. So they were one population, with its stomachs switched on or off. In two of eight trials that had got to five hours or more, they really had grown apart, between about four hours and six or seven: 50 to 100 mutations each that the other didn't have, and hardly fertile even without `StomachDistance`. Those two also had the most children per carnivore, about 2.6, and next to no dormant stomachs.
 
+**Nearly everybody ends up in one cluster**, in 4 to 14% of the world, with hardly any plants anywhere else. In 79 worlds of four to eight hours:
+
+- Two or more separate clusters are the rule in the first hour or two, and then get rarer: about a third of the time in the third hour, and 10 to 20% from the fourth on.
+- No smaller cluster lasted more than an hour and a half beside a bigger one after that. When they ended, about two thirds merged with another and a third died out. New ones still formed after four hours, but only eight that lasted 20 minutes.
+- They're commonest in small worlds: about half the time with 100 to 200 sabpoles, and under a tenth with 400 to 700. One world that stayed at 140 to 350 had two or more for over 90% of six hours, but they kept merging and forming, rather than being the same ones.
+- Each gets sabpoles from elsewhere all the time, so they're mostly no more different than neighbours are. In one world they did grow apart, until two from different clusters were fertile 4% of the time, against 43% in the same one.
+- There are always a few dozen sabpoles out in the open, away from any plants. Several times more of them die there than are born.
+
 **Judging a world:**
 
 - **Count carnivores' children, not carnivores.** A world can keep up to about a fifth carnivores that are nearly all new mutants, with far under one child each.
 - **Look for mutations that only one kind has**, as well as at how fertile they are with each other.
 - **Look at how many share a stomach mutation.** In a real family that's dozens or hundreds, and among new mutants it's two or three.
+
+**Watching rather than changing things** is what Stuart wants for now, since it works well enough to try to understand what's happening: running the most interesting worlds for much longer, each with its own seed and a few others from the same point.
 
 **Still open:**
 
@@ -70,7 +80,7 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 - **Carnivores are short of finding meat, not of meat.** In four worlds at four hours they ate 5 to 22% of it, while 12 to 31% of them had empty stomachs. They were only within a new claw's reach of a herbivore 3 to 9% of the time they were awake.
 - **Eyes only sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species.
 - **Carnivores are no likelier than herbivores to be able to smell meat.**
-- **Nearly every world is down to one cluster by four hours**, so its species live in the same place.
+- What it would take for separate clusters to last. Carnivores and herbivores that have grown apart still live mixed together in the same place.
 
 ## Provisional choices
 
