@@ -15,7 +15,7 @@ public sealed class GainClawMutation(MutationOrigin origin, float direction, Bla
 {
     public static string Name => "gain a claw";
 
-    public static float Likelihood => 0.02f;
+    public static float Likelihood => 0.015f;
 
     public static float DistanceWeight => 3;
 

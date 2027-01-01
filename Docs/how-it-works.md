@@ -498,7 +498,7 @@ it's a cone that's as likely to be near the plants' green, meat's reddish brown 
 sabpole's own hue, nearly absolute for the first two and nearly relative to its own for the last (see Seeing). Near is only likelier: any hue and anything from
 absolute to relative is possible.
 
-**New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're as likely as eyes to begin with.
+**New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're three quarters as likely as eyes to begin with.
 
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
