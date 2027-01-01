@@ -35,14 +35,14 @@ public sealed class MeatSettings
     public float HalfCorpseStomach { get; set; } = 0.125f;
 
     /// <summary>
-    /// How much each unit of area eaten of a corpse with a <see cref="Corpse.Richness"/> of 1 puts in a stomach, before how plentiful energy is: see <see cref="WorldRules.EnergyMultiplier"/>. 1 is what fills one of size 1 for
+    /// How much each unit of area eaten of any corpse, however rich, puts in a stomach, before how plentiful energy is: see <see cref="WorldRules.EnergyMultiplier"/>. 1 is what fills one of size 1 for
     /// each unit of its sabpole's own area.
     /// </summary>
     [Rule("Corpses and meat")]
     public float MeatFilling { get; set; } = 9;
 
     /// <summary>
-    /// How much energy there is in what it takes to fill a stomach of size 1, for each unit of its sabpole's area, if it's digested perfectly.
+    /// How much energy there is in what it takes to fill a stomach of size 1, for each unit of its sabpole's area, if it's digested perfectly and came from corpses with a <see cref="Corpse.Richness"/> of 1. Richer ones have proportionally more.
     /// </summary>
     /// <remarks>
     /// Apart from how filling meat is, since this is about what a sabpole can make of it rather than about the meat.

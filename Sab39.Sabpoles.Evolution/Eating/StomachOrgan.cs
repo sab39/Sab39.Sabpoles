@@ -66,10 +66,19 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public static IReadOnlyList<OrganMeasure> Measures => [SizeMeasure];
 
     /// <summary>
-    /// How much there is in it, where 1 fills one of size 1 for each unit of its sabpole's area. That's neither how much meat went in nor how much energy it'll give.
+    /// How much there is in it, where 1 fills one of size 1 for each unit of its sabpole's area. How much energy that'll give goes by its <see cref="Richness"/> as well.
     /// </summary>
     [State]
     public float Contents { get; private set; }
+
+    /// <summary>
+    /// How rich what's in it is on average: see <see cref="Universe.Corpse.Richness"/>. The less it is, the faster it's used up for the same amount of energy.
+    /// </summary>
+    /// <remarks>
+    /// 1 until it's eaten anything, which is also what's in one that was saved before this was kept.
+    /// </remarks>
+    [State]
+    public float Richness { get; private set; } = 1;
 
     /// <summary>
     /// How much it can hold, which grows as its sabpole does.
@@ -82,9 +91,16 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public float GetFullness(Sabpole sabpole) => float.Clamp(Contents / GetCapacity(sabpole), 0, 1);
 
     /// <summary>
-    /// Puts in what's just been eaten.
+    /// Puts in what's just been eaten, mixed with whatever's in there already.
     /// </summary>
-    internal void Fill(float amount) => Contents += amount;
+    internal void Fill(float amount, float richness)
+    {
+        if (amount <= 0) return;
+
+        var before = Contents;
+        Contents += amount;
+        Richness = before <= 0 ? richness : float.Lerp(Richness, richness, amount / Contents);
+    }
 
     /// <summary>
     /// How much of the energy in what's digested a sabpole gets, as a fraction: less the better it is at eating plants, and less for a small stomach if <see cref="MeatSettings.HalfDigestingStomach"/> says so.
@@ -97,7 +113,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
         return rules.HalfDigestingStomach <= 0 ? forPlants : forPlants * (1 - float.Exp2(-float.Pow(Size.Value / rules.HalfDigestingStomach, rules.StomachDigestionExponent)));
     }
 
-    private float GetEnergyPerUnit(Sabpole sabpole) => sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
+    private float GetEnergyPerUnit(Sabpole sabpole) => sabpole.World.Get<MeatSettings>().StomachEnergy * Richness * GetDigestionEfficiency(sabpole);
 
     /// <summary>
     /// How much energy its sabpole would get from everything that's in it.
@@ -130,7 +146,12 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
         if (Contents <= 0) return 0;
 
         var energyPerUnit = GetEnergyPerUnit(sabpole);
-        if (energyPerUnit <= 0) return 0;
+        if (energyPerUnit <= 0)
+        {
+            // Worth nothing at all, so it's used up straight away rather than staying there for good.
+            Contents = 0;
+            return 0;
+        }
 
         var all = Contents * energyPerUnit;
         var energy = float.Min(all, most);

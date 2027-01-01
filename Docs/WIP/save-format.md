@@ -130,6 +130,7 @@ What a sabpole was born as. Shortened too.
 - `health` is how healthy it would be if it hadn't aged since it was last hurt or healed: 1 if it's never been hurt. Without it, that's 1. It's really never healthier than its age allows.
 - `isAsleep` is whether it's asleep. Without it, it isn't.
 - `density` is how heavy it was for its size the last time it lived, which goes by how full its stomach was. Without it, that's worked out afresh.
+- A stomach's `richness` is how rich what's in it is on average. Without it, that's 1, which is what its `contents` were measured as before there was one.
 - Every gene has to be in the range it has now. So worlds with stomachs smaller than 0.4, from when they could be, can't be loaded, apart from their settings.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.

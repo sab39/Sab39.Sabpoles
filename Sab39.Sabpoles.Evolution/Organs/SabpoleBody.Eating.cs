@@ -139,11 +139,11 @@ public sealed partial class SabpoleBody
             var room = stomach.GetCapacity(sabpole) - stomach.Contents;
             if (time <= 0 || room <= 0) break;
 
-            // How plentiful energy is changes how filling meat is, not what comes of it once it's in there. Balancing makes no difference to it.
-            var filling = world.Get<MeatSettings>().MeatFilling * corpse.Richness * world.Rules.EnergyMultiplier;
+            // How plentiful energy is changes how filling meat is, not what comes of it once it's in there. How rich it is is the other way round. Balancing makes no difference to either.
+            var filling = world.Get<MeatSettings>().MeatFilling * world.Rules.EnergyMultiplier;
             var eaten = corpse.Shrink(filling > 0 ? float.Min(time * efficiency, room / filling) : time * efficiency);
             time -= eaten / efficiency;
-            stomach.Fill(eaten * filling);
+            stomach.Fill(eaten * filling, corpse.Richness);
             this.ateMeat |= eaten > 0;
 
             world.Grid.EnrichByDying(sabpole.Position, world.Rules.DeathNourishmentPerArea * world.Get<MeatSettings>().EatenMeatNourishment * eaten);

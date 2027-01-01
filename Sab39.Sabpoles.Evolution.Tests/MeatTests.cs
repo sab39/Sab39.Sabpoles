@@ -106,7 +106,7 @@ public sealed class MeatTests
 
         var stomach = sabpole.Body.Stomach!;
         Assert.AreEqual(0, sabpole.Eaten);
-        Assert.AreEqual((Circle.Area(1) - corpse.Area) * corpse.Richness * this.rules.MeatFilling * this.world.Rules.EnergyMultiplier, stomach.Contents, 0.01f);
+        Assert.AreEqual((Circle.Area(1) - corpse.Area) * this.rules.MeatFilling * this.world.Rules.EnergyMultiplier, stomach.Contents, 0.01f);
 
         this.world.Grid.RemoveCorpse(corpse);
         this.rules.DigestedEnergyPerArea = 0.01f;
@@ -114,8 +114,60 @@ public sealed class MeatTests
         LiveFor(sabpole, 5);
 
         Assert.AreEqual(0.01f * sabpole.Area * 5, sabpole.Eaten, 0.002f);
-        Assert.AreEqual((before - stomach.Contents) * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.01f);
+        Assert.AreEqual((before - stomach.Contents) * corpse.Richness * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.01f);
         Assert.AreEqual(sabpole.Eaten, sabpole.EatenAsMeat);
+    }
+
+    [TestMethod]
+    public void PoorMeatIsJustAsFillingButDoesNotLastAsLong()
+    {
+        (float Contents, float Energy, float Left, float Eaten) eat(float richness)
+        {
+            var corpse = AddCorpse(richness);
+            var sabpole = Create(stomach: 1);
+            var digestion = this.rules.DigestedEnergyPerArea;
+            this.rules.DigestedEnergyPerArea = 0;
+            LiveFor(sabpole, 1);
+            this.world.Grid.RemoveCorpse(corpse);
+
+            var stomach = sabpole.Body.Stomach!;
+            var (contents, energy) = (stomach.Contents, stomach.GetEnergy(sabpole));
+            this.rules.DigestedEnergyPerArea = digestion;
+            LiveFor(sabpole, 5);
+
+            return (contents, energy, stomach.Contents, sabpole.Eaten);
+        }
+
+        var (poor, rich) = (eat(1), eat(4));
+        Assert.AreEqual(poor.Contents, rich.Contents, 0.001f);
+        Assert.AreEqual(4 * poor.Energy, rich.Energy, 0.01f);
+
+        // The same energy, out of a quarter as much.
+        Assert.IsGreaterThan(0, poor.Eaten);
+        Assert.AreEqual(poor.Eaten, rich.Eaten, 0.001f);
+        Assert.AreEqual(poor.Contents - poor.Left, 4 * (rich.Contents - rich.Left), 0.001f);
+    }
+
+    [TestMethod]
+    public void WhatIsInTheStomachIsAsRichAsEverythingThatWentInOnAverage()
+    {
+        var sabpole = Create(stomach: 1);
+        var stomach = sabpole.Body.Stomach!;
+        stomach.Fill(0.5f, richness: 4);
+        Assert.AreEqual(4, stomach.Richness);
+        var energy = stomach.GetEnergy(sabpole);
+
+        stomach.Fill(1.5f, richness: 0);
+        Assert.AreEqual(1, stomach.Richness, 0.001f);
+        Assert.AreEqual(energy, stomach.GetEnergy(sabpole), 0.001f);
+
+        // Starting again once it's empty, and never stuck with what's worth nothing.
+        stomach.Digest(sabpole, 1000);
+        Assert.AreEqual(0, stomach.Contents);
+        stomach.Fill(1, richness: 0);
+        Assert.AreEqual(0, stomach.Richness);
+        stomach.Digest(sabpole, 1);
+        Assert.AreEqual(0, stomach.Contents);
     }
 
     /// <summary>
@@ -180,7 +232,7 @@ public sealed class MeatTests
         Sabpole create(float contents)
         {
             var sabpole = Create(stomach: 1, energy: 0.3f);
-            sabpole.Body.Stomach!.Fill(contents);
+            sabpole.Body.Stomach!.Fill(contents, richness: 1);
             sabpole.Body.Conceive(Founders.Create(this.world, new(1)), 0);
             sabpole.Body.Pregnancy!.Restore(1, 0.1f);
             sabpole.Think(Step);
@@ -232,7 +284,7 @@ public sealed class MeatTests
         float exertion(float? size, float contents)
         {
             var sabpole = Create(size);
-            sabpole.Body.Stomach?.Fill(contents);
+            sabpole.Body.Stomach?.Fill(contents, richness: 1);
             sabpole.Pay(EnergyUse.Upkeep, 0.1f);
 
             return sabpole.Exertion;
@@ -446,14 +498,15 @@ public sealed class MeatTests
             this.rules.DigestedEnergyPerArea = 0;
             var corpse = AddCorpse();
             var sabpole = Create(stomach: 1, energy: 0.1f);
-            LiveFor(sabpole, 1);
+            // Not long enough to fill it either time.
+            LiveFor(sabpole, 0.5f);
             this.world.Grid.RemoveCorpse(corpse);
 
             var stomach = sabpole.Body.Stomach!;
             var contents = stomach.Contents;
             this.rules.DigestedEnergyPerArea = 0.01f;
             LiveFor(sabpole, 1);
-            Assert.AreEqual((contents - stomach.Contents) * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.001f);
+            Assert.AreEqual((contents - stomach.Contents) * corpse.Richness * this.rules.StomachEnergy * stomach.GetDigestionEfficiency(sabpole), sabpole.Eaten, 0.001f);
 
             return contents;
         }
@@ -478,7 +531,9 @@ public sealed class MeatTests
 
         grid.Deplete(here, 1000);
         grid.StepNourishment(this.world.Rules.DeathNourishmentCapTime * 10);
-        AddCorpse(richness: 0.1f);
+        // So that there's room for all of it.
+        this.rules.MeatFilling = 0.1f;
+        AddCorpse();
         LiveFor(Create(stomach: 1), 10);
         Assert.AreEqual(0, grid.CorpseCount);
         Assert.AreEqual(this.world.Rules.DeathNourishmentPerArea * area * this.rules.EatenMeatNourishment, grid.At(here).Nourishment, 0.1f);

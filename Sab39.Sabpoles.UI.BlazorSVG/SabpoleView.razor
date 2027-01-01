@@ -18,7 +18,7 @@
    Fins, tail and eyes go by the genes alone, relative to the founders', so they don't shrink with
    age. Its colour fades towards grey as it runs out of
    energy, and to black the worse it's hurt, with a red line round its body that throbs, and is there for more of the time the worse that is. A pregnancy shows in the belly, in the child's own colour, and a
-   stomach as an ellipse in front of that on the other side, filled as far as a line across it.
+   stomach as an ellipse in front of that on the other side, filled as far as a line across it, in the colour of corpses as rich as what's in it.
 
    When it could try to mate - not pregnant, not cooling down - the belly shows how likely it is to: a
    small circle with an arrow (to father) and a cross (to mother), each as long as the chance that it
@@ -75,7 +75,7 @@
             <ellipse class="sabpole-stomach" cx="@StomachX" cy="@StomachY" rx="@Number(size)" ry="@Number(size * StomachRoundness)" />
             @if (StomachContents(size, stomach.GetFullness(sabpole)) is { } contents)
             {
-                <path class="sabpole-stomach-contents" d="@contents" />
+                <path class="sabpole-stomach-contents" d="@contents" style="fill: @MeatColours.Fill(sabpole.World, stomach.Richness)" />
             }
         }
         @if (sabpole.Body.Pregnancy is { } pregnancy)

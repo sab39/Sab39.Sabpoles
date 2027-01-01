@@ -45,7 +45,7 @@ public sealed class SleepTests
         Sabpole sabpole = new(this.world, phenotype, 1, 1) { Position = here };
         var all = sabpole.UsualCapacity;
         sabpole = new(this.world, new Phenotype(phenotype.Genome, this.world), 1, fullness * all) { Position = here };
-        sabpole.Body.Stomach!.Fill(contents);
+        sabpole.Body.Stomach!.Fill(contents, richness: 1);
         this.world.Grid.AddThing(sabpole);
         sabpole.Hurt(1 - health);
 

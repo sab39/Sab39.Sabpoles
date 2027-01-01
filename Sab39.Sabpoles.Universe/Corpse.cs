@@ -32,7 +32,7 @@ public sealed class Corpse(World world, Vector2 position, float startingRadius, 
     public float Area => Circle.Area(Radius);
 
     /// <summary>
-    /// How much good each unit of its area is to eat, compared with the corpse of a usual sabpole that starved. What something gets out of that is up to whatever eats it.
+    /// How much energy there is in each unit of its area, compared with the corpse of a usual sabpole that starved. What something gets out of that is up to whatever eats it.
     /// </summary>
     public float Richness { get; } = richness;
 
@@ -46,7 +46,12 @@ public sealed class Corpse(World world, Vector2 position, float startingRadius, 
     /// <summary>
     /// How strong its colour is, from 0 for grey to nearly 1: more the richer it is, so that what's worth eating can be told apart by eye.
     /// </summary>
-    public float Saturation => 1 - float.Exp2(-Richness / this.world.Rules.HalfColourCorpseRichness);
+    public float Saturation => GetSaturation(this.world, Richness);
+
+    /// <summary>
+    /// The same for meat this rich wherever it is, such as in a stomach.
+    /// </summary>
+    public static float GetSaturation(World world, float richness) => 1 - float.Exp2(-richness / world.Rules.HalfColourCorpseRichness);
 
     /// <summary>
     /// How little of what it was has to be left for it not to be worth keeping in the world.
