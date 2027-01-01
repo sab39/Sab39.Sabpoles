@@ -29,7 +29,7 @@ sabpoles/qhvtkzra.state.json
   repeating a run gives the same ones. They don't use up any of the world's random numbers.
 - Dropping a pair of files in adds a sabpole, with nothing else to edit, as long as the world has all of its mutations: see "Mutations".
 - Each file has its own `format` version, since a sabpole's files can be moved between worlds. Only the
-  current one, 17, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
+  current one, 18, can be read, except that settings can still be read from 9. Stuart isn't worried about old saves, so changes needn't keep old files
   loading until he says otherwise.
 - `history.json` is only for the dashboard. Without it, the history starts from when the world is loaded.
 - `founder.genome.json` was what a founder is, in format 9. There's nothing in its place yet. It's only read for how big founders were, to convert old settings.
@@ -40,7 +40,7 @@ Shortened. Every mutation that any sabpole or unborn child in the world has is h
 
 ```json
 {
-  "format": 17,
+  "format": 18,
   "mutations": [
     { "type": "Founder" },
     {
@@ -68,7 +68,7 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 17,
+  "format": 18,
   "generation": 9,
   "hueShift": 3.2,
   "mutations": ["founder", "sqmjxycp"],
@@ -90,13 +90,13 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 17,
+  "format": 18,
   "position": [100, 90],
   "rotation": 0.1,
   "velocity": [4.8, 0.3],
   "angularVelocity": 0,
   "age": 31.2,
-  "spentPerArea": 0.41,
+  "exertion": 0.23,
   "radius": 3.6,
   "energy": 28.4,
   "organs": {
@@ -123,7 +123,7 @@ What a sabpole was born as. Shortened too.
 - `outputs` is what every receptor and effector last output.
 - `organs` has whatever changes about each organ during life, by organ and then by name: every property marked `[State]`. That includes how long it is until it can mate again, and what it's noticed or felt lately. **Renaming one of those properties changes the format.**
   Anything missing stays as it was at birth.
-- `spentPerArea` is what aging goes by.
+- `exertion` is what aging goes by: how much energy it's spent, as a multiple of how much it could hold at the time.
 - `livingDue` is how long it's been since it last paid for being alive, grew and ate. Without it, that's 0.
 - `drift` is how fast the water's carrying it, as of then. Without it, that's worked out afresh.
 - `health` is how healthy it would be if it hadn't aged since it was last hurt or healed: 1 if it's never been hurt. Without it, that's 1. It's really never healthier than its age allows.
@@ -139,13 +139,13 @@ What a sabpole was born as. Shortened too.
 
 ```json
 {
-  "format": 17,
+  "format": 18,
   "seed": 1234,
   "random": { "algorithm": "dotnet-seeded", "state": ["..."] },
   "ticks": 90000,
   "millis": 359996,
   "size": [900, 600],
-  "rules": { "waterDrag": 1, "agingEnergy": 2.4 },
+  "rules": { "waterDrag": 1, "agingExertion": 0.89 },
   "born": 214,
   "founding": { "isFounding": false, "sinceBatch": 8, "untilDrop": 3.1 },
   "due": { "plantStep": 0.04, "seedlings": 0.7 },
@@ -182,6 +182,7 @@ What a sabpole was born as. Shortened too.
 - Settings and `rootRadius` from when trunks were called roots are read as what they're called now.
 - `nudgeMemory` and `learningNoiseSize`, from when nudges were judged as soon as they were tried out, are ignored.
 - `digestionPerArea`, `corpseSustenance`, `corpseEnergySustenance`, `stomachCapacityPerArea` and `halfMeatScent`, from when corpses and stomachs were measured in energy, are ignored. So is `stomachStorageShare`, from when stomachs left less room for energy.
+- `agingEnergy`, from when aging went by how much was spent for each unit of body area, is read as `agingExertion`, divided by `energyPerArea`.
 - `dropHalvingPlantCover`, from before corpses counted towards it, is read as `dropHalvingCover`.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
 - `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.
@@ -207,7 +208,7 @@ Shortened, and really all on one line:
 
 ```json
 {
-  "format": 17,
+  "format": 18,
   "interval": 2000, "nextSample": 2402000, "nextStock": 2401000,
   "mostSabpoles": 173,
   "peaks": { "generation": 14, "neurons": 4 },

@@ -158,7 +158,7 @@ internal sealed record StateFile(
     float[] Velocity,
     float AngularVelocity,
     float Age,
-    float SpentPerArea,
+    float Exertion,
     float Radius,
     float Energy,
     OrderedDictionary<string, OrderedDictionary<string, float?>> Organs,
@@ -261,7 +261,7 @@ internal static class Files
     /// <summary>
     /// The version every kind of file is at.
     /// </summary>
-    public const int Format = 17;
+    public const int Format = 18;
 
     /// <summary>
     /// The oldest version that a world's settings can be read from. Nothing about a world's sabpoles can be from before <see cref="Format"/>.

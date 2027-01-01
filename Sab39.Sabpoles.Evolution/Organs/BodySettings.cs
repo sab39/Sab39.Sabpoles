@@ -38,14 +38,14 @@ public sealed class BodySettings
     public float GrowthCostPerArea { get; set; } = 0.01f;
 
     /// <summary>
-    /// How much energy a sabpole has to spend, per unit of its body area at the time, for aging to
+    /// How much energy a sabpole has to spend, as a multiple of how much it could hold at the time, for aging to
     /// multiply every cost by e and divide every effect by it.
     /// </summary>
     /// <remarks>
-    /// Exponential, so it's barely noticeable for a while and then gets steep.
+    /// Exponential, so it's barely noticeable for a while and then gets steep. The energy in what's in its stomach at the time counts as being able to hold that much more.
     /// </remarks>
     [Rule("Energy and aging", Min = 0.001f)]
-    public float AgingEnergy { get; set; } = 1.6f;
+    public float AgingExertion { get; set; } = 0.89f;
 
     /// <summary>
     /// How much a sabpole ages in an hour just by being alive, however little energy it spends, on top of

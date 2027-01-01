@@ -28,6 +28,15 @@ public sealed class SleepSettings
     public float SleepingUpkeep { get; set; } = 0.1f;
 
     /// <summary>
+    /// How many times as fast it digests while it's asleep.
+    /// </summary>
+    /// <remarks>
+    /// So that it doesn't have to spend most of its life asleep, even though it can't keep up with what it spends while it's awake.
+    /// </remarks>
+    [Rule("Sleep", Min = 1)]
+    public float SleepingDigestion { get; set; } = 4;
+
+    /// <summary>
     /// The most of the energy it gets from its stomach that it can spend on healing while it's asleep, as a fraction, so that it always has more by the time it wakes.
     /// </summary>
     /// <remarks>

@@ -62,7 +62,7 @@ public sealed class HealthTests
         Assert.AreEqual(this.rules.HealingCostPerArea * sabpole.Area * (sabpole.Health - 0.2f), sabpole.GetSpent(EnergyUse.Healing), 0.01f);
 
         // That doesn't count towards aging.
-        Assert.IsLessThan(this.rules.HealingCostPerArea * 0.25f / 2, sabpole.SpentPerArea);
+        Assert.IsLessThan(this.rules.HealingCostPerArea * 0.25f / 2, sabpole.Exertion * this.world.Get<BodySettings>().EnergyPerArea);
     }
 
     [TestMethod]

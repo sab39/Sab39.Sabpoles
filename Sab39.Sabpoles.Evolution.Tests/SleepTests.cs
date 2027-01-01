@@ -90,6 +90,22 @@ public sealed class SleepTests
     }
 
     [TestMethod]
+    public void DigestsFasterAsleep()
+    {
+        float digested(float speed)
+        {
+            this.rules.SleepingDigestion = speed;
+            var sleeper = Create(0.15f, contents: 1);
+            LiveFor(sleeper, 1);
+            Assert.IsTrue(sleeper.IsAsleep);
+
+            return sleeper.Body.Stomach!.Digested;
+        }
+
+        Assert.AreEqual(3 * digested(1), digested(3), 0.00001f);
+    }
+
+    [TestMethod]
     public void HardlyAnythingHappensWhileItsAsleep()
     {
         var (awake, asleep) = (Create(0.9f, contents: 1), Create(0.15f, contents: 1));

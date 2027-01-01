@@ -176,6 +176,30 @@ public sealed class MeatTests
     }
 
     [TestMethod]
+    public void SpendingAgesThemLessTheMoreThereIsInTheirStomachs()
+    {
+        float exertion(float? size, float contents)
+        {
+            var sabpole = Create(size);
+            sabpole.Body.Stomach?.Fill(contents);
+            sabpole.Pay(EnergyUse.Upkeep, 0.1f);
+
+            return sabpole.Exertion;
+        }
+
+        var without = Create(stomach: null);
+        Assert.AreEqual(0.1f / without.UsualCapacity, exertion(null, 0), 0.0001f);
+
+        // An empty one makes no difference, however big it is.
+        Assert.AreEqual(exertion(null, 0), exertion(1, 0));
+
+        var eater = Create(1);
+        var energy = this.rules.StomachEnergy * eater.Body.Stomach!.GetDigestionEfficiency(eater);
+        Assert.AreEqual(0.1f / (eater.UsualCapacity + energy), exertion(1, 1), 0.0001f);
+        Assert.IsLessThan(exertion(1, 0.5f), exertion(1, 1));
+    }
+
+    [TestMethod]
     public void BeingGoodAtPlantsMakesDigestionWorse()
     {
         float efficiency(float plantEating)

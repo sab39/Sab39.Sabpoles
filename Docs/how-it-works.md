@@ -561,8 +561,8 @@ as little as possible does:
 A sabpole dies if it runs out of either energy or health. Health is a fraction, and **everything a creature does costs one over that as much, and is only that effective**: swimming, holding still, deliberate turning and eating.
 
 **Aging is the most health it can have**, falling exponentially as it wears out. One that's never hurt is always as healthy as it can be. It wears out by spending energy,
-per unit of its body area at the time, and, in worlds that have aging by time, by just being alive (`AgingPerHour`). The two add up. So one that hardly
-exerts itself ages more slowly, and without aging by time hardly at all. At a wear of 1, it can have 1/e of the health it was born with. It never runs out altogether from that, so the old die of not getting enough energy. How much it learns goes by the most health it could have, so being hurt makes no difference to that. Since
+as a share of how much it can hold (`AgingExertion`), and, in worlds that have aging by time, by just being alive (`AgingPerHour`). The two add up. So one that hardly
+exerts itself ages more slowly, and without aging by time hardly at all. At a wear of 1, it can have 1/e of the health it was born with. It never runs out altogether from that, so the old die of not getting enough energy. What it can hold for that is what it can when it isn't pregnant, plus what it would get from what's in its stomach right then. So a carnivore that's just eaten ages more slowly for exerting itself, and one with nothing in its stomach as fast as a herbivore. Being able to store more energy slows aging for anybody. How much it learns goes by the most health it could have, so being hurt makes no difference to that. Since
 eating slows too, age stays deadly even in the richest thicket. The
 tail's passive turning isn't weakened, since that's the water dragging on the tail rather than
 anything the sabpole does. Nor is the energy a mother hands to her newborn, only the cost of birth.
@@ -802,6 +802,7 @@ For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do it
 **Sleeping.** A sabpole with anything in its stomach falls asleep when it's less than `SleepingEnergy` full of energy, a fifth, and wakes when it's `WakingEnergy` full, half, or when its stomach's empty. Those without a stomach never do.
 
 - **Everything that costs energy shuts down.** It doesn't sense, think or learn, swim, turn, eat, mate or grow, and nor does any child it's carrying. Having its body, brain and all, costs `SleepingUpkeep` of what it usually does. The water still carries it about.
+- **It digests `SleepingDigestion` times as fast**, so that carnivores are awake for more than half of their lives, even though what they digest then doesn't keep up with what they spend.
 - **Its claws are drawn in and hurt nobody.** That's apart from how far they're extended, so falling asleep and waking up don't count as moving them.
 - **It heals, and faster than when it's awake**, since it's spending next to nothing else, however little energy it has. That never takes more than `SleepingHealingShare` of what it's getting from its stomach, so it always gains energy, only slower.
 - **Running out of energy all at once doesn't kill it either**, as giving birth could, as long as there's something in its stomach. Just enough to live on comes straight out of that.

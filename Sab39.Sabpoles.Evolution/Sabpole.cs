@@ -284,7 +284,7 @@ public sealed class Sabpole : IMover
 
     /// <summary>
     /// How worn out it is, by everything it has spent energy on and by time: 0 at birth, 1 more for every
-    /// <see cref="BodySettings.AgingEnergy"/> per unit of its body area at the time, and
+    /// <see cref="BodySettings.AgingExertion"/> of <see cref="Exertion"/>, and
     /// <see cref="BodySettings.AgingPerHour"/> more every hour. So one that hardly exerts itself ages more
     /// slowly, but it still ages if the world has any of the second.
     /// </summary>
@@ -293,15 +293,24 @@ public sealed class Sabpole : IMover
         get
         {
             var rules = World.Get<BodySettings>();
-            return (SpentPerArea / rules.AgingEnergy) + (rules.AgingPerHour * Age / 3600);
+            return (Exertion / rules.AgingExertion) + (rules.AgingPerHour * Age / 3600);
         }
     }
 
     /// <summary>
-    /// How much energy it has spent in its life, per unit of its body area at the time. Before aging
+    /// How much energy it has spent in its life, as a multiple of <see cref="exertionCapacity"/> at the time. Before aging
     /// made it dearer, so that aging doesn't make it age faster.
     /// </summary>
-    internal float SpentPerArea { get; private set; }
+    internal float Exertion { get; private set; }
+
+    /// <summary>
+    /// How much energy counts as all it can hold, for how much spending some wears it out: what it can when it isn't pregnant, and what it would get from what's in its stomach.
+    /// </summary>
+    /// <remarks>
+    /// So that those with plenty to live on, such as carnivores that have just eaten, don't grow old so fast for spending more. They do when they're hungry.
+    /// </remarks>
+    private float exertionCapacity
+        => UsualCapacity + (Body.Stomach is { } stomach ? stomach.GetEnergy(this) : 0);
 
     /// <summary>
     /// The healthiest it can be: 1 at birth, falling towards 0 as it ages.
@@ -381,7 +390,7 @@ public sealed class Sabpole : IMover
     public void Pay(EnergyUse use, float cost)
     {
         Spend(use, cost * CostFactor);
-        SpentPerArea += cost / Area;
+        Exertion += cost / exertionCapacity;
     }
 
     /// <summary>
@@ -708,10 +717,10 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float health, float age, float spentPerArea, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, bool isAsleep, Func<EnergyUse, float> spent)
+    internal void Restore(float health, float age, float exertion, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, bool isAsleep, Func<EnergyUse, float> spent)
     {
         HealthBesidesAge = health;
-        (Age, SpentPerArea, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift, IsAsleep) = (age, spentPerArea, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift, isAsleep);
+        (Age, Exertion, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift, IsAsleep) = (age, exertion, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift, isAsleep);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);
     }
 }

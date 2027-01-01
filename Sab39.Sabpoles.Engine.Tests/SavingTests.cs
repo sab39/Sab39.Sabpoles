@@ -168,7 +168,7 @@ public sealed class SavingTests
             saved,
             ($"{moved}.genome.json", newGenome),
             ($"{moved}.state.json", state),
-            ($"{moved}.mutations.json", $$"""{ "format": 17, "mutations": [{{mutation}}] }""")));
+            ($"{moved}.mutations.json", $$"""{ "format": 18, "mutations": [{{mutation}}] }""")));
         loaded.Init();
 
         var sabpole = loaded.CurrentSpace.Sabpoles.Single(each => each.Id == "zzzzzzzz");
@@ -237,6 +237,19 @@ public sealed class SavingTests
         Assert.AreEqual(0.01f, session.World.Rules.DropHalvingCover);
 
         Assert.AreEqual(3, SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Rules.WaterDrag);
+    }
+
+    [TestMethod]
+    public void AgingByAreaBecomesAgingByHowMuchTheyCanHold()
+    {
+        MemoryStream stream = new();
+        using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
+            writer.Write("""{ "format": 17, "rules": { "agingEnergy": 3, "energyPerArea": 2 } }""");
+        }
+
+        Assert.AreEqual(1.5f, SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Get<BodySettings>().AgingExertion);
     }
 
     [TestMethod]

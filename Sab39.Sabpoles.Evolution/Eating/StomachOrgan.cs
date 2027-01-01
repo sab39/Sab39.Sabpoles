@@ -1,5 +1,6 @@
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Organs;
+using Sab39.Sabpoles.Evolution.Sleep;
 
 namespace Sab39.Sabpoles.Evolution.Eating;
 
@@ -90,12 +91,20 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
         return rules.HalfDigestingStomach <= 0 ? forPlants : forPlants * (1 - float.Exp2(-float.Pow(Size.Value / rules.HalfDigestingStomach, rules.StomachDigestionExponent)));
     }
 
+    private float GetEnergyPerUnit(Sabpole sabpole) => sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
+
     /// <summary>
-    /// Digests some of what's in it, weakened by poor health, but never more than there's room for the energy from, so that none of that is wasted.
+    /// How much energy its sabpole would get from everything that's in it.
+    /// </summary>
+    internal float GetEnergy(Sabpole sabpole) => Contents <= 0 ? 0 : Contents * GetEnergyPerUnit(sabpole);
+
+    /// <summary>
+    /// Digests some of what's in it, weakened by poor health, but never more than there's room for the energy from, so that none of that is wasted. It's faster while it's asleep.
     /// </summary>
     void IActiveOrgan.Act(Sabpole sabpole, float seconds)
     {
         var fastest = sabpole.World.Get<MeatSettings>().DigestedEnergyPerArea * DigestionSpeed.Value * sabpole.Area * sabpole.Effectiveness * seconds;
+        if (sabpole.IsAsleep) fastest *= sabpole.World.Get<SleepSettings>().SleepingDigestion;
         var room = float.Max(0, sabpole.Capacity - sabpole.Energy);
 
         Digested = Digest(sabpole, float.Min(fastest, room));
@@ -114,7 +123,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     {
         if (Contents <= 0) return 0;
 
-        var energyPerUnit = sabpole.World.Get<MeatSettings>().StomachEnergy * GetDigestionEfficiency(sabpole);
+        var energyPerUnit = GetEnergyPerUnit(sabpole);
         if (energyPerUnit <= 0) return 0;
 
         var all = Contents * energyPerUnit;

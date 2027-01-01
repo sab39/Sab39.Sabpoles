@@ -6,6 +6,7 @@ using Sab39.Sabpoles.Evolution;
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
+using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
 using Sab39.Sabpoles.Universe;
 
@@ -242,7 +243,8 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     /// neurons and connections cost becomes as much of that as it is in the built-in worlds. And each part a child has used to add a
     /// fraction of what its size came to in how long it's carried and what giving birth to it costs, so each becomes what that was for
     /// one of the founders as it's born. And how long a mother could wait used to be in seconds, with pregnancies much shorter than that, so both how long she can wait and
-    /// how long they last become what they usually are now.
+    /// how long they last become what they usually are now. And aging used to go by how much energy was spent for each unit of body area, rather than out of how much a
+    /// sabpole can hold.
     /// </remarks>
     private static OrderedDictionary<string, float> GetCurrentRules(WorldFile file, (float AdultRadius, float BirthSize) founder)
     {
@@ -273,6 +275,11 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
                 = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.PregnancySecondsPerArea)), defaults.PregnancySecondsPerArea);
             current[Files.Name(nameof(ReproductionSettings.BirthCostPerPart))]
                 = perPart * birthArea * rules.GetValueOrDefault(Files.Name(nameof(ReproductionSettings.BirthCostPerArea)), defaults.BirthCostPerArea);
+        }
+
+        if (current.Remove("agingEnergy", out var agingEnergy))
+        {
+            current[Files.Name(nameof(BodySettings.AgingExertion))] = agingEnergy / rules.GetValueOrDefault(Files.Name(nameof(BodySettings.EnergyPerArea)), new BodySettings().EnergyPerArea);
         }
 
         // From when growing back used some up, and needed this much more.

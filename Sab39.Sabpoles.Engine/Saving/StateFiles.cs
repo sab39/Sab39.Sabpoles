@@ -21,7 +21,7 @@ internal static class StateFiles
             Files.FromVector(sabpole.Velocity),
             sabpole.AngularVelocity,
             sabpole.Age,
-            sabpole.SpentPerArea,
+            sabpole.Exertion,
             sabpole.Radius,
             sabpole.Energy,
             [
@@ -81,7 +81,7 @@ internal static class StateFiles
         sabpole.Restore(
             file.Health,
             file.Age,
-            file.SpentPerArea,
+            file.Exertion,
             file.Brain.ThinkingDue,
             file.LivingDue,
             file.History.StartingEnergy,
