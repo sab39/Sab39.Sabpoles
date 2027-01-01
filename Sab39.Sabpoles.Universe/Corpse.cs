@@ -43,7 +43,10 @@ public sealed class Corpse(World world, Vector2 position, float startingRadius, 
 
     public float Hue => this.world.Rules.CorpseHue;
 
-    float IThing.Saturation => 1;
+    /// <summary>
+    /// How strong its colour is, from 0 for grey to 1: more the richer it is, so that what's worth eating can be told apart by eye.
+    /// </summary>
+    public float Saturation => float.Clamp(Richness / this.world.Rules.VividCorpseRichness, 0, 1);
 
     /// <summary>
     /// How little of what it was has to be left for it not to be worth keeping in the world.

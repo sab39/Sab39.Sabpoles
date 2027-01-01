@@ -109,7 +109,7 @@
 
     private string? Transform => Offset == Vector2.Zero ? null : $"translate({Number(Offset.X)} {Number(Offset.Y)})";
 
-    private static string CorpseFill(Corpse corpse) => string.Create(CultureInfo.InvariantCulture, $"hsl({corpse.Hue:F0} 50% 28%)");
+    private static string CorpseFill(Corpse corpse) => string.Create(CultureInfo.InvariantCulture, $"hsl({corpse.Hue:F0} {corpse.Saturation * 80:F0}% 30%)");
 
     private static string Rounded(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
 

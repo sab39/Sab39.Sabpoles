@@ -48,7 +48,7 @@ public sealed class VisionSettings
     public float NewSensorStrength { get; set; } = 1;
 
     /// <summary>
-    /// How closely newly evolved cones keep to being near the plants' green and absolute, or near the
+    /// How closely newly evolved cones keep to being near the plants' green or meat's reddish brown and absolute, or near the
     /// sabpole's own hue and relative.
     /// </summary>
     /// <remarks>

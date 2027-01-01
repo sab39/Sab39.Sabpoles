@@ -68,12 +68,12 @@ public sealed class SettingsTests
     }
 
     [TestMethod]
-    public void NewConesGoByWhatColourPlantsAre()
+    public void NewConesGoByWhatColourPlantsAndMeatAre()
     {
-        var world = Settings.CreateWorld(KeyValuePair.Create("plantHue", 200f), KeyValuePair.Create("newConeFocus", 1_000_000f));
+        var world = Settings.CreateWorld(KeyValuePair.Create("plantHue", 200f), KeyValuePair.Create("corpseHue", 300f), KeyValuePair.Create("newConeFocus", 1_000_000f));
 
-        // Half are for plants and half for its own kind.
+        // Some are for plants, some for meat and some for its own kind.
         var hues = Enumerable.Range(0, 50).Select(_ => float.Round(NewCone.Pick(world, 20, this.random).Hue)).Distinct().Order().ToArray();
-        CollectionAssert.AreEqual(new[] { 20f, 200f }, hues);
+        CollectionAssert.AreEqual(new[] { 20f, 200f, 300f }, hues);
     }
 }

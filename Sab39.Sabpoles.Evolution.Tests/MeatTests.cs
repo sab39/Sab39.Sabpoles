@@ -70,6 +70,15 @@ public sealed class MeatTests
     }
 
     [TestMethod]
+    public void RicherCorpsesAreMoreColourful()
+    {
+        var most = this.world.Rules.VividCorpseRichness;
+        Assert.AreEqual(0.5f, AddCorpse(most / 2).Saturation, 0.001f);
+        Assert.AreEqual(1, AddCorpse(most * 2).Saturation);
+        Assert.AreEqual(0, AddCorpse(0).Saturation);
+    }
+
+    [TestMethod]
     public void OnlyThoseWithStomachsEatMeat()
     {
         var corpse = AddCorpse();

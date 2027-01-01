@@ -190,6 +190,15 @@ public sealed class WorldRules
     public float CorpseHue { get; set; } = 12;
 
     /// <summary>
+    /// How rich a corpse has to be for its colour to be as strong as it can be. It's greyer the poorer it is, both on screen and to cones.
+    /// </summary>
+    /// <remarks>
+    /// 2 is what a usual sabpole leaves if it dies full of energy, and 1 if it starved.
+    /// </remarks>
+    [Rule("Corpses and meat", Min = 0.01f)]
+    public float VividCorpseRichness { get; set; } = 2;
+
+    /// <summary>
     /// How much nourishment a seedling uses up from the square it takes root in.
     /// </summary>
     [Rule("Nourishment")]

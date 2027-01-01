@@ -324,7 +324,7 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
   completely bare ground, or 5 where there's half what they need. Growing back starts it again.
 - **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
-**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
+**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through, redder the richer it is and greyer the poorer (`VividCorpseRichness`), to cones as well as on screen. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
 **How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, and what's in its stomach doesn't count. All of
@@ -490,9 +490,9 @@ connection rather than replacing it, since it can't pass on what that did.
 until learning finds a use for them, and are plastic enough for it to (`BlankPlasticity`). One stays at exactly zero in children, without drifting, unless it's really learned something (see "Learning against chance"). Then it's inherited like any other. While it's blank it's
 8 times as likely to be lost, by a type of mutation of its own that counts for nothing in hue or distance, and a neuron is only `BlankNeuronChance` times as likely to form on it, with the connection out of it still blank. Neurons that take the highest or lowest get none into them, since even zero would change what those do.
 
-**New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Another third,
-it's a cone near the plants' green whose hue is nearly absolute, and the last third a cone near the
-sabpole's own hue and nearly relative to it (see Seeing). Near is only likelier: any hue and anything from
+**New eyes** can look any way, but the nearer to straight ahead the likelier: half are within 23 degrees. One starts with rods a third of the time. Otherwise
+it's a cone that's as likely to be near the plants' green, meat's reddish brown or the
+sabpole's own hue, nearly absolute for the first two and nearly relative to its own for the last (see Seeing). Near is only likelier: any hue and anything from
 absolute to relative is possible.
 
 **New claws** can be anywhere, but the nearer to 45 degrees either side of straight ahead the likelier: over half are within 15 degrees of that. They're half as likely as eyes to begin with.
