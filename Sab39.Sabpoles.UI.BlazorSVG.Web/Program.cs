@@ -21,9 +21,9 @@ builder.Services.AddSabpolesUI()
 
 // 0 never stops it.
 if (string.Equals(builder.Configuration["Sabpoles:RenderMode"], "Server", StringComparison.OrdinalIgnoreCase)
-    && builder.Configuration.GetValue("Sabpoles:IdleShutdownMinutes", 10f) is > 0 and var minutes)
+    && builder.Configuration.GetValue("Sabpoles:IdleShutdownSeconds", 10f) is > 0 and var seconds)
 {
-    builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<IdleShutdown>(services, TimeSpan.FromMinutes(minutes)));
+    builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<IdleShutdown>(services, TimeSpan.FromSeconds(seconds)));
     builder.Services.AddSingleton<CircuitHandler>(services => services.GetRequiredService<IdleShutdown>());
     builder.Services.AddHostedService(services => services.GetRequiredService<IdleShutdown>());
 }

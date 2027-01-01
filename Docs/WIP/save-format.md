@@ -185,6 +185,7 @@ What a sabpole was born as. Shortened too.
 - `nudgeMemory` and `learningNoiseSize`, from when nudges were judged as soon as they were tried out, are ignored.
 - `digestionPerArea`, `corpseSustenance`, `corpseEnergySustenance`, `stomachCapacityPerArea` and `halfMeatScent`, from when corpses and stomachs were measured in energy, are ignored. So is `stomachStorageShare`, from when stomachs left less room for energy.
 - `agingEnergy`, from when aging went by how much was spent for each unit of body area, is read as `agingExertion`, divided by `energyPerArea`.
+- `vividCorpseRichness`, from when a corpse's colour was as strong as could be at that richness, is ignored.
 - `dropHalvingPlantCover`, from before corpses counted towards it, is read as `dropHalvingCover`.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.
 - `maxTurnSpeed` and `turnResponseTime` are from when a sabpole's turn output was how fast it wanted to turn. The first is read as `noticeableTurnSpeed`, and the other is ignored.

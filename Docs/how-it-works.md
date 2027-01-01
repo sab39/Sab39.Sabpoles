@@ -32,7 +32,7 @@ a new world from a seed, with a random one filled in, and a genesis (see World),
 one. Either way its settings come next (see Settings), and nothing is simulated until it's started from there. Starting a new
 world puts what it started from in the page address, as `?seed=`, `genesis=` and any settings changed from the genesis's, and
 an address with a seed goes straight into that run. `?seed=random` picks one and puts it in the address instead, and `speed=` (`paused`, `half`, `normal`, `double` or `warp`) and `show=` (`world` or `dashboard`) say how it starts, so `?seed=random&speed=warp&show=dashboard` goes straight to
-watching how a new world does. In server mode, the server stops itself once nothing's been connected to it for ten minutes (`Sabpoles:IdleShutdownMinutes`, 0 for never). Loading takes them out, since a loaded world can't be repeated from an address. The top
+watching how a new world does. In server mode, the server stops itself ten seconds after the last page connected to it is closed (`Sabpoles:IdleShutdownSeconds`, 0 for never), or after two minutes if none ever connects. Loading takes them out, since a loaded world can't be repeated from an address. The top
 left shows the seed and current tick, along with ticks per second of real time, also as a percentage of normal speed
 (250), how many times a second the world is being drawn if it's on screen, and how many sabpoles are alive.
 
@@ -325,7 +325,7 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
   completely bare ground, or 5 where there's half what they need. Growing back starts it again.
 - **They give little back**, since growing back is cheap: `TrunkedDyingNourishmentPerArea` as what's above the trunk dies, and `DyingTrunkNourishmentPerArea`, all at once, when the trunk does.
 
-**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through, redder the richer it is and greyer the poorer (`VividCorpseRichness`), to cones as well as on screen. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
+**Corpses.** A sabpole that dies leaves one, as big as it was: a reddish-brown circle that others swim through, redder the richer it is and greyer the poorer (`HalfColourCorpseRichness`), without ever getting as red as can be, to cones as well as on screen. On screen the poorer ones are paler too. It decays evenly over `CorpseDecayTime`, ten minutes, shrinking and leaving `DeathNourishmentPerArea` in the ground for what it loses. The water hardly
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
 **How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, and what's in its stomach doesn't count. All of

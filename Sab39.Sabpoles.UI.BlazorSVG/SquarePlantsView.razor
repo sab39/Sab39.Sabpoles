@@ -109,7 +109,11 @@
 
     private string? Transform => Offset == Vector2.Zero ? null : $"translate({Number(Offset.X)} {Number(Offset.Y)})";
 
-    private static string CorpseFill(Corpse corpse) => string.Create(CultureInfo.InvariantCulture, $"hsl({corpse.Hue:F0} {corpse.Saturation * 80:F0}% 30%)");
+    /// <summary>
+    /// From a pale grey for one that's worth nothing towards a deep red the richer it is. Lighter as well as greyer, since small dark ones look much the same otherwise.
+    /// </summary>
+    private static string CorpseFill(Corpse corpse)
+        => string.Create(CultureInfo.InvariantCulture, $"hsl({corpse.Hue:F0} {corpse.Saturation * 100:F0}% {float.Lerp(65, 25, corpse.Saturation):F0}%)");
 
     private static string Rounded(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace Sab39.Sabpoles.UI.BlazorSVG.Web;
 
 /// <summary>
-/// Stops the server once no page has been connected to it for a while, since it's easy to forget it's running after closing the browser.
+/// Stops the server soon after the last page connected to it is closed, since otherwise it would be easy to forget, and building has to wait for it.
 /// </summary>
 /// <remarks>
 /// Only for when the server runs the worlds. A world that runs in the browser isn't connected to the server at all, so there's no telling whether anybody's still watching it.
@@ -17,14 +17,16 @@ internal sealed partial class IdleShutdown(TimeSpan limit, IHostApplicationLifet
     private Timer? timer;
 
     /// <summary>
-    /// As long as this from starting, too, if nothing ever connects.
+    /// How long it waits for a page to connect to begin with, if that's longer. Opening a browser and loading the first page can take a while.
     /// </summary>
+    private static readonly TimeSpan startingLimit = TimeSpan.FromMinutes(2);
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
         lock (this.gate)
         {
             this.timer = new(_ => StopIfIdle());
-            if (this.connected == 0) Wait();
+            if (this.connected == 0) Wait(startingLimit > limit ? startingLimit : limit);
         }
 
         return Task.CompletedTask;
@@ -48,13 +50,13 @@ internal sealed partial class IdleShutdown(TimeSpan limit, IHostApplicationLifet
         lock (this.gate)
         {
             this.connected--;
-            if (this.connected == 0) Wait();
+            if (this.connected == 0) Wait(limit);
         }
 
         return Task.CompletedTask;
     }
 
-    private void Wait() => this.timer?.Change(limit, Timeout.InfiniteTimeSpan);
+    private void Wait(TimeSpan time) => this.timer?.Change(time, Timeout.InfiniteTimeSpan);
 
     private void StopIfIdle()
     {
@@ -64,12 +66,12 @@ internal sealed partial class IdleShutdown(TimeSpan limit, IHostApplicationLifet
             if (this.connected > 0) return;
         }
 
-        LogStopping(logger, limit.TotalMinutes);
+        LogStopping(logger);
         lifetime.StopApplication();
     }
 
-    [LoggerMessage(LogLevel.Information, "Stopping, since nothing has been connected for {Minutes} minutes.")]
-    private static partial void LogStopping(ILogger logger, double minutes);
+    [LoggerMessage(LogLevel.Information, "Stopping, since nothing's connected.")]
+    private static partial void LogStopping(ILogger logger);
 
     public void Dispose() => this.timer?.Dispose();
 }

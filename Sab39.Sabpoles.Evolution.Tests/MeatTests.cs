@@ -72,9 +72,11 @@ public sealed class MeatTests
     [TestMethod]
     public void RicherCorpsesAreMoreColourful()
     {
-        var most = this.world.Rules.VividCorpseRichness;
-        Assert.AreEqual(0.5f, AddCorpse(most / 2).Saturation, 0.001f);
-        Assert.AreEqual(1, AddCorpse(most * 2).Saturation);
+        var half = this.world.Rules.HalfColourCorpseRichness;
+        Assert.AreEqual(0.5f, AddCorpse(half).Saturation, 0.001f);
+
+        // However rich they are already.
+        Assert.IsGreaterThan(AddCorpse(half * 4).Saturation + 0.01f, AddCorpse(half * 6).Saturation);
         Assert.AreEqual(0, AddCorpse(0).Saturation);
     }
 
