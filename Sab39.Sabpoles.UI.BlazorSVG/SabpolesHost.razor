@@ -9,7 +9,7 @@
 }
 else
 {
-    <SabpolesUI @key="this.run" Run="this.run" OnExit="Exit" />
+    <SabpolesUI @key="this.run" Run="this.run" StartingSpeed="this.startingSpeed" StartingDisplay="this.startingDisplay" OnExit="Exit" />
 }
 @if (this.chosen is var (session, genesis))
 {
@@ -29,14 +29,37 @@ else
     private (SabpolesSession Session, string? Genesis)? chosen;
 
     /// <summary>
+    /// How fast a run is going when it starts, and what's on screen, which the page's address can say.
+    /// </summary>
+    private RunSpeed startingSpeed = RunSpeed.Normal;
+
+    /// <inheritdoc cref="startingSpeed"/>
+    private RunDisplay startingDisplay = RunDisplay.World;
+
+    /// <summary>
+    /// The genesis of a run that the page's address asked for a random seed for, until the seed it got is in there instead.
+    /// </summary>
+    private string? randomGenesis;
+
+    private const string RandomSeed = "random";
+
+    /// <summary>
     /// Goes straight into a run from the page's <c>?seed=</c>, if it has one, <c>genesis=</c>, and any rules
-    /// by name, so a run can be repeated from its address.
+    /// by name, so a run can be repeated from its address. The seed can be <c>random</c>, and <c>speed=</c> and <c>show=</c> can say how it starts, such as
+    /// <c>?seed=random&amp;speed=warp&amp;show=dashboard</c>.
     /// </summary>
     protected override void OnInitialized()
     {
         var address = InAddress();
         var genesis = address.GetValueOrDefault("genesis", Genesis.Default);
-        if (!int.TryParse(address.GetValueOrDefault("seed"), out var seed) || !Genesis.Names.Contains(genesis)) return;
+        var isRandom = string.Equals(address.GetValueOrDefault("seed"), RandomSeed, StringComparison.OrdinalIgnoreCase);
+        if (!Genesis.Names.Contains(genesis)) return;
+
+        var seed = 0;
+        if (isRandom) seed = Random.Shared.Next(); else if (!int.TryParse(address.GetValueOrDefault("seed"), out seed)) return;
+
+        if (Enum.TryParse<RunSpeed>(address.GetValueOrDefault("speed"), ignoreCase: true, out var speed) && Enum.IsDefined(speed)) this.startingSpeed = speed;
+        if (Enum.TryParse<RunDisplay>(address.GetValueOrDefault("show"), ignoreCase: true, out var display) && Enum.IsDefined(display)) this.startingDisplay = display;
 
         var session = SabpolesSession.Create(seed, genesis);
         foreach (var rule in Settings.All)
@@ -45,6 +68,18 @@ else
         }
 
         this.run = session;
+        if (isRandom) this.randomGenesis = genesis;
+    }
+
+    /// <summary>
+    /// Puts the seed it picked into the page's address, if that asked for a random one, so that refreshing repeats the same run.
+    /// </summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (this.randomGenesis is not { } genesis) return;
+
+        this.randomGenesis = null;
+        PutInAddress(this.run, genesis);
     }
 
     private void ChooseNew((int Seed, string Genesis) chosen) => this.chosen = (SabpolesSession.Create(chosen.Seed, chosen.Genesis), chosen.Genesis);
@@ -73,6 +108,7 @@ else
     private void Exit()
     {
         this.run = null;
+        (this.startingSpeed, this.startingDisplay) = (RunSpeed.Normal, RunDisplay.World);
         PutInAddress(null, null);
     }
 
@@ -87,6 +123,7 @@ else
     private void PutInAddress(SabpolesSession? session, string? genesis)
     {
         Dictionary<string, object?> parameters = new() { ["seed"] = session?.Seed, ["genesis"] = genesis };
+        if (session is null) parameters["speed"] = parameters["show"] = null;
         foreach (var rule in Settings.All) parameters[rule.FileName] = null;
         foreach (var rule in session?.World.ChangedRules ?? []) parameters[rule.FileName] = rule[session!.World].ToString(CultureInfo.InvariantCulture);
 

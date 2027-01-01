@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
+
 using Sab39.Sabpoles.UI.BlazorSVG;
+using Sab39.Sabpoles.UI.BlazorSVG.Web;
 using Sab39.Sabpoles.UI.BlazorSVG.Web.Client;
 using Sab39.Sabpoles.UI.BlazorSVG.Web.Components;
 
@@ -15,6 +18,15 @@ builder.Services.AddRazorComponents()
 // from disagreeing about what renders what, which is a miserable class of bug.
 builder.Services.AddSabpolesUI()
     .AddGameObjectViews();
+
+// 0 never stops it.
+if (string.Equals(builder.Configuration["Sabpoles:RenderMode"], "Server", StringComparison.OrdinalIgnoreCase)
+    && builder.Configuration.GetValue("Sabpoles:IdleShutdownMinutes", 10f) is > 0 and var minutes)
+{
+    builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<IdleShutdown>(services, TimeSpan.FromMinutes(minutes)));
+    builder.Services.AddSingleton<CircuitHandler>(services => services.GetRequiredService<IdleShutdown>());
+    builder.Services.AddHostedService(services => services.GetRequiredService<IdleShutdown>());
+}
 
 var app = builder.Build();
 

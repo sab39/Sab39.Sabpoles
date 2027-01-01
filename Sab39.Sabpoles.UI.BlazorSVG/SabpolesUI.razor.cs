@@ -53,6 +53,18 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
     public SabpolesSession Run { get; set; } = default!;
 
     /// <summary>
+    /// How fast it's going when it starts.
+    /// </summary>
+    [Parameter]
+    public RunSpeed StartingSpeed { get; set; } = RunSpeed.Normal;
+
+    /// <summary>
+    /// What's on screen when it starts.
+    /// </summary>
+    [Parameter]
+    public RunDisplay StartingDisplay { get; set; } = RunDisplay.World;
+
+    /// <summary>
     /// Raised to leave this run for the start screen.
     /// </summary>
     [Parameter]
@@ -76,6 +88,7 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         };
 
         this.drawing = new(Frames);
+        (this.speed, this.display) = (StartingSpeed, StartingDisplay);
     }
 
     /// <remarks>
@@ -121,9 +134,9 @@ public sealed partial class SabpolesUI : GameUIBase<SabpolesSession>
         (RunDisplay.Dashboard, "Dashboard", "Show how the population is doing"),
     ];
 
-    private RunSpeed speed = RunSpeed.Normal;
+    private RunSpeed speed;
 
-    private RunDisplay display = RunDisplay.World;
+    private RunDisplay display;
 
     /// <summary>
     /// The speed it was at before it was paused, to go back to.

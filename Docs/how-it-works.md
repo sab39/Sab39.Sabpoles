@@ -31,7 +31,8 @@ randomness goes through its world's `Randomness`, which the session seeds; the U
 a new world from a seed, with a random one filled in, and a genesis (see World), or loading a saved
 one. Either way its settings come next (see Settings), and nothing is simulated until it's started from there. Starting a new
 world puts what it started from in the page address, as `?seed=`, `genesis=` and any settings changed from the genesis's, and
-an address with a seed goes straight into that run. Loading takes them out, since a loaded world can't be repeated from an address. The top
+an address with a seed goes straight into that run. `?seed=random` picks one and puts it in the address instead, and `speed=` (`paused`, `half`, `normal`, `double` or `warp`) and `show=` (`world` or `dashboard`) say how it starts, so `?seed=random&speed=warp&show=dashboard` goes straight to
+watching how a new world does. In server mode, the server stops itself once nothing's been connected to it for ten minutes (`Sabpoles:IdleShutdownMinutes`, 0 for never). Loading takes them out, since a loaded world can't be repeated from an address. The top
 left shows the seed and current tick, along with ticks per second of real time, also as a percentage of normal speed
 (250), how many times a second the world is being drawn if it's on screen, and how many sabpoles are alive.
 

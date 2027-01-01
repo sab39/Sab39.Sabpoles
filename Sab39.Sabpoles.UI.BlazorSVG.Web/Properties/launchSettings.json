@@ -11,6 +11,17 @@
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7143;http://localhost:5143"
     },
+    "Sabpoles server, straight into warp": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "?seed=random&speed=warp&show=dashboard",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Sabpoles__RenderMode": "Server"
+      },
+      "dotnetRunMessages": true,
+      "applicationUrl": "https://localhost:7143;http://localhost:5143"
+    },
     "Sabpoles wasm": {
       "commandName": "Project",
       "launchBrowser": true,
