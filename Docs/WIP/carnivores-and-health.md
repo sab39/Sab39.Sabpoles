@@ -86,5 +86,6 @@ Claude's, to get something working, so they're open:
 ## Later
 
 - **Real omnivores**, by a mutation that lets plants go into the stomach, rather than straight into energy, without it getting so much in the way of eating them. That's Stuart's idea. It isn't to be built until there's a tradeoff for it, which nobody has thought of yet.
+- **Richness changing how long a meal lasts, rather than how filling it is.** That's Stuart's idea, and whether to do it now or once there's more from trials of what's there already is undecided. A bite of any corpse would be as filling as the same sized bite of any other. A stomach would keep track of the average richness of what's in it, with each bite mixed in, and the full part of it would be drawn in the colour for that. The less rich it is, the faster it's used up for the same amount of energy. So carnivores' corpses would fill a sabpole up just as much as herbivores' do, but give it nowhere near as much energy, and it'd be hungry again sooner.
 - **Armour as genes**, which could evolve separately for different parts of the body.
 - **Helping each other**, speculatively: interactions other than mating that do another sabpole good, such as spending some of its own energy to give another a little healing or energy. There's no mechanic for it yet.
