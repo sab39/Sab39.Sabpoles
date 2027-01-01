@@ -130,6 +130,7 @@ What a sabpole was born as. Shortened too.
 - `health` is how healthy it would be if it hadn't aged since it was last hurt or healed: 1 if it's never been hurt. Without it, that's 1. It's really never healthier than its age allows.
 - `isAsleep` is whether it's asleep. Without it, it isn't.
 - `density` is how heavy it was for its size the last time it lived, which goes by how full its stomach was. Without it, that's worked out afresh.
+- Every gene has to be in the range it has now. So worlds with stomachs smaller than 0.4, from when they could be, can't be loaded, apart from their settings.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
 - `push` for each connection is how far learning would have moved it since birth if plasticity never held it back, and `chance` is how far luck alone would have, squared. Between them they decide what's passed on.
@@ -185,6 +186,7 @@ What a sabpole was born as. Shortened too.
 - `nudgeMemory` and `learningNoiseSize`, from when nudges were judged as soon as they were tried out, are ignored.
 - `digestionPerArea`, `corpseSustenance`, `corpseEnergySustenance`, `stomachCapacityPerArea` and `halfMeatScent`, from when corpses and stomachs were measured in energy, are ignored. So is `stomachStorageShare`, from when stomachs left less room for energy.
 - `agingEnergy`, from when aging went by how much was spent for each unit of body area, is read as `agingExertion`, divided by `energyPerArea`.
+- `corpseHalvingStomach`, `stomachSizeDistance` and `mostDistantStomach`, from when how big a stomach was counted for more, are ignored.
 - `vividCorpseRichness`, from when a corpse's colour was as strong as could be at that richness, is ignored.
 - `dropHalvingPlantCover`, from before corpses counted towards it, is read as `dropHalvingCover`.
 - `regrowthReserve`, from when growing back from trunks used nourishment up, is added to `regrowthNourishment`.

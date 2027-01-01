@@ -838,4 +838,4 @@ Range is capped at 150, and a new eye's is 80, since everything in range has to 
 less how far away it is as a fraction of `PheromoneReach`. So it fades evenly with distance, and how far away it can be smelt from is in proportion to how strong it is. Smells from several add up, though never to more than 1, and seem to come from the average of where they are,
 by how strongly each is smelt.
 
-**Smells feel good**, for how strong they are and for getting stronger, but getting weaker doesn't feel bad beyond what it takes away. That's only as far as what they're of is any use: fathers as far as it's ready to mother itself, mothers as far as it's ready to father, and meat if it has a stomach.
+**Smells feel good**, for how strong they are and for getting stronger, but getting weaker doesn't feel bad beyond what it takes away. That's only as far as what they're of is any use: fathers as far as it's ready to mother itself, mothers as far as it's ready to father, and meat if it has a stomach that works.

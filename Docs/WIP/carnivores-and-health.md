@@ -31,50 +31,42 @@ All of this is Stuart's:
 
 ## What makes two species of them
 
-Found by trials of one to eight hours. What each of these does is in `Docs/how-it-works.md`. The ideas and all the numbers are Claude's, apart from fertility falling off sooner and more steeply, and what's in "What it's for":
+Found by trials of one to eight hours. What each of these does is in `Docs/how-it-works.md`. These are Stuart's: fertility falling off sooner and more steeply, stomachs bringing fins, smells that feel good, sleeping until they're full, breeding going by what's in the stomach, stomachs ruling out plants, dormant ones with no dead zone, and never falling asleep in the middle of a meal. The rest, and nearly all the numbers, are Claude's.
 
-- **A small stomach can't be as good as a big one.** When it was, all-rounders beat both carnivores and herbivores. Once middling ones hardly digested anything, sabpoles were mostly one or the other, in every world.
-- **That alone leaves them one species.** A stomach comes from one mutation, which a child either gets whole or doesn't, so there are no children in between to be worse off, and nothing against mating with the other kind.
-- **Ruling out plants with no easy way back was worse.** Every world crashes at one to two hours, and carnivores mostly faded away after it: at four hours they had under one child each in most worlds. Living on plants for a while seems to be how some of their families get through. So stomachs can be dormant, which is Stuart's idea: the smallest that works can still be lived on, and dormant ones are never much smaller than that, so it's easy to change over either way.
-- **How different stomachs are has to count towards genetic distance.** With that, there were separate species of carnivores and herbivores in nearly every world within an hour. Having the mutation count for a lot more instead meant that the first carnivores couldn't breed with anybody, and died out.
-- **Which mutation a stomach came from mustn't count, nor how much bigger one big stomach is than another.** Each world has dozens of separate origins for them. While those counted, carnivores an hour in were about as different from each other as they could be and still breed, a third of it from that, so they died out among plenty of meat for want of mates. With neither counting, carnivores were still holding their own at three hours in two worlds of eight, rather than none by two. That's from before sleeping.
-- **Carnivores that get going before fins do die out once herbivores have them.** They aren't outcompeted for meat, but hardly any of them have fins, so what's left is new mutants. So gaining a stomach brings fins with it, which is Stuart's idea.
-- **Worlds drift until two sabpoles picked at random can only just breed**, whatever a mutation counts for. Halving that only meant that they drifted twice as many mutations apart. Herbivores still have plenty of children like that, since there are so many of them.
-- **Carnivores mostly don't find each other.** Given two hours' worth of them that could all breed with each other, but not with herbivores, they still had under one child each, among plenty of meat. When everybody could breed with everybody, they had two. So smells are likelier to evolve and feel good, which is Stuart's idea too. Making them reach two to three times as far as well didn't look any better early on, and worlds took about twice as long to run.
-- **Being slow to digest kept carnivores from breeding.** They were never more than about 40% full, so they were hardly ever ready to mate, however much meat they'd eaten. Once breeding counted what's in their stomachs, they had about two children each at four hours in a typical new world, rather than about half of one, and herbivores have a little over two. One of six had a separate species of them making up a third of 700 sabpoles.
-- **Carnivores can still turn back into herbivores**, by their stomachs shrinking to about 0.3, which leaves them most of how well they eat plants. In about a quarter of worlds, that's what nearly everybody was by four hours. So now any stomach that works rules out eating plants.
-- **When a dead carnivore was worth about as much as a herbivore**, carnivores took over some worlds and lived on each other. Now carnivores put by themselves are down to a tenth of the population within ten minutes, as herbivores come back.
-- **Before balancing left meat alone, and carnivores' corpses were worth so much less, the split didn't last.** It was there at four hours in most worlds, but at eight only one of eleven had a species of carnivores that was holding its own.
-- **Count carnivores' children, not carnivores.** When new stomachs were common, worlds kept 13 to 18% carnivores that were all new mutants, with far under one child each. Those hardly ever get anywhere once a world has matured.
-- **Claws still don't pay**, even much stronger, longer and cheaper ones on real carnivores: those with them had fewer children than those without.
-- **Eyes sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species, and up to 98%.
-- **Nearly every world is down to one cluster by four hours**, whatever the settings. So its species live in the same place.
+Every world goes much the same way. Carnivores boom to between a third and a half of everybody in the first hour, and then it crashes to about 170 to 250 sabpoles at one to two hours. Herbivores recover from that. Whether carnivores do is what most of this is about.
 
-**A world left for nearly 28 hours**, from before any of that, had everybody living on plants by 16 hours. Balancing had made food worth a ninth of usual by the end, and they'd lost most of their brains, which take up to a fifth of their energy.
+- **Small stomachs can't be as good as big ones, or all-rounders win.** Any overlap between the diets, however narrow, is what everybody evolves towards. With stomachs of 0.3 that could still live on plants, nearly everybody had one and lived on plants by the end in about a third of worlds.
+- **There has to be a quick way back to plants as well.** With stomachs ruling out plants and no easy way to lose one, carnivores mostly faded away after the crash. Going dormant gets some families through it, with their fins and brains, and they can come back as carnivores later. One family did that in a world of Stuart's: it was 85% dormant at about two and a half hours, and over half carnivores again two hours later. Losing stomachs more often instead also helped, but not as much.
+- **A dead zone stops it working.** The smallest stomach that works has to be enough to live on, or a family would starve on the way from one diet to the other. And dormant ones can't have far to shrink, or they'd never come back.
+- **Having a stomach that works has to count towards genetic distance**, or they stay one species. It can't count for so much that the first carnivores can't breed with anybody. Counting for half as much as it does now hasn't made a clear difference either way.
+- **Which mutation a stomach came from mustn't count**, nor how big it is. Each world has dozens of separate origins for them.
+- **Carnivores without fins die out once herbivores have them.** So gaining a stomach brings fins.
+- **Breeding can't wait for meat to be digested.** That kept carnivores under half full, so they were hardly ever ready to mate. Counting what's in their stomachs made more difference to how many children they have than anything else.
+- **Worlds drift until two sabpoles picked at random can only just breed**, whatever a mutation counts for. Halving that only meant that they drifted twice as many mutations apart. Herbivores still have plenty of children like that, since there are so many of them, but it's hard on anything rare.
+- **Carnivores that can only breed with each other mostly don't meet**, when there aren't many. Smells that feel good and are likelier to evolve didn't clearly help with that. Ones that reach two to three times as far didn't look any better early on either, and worlds took about twice as long to run.
+- **A carnivore's corpse has to be worth much less than a herbivore's**, or they take over and live on each other.
 
-## What worlds did with it before
+**What it gets to:** with breeding going by what's in the stomach, but small stomachs still able to live on plants, three of six worlds had a thriving species of carnivores at eight hours, a quarter to a half of everybody, with about as many children each as herbivores in two of them. With stomachs ruling out plants and dormant ones, carnivores had over one child each at four hours in all six worlds, and about as many as herbivores in two.
 
-From four worlds with each of three sets of settings, for four hours: the defaults, a sharper fertility cut-off (`FertilitySteepness` of 8) and scarcer energy (`EnergyMultiplier` of 0.15). They came out much the same as each other. They're from just before losing a blank connection
-became a type of mutation of its own, and before scents and neurons counted for more towards genetic distance. Diets go by what each has lived on: carnivores have got at least half of their energy from meat, and herbivores less than a tenth.
+**Judging a world:**
 
-- **Nothing's splitting into two species by diet.** At four hours, 24 to 47% are carnivores, 21 to 36% omnivores and 23 to 50% herbivores. Carnivores are as fertile with herbivores as either are among themselves, and about as good at eating plants.
-- **Two worlds of the twelve had two genetic groups at the end**, and had for over an hour, one with each of the changed settings. Those had two separate clusters as well for most of that time, and the groups didn't go with diet.
-- **Stomachs don't go all the way.** Working ones average about 0.38 at one hour, and then shrink a little, to 0.34 to 0.37 by four. Hardly any ever reach 0.6.
-- **Nearly everybody has a stomach, working or dormant**: 95% or more of them by two hours. 52 to 84% have one that works at four.
-- **Claws come to nothing.** 0 to 5% of carnivores have any, no stronger than new ones, and one sabpole was killed by them in about 149,000 deaths.
-- **They don't boom or crash**: they stay between about 160 and 760 sabpoles. About nine in ten have fins, a tail and three connected neurons by four hours.
-- **Eyes are usually on under 12%, but two worlds had them on over half.**
+- **Count carnivores' children, not carnivores.** A world can keep up to about a fifth carnivores that are nearly all new mutants, with far under one child each.
+- **Look at how many share a stomach mutation.** In a real family that's dozens or hundreds, and among new mutants it's two or three.
 
-From one hour each, four worlds at a time, before stomachs could be dormant:
+**Still open:**
 
-- **Corpses have to be worth a lot.** At about a fifth of what they are now, stomachs spread hardly any more than when corpses were worth nothing.
-- **How much a stomach gets in the way of eating plants matters more than how fast it digests.** With a stomach that nearly ruled plants out, half as many were omnivores. Halving digestion for good plant-eaters made fewer carnivores.
-
+- Whether carnivores last beyond eight hours, and how many worlds keep them that long.
+- Why carnivores get through the crash in some worlds and not in others.
+- Whether eating whole meals before sleeping makes the crash worse, by using up corpses faster.
+- **Claws don't pay.** Hardly any carnivores have them, even in worlds where they're thriving, and making them stronger, longer and cheaper didn't help.
+- **Eyes only sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species.
+- **Carnivores are no likelier than herbivores to be able to smell meat.**
+- **Nearly every world is down to one cluster by four hours**, so its species live in the same place.
 ## Provisional choices
 
 Claude's, to get something working, so they're open:
 
-- every number, other than a stomach ruling out eating plants, and corpses being worth about 5 times what they were at first, which are Stuart's;
+- every number, other than corpses being worth about 5 times what they were at first, which is Stuart's;
 - being hurt going by the most health a sabpole could have at its age, so that being old isn't painful in itself;
 - having one mouth: eating meat first, and plants with whatever time that leaves, or only plants if its stomach is full;
 - digesting only as much as there's room for the energy from, so none is wasted;
@@ -82,8 +74,11 @@ Claude's, to get something working, so they're open:
 - claws' reach going by how big the sabpole is, and withdrawing them costing the same as extending them;
 - a newborn's own claws not hurting anybody in its first second either;
 - pregnancies waiting while the mother's asleep;
+- what's in its stomach counting towards how much energy a sabpole feels it has, so that a full one feels like plenty for everything, not only for breeding;
+- the smell of meat only feeling good to those with a stomach that works;
 - something that costs a lot at once, such as giving birth, taking what it needs to survive straight from the stomach if it would otherwise kill it;
-- healing while asleep never using more than three quarters of what's being digested, and healing taking about three times as long as it did, so that a stomach can keep up with it.
+- healing while asleep never using more than three quarters of what's being digested, and healing taking about three times as long as it did, so that a stomach can keep up with it;
+- falling asleep during a meal once the stomach's 95% full, rather than completely.
 
 ## Later
 
