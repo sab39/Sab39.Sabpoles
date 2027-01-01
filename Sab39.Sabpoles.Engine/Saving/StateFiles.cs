@@ -43,7 +43,8 @@ internal static class StateFiles
             sabpole.LivingDue,
             sabpole.Drift is { } drift ? Files.FromVector(drift) : null,
             sabpole.HealthBesidesAge,
-            sabpole.IsAsleep);
+            sabpole.IsAsleep,
+            sabpole.Density);
 
     private static IEnumerable<IOrgan> GetOrgans(SabpoleBody body) => body.GetOrgans<IOrgan>().Prepend(body);
 
@@ -89,7 +90,8 @@ internal static class StateFiles
             file.History.EatenAsMeat,
             file.Drift is { } drift ? Files.ToVector(drift) : null,
             file.IsAsleep,
-            use => file.History.Spent.GetValueOrDefault(Files.Name(use.Name)));
+            use => file.History.Spent.GetValueOrDefault(Files.Name(use.Name)),
+            file.Density);
 
         // Anything there's nothing for stays as it was born.
         foreach (var organ in GetOrgans(sabpole.Body))

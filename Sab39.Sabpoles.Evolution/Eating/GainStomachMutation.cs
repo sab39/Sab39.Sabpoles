@@ -6,13 +6,13 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Eating;
 
 /// <summary>
-/// Gains a <see cref="StomachOrgan"/>, with a <see cref="StomachReceptor"/> that comes with some <see cref="BlankWires"/>.
+/// Gains a <see cref="StomachOrgan"/>, with a <see cref="StomachReceptor"/> that comes with some <see cref="BlankWires"/>, and <see cref="FinsOrgan"/> too if it hasn't got any.
 /// </summary>
 /// <remarks>
-/// It only ever happens to one with <see cref="FinsOrgan"/>, so that carnivores don't come about before there's anything that can swim, and then die out chasing it. But a stomach works as well as ever without them, if they're lost later or a child only inherits the stomach.
+/// So that there's never a time when carnivores without fins are chasing herbivores that have them. Each can still be lost without the other, and a stomach works as well as ever without fins.
 /// </remarks>
 [Mutation]
-public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires) : MutationBase<SabpoleBody>(origin), IMutation<GainStomachMutation>
+public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires, BlankWires? finWires = null) : MutationBase<SabpoleBody>(origin), IMutation<GainStomachMutation>
 {
     public static string Name => "gain a stomach";
 
@@ -21,14 +21,19 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
     public static float DistanceWeight => 3;
 
     public static GainStomachMutation? Create(MutationContext context)
-        => context.Sabpole.Body.Find(StomachOrgan.UniqueId) is null && context.Sabpole.Body.Find(FinsOrgan.UniqueId) is not null
-            ? new(context.CreateOrigin(), BlankWires.PickFrom(context))
+        => context.Sabpole.Body.Find(StomachOrgan.UniqueId) is null
+            ? new(context.CreateOrigin(), BlankWires.PickFrom(context), BlankWires.PickInto(context, ThrustEffector.UniqueId))
             : null;
 
     /// <summary>
     /// The blank connections from its <see cref="StomachReceptor"/>.
     /// </summary>
     public BlankWires Wires { get; } = wires;
+
+    /// <summary>
+    /// The blank connections to thrust, which are none if it had that already, or null if this doesn't bring fins at all, as those from before it did don't.
+    /// </summary>
+    public BlankWires? FinWires { get; } = finWires;
 
     /// <summary>
     /// Nothing, since how big a stomach is counts by itself, whichever mutation it came from: see <see cref="MeatSettings.StomachSizeDistance"/>. Otherwise those that got theirs from different ones
@@ -46,5 +51,12 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
             (nameof(StomachOrgan.DigestionSpeed), new(1)));
         builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, stomach);
         Wires.Connect(StomachReceptor.UniqueId, builder);
+
+        if (FinWires is null) return;
+
+        // The same as gaining fins by themselves. If there are some already, these are the same ones.
+        builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(FinsOrgan.Weakest)));
+        builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, body);
+        FinWires.Connect(ThrustEffector.UniqueId, builder);
     }
 }

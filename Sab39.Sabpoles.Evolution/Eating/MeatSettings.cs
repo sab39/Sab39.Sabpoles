@@ -116,7 +116,7 @@ public sealed class MeatSettings
     /// So that those living on meat and those living on plants can gradually come to be unable to breed with each other.
     /// </remarks>
     [Rule("Mating", Max = 5)]
-    public float StomachSizeDistance { get; set; } = 1;
+    public float StomachSizeDistance { get; set; } = 0.6f;
 
     /// <summary>
     /// How big a stomach counts as at most for <see cref="StomachSizeDistance"/>, so that any two bigger than this count as the same.

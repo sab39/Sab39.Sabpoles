@@ -717,8 +717,9 @@ public sealed class Sabpole : IMover
     /// <summary>
     /// Puts back what it was like when it was saved, apart from what's in its organs and brain and how it was moving. Its size and energy are what it was made with.
     /// </summary>
-    internal void Restore(float health, float age, float exertion, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, bool isAsleep, Func<EnergyUse, float> spent)
+    internal void Restore(float health, float age, float exertion, float thinkingDue, float livingDue, float startingEnergy, float eaten, float eatenAsMeat, Vector2? drift, bool isAsleep, Func<EnergyUse, float> spent, float? density = null)
     {
+        Density = density ?? this.costs.Density;
         HealthBesidesAge = health;
         (Age, Exertion, ThinkingDue, LivingDue, StartingEnergy, Eaten, EatenAsMeat, Drift, IsAsleep) = (age, exertion, thinkingDue, livingDue, startingEnergy, eaten, eatenAsMeat, drift, isAsleep);
         foreach (var (i, use) in EnergyUses.All.Index()) this.spent[i] = spent(use);

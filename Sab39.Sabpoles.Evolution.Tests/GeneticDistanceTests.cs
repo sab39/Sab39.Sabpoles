@@ -64,10 +64,14 @@ public sealed class GeneticDistanceTests
     }
 
     /// <summary>
-    /// The same sabpole with fins, which are always from the same mutation, so that it can gain a stomach.
+    /// The same sabpole with fins, which are always from the same mutation, so that gaining a stomach doesn't bring any.
     /// </summary>
     private static Phenotype WithFins(Phenotype sabpole)
-        => sabpole.With(new TestMutation("fins", (body, builder) => builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)))));
+        => sabpole.With(new TestMutation("fins", (body, builder) =>
+        {
+            builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)));
+            builder.AddOrgan<ThrustEffector>(ThrustEffector.UniqueId, body);
+        }));
 
     /// <summary>
     /// The same sabpole with its stomach a different size.

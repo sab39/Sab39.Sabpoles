@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Organs;
 
 namespace Sab39.Sabpoles.Evolution.Smell;
@@ -10,6 +11,7 @@ public sealed class ScentOrganType<TScent> : OrganType<TScent>, ISensingOrganTyp
 {
     public void Sense(Sabpole sabpole, IReadOnlyList<IOrgan> organs)
     {
-        for (var i = 0; i < organs.Count; i++) ((ScentOrganBase)organs[i]).Smell(sabpole);
+        var seconds = 1 / sabpole.World.Get<BrainSettings>().BrainStepsPerSecond;
+        for (var i = 0; i < organs.Count; i++) ((ScentOrganBase)organs[i]).Smell(sabpole, seconds);
     }
 }

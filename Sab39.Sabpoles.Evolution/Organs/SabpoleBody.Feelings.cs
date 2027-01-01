@@ -1,4 +1,5 @@
 using Sab39.Sabpoles.Evolution.Healing;
+using Sab39.Sabpoles.Evolution.Smell;
 
 namespace Sab39.Sabpoles.Evolution.Organs;
 
@@ -50,8 +51,13 @@ public sealed partial class SabpoleBody
     }
 
     /// <summary>
+    /// Its senses of smell, which never change once it's alive.
+    /// </summary>
+    private ScentOrganBase[] scents => field ??= [.. this.GetOrgans<ScentOrganBase>()];
+
+    /// <summary>
     /// How satisfied it is, from -1 to 1, before it's compared with usual: what learning runs on. It goes by the same things for every sabpole. Eating, getting to
-    /// where it could, mating, giving birth, healing and having a child growing inside feel good. Starving, failing to mate, being hurt, and not having the energy for the child to grow
+    /// where it could, mating, giving birth, healing, having a child growing inside, and smelling what it has a use for feel good. Starving, failing to mate, being hurt, and not having the energy for the child to grow
     /// feel bad.
     /// </summary>
     public float Satisfaction
@@ -73,12 +79,16 @@ public sealed partial class SabpoleBody
                 pregnancy = (readiness * rules.PregnancySatisfaction) - ((1 - readiness) * rules.StalledPregnancyDissatisfaction);
             }
 
+            var smelling = 0f;
+            foreach (var scent in scents) smelling += scent.GetSatisfaction(sabpole);
+
             var total = (EatingSpeed * rules.EatingSatisfaction)
                 + (reachingFood * rules.ReachingFoodSatisfaction)
                 + (birthFeeling * rules.BirthSatisfaction)
                 + mating
                 + pregnancy
                 + wellbeing
+                + smelling
                 - (starving * rules.StarvingDissatisfaction);
 
             return float.Clamp(total, -1, 1);

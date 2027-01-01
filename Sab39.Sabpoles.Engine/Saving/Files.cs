@@ -151,6 +151,7 @@ internal sealed record MutationsFile(int Format, IMutation[] Mutations, string[]
 /// <param name="Drift">See <see cref="Evolution.Sabpole.Drift"/>.</param>
 /// <param name="Health">See <see cref="Evolution.Sabpole.HealthBesidesAge"/>.</param>
 /// <param name="IsAsleep">See <see cref="Evolution.Sabpole.IsAsleep"/>.</param>
+/// <param name="Density">See <see cref="Evolution.Sabpole.Density"/>, which goes by how full its stomach was the last time it lived.</param>
 internal sealed record StateFile(
     int Format,
     float[] Position,
@@ -168,7 +169,8 @@ internal sealed record StateFile(
     float LivingDue = 0,
     float[]? Drift = null,
     float Health = 1,
-    bool IsAsleep = false);
+    bool IsAsleep = false,
+    float? Density = null);
 
 internal sealed record PregnancyFile(float Elapsed, float Distance, float Grown, GenomeFile Child);
 

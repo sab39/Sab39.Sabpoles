@@ -20,7 +20,12 @@ public sealed class MeatScentOrgan(OrganContext context) : ScentOrganBase(contex
 
     public static MeatScentOrgan Create(OrganContext context) => new(context);
 
-    protected internal override void Smell(Sabpole sabpole)
+    /// <summary>
+    /// Only with a stomach that works, or herbivores would learn to go after corpses.
+    /// </summary>
+    protected override float GetAppeal(Sabpole sabpole) => sabpole.Body.Stomach is null ? 0 : 1;
+
+    protected override void Smell(Sabpole sabpole)
     {
         var rules = sabpole.World.Get<ScentSettings>();
         var (missing, source) = (1f, Vector2.Zero);

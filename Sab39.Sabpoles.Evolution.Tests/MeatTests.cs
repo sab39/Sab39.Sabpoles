@@ -458,12 +458,12 @@ public sealed class MeatTests
         Sabpole sabpole = new(this.world, founder, 1, 1) { Position = here - new Vector2(8, 0) };
         var scent = sabpole.Body.GetOrgan<MeatScentOrgan>()!;
 
-        scent.Smell(sabpole);
+        scent.Smell(sabpole, 0.1f);
         Assert.AreEqual(0, scent.Strength);
 
         var settings = this.world.Get<ScentSettings>();
         AddCorpse(richness: settings.HalfScentMeat / Circle.Area(1));
-        scent.Smell(sabpole);
+        scent.Smell(sabpole, 0.1f);
         Assert.AreEqual(0.5f - (8 / settings.MeatScentReach), scent.Strength, 0.001f);
         Assert.AreEqual(0, sabpole.GetBearing(scent.Source), 0.001f);
     }
@@ -486,16 +486,30 @@ public sealed class MeatTests
     }
 
     [TestMethod]
-    public void OnlyThoseWithFinsGainStomachsButTheyKeepThemWithoutFins()
+    public void StomachsComeWithFinsButEachIsLostByItself()
     {
         Random random = new(1);
         var founder = Founders.Create(TestWorld.Default, random);
-        var type = (MutationType<GainStomachMutation>)MutationType<GainStomachMutation>.Instance;
-        Assert.IsNull(type.Create(new(type, TestWorld.Default, founder, founder.Body, random)));
+        var finned = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random);
 
-        var gained = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
-        var finless = gained.Mutate<LoseFinsMutation>(FinsOrgan.UniqueId, random);
-        Assert.IsNull(finless.Body.Find(FinsOrgan.UniqueId));
-        Assert.IsNotNull(finless.Body.Stomach);
+        foreach (var before in new[] { founder, finned })
+        {
+            var gained = before.Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
+            Assert.HasCount(1, gained.Body.GetOrgans<FinsOrgan>().ToList());
+            Assert.IsNotNull(gained.Body.Find(ThrustEffector.UniqueId));
+
+            var finless = gained.Mutate<LoseFinsMutation>(FinsOrgan.UniqueId, random);
+            Assert.IsNull(finless.Body.Find(FinsOrgan.UniqueId));
+            Assert.IsNotNull(finless.Body.Stomach);
+
+            var herbivore = gained.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random);
+            Assert.IsNull(herbivore.Body.Stomach);
+            Assert.IsNotNull(herbivore.Body.Find(FinsOrgan.UniqueId));
+        }
+
+        // Those from before stomachs came with fins still don't.
+        var type = MutationType<GainStomachMutation>.Instance;
+        MutationContext context = new(type, TestWorld.Default, founder, founder.Body, random);
+        Assert.IsNull(founder.With(new GainStomachMutation(context.CreateOrigin(), BlankWires.None)).Body.Find(FinsOrgan.UniqueId));
     }
 }

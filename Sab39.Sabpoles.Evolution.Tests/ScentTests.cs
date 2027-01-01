@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Sab39.Sabpoles.Evolution.Brains;
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
@@ -82,6 +83,58 @@ public sealed class ScentTests
         var least = this.rules.LeastPheromone;
         Assert.AreEqual(least / 2, smell(reach * least / 2, -100), Tolerance);
         Assert.AreEqual(0, smell(reach * least * 1.01f, -100));
+    }
+
+    [TestMethod]
+    public void MatesSmellGoodOnlyToThoseReadyForThemAndBetterForGettingStronger()
+    {
+        float feel(float will, float moved)
+        {
+            var self = Add(Vector2.Zero, will);
+            Smell<FatherScentOrgan>(self);
+
+            // It hasn't had long enough to think about being willing yet.
+            for (var i = 0; i < 5; i++) self.Think(0.1f);
+            var other = Add(new(0, this.rules.PheromoneReach / 2), will: 100);
+            other.Think(0.1f);
+            var scent = Smell<FatherScentOrgan>(self);
+            for (var i = 0; i < 1000; i++) Smell<FatherScentOrgan>(self);
+            var steady = scent.GetSatisfaction(self);
+
+            other.Position += new Vector2(0, moved);
+            Smell<FatherScentOrgan>(self);
+            var after = scent.GetSatisfaction(self);
+            var direct = scent.Strength * this.rules.ScentSatisfaction * self.Body.ReadinessToMother;
+            foreach (var each in new[] { self, other }) this.world.Grid.RemoveThing(each);
+
+            Assert.IsGreaterThanOrEqualTo(direct - Tolerance, after);
+            return after - direct;
+        }
+
+        // Nothing to it for one that isn't willing, or that's getting further away, beyond how strong it is.
+        Assert.IsGreaterThan(0.01f, feel(100, -5));
+        Assert.AreEqual(0, feel(100, 5), Tolerance);
+        Assert.AreEqual(0, feel(-100, -5), Tolerance);
+    }
+
+    [TestMethod]
+    public void MeatOnlySmellsGoodToThoseThatCanEatIt()
+    {
+        float feel(bool hasStomach)
+        {
+            var phenotype = new Phenotype(new(new([])), this.world).With(new TestMutation("meat", (body, builder) =>
+            {
+                builder.AddOrgan<MeatScentOrgan>(MeatScentOrgan.UniqueId, body);
+                if (hasStomach) builder.AddOrgan<StomachOrgan>(StomachOrgan.UniqueId, body, (nameof(StomachOrgan.Size), new(1)), (nameof(StomachOrgan.MeatEatingEfficiency), new(1)), (nameof(StomachOrgan.DigestionSpeed), new(1)));
+            }));
+
+            Sabpole sabpole = new(this.world, phenotype, 1, 1) { Position = here };
+            return Smell<MeatScentOrgan>(sabpole).GetSatisfaction(sabpole);
+        }
+
+        this.world.Grid.AddCorpse(new(this.world, here + new Vector2(5, 0), 1, 2));
+        Assert.IsGreaterThan(0.01f, feel(hasStomach: true));
+        Assert.AreEqual(0, feel(hasStomach: false));
     }
 
     [TestMethod]

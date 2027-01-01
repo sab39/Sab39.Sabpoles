@@ -14,7 +14,7 @@ public sealed class NourishmentScentOrgan(OrganContext context) : ScentOrganBase
 
     public static NourishmentScentOrgan Create(OrganContext context) => new(context);
 
-    protected internal override void Smell(Sabpole sabpole)
+    protected override void Smell(Sabpole sabpole)
     {
         var grid = sabpole.World.Grid;
         (Strength, Source) = (grid.FertilityAt(sabpole.Position), grid.NourishmentGradient(sabpole.Position));

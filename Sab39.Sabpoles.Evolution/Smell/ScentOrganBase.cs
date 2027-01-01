@@ -22,7 +22,49 @@ public abstract class ScentOrganBase(OrganContext context) : OrganBase<SabpoleBo
     /// <summary>
     /// Works out <see cref="Strength"/> and <see cref="Source"/> as they are now.
     /// </summary>
-    protected internal abstract void Smell(Sabpole sabpole);
+    protected abstract void Smell(Sabpole sabpole);
+
+    /// <summary>
+    /// Smells, and notices whether that's stronger than it was lately.
+    /// </summary>
+    /// <param name="sabpole">Whose nose it is.</param>
+    /// <param name="seconds">How long it's been since it last did.</param>
+    internal void Smell(Sabpole sabpole, float seconds)
+    {
+        Smell(sabpole);
+
+        var memory = sabpole.World.Get<ScentSettings>().ScentMemory;
+        var lately = LatelyStrength ?? Strength;
+        this.rise = float.Max(0, Strength - lately) / memory;
+        LatelyStrength = float.Lerp(Strength, lately, float.Exp(-seconds / memory));
+    }
+
+    /// <summary>
+    /// How strong the smell's been lately, on average, or null if it's never smelt yet.
+    /// </summary>
+    [State]
+    public float? LatelyStrength { get; private set; }
+
+    /// <summary>
+    /// How much stronger it was getting each second, or 0 if it was getting weaker.
+    /// </summary>
+    private float rise;
+
+    /// <summary>
+    /// How good what it smells feels: see <see cref="ScentSettings.ScentSatisfaction"/> and <see cref="ScentSettings.RisingScentSatisfaction"/>.
+    /// </summary>
+    internal float GetSatisfaction(Sabpole sabpole)
+    {
+        var rules = sabpole.World.Get<ScentSettings>();
+        var feeling = (Strength * rules.ScentSatisfaction) + (float.Min(1, this.rise / rules.FastScentRise) * rules.RisingScentSatisfaction);
+
+        return feeling > 0 ? feeling * GetAppeal(sabpole) : 0;
+    }
+
+    /// <summary>
+    /// How much use what it smells is to its sabpole now, from 0 to 1, for how good that feels.
+    /// </summary>
+    protected virtual float GetAppeal(Sabpole sabpole) => 1;
 
     // What they cost. Every sense of smell counts together.
 

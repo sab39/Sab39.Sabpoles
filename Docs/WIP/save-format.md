@@ -115,7 +115,8 @@ What a sabpole was born as. Shortened too.
   "livingDue": 0.012,
   "drift": [0.4, -0.2],
   "health": 0.83,
-  "isAsleep": false
+  "isAsleep": false,
+  "density": 1.1
 }
 ```
 
@@ -128,6 +129,7 @@ What a sabpole was born as. Shortened too.
 - `drift` is how fast the water's carrying it, as of then. Without it, that's worked out afresh.
 - `health` is how healthy it would be if it hadn't aged since it was last hurt or healed: 1 if it's never been hurt. Without it, that's 1. It's really never healthier than its age allows.
 - `isAsleep` is whether it's asleep. Without it, it isn't.
+- `density` is how heavy it was for its size the last time it lived, which goes by how full its stomach was. Without it, that's worked out afresh.
 - `grown` is how much of its growing a child has done, from 0 to 1.
 - `nudge` is what's being tried out on top of `weight`.
 - `push` for each connection is how far learning would have moved it since birth if plasticity never held it back, and `chance` is how far luck alone would have, squared. Between them they decide what's passed on.

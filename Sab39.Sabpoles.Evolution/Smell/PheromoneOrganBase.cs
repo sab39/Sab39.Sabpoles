@@ -28,7 +28,7 @@ public abstract class PheromoneOrganBase(OrganContext context) : ScentOrganBase(
     /// </summary>
     protected abstract Sabpole GetMother(Sabpole self, Sabpole other);
 
-    protected internal override void Smell(Sabpole sabpole)
+    protected override void Smell(Sabpole sabpole)
     {
         var rules = sabpole.World.Get<ScentSettings>();
         var (position, reach) = (sabpole.Position, rules.PheromoneReach);

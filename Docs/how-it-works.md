@@ -429,6 +429,8 @@ and each has a setting for how strong it is:
 | Giving birth | 1, fading | A child that can't grow for want of energy | 0.3 |
 | Eating as fast as it can | 0.3 | Mating that fails | 0.1, fading |
 | Getting to where it could eat, from where it couldn't, even if it's too full or isn't willing to | 0.2, fading | | |
+| Each smell getting stronger, by `FastScentRise` a second or more | 0.15 | | |
+| Each smell, as strong as can be | 0.05 | | |
 | A child growing at full speed inside | 0.2 | Losing health: all of it for a fifth or more of what it could have | 1, fading |
 | Healing as fast as it can | 0.1 | Being less healthy than it could be at its age: nothing at that, all of it nearly dead | 0.3 |
 
@@ -475,7 +477,7 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 
 | What it happens to | What can happen |
 |---|---|
-| The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws. Only one with fins can gain a stomach, though it keeps it if they're lost |
+| The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws. A stomach brings fins with it if there aren't any, but each is lost without the other |
 | Fins, a tail, a stomach, a sense of smell, a claw | lose them |
 | Any receptor, neurons and effectors included | gain a weak connection to something |
 | A connection | form a neuron of any kind in the middle of it, or lose it if it's blank or its weight is near zero |
@@ -833,3 +835,5 @@ Range is capped at 150, and a new eye's is 80, since everything in range has to 
 **What sabpoles smell of** is how willing they are, times how likely the two would be to be fertile together, so a better genetic match smells stronger. One that isn't willing at all still smells `LeastPheromone` as strongly as one that couldn't be more so. What's smelt is that
 less how far away it is as a fraction of `PheromoneReach`. So it fades evenly with distance, and how far away it can be smelt from is in proportion to how strong it is. Smells from several add up, though never to more than 1, and seem to come from the average of where they are,
 by how strongly each is smelt.
+
+**Smells feel good**, for how strong they are and for getting stronger, but getting weaker doesn't feel bad beyond what it takes away. That's only as far as what they're of is any use: fathers as far as it's ready to mother itself, mothers as far as it's ready to father, and meat if it has a stomach that works.

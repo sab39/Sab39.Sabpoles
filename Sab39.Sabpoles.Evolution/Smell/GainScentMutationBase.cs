@@ -10,7 +10,7 @@ namespace Sab39.Sabpoles.Evolution.Smell;
 public abstract class GainScentMutationBase<TScent>(MutationOrigin origin, BlankWires directionWires, BlankWires strengthWires) : MutationBase<SabpoleBody>(origin)
     where TScent : ScentOrganBase, IScentOrgan<TScent>
 {
-    public static float Likelihood => 0.04f;
+    public static float Likelihood => 0.12f;
 
     public static float DistanceWeight => 2;
 
