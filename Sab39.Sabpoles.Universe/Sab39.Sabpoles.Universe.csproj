@@ -4,6 +4,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <!-- Even in debug builds, since the simulation runs about 5 times slower without. Turn it off to step through this properly. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <!-- For what the comments in them say about each rule: see RuleCatalog.cs. -->
@@ -13,6 +16,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Sab39.Sabpoles.Engine" />
+    <InternalsVisibleTo Include="Sab39.Sabpoles.Evolution.Tests" />
   </ItemGroup>
 
 </Project>

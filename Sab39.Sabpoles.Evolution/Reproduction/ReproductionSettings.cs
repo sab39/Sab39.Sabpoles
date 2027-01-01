@@ -81,14 +81,21 @@ public sealed class ReproductionSettings
     public float FailedMatingPush { get; set; } = 8;
 
     /// <summary>
+    /// The <see cref="SabpoleBody.HalfFertileDistance"/> that founders have: how genetically different a father has to be from one for them to be fertile only half the time. It's a gene, so
+    /// it drifts from there, slowly. Changing it only makes a difference to founders still to come.
+    /// </summary>
+    [Rule("Mating", Min = 0.02f, Max = 2)]
+    public float FoundersHalfFertileDistance { get; set; } = 0.3f;
+
+    /// <summary>
     /// How suddenly fertility falls off as two sabpoles get more genetically different, around the mother's <see cref="SabpoleBody.HalfFertileDistance"/>. The higher it is, the more fertile
     /// those less different than that are, and the less fertile those more different.
     /// </summary>
     /// <remarks>
-    /// At 4, those half as different as that are infertile 4% of the time, and those one and a half times as different 97%.
+    /// At 16, those nine tenths as different as that are infertile 12% of the time, and those a tenth more different than that 96%. At 4, it would be 37% and 64%.
     /// </remarks>
     [Rule("Mating", Min = 0.1f, Max = 20)]
-    public float FertilitySteepness { get; set; } = 4;
+    public float FertilitySteepness { get; set; } = 16;
 
     /// <summary>
     /// How much less likely a sabpole is to try to mother with one it's less likely to be fertile with. At 1, it's put off as often

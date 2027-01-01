@@ -176,7 +176,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
     }
 
     /// <summary>
-    /// Rules that used to be called something else, mostly from when trunks were roots.
+    /// Rules that used to be called something else, mostly from when trunks were roots, or from before corpses counted towards how often nourishment drops.
     /// </summary>
     private static readonly (string Old, string Name)[] renamed =
     [
@@ -187,6 +187,7 @@ internal sealed record SavedWorld(WorldFile File, World World, IReadOnlyList<Sab
         ("rootStarvingTime", nameof(WorldRules.TrunkStarvingTime)),
         ("rootedDyingNourishmentPerArea", nameof(WorldRules.TrunkedDyingNourishmentPerArea)),
         ("dyingRootsNourishmentPerArea", nameof(WorldRules.DyingTrunkNourishmentPerArea)),
+        ("dropHalvingPlantCover", nameof(WorldRules.DropHalvingCover)),
     ];
 
     /// <summary>

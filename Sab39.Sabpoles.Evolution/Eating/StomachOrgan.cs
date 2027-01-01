@@ -28,7 +28,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public const float Smallest = 0.1f;
 
     /// <summary>
-    /// How big it has to be to do anything at all. A new one is only just bigger, so it can soon go either way.
+    /// How big it has to be to do anything at all. What a new one starts as is <see cref="MeatSettings.NewStomachSize"/>.
     /// </summary>
     public const float LeastWorking = 0.28f;
 
@@ -80,10 +80,15 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     internal void Fill(float amount) => Contents += amount;
 
     /// <summary>
-    /// How much of the energy in what's digested a sabpole gets, as a fraction: less the better it is at eating plants.
+    /// How much of the energy in what's digested a sabpole gets, as a fraction: less the better it is at eating plants, and less for a small stomach if <see cref="MeatSettings.HalfDigestingStomach"/> says so.
     /// </summary>
     public float GetDigestionEfficiency(Sabpole sabpole)
-        => float.Exp2(-Parent.PlantEatingEfficiency.Value / sabpole.World.Get<MeatSettings>().DigestionHalvingPlantEating);
+    {
+        var rules = sabpole.World.Get<MeatSettings>();
+        var forPlants = float.Exp2(-Parent.PlantEatingEfficiency.Value / rules.DigestionHalvingPlantEating);
+
+        return rules.HalfDigestingStomach <= 0 ? forPlants : forPlants * (1 - float.Exp2(-float.Pow(Size.Value / rules.HalfDigestingStomach, rules.StomachDigestionExponent)));
+    }
 
     /// <summary>
     /// Digests some of what's in it, weakened by poor health, but never more than there's room for the energy from, so that none of that is wasted.

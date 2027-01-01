@@ -10,6 +10,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <!-- Even in debug builds, since the simulation runs about 5 times slower without. Turn it off to step through this properly. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <!-- What new worlds can start from, each a folder laid out as a saved world is: see Genesis.cs. -->

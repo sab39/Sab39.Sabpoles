@@ -1,8 +1,8 @@
 namespace Sab39.Sabpoles.Universe;
 
 /// <summary>
-/// Tips the scales to keep a world's population in range: makes energy scarcer when it's heading for too many sabpoles, and more
-/// plentiful when it's heading for too few.
+/// Tips the scales to keep a world's population in range: has plants give less energy when it's heading for too many sabpoles, and more
+/// when it's heading for too few. What meat gives stays the same.
 /// </summary>
 /// <remarks>
 /// It goes by where the population is heading rather than where it is, since hunger takes a while to do anything: how many there
@@ -33,7 +33,7 @@ public sealed class Balancing
     public float Standing { get; private set; } = 1;
 
     /// <summary>
-    /// How many times as much energy as usual eating gives, both parts together. 1 if <see cref="WorldRules.BalancingStrength"/> is 0.
+    /// How many times as much energy as usual eating plants gives, both parts together. 1 if <see cref="WorldRules.BalancingStrength"/> is 0.
     /// </summary>
     public float Plenty { get; private set; } = 1;
 

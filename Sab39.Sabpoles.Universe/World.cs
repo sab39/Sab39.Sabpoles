@@ -134,8 +134,11 @@ public sealed class World
     public Currents Currents => field ??= new(this, Grid, Seed);
 
     /// <summary>
-    /// How many times as much energy eating gives just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
+    /// How many times as much energy eating plants gives just now: <see cref="WorldRules.EnergyMultiplier"/>, and whatever
     /// <see cref="Balancing"/> makes of it.
     /// </summary>
-    public float EnergyMultiplier => Rules.EnergyMultiplier * Balancing.Plenty;
+    /// <remarks>
+    /// Only plants. What meat gives goes by the rule alone, so those that live on it are held back by how many others there are to die instead.
+    /// </remarks>
+    public float PlantEnergyMultiplier => Rules.EnergyMultiplier * Balancing.Plenty;
 }

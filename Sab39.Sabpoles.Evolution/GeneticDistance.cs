@@ -1,3 +1,4 @@
+using Sab39.Sabpoles.Evolution.Eating;
 using Sab39.Sabpoles.Evolution.Genes;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
@@ -15,6 +16,8 @@ namespace Sab39.Sabpoles.Evolution;
 /// The values of genes that both have count a little too, by how far apart they are on average. An average rather than adding up, because otherwise the more
 /// there is to sabpoles, the more they'd differ just by drifting. It's the values they were born with, so what they've learned makes no difference. Those of an organ that's
 /// useless in either don't count, as if it weren't there.
+///
+/// How big their stomachs are can count as well, by <see cref="MeatSettings.StomachSizeDistance"/>.
 /// </remarks>
 public static class GeneticDistance
 {
@@ -22,8 +25,13 @@ public static class GeneticDistance
     {
         var rules = world.Get<InheritanceSettings>();
 
-        return (GetMutationDifference(first, second) * rules.MutationDistance) + (GetGeneDifference(first, second, world) * rules.GeneDistance);
+        return (GetMutationDifference(first, second) * rules.MutationDistance)
+            + (GetGeneDifference(first, second, world) * rules.GeneDistance)
+            + (float.Abs(GetStomachSize(first) - GetStomachSize(second)) * world.Get<MeatSettings>().StomachSizeDistance);
     }
+
+    // How much bigger it is than the smallest that works, so that there's no sudden difference between one that only just does and none.
+    private static float GetStomachSize(Phenotype sabpole) => sabpole.Body.Stomach is { } stomach ? stomach.Size.Value - StomachOrgan.LeastWorking : 0;
 
     /// <summary>
     /// How much more each mutation counts for in one than in the other, added up. It counts for nothing in one that doesn't have it.

@@ -136,7 +136,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     /// How much energy it can hold for each unit of body area when it isn't pregnant. A stomach leaves less room for it.
     /// </summary>
     public float GetStorage(World world)
-        => world.Get<BodySettings>().EnergyPerArea * EnergyStorage.Value * (Stomach is { } stomach ? 1 - (world.Get<MeatSettings>().StomachStorageShare * stomach.Size.Value) : 1);
+        => world.Get<BodySettings>().EnergyPerArea * EnergyStorage.Value * (Stomach is { } stomach ? float.Max(0.1f, 1 - (world.Get<MeatSettings>().StomachStorageShare * stomach.Size.Value)) : 1);
 
     /// <summary>
     /// How genetically different from it a father has to be for them to be fertile only half the time. See <see cref="Mating.GetInfertility"/>.
@@ -169,7 +169,7 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         .Add(nameof(BirthSize), new(0.825f))
         .Add(nameof(PlantEatingEfficiency), new(2))
         .Add(nameof(EnergyStorage), new(1))
-        .Add(nameof(HalfFertileDistance), new(0.38f))
+        .Add(nameof(HalfFertileDistance), new(0.3f))
         .Add(nameof(Mutability), new(1));
 
     /// <summary>

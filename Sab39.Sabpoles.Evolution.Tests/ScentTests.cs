@@ -88,7 +88,7 @@ public sealed class ScentTests
     public void TheBetterTheMatchTheStrongerTheSmell()
     {
         var self = Add(Vector2.Zero, will: 100);
-        var other = Add(new(5, 0), will: 100, mutations: 35);
+        var other = Add(new(5, 0), will: 100, mutations: 29);
 
         var match = 1 - Mating.GetInfertility(this.world, self.Body, GeneticDistance.Between(self.Phenotype, other.Phenotype, this.world));
         Assert.IsInRange(0.4f, 0.85f, match);

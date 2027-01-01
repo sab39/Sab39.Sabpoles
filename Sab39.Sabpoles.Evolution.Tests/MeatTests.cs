@@ -94,7 +94,7 @@ public sealed class MeatTests
 
         var stomach = sabpole.Body.Stomach!;
         Assert.AreEqual(0, sabpole.Eaten);
-        Assert.AreEqual((Circle.Area(1) - corpse.Area) * corpse.Richness * this.rules.MeatFilling * this.world.EnergyMultiplier, stomach.Contents, 0.01f);
+        Assert.AreEqual((Circle.Area(1) - corpse.Area) * corpse.Richness * this.rules.MeatFilling * this.world.Rules.EnergyMultiplier, stomach.Contents, 0.01f);
 
         this.world.Grid.RemoveCorpse(corpse);
         this.rules.DigestedEnergyPerArea = 0.01f;
@@ -181,6 +181,71 @@ public sealed class MeatTests
 
         Assert.AreEqual(0.5f, efficiency(this.rules.DigestionHalvingPlantEating), 0.001f);
         Assert.IsGreaterThan(efficiency(3), efficiency(1));
+    }
+
+    [TestMethod]
+    public void BiggerStomachsDigestBetterUnlessSizeMakesNoDifference()
+    {
+        float efficiency(float stomach)
+        {
+            var sabpole = Create(stomach);
+            return sabpole.Body.Stomach!.GetDigestionEfficiency(sabpole);
+        }
+
+        var best = float.Exp2(-2 / this.rules.DigestionHalvingPlantEating);
+        Assert.AreEqual(best / 2, efficiency(this.rules.HalfDigestingStomach), 0.001f);
+        Assert.IsLessThan(0.1f * best, efficiency(0.35f));
+        Assert.IsGreaterThan(0.95f * best, efficiency(0.7f));
+
+        this.rules.HalfDigestingStomach = 0;
+        Assert.AreEqual(best, efficiency(0.35f), 0.001f);
+    }
+
+    [TestMethod]
+    public void BalancingMakesNoDifferenceToMeat()
+    {
+        float fill()
+        {
+            var corpse = AddCorpse();
+            var sabpole = Create(stomach: 1, energy: 0.1f);
+            sabpole.Live(Step);
+            this.world.Grid.RemoveCorpse(corpse);
+
+            return sabpole.Body.Stomach!.Contents;
+        }
+
+        this.rules.DigestedEnergyPerArea = 0;
+        var (meat, plants) = (fill(), this.world.PlantEnergyMultiplier);
+
+        // Heading for far too many.
+        for (var i = 0; i < 100; i++) this.world.Balancing.Update(this.world.Rules, 5000, 100, isFounding: false, seconds: 1);
+
+        Assert.IsLessThan(plants / 2, this.world.PlantEnergyMultiplier);
+        Assert.AreEqual(meat, fill(), 0.0001f);
+    }
+
+    /// <summary>
+    /// Or those living on meat could live on each other.
+    /// </summary>
+    [TestMethod]
+    public void CorpsesOfThoseWithStomachsGiveLessThanTheyWereBornWith()
+    {
+        for (var size = StomachOrgan.LeastWorking; size <= 1.5f; size += 0.01f)
+        {
+            // As full as it can be, and eaten by another just like it that's as good at digesting as any could be.
+            var eater = Create(size, plantEating: 0.1f);
+            var corpse = Create(size, energy: eater.UsualCapacity).LeaveCorpse();
+            var energy = corpse.Meat * this.rules.MeatFilling * this.world.Rules.EnergyMultiplier * this.rules.StomachEnergy * eater.Body.Stomach!.GetDigestionEfficiency(eater);
+
+            Assert.IsLessThan(eater.UsualCapacity, energy, $"{size}");
+        }
+    }
+
+    [TestMethod]
+    public void ThereIsAlwaysRoomForSomeEnergy()
+    {
+        this.rules.StomachStorageShare = 1.5f;
+        Assert.AreEqual(0.1f * Create(stomach: null).Body.GetStorage(this.world), Create(stomach: 1).Body.GetStorage(this.world), 0.001f);
     }
 
     [TestMethod]
@@ -290,7 +355,7 @@ public sealed class MeatTests
         var carnivore = Create(stomach: 1);
         LiveFor(carnivore, 2);
         Assert.IsGreaterThan(0, carnivore.Body.Stomach!.Contents);
-        Assert.AreEqual((1 - this.rules.StomachStorageShare) + (carnivore.Energy / usual), carnivore.LeaveCorpse().Richness, 0.001f);
+        Assert.AreEqual(((1 - this.rules.StomachStorageShare) + (carnivore.Energy / usual)) * float.Exp2(-(1 - StomachOrgan.LeastWorking) / this.rules.CorpseHalvingStomach), carnivore.LeaveCorpse().Richness, 0.001f);
     }
 
     [TestMethod]

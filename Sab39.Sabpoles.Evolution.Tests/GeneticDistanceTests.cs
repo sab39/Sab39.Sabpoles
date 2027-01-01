@@ -96,6 +96,29 @@ public sealed class GeneticDistanceTests
     }
 
     [TestMethod]
+    public void StomachsCountByHowMuchBiggerTheyAreThanTheSmallestThatWorks()
+    {
+        var world = Settings.CreateWorld();
+        var gained = Create(1).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, new Random(1));
+        var (big, small, dormant) = (WithStomach(gained, 0.6f), WithStomach(gained, StomachOrgan.LeastWorking), WithStomach(gained, 0.2f));
+
+        // How much it adds to how different they are otherwise.
+        float added(Phenotype first, Phenotype second)
+        {
+            world.Get<MeatSettings>().StomachSizeDistance = 0;
+            var without = GeneticDistance.Between(first, second, world);
+            world.Get<MeatSettings>().StomachSizeDistance = 0.5f;
+
+            return GeneticDistance.Between(first, second, world) - without;
+        }
+
+        Assert.AreEqual(0.5f * (0.6f - StomachOrgan.LeastWorking), added(big, small), Tolerance);
+        Assert.AreEqual(added(big, small), added(big, dormant), Tolerance);
+        Assert.AreEqual(added(big, dormant), added(Create(1), big), Tolerance);
+        Assert.AreEqual(0, added(small, dormant), Tolerance);
+    }
+
+    [TestMethod]
     public void GenesCountALittle()
     {
         // Half as far apart as could count, for one of the genes that a body has.

@@ -241,9 +241,9 @@ founders fade out as the population grows instead, and back in as it shrinks. In
 sabpoles, slowing evenly to none at 175. What that does to worlds is in
 `WIP/ecosystem-stability.md`.
 
-**Drops never stop, and go by how much of the world plants cover.** How long until the next drop, how much it leaves and how far it reaches are each picked from a
-range. The scarcer plants are, the more often they come and the bigger they can get. With no plants, they come as often as they ever do, and can be as big as the range allows. Each `DropHalvingPlantCover` of
-the world that plants cover halves what's above the least there ever is, `LeastDropping`, where they're a tenth as often and hardly bigger than the smallest. How many sabpoles there are makes no difference.
+**Drops never stop, and go by how much of the world plants and corpses cover.** How long until the next drop, how much it leaves and how far it reaches are each picked from a
+range. The scarcer those are, the more often drops come and the bigger they can get. With none, they come as often as they ever do, and can be as big as the range allows. Each `DropHalvingCover` of
+the world that they cover between them halves what's above the least there ever is, `LeastDropping`, where they're a tenth as often and hardly bigger than the smallest. How many sabpoles there are makes no difference.
 
 **Currents.** The water can move: a steady flow, plus a varying part, a pattern that changes over time and
 wraps with the world, plus eddies among the plants. The varying part isn't only swirls, so there are places where the water comes together and
@@ -328,7 +328,7 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
 **How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, but less for those with stomachs, which can't hold as
-much. What's in its stomach doesn't count. Richness is only a number: what anything gets out of it is up to whatever eats it.
+much. What's in its stomach doesn't count. On top of that, every `CorpseHalvingStomach` that its stomach is bigger than the smallest that works halves it, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -500,7 +500,7 @@ absolute to relative is possible.
 **Mutability** is a gene: how much a child's genes drift is multiplied by the midpoint of its parents', and how likely new mutations are by its own. It goes from 0.1 to 1, and
 founders have it at 1. It isn't applied to its own drift, or a low one could hardly ever go back up.
 
-**Hue** isn't a gene. Each mutation shifts it at random, by about 10 degrees times however much that type of mutation counts for in how different sabpoles are (see "Fertility"), so that they look about as different as they are. That's 30 for gaining fins, 10 for losing them, and 5 for a connection. Each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection doesn't count for anything, so it doesn't shift it at all.
+**Hue** isn't a gene. Each mutation shifts it at random, by about 9 degrees times however much that type of mutation counts for in how different sabpoles are (see "Fertility"), so that they look about as different as they are. That's 27 for gaining fins, 9 for losing them, and 4.5 for a connection. That's enough for a few of them to have got to the hues furthest from the founders' after about four hours. Each sabpole has a shift of its own as well that it doesn't pass on. Losing a blank connection doesn't count for anything, so it doesn't shift it at all.
 
 ## Body and appearance
 
@@ -638,14 +638,14 @@ Dimorphism itself blends, and so do connections' weights. A gene that only one p
 absent altogether, and nor can rods or a cone, so going from none to some is a leap, big enough to matter, and whether it was
 worth having shows in whether it spreads.
 
-**Fertility.** The more different two parents are, the more likely the pairing is infertile: hardly ever if they're much alike, half the time at the mother's `HalfFertileDistance` gene, and nearly always soon after that. How suddenly is `FertilitySteepness`. The
-father's doesn't count. Founders' is 0.38, and it drifts slowly.
+**Fertility.** The more different two parents are, the more likely the pairing is infertile: hardly ever if they're much alike, half the time at the mother's `HalfFertileDistance` gene, and nearly always soon after that. How suddenly is `FertilitySteepness`: a tenth less different than that is infertile 12% of the time, and a tenth more 96%. The
+father's doesn't count. Founders' is `FoundersHalfFertileDistance`, 0.3, and it drifts slowly.
 They still might try to mate, and still pay for trying, so there's an advantage to being
 selective about whom to try with. A count above each sabpole of how many others it isn't more likely than not to be
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 **How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining fins, a tail, a stomach, an eye or a claw counts for 3 times that,
-gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing in one without a stomach that works, so one whose stomach is dormant or lost is exactly as different from any other as if it had never gained it. The genes of anything that's dormant or useless in either of them don't count. The values of genes that both have
+gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing in one without a stomach that works, so one whose stomach is dormant or lost is exactly as different from any other as if it had never gained it. The genes of anything that's dormant or useless in either of them don't count. **How big their stomachs are counts too:** `StomachSizeDistance` for each 1 that one's is bigger than the other's, where one that's dormant or isn't there counts as the smallest that works. So those with big stomachs and those with none can hardly breed with each other. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
@@ -715,21 +715,21 @@ for twice the storage (`StorageMass`). That makes it slower to get moving, stop 
 **Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
 **`EnergyMultiplier`** is one setting for how plentiful energy is: eating plants gives that many times as much, and meat fills a stomach that many times as much. What comes of what's already in a stomach doesn't change. It makes no difference to what anything costs, to how much a sabpole can hold,
-or to what a mother gives her newborn. `BalancingStrength` can make it more or less for a while: see "Balancing the population".
+or to what a mother gives her newborn. `BalancingStrength` can have plants give more or less for a while: see "Balancing the population".
 
 ## Balancing the population
 
 An experiment, on in `lively` at a `BalancingStrength` of 0.2, which is only a light touch, and off at 0. It's for watching what a stable population turns into without having found settings that are stable by
-themselves. It makes energy scarcer when the population is heading for too many sabpoles, and more plentiful when it's heading for too few, by
-multiplying `EnergyMultiplier`, so what every sabpole eats is worth more or less, and what anything costs stays the same.
+themselves. It has plants give less energy when the population is heading for too many sabpoles, and more when it's heading for too few, by
+multiplying `EnergyMultiplier` for plants alone. What meat gives and what anything costs stay the same. Those that live on meat are held back by there being fewer others to die, since they can't live on each other.
 
 **It goes by where the population is heading**, since hunger takes a while to do anything: how many there would be in ten minutes, if births and deaths
-went on as they have over the last two or so. As long as that's from 250 to 400, it doesn't push any harder. So 400 and steady is fine, 350 and climbing fast isn't, and
-900 is left alone if it's already falling fast enough. Outside that, what eating gives is straight away divided by how many times too many it's heading for, or multiplied by how many times too few, to the
-power of the strength, and never by more than 50 either way (`BalancingLimit`). So heading for 800, it's halved at a strength of 1 and quartered at 2. Founders don't count as growth,
+went on as they have over the last two or so. As long as that's from 300 to 600, it doesn't push any harder. So 600 and steady is fine, 500 and climbing fast isn't, and
+1,300 is left alone if it's already falling fast enough. Outside that, what eating gives is straight away divided by how many times too many it's heading for, or multiplied by how many times too few, to the
+power of the strength, and never by more than 50 either way (`BalancingLimit`). So heading for 1,200, it's halved at a strength of 1 and quartered at 2. Founders don't count as growth,
 since a new world would seem to be booming.
 
-**It leaves a new world alone until its first boom** (`BalancingAwaitsBoom`): nothing happens until the population is first heading for more than 400, not counting while founders are coming. From then on it works both
+**It leaves a new world alone until its first boom** (`BalancingAwaitsBoom`): nothing happens until the population is first heading for more than 600, not counting while founders are coming. From then on it works both
 ways. What holds a new world back is mostly sabpoles not meeting, which more energy doesn't do much for, except to make it boom faster once they do.
 
 **A slower push builds up** on top of that for as long as the population is heading out of range, and stays as it is while it isn't. Without it, a world that needs a
@@ -773,8 +773,9 @@ down to almost nothing goes. A dying plant gives energy in proportion to how fre
 - **Meat goes into the stomach**, by the area eaten times the corpse's richness, times how filling meat is (`MeatFilling`) and how plentiful energy is, until that's full. A full stomach of size 1 has `StomachEnergy` in it for each unit of body area, which is a setting apart from how filling meat is. It's digested over time, as long as there's room for the energy. That's fast enough to fill an empty sabpole within a minute, and about 20 times as fast as they spend energy on average (`DigestedEnergyPerArea`), so one with anything in its stomach stays full unless it's exerting
   itself unusually hard. Being bad at digesting only makes the stomach empty sooner.
 - **Being good at eating plants makes digestion less efficient:** every `DigestionHalvingPlantEating` of plant-eating efficiency halves what it gives.
-- **A stomach gets in the way of eating plants**, sharply more the bigger it is. A new one leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest that works, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
-- **A stomach smaller than 0.28 is dormant**, as if it weren't there, its receptor and whatever that's connected to included. Its size goes on drifting, so it can come back, and it can be lost altogether like any other. New ones start at 0.3, so they soon go one way or the other: bigger, to live on meat, or too small to work, to live on plants.
+- **The bigger a stomach is, the better it digests**, sharply better around `HalfDigestingStomach`, 0.5, where it gets half of what it could (`StomachDigestionExponent`). One of 0.4 gets only 7%, and one of 0.6 nearly all.
+- **A stomach gets in the way of eating plants**, sharply more the bigger it is. One of 0.3 leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest that works, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
+- **A stomach smaller than 0.28 is dormant**, as if it weren't there, its receptor and whatever that's connected to included. Its size goes on drifting, so it can come back, and it can be lost altogether like any other. New ones start at `NewStomachSize`, 0.55, which is already enough to live on meat. In between is no good for either.
 - **A stomach leaves less room for energy**, by `StomachStorageShare` for one of size 1, and more or less in proportion. The extra a pregnant mother can hold stays the same.
 - **It's heavy when it's full**, by `FullStomachMass` for one of size 1.
 - **There's only one mouth**, and one willingness to eat. It eats any meat it can first, and plants with whatever time that leaves.

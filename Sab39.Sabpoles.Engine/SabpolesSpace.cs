@@ -760,17 +760,18 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// How much of the world plants cover, as a fraction, a dying one counting for less the less fresh it is, but never for less than its trunk.
+    /// How much of the world plants and corpses cover, as a fraction, a dying plant counting for less the less fresh it is, but never for less than its trunk.
     /// </summary>
-    private float GetPlantCover()
+    private float GetFoodCover()
     {
         var area = 0.0;
         foreach (var square in Grid.Squares)
         {
-            if (square.PlantList.Count == 0) continue;
+            if (square.Plants.Count == 0 && square.Corpses.Count == 0) continue;
 
             var here = 0.0;
             foreach (var plant in square.PlantList) here += float.Max(plant.FreshArea, Circle.Area(plant.TrunkRadius));
+            foreach (var corpse in square.Corpses) here += corpse.Area;
             area += (float)here;
         }
 
@@ -778,21 +779,21 @@ public sealed class SabpolesSpace(SabpolesSession session) : GameSpaceBase<Sabpo
     }
 
     /// <summary>
-    /// How often nourishment drops with plants covering this much of the world, as a fraction of how often it does when there aren't any: see
-    /// <see cref="WorldRules.DropHalvingPlantCover"/>.
+    /// How often nourishment drops with plants and corpses covering this much of the world, as a fraction of how often it does when there aren't any: see
+    /// <see cref="WorldRules.DropHalvingCover"/>.
     /// </summary>
-    internal static float GetDroppingRate(float plantCover, WorldRules rules)
-        => float.Lerp(rules.LeastDropping, 1, float.Exp2(-plantCover / rules.DropHalvingPlantCover));
+    internal static float GetDroppingRate(float cover, WorldRules rules)
+        => float.Lerp(rules.LeastDropping, 1, float.Exp2(-cover / rules.DropHalvingCover));
 
     // Starting due, so the first drop lands at once.
     private float untilDrop;
 
     /// <summary>
-    /// Drops nourishment somewhere now and then: the scarcer plants are, the more often, and the more of it.
+    /// Drops nourishment somewhere now and then: the scarcer plants and corpses are, the more often, and the more of it.
     /// </summary>
     private void Nourish(float seconds)
     {
-        var rate = GetDroppingRate(GetPlantCover(), World.Rules);
+        var rate = GetDroppingRate(GetFoodCover(), World.Rules);
 
         this.untilDrop -= seconds * rate;
         if (this.untilDrop > 0) return;

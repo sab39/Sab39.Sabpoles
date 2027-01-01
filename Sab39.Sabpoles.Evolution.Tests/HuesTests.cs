@@ -31,8 +31,8 @@ public sealed class HuesTests
         var deviation = float.Sqrt(shifts.Average(shift => (shift - mean) * (shift - mean)));
         var withinOneDeviation = shifts.Count(shift => float.Abs(shift) < Hues.ShiftSize) / (float)shifts.Length;
 
-        Assert.AreEqual(0, mean, 0.2f);
-        Assert.AreEqual(Hues.ShiftSize, deviation, 0.2f);
+        Assert.AreEqual(0, mean, 0.02f * Hues.ShiftSize);
+        Assert.AreEqual(Hues.ShiftSize, deviation, 0.02f * Hues.ShiftSize);
         Assert.AreEqual(0.683f, withinOneDeviation, 0.01f);
     }
 
@@ -68,12 +68,12 @@ public sealed class HuesTests
         }
 
         var body = founder.Body;
-        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainFinsMutation>(body), 1.5f);
-        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainTailMutation>(body), 1.5f);
-        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainEyeMutation>(body), 1.5f);
-        Assert.AreEqual(2 * Hues.ShiftSize, spread<GainMotherScentMutation>(body), 1);
-        Assert.AreEqual(2 * Hues.ShiftSize, spread<FormAddingNeuronMutation>(body.GetOrgans<ConnectionOrgan>().First()), 1);
-        Assert.AreEqual(Hues.ShiftSize, spread<LoseFinsMutation>(founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random).Body.Find(FinsOrgan.UniqueId)!), 0.5f);
-        Assert.AreEqual(Hues.ShiftSize / 2, spread<GainConnectionMutation>(body.Find("energy")!), 0.5f);
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainFinsMutation>(body), 0.15f * Hues.ShiftSize);
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainTailMutation>(body), 0.15f * Hues.ShiftSize);
+        Assert.AreEqual(3 * Hues.ShiftSize, spread<GainEyeMutation>(body), 0.15f * Hues.ShiftSize);
+        Assert.AreEqual(2 * Hues.ShiftSize, spread<GainMotherScentMutation>(body), 0.1f * Hues.ShiftSize);
+        Assert.AreEqual(2 * Hues.ShiftSize, spread<FormAddingNeuronMutation>(body.GetOrgans<ConnectionOrgan>().First()), 0.1f * Hues.ShiftSize);
+        Assert.AreEqual(Hues.ShiftSize, spread<LoseFinsMutation>(founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random).Body.Find(FinsOrgan.UniqueId)!), 0.05f * Hues.ShiftSize);
+        Assert.AreEqual(Hues.ShiftSize / 2, spread<GainConnectionMutation>(body.Find("energy")!), 0.05f * Hues.ShiftSize);
     }
 }

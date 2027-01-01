@@ -13,6 +13,9 @@ All of this is Stuart's:
 - **Stomachs should clearly be a disadvantage** to anything that isn't making use of them. So a new one should lead one way or the other: growing, and living on meat because plants are hardly any use any more, or shrinking until it does nothing at all, and living on plants again. One twice as big as the smallest that works should be all in on meat.
 - **Eating meat should give a species much more energy overall than plants do**, only not straight away.
 - **A species shouldn't be able to live on its own dead children.** So corpses go by how much energy a sabpole could hold, which is less with a stomach, and what's in a dead one's stomach counts for nothing. Corpses that would keep it going as herbivores aren't enough as carnivores.
+- **A world of nothing but carnivores can't be able to keep itself going**, so carnivores' corpses are worth much less than others'.
+- **Balancing only changes what plants give.** Herbivores struggle when there are too many sabpoles, and carnivores run short because they need herbivores to die. So they aren't immune to it, and can't grow out of control either.
+- **Nourishment drops go by corpses as well as plants**, so that a world covered in meat doesn't still get plants for nothing.
 - **How much meat a corpse has, how filling that is and how much energy comes of it are separate.** A corpse only has a size and a richness. How plentiful energy is changes how full a stomach gets for each bit eaten. How what's in a stomach turns into energy is apart from both, since it might be a gene one day.
 - **A sabpole with anything in its stomach should stay full of energy**, unless it's exerting itself unusually hard.
 - **There's meant to be pressure on carnivores to get worse at eating plants**, from that making digestion less efficient.
@@ -21,7 +24,23 @@ All of this is Stuart's:
 - **Keeping claws in while mating** is for evolution to work out.
 - **Pain isn't meant to be something they get used to.**
 
-## What worlds do with it
+## What makes two species of them
+
+Found by trials of one to eight hours. What each of these does is in `Docs/how-it-works.md`. The ideas and all the numbers are Claude's, apart from fertility falling off sooner and more steeply, and what's in "What it's for":
+
+- **A small stomach can't be as good as a big one.** When it was, all-rounders beat both carnivores and herbivores. Once middling ones hardly digested anything, sabpoles were mostly one or the other, in every world.
+- **That alone leaves them one species.** A stomach comes from one mutation, which a child either gets whole or doesn't, so there are no children in between to be worse off, and nothing against mating with the other kind.
+- **How different stomachs are has to count towards genetic distance, and gradually.** With that, there were separate species of carnivores and herbivores in nearly every world within an hour. Having the mutation count for more instead meant that the first carnivores couldn't breed with anybody, and died out.
+- **When a dead carnivore was worth about as much as a herbivore**, carnivores took over some worlds and lived on each other. Now carnivores put by themselves are down to a tenth of the population within ten minutes, as herbivores come back.
+- **Before balancing left meat alone, and carnivores' corpses were worth so much less, the split didn't last.** It was there at four hours in most worlds, but at eight only one of eleven had a species of carnivores that was holding its own.
+- **Count carnivores' children, not carnivores.** When new stomachs were common, worlds kept 13 to 18% carnivores that were all new mutants, with far under one child each. Those hardly ever get anywhere once a world has matured.
+- **Claws still don't pay**, even much stronger, longer and cheaper ones on real carnivores: those with them had fewer children than those without.
+- **Eyes sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species, and up to 98%.
+- **Nearly every world is down to one cluster by four hours**, whatever the settings. So its species live in the same place.
+
+**A world left for nearly 28 hours**, from before any of that, had everybody living on plants by 16 hours. Balancing had made food worth a ninth of usual by the end, and they'd lost most of their brains, which take up to a fifth of their energy.
+
+## What worlds did with it before
 
 From four worlds with each of three sets of settings, for four hours: the defaults, a sharper fertility cut-off (`FertilitySteepness` of 8) and scarcer energy (`EnergyMultiplier` of 0.15). They came out much the same as each other. They're from just before losing a blank connection
 became a type of mutation of its own, and before scents and neurons counted for more towards genetic distance. Diets go by what each has lived on: carnivores have got at least half of their energy from meat, and herbivores less than a tenth.

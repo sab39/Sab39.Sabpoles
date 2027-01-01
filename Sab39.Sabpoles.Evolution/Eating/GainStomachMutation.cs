@@ -5,7 +5,7 @@ using Sab39.Sabpoles.Evolution.Organs;
 namespace Sab39.Sabpoles.Evolution.Eating;
 
 /// <summary>
-/// Gains a small <see cref="StomachOrgan"/>, with a <see cref="StomachReceptor"/> that comes with some <see cref="BlankWires"/>.
+/// Gains a <see cref="StomachOrgan"/>, with a <see cref="StomachReceptor"/> that comes with some <see cref="BlankWires"/>.
 /// </summary>
 [Mutation]
 public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires) : MutationBase<SabpoleBody>(origin), IMutation<GainStomachMutation>
@@ -29,14 +29,13 @@ public sealed class GainStomachMutation(MutationOrigin origin, BlankWires wires)
     /// </summary>
     public override float GetDistanceIn(Phenotype sabpole) => sabpole.Body.Stomach is null ? 0 : Distance;
 
-    private const float StartingSize = 0.3f;
 
     public override void ApplyTo(SabpoleBody body, BodyBuilder builder)
     {
         var stomach = builder.AddOrgan<StomachOrgan>(
             StomachOrgan.UniqueId,
             body,
-            (nameof(StomachOrgan.Size), new(StartingSize)),
+            (nameof(StomachOrgan.Size), new(builder.World.Get<MeatSettings>().NewStomachSize)),
             (nameof(StomachOrgan.MeatEatingEfficiency), new(1)),
             (nameof(StomachOrgan.DigestionSpeed), new(1)));
         builder.AddOrgan<StomachReceptor>(StomachReceptor.UniqueId, stomach);

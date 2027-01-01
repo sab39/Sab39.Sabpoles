@@ -47,7 +47,7 @@ Stuart expects it to need some deliberate optimization too, since a nice open-en
 
 - **Hue changes with each mutation, and only with mutations.** It isn't a gene that drifts, so each specific genome has a canonical colour.
 - Each mutation might have a change in hue of its own, so that the same set of mutations always gives the same colour, however they came together.
-  It's random, normally distributed around zero with a standard deviation of about 10 degrees times how much that type of mutation counts towards genetic distance. That those two are one number, and that only gaining something big gets a bump rather than losing it, is Stuart's.
+  It's random, normally distributed around zero with a standard deviation of about 9 degrees times how much that type of mutation counts towards genetic distance. That those two are one number, and that only gaining something big gets a bump rather than losing it, is Stuart's.
 - Individual sabpoles might be born with a slight randomness to their hue. Other sabpoles see it too, which discourages evolving to recognise
   exactly one hue, since that would resist mutations. It probably follows the same distribution as a single mutation's change in hue, so that a
   difference of only a couple of mutations generally isn't noticeable, which is deliberate.
@@ -94,7 +94,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   likely it is. But those are only how the usual `MutationType` does it, so a type of its own can go about it any other way.
 - **Mutations are saved by serializing them as they are.** So each has one constructor, which takes its `MutationOrigin` and whatever else there is to it, and a public property for
   each of those. Anything random is picked in `Create`.
-- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 10 degrees, times its distance weight for a mutation's.
+- Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 9 degrees, times its distance weight for a mutation's.
 - **How much a mutation counts towards genetic distance is settled when it's created**, and it keeps that as its `Distance`. By default it's its type's `DistanceWeight`, give or take a little, but a type can give any one mutation a weight of its own by passing it to `CreateOrigin`.
 - **It can count for something else in a particular sabpole**, by `GetDistanceIn`, which is given the `Phenotype` that has it. That a dormant stomach counts as never having had one is Stuart's. That a lost one does too was Claude's choice, as was leaving out the genes of every useless organ. Hue doesn't go by any of this: a dormant stomach's mutation still shifts it.
 - What a sabpole is born as, genome and body, is its `Phenotype`. What organs can do, sense and cost is up to them: see "Organs" in `Docs/how-it-works.md`.
@@ -165,7 +165,7 @@ tested or decided:
 ## To decide
 
 - Whether genetic distance is right. Stuart wanted something plausible to begin with, rather than a placeholder. That mutations count most, that types differ, that each varies a little and that genes only count slightly is his. The rest
-  is Claude's: every number, that genes count by their average difference, that how far apart they are goes by how fast they drift, and that learning doesn't count. With founders' `HalfFertileDistance` at 0.38, half of pairings are infertile at 38 ordinary
+  is Claude's: every number, that genes count by their average difference, that how far apart they are goes by how fast they drift, and that learning doesn't count. With founders' `HalfFertileDistance` at 0.3, half of pairings are infertile at 30 ordinary
   mutations apart. With no selection, among 20 sabpoles, any two were 0.17 apart after 30 generations and 0.30 after 120, about 0.01 of it from genes.
 - What to do about sabpoles having more and more mutations. With no selection, they have about 160 each after 200 generations, many of which do nothing any more, such as
   gaining a connection that's since been lost. Every one of them is applied to each child that inherits it.

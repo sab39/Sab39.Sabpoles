@@ -120,8 +120,8 @@ public sealed partial class SabpoleBody
             var room = stomach.GetCapacity(sabpole) - stomach.Contents;
             if (time <= 0 || room <= 0) break;
 
-            // How plentiful energy is changes how filling meat is, not what comes of it once it's in there.
-            var filling = world.Get<MeatSettings>().MeatFilling * corpse.Richness * world.EnergyMultiplier;
+            // How plentiful energy is changes how filling meat is, not what comes of it once it's in there. Balancing makes no difference to it.
+            var filling = world.Get<MeatSettings>().MeatFilling * corpse.Richness * world.Rules.EnergyMultiplier;
             var eaten = corpse.Shrink(filling > 0 ? float.Min(time * efficiency, room / filling) : time * efficiency);
             time -= eaten / efficiency;
             stomach.Fill(eaten * filling);
@@ -138,7 +138,7 @@ public sealed partial class SabpoleBody
     /// </summary>
     /// <remarks>
     /// A dying plant is worth less, in proportion to how fresh it still is, though it takes as long
-    /// to eat. Any plant gives more or less energy by how plentiful that is: see <see cref="World.EnergyMultiplier"/>.
+    /// to eat. Any plant gives more or less energy by how plentiful that is: see <see cref="World.PlantEnergyMultiplier"/>.
     /// </remarks>
     /// <returns>How much of the time it has left.</returns>
     private float EatPlants(List<(Plant Plant, float Distance)> plants, float time)
@@ -146,7 +146,7 @@ public sealed partial class SabpoleBody
         if (plants.Count == 0) return time;
 
         var world = sabpole.World;
-        var plantEnergy = world.Rules.PlantEnergyPerArea * world.EnergyMultiplier;
+        var plantEnergy = world.Rules.PlantEnergyPerArea * world.PlantEnergyMultiplier;
         var appetite = PlantEatingSpeed * time;
         var total = 0f;
 

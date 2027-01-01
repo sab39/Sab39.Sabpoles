@@ -212,12 +212,13 @@ public sealed class SavingTests
         using (ZipArchive zip = new(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             using StreamWriter writer = new(zip.CreateEntry("world.json").Open());
-            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3, "gainChance": 0.5, "plantBlocking": 1.5, "thinkingCost": 1.6 } }""");
+            writer.Write("""{ "format": 9, "rules": { "waterDrag": 3, "dropHalvingPlantCover": 0.01, "gainChance": 0.5, "plantBlocking": 1.5, "thinkingCost": 1.6 } }""");
         }
 
         var session = SabpolesSession.Create(1);
         session.LoadSettings(new MemoryStream(stream.ToArray()));
         Assert.AreEqual(3, session.World.Rules.WaterDrag);
+        Assert.AreEqual(0.01f, session.World.Rules.DropHalvingCover);
 
         Assert.AreEqual(3, SabpolesSession.Load(new MemoryStream(stream.ToArray())).World.Rules.WaterDrag);
     }
@@ -239,13 +240,13 @@ public sealed class SavingTests
     }
 
     [TestMethod]
-    public void NourishmentDropsLessTheMorePlantsThereAreButNeverStops()
+    public void NourishmentDropsLessTheMorePlantsAndCorpsesThereAreButNeverStops()
     {
         WorldRules rules = new();
         float rate(float cover) => SabpolesSpace.GetDroppingRate(cover, rules);
 
         Assert.AreEqual(1, rate(0));
-        Assert.AreEqual((1 + rules.LeastDropping) / 2, rate(rules.DropHalvingPlantCover), 0.001f);
+        Assert.AreEqual((1 + rules.LeastDropping) / 2, rate(rules.DropHalvingCover), 0.001f);
         Assert.IsLessThan(rate(0.001f), rate(0.002f));
         Assert.AreEqual(rules.LeastDropping, rate(1), 0.001f);
     }

@@ -33,10 +33,10 @@ public sealed class WorldRules
     public float TurnDrag { get; set; } = 5;
 
     /// <summary>
-    /// How plentiful energy is: eating a plant gives this many times as much. It makes no difference to what anything costs, or to how much a sabpole can hold.
+    /// How plentiful energy is: eating a plant gives this many times as much, and meat is this many times as filling. It makes no difference to what anything costs, or to how much a sabpole can hold.
     /// </summary>
     /// <remarks>
-    /// One knob for how easy it is to live. What balancing does multiplies it: see <see cref="BalancingStrength"/>.
+    /// One knob for how easy it is to live. What balancing does multiplies it, but only for plants: see <see cref="BalancingStrength"/>.
     /// </remarks>
     [Rule("Energy and aging", Min = 0.001f)]
     public float EnergyMultiplier { get; set; } = 0.25f;
@@ -150,7 +150,7 @@ public sealed class WorldRules
     /// </summary>
     /// <remarks>
     /// A lot, so a die-off seeds the regrowth that comes after it. But it's meant not to be quite enough to keep plants going along with
-    /// what they give back themselves (<see cref="DyingNourishmentPerArea"/>), so that they depend on drops too: see <see cref="DropHalvingPlantCover"/>.
+    /// what they give back themselves (<see cref="DyingNourishmentPerArea"/>), so that they depend on drops too: see <see cref="DropHalvingCover"/>.
     /// </remarks>
     [Rule("Nourishment")]
     public float DeathNourishmentPerArea { get; set; } = 2.5f;
@@ -421,9 +421,9 @@ public sealed class WorldRules
     public float FounderClearance { get; set; }
 
     /// <summary>
-    /// How hard to push a population back towards being in range, by making energy scarcer when it's heading for too many
-    /// sabpoles and more plentiful when it's heading for too few. At 0, not at all. At 1, energy is half as plentiful when
-    /// it's heading for twice too many, and at 2, a quarter.
+    /// How hard to push a population back towards being in range, by having plants give less energy when it's heading for too many
+    /// sabpoles and more when it's heading for too few. At 0, not at all. At 1, they give half as much when
+    /// it's heading for twice too many, and at 2, a quarter. It makes no difference to meat.
     /// </summary>
     [Rule("Balancing the population", Max = 10)]
     public float BalancingStrength { get; set; } = 0.2f;
@@ -442,13 +442,13 @@ public sealed class WorldRules
     /// The fewest sabpoles that count as in range, for <see cref="BalancingStrength"/>.
     /// </summary>
     [Rule("Balancing the population", Min = 1)]
-    public int BalancingLeastPopulation { get; set; } = 250;
+    public int BalancingLeastPopulation { get; set; } = 300;
 
     /// <summary>
     /// The most sabpoles that count as in range, for <see cref="BalancingStrength"/>.
     /// </summary>
     [Rule("Balancing the population", Min = 1)]
-    public int BalancingMostPopulation { get; set; } = 400;
+    public int BalancingMostPopulation { get; set; } = 600;
 
     /// <summary>
     /// How far ahead to look for where the population is heading, in seconds, if it goes on growing or shrinking as fast as
@@ -712,14 +712,14 @@ public sealed class WorldRules
     public float EddyAgreementReach { get; set; } = 60;
 
     /// <summary>
-    /// How much of the world plants have to cover to halve how much more nourishment drops than the least there ever is, as a fraction. Twice as much
+    /// How much of the world plants and corpses have to cover between them to halve how much more nourishment drops than the least there ever is, as a fraction. Twice as much
     /// quarters it, and so on. A dying plant counts for its area times how fresh it still is, but never for less than its trunk.
     /// </summary>
     /// <remarks>
-    /// The scarcer plants are, the more often nourishment drops, the more there is in a drop, and the further it reaches: see <see cref="LeastDropping"/>.
+    /// The scarcer they are, the more often nourishment drops, the more there is in a drop, and the further it reaches: see <see cref="LeastDropping"/>.
     /// </remarks>
     [Rule("Founders and drops", Min = 0.00001f, Max = 1)]
-    public float DropHalvingPlantCover { get; set; } = 0.003f;
+    public float DropHalvingCover { get; set; } = 0.003f;
 
     /// <summary>
     /// How often nourishment drops however common plants are, as a fraction of how often it does when there aren't any. It never stops
@@ -730,7 +730,7 @@ public sealed class WorldRules
 
     /// <summary>
     /// The least time, in seconds, from one drop of nourishment landing somewhere at random to the
-    /// next, when there aren't any plants. It's longer the more plants there are: see <see cref="DropHalvingPlantCover"/>. The first lands at once.
+    /// next, when there aren't any plants. It's longer the more plants there are: see <see cref="DropHalvingCover"/>. The first lands at once.
     /// </summary>
     [Rule("Founders and drops")]
     public float NourishmentDropMinInterval { get; set; } = 1;

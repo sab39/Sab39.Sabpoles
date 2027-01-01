@@ -41,6 +41,7 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 - **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`. It's in `Team Tools\DiagnosticsHub\Collector` in
   Visual Studio's folder. The result opens in Visual Studio, or `expandDiagSession` gets an `.etl` file out of it, which the TraceEvent library can read. Let a world run for a while before attaching, since .NET hasn't optimized everything
   until then, and don't run other worlds at the same time.
+- **Debug builds used to be about five times slower.** The three simulation projects are optimized even in debug builds now, which makes them as fast as release ones.
 - **A change that's only for speed should leave worlds exactly the same.** Run the same seeds, and some evolved saves, before and after it, and compare every file in what they save.
 
 ## What's known

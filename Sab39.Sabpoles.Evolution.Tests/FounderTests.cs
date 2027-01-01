@@ -10,6 +10,15 @@ public sealed class FounderTests
     private readonly Random random = new(1);
 
     [TestMethod]
+    public void HowDifferentFoundersCanBeAndStillBreedIsASetting()
+    {
+        var world = Settings.CreateWorld();
+        world.Get<Reproduction.ReproductionSettings>().FoundersHalfFertileDistance = 0.2f;
+
+        Assert.AreEqual(0.2f, Founders.Create(world, new Random(1)).Body.HalfFertileDistance.Value);
+    }
+
+    [TestMethod]
     public void FoundersShareTheirMutationButNotTheirGenes()
     {
         var (first, second) = (Founders.Create(TestWorld.Default, this.random), Founders.Create(TestWorld.Default, this.random));
