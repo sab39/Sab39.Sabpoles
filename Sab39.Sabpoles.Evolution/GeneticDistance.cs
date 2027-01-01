@@ -30,9 +30,9 @@ public static class GeneticDistance
             + (float.Abs(GetStomachSize(first, world) - GetStomachSize(second, world)) * world.Get<MeatSettings>().StomachSizeDistance);
     }
 
-    // How much bigger it is than the smallest that works, so that there's no sudden difference between one that only just does and none.
+    // How much bigger it is than the smallest there can be, so that there's no sudden difference between one of those and none.
     private static float GetStomachSize(Phenotype sabpole, World world)
-        => sabpole.Body.Stomach is { } stomach ? float.Min(stomach.Size.Value, world.Get<MeatSettings>().MostDistantStomach) - StomachOrgan.LeastWorking : 0;
+        => sabpole.Body.Stomach is { } stomach ? float.Min(stomach.Size.Value, world.Get<MeatSettings>().MostDistantStomach) - StomachOrgan.Smallest : 0;
 
     /// <summary>
     /// How much more each mutation counts for in one than in the other, added up. It counts for nothing in one that doesn't have it.

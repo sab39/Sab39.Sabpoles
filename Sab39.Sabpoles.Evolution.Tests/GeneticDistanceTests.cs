@@ -80,29 +80,23 @@ public sealed class GeneticDistanceTests
         => new(new(sabpole.Mutations, new Dictionary<GeneId, Gene>(sabpole.Genome.Genes) { [new(StomachOrgan.UniqueId, nameof(StomachOrgan.Size))] = new(size) }), TestWorld.Default);
 
     [TestMethod]
-    public void DormantOrLostStomachsMakeNoDifference()
+    public void LostStomachsMakeNoDifference()
     {
         Random random = new(1);
         var never = WithFins(Create(1));
         var gained = never.Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
-        var (working, dormant) = (WithStomach(gained, 0.5f), WithStomach(gained, 0.2f));
+        var with = WithStomach(gained, 0.5f);
 
         // With a stomach of its own, from a different mutation.
         var separate = WithStomach(WithFins(Create(2, new TestMutation("a"))).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), 0.4f);
 
-        Phenotype[] withoutOne = [dormant, working.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random), dormant.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random)];
-        foreach (var sabpole in withoutOne)
-        {
-            Assert.AreEqual(0, GetDistance(never, sabpole));
-            foreach (var other in new[] { working, separate, dormant, Create(3, new TestMutation("b")) })
-            {
-                Assert.AreEqual(GetDistance(never, other), GetDistance(sabpole, other), Tolerance);
-            }
-        }
+        var lost = with.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random);
+        Assert.AreEqual(0, GetDistance(never, lost));
+        foreach (var other in new[] { with, separate, Create(3, new TestMutation("b")) }) Assert.AreEqual(GetDistance(never, other), GetDistance(lost, other), Tolerance);
 
-        // One that works still counts, even compared with one that has the same mutation.
-        Assert.IsGreaterThan(0.015f, GetDistance(never, working));
-        Assert.IsGreaterThan(0.015f, GetDistance(dormant, working));
+        // One that's still there counts, even compared with one that has the same mutation.
+        Assert.IsGreaterThan(0.015f, GetDistance(never, with));
+        Assert.IsGreaterThan(0.015f, GetDistance(lost, with));
     }
 
     [TestMethod]
@@ -115,12 +109,12 @@ public sealed class GeneticDistanceTests
     }
 
     [TestMethod]
-    public void StomachsCountByHowMuchBiggerTheyAreThanTheSmallestThatWorks()
+    public void StomachsCountByHowMuchBiggerTheyAreThanTheSmallest()
     {
         var world = Settings.CreateWorld();
         var gained = WithFins(Create(1)).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, new Random(1));
         var most = world.Get<MeatSettings>().MostDistantStomach;
-        var (big, small, dormant) = (WithStomach(gained, 0.6f), WithStomach(gained, StomachOrgan.LeastWorking), WithStomach(gained, 0.2f));
+        var (big, small) = (WithStomach(gained, 0.6f), WithStomach(gained, StomachOrgan.Smallest));
 
         // How much it adds to how different they are otherwise.
         float added(Phenotype first, Phenotype second)
@@ -132,12 +126,13 @@ public sealed class GeneticDistanceTests
             return GeneticDistance.Between(first, second, world) - without;
         }
 
-        Assert.AreEqual(0.5f * (most - StomachOrgan.LeastWorking), added(big, small), Tolerance);
+        Assert.AreEqual(0.5f * (most - StomachOrgan.Smallest), added(big, small), Tolerance);
         Assert.AreEqual(0.5f * 0.1f, added(big, WithStomach(gained, most - 0.1f)), Tolerance);
         Assert.AreEqual(0, added(big, WithStomach(gained, 1)), Tolerance);
-        Assert.AreEqual(added(big, small), added(big, dormant), Tolerance);
-        Assert.AreEqual(added(big, dormant), added(Create(1), big), Tolerance);
-        Assert.AreEqual(0, added(small, dormant), Tolerance);
+
+        // None counts as the smallest there can be.
+        Assert.AreEqual(added(big, small), added(Create(1), big), Tolerance);
+        Assert.AreEqual(0, added(small, Create(1)), Tolerance);
     }
 
     [TestMethod]

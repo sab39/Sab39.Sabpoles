@@ -10,7 +10,7 @@ All of this is Stuart's:
 
 - **Carnivores and herbivores should turn into separate species**, and ideally some of the carnivores get claws too.
 - **Scavenging should be worth evolving by itself**, from the corpses of those that nothing killed. What those are worth errs on the side of too much for now.
-- **Stomachs should clearly be a disadvantage** to anything that isn't making use of them. So a new one should lead one way or the other: growing, and living on meat because plants are hardly any use any more, or shrinking until it does nothing at all, and living on plants again. One twice as big as the smallest that works should be all in on meat.
+- **Stomachs should clearly be a disadvantage** to anything that isn't making use of them. So a new one should lead one way or the other: growing, and living on meat because plants are hardly any use any more, or losing it altogether, and living on plants again. One twice as big as the smallest should be all in on meat.
 - **Eating meat should give a species much more energy overall than plants do**, only not straight away.
 - **A species shouldn't be able to live on its own dead children.** So what's in a dead one's stomach counts for nothing. Corpses that would keep it going as herbivores aren't enough as carnivores.
 - **A world of nothing but carnivores can't be able to keep itself going**, so carnivores' corpses are worth much less than others', including what they get for dying with plenty of energy.
@@ -38,7 +38,7 @@ Found by trials of one to eight hours. What each of these does is in `Docs/how-i
 - **Which mutation a stomach came from mustn't count, nor how much bigger one big stomach is than another.** Each world has dozens of separate origins for them. While those counted, carnivores an hour in were about as different from each other as they could be and still breed, a third of it from that, so they died out among plenty of meat for want of mates. With neither counting, carnivores were still holding their own at three hours in two worlds of eight, rather than none by two. That's from before sleeping.
 - **Carnivores that get going before fins do die out once herbivores have them.** They aren't outcompeted for meat, but hardly any of them have fins, so what's left is new mutants. So gaining a stomach brings fins with it, which is Stuart's idea.
 - **Worlds drift until two sabpoles picked at random can only just breed**, whatever a mutation counts for. Halving that only meant that they drifted twice as many mutations apart. Herbivores still have plenty of children like that, since there are so many of them.
-- **Carnivores mostly don't find each other.** Given two hours' worth of them that could all breed with each other, but not with herbivores, they still had under one child each, among plenty of meat. When everybody could breed with everybody, they had two. So smells reach further, are likelier to evolve and feel good, which is Stuart's idea too, and is likely more than it takes.
+- **Carnivores mostly don't find each other.** Given two hours' worth of them that could all breed with each other, but not with herbivores, they still had under one child each, among plenty of meat. When everybody could breed with everybody, they had two. So smells are likelier to evolve and feel good, which is Stuart's idea too. Making them reach two to three times as far as well didn't look any better early on, and worlds took about twice as long to run.
 - **When a dead carnivore was worth about as much as a herbivore**, carnivores took over some worlds and lived on each other. Now carnivores put by themselves are down to a tenth of the population within ten minutes, as herbivores come back.
 - **Before balancing left meat alone, and carnivores' corpses were worth so much less, the split didn't last.** It was there at four hours in most worlds, but at eight only one of eleven had a species of carnivores that was holding its own.
 - **Count carnivores' children, not carnivores.** When new stomachs were common, worlds kept 13 to 18% carnivores that were all new mutants, with far under one child each. Those hardly ever get anywhere once a world has matured.
@@ -83,7 +83,6 @@ Claude's, to get something working, so they're open:
 
 ## Later
 
-- **Dormant stomachs might go.** If trials show that hardly any stomachs are ever dormant, Stuart wants them taken out, since they'd be complexity for nothing.
 - **Real omnivores**, by a mutation that lets plants go into the stomach, rather than straight into energy, without it getting so much in the way of eating them. That's Stuart's idea. It isn't to be built until there's a tradeoff for it, which nobody has thought of yet.
 - **Armour as genes**, which could evolve separately for different parts of the body.
 - **Helping each other**, speculatively: interactions other than mating that do another sabpole good, such as spending some of its own energy to give another a little healing or energy. There's no mechanic for it yet.

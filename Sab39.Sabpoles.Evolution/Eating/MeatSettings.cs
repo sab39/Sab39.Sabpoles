@@ -22,7 +22,7 @@ public sealed class MeatSettings
     public float CorpseEnergyRichness { get; set; } = 1;
 
     /// <summary>
-    /// How much bigger than the smallest that works a stomach has to be to halve how rich its sabpole's corpse is. Twice as much bigger quarters it, and so on. That's so of
+    /// How much bigger than the smallest there can be a stomach has to be to halve how rich its sabpole's corpse is. Twice as much bigger quarters it, and so on. That's so of
     /// what it gets for the energy it still had, too.
     /// </summary>
     /// <remarks>
@@ -109,8 +109,8 @@ public sealed class MeatSettings
     public float NewStomachSize { get; set; } = 0.55f;
 
     /// <summary>
-    /// How genetically different two sabpoles are for having stomachs of different sizes, if one's is bigger than the other's by 1, and in proportion if it's by less: see <see cref="GeneticDistance"/>. Not having one that works
-    /// counts as having the smallest that does, and which mutations they got them from makes no difference.
+    /// How genetically different two sabpoles are for having stomachs of different sizes, if one's is bigger than the other's by 1, and in proportion if it's by less: see <see cref="GeneticDistance"/>. Not having one
+    /// counts as having the smallest there can be, and which mutations they got them from makes no difference.
     /// </summary>
     /// <remarks>
     /// So that those living on meat and those living on plants can gradually come to be unable to breed with each other.
@@ -124,7 +124,7 @@ public sealed class MeatSettings
     /// <remarks>
     /// Since those all live on meat in the same way.
     /// </remarks>
-    [Rule("Mating", Min = StomachOrgan.LeastWorking, Max = 1.5f)]
+    [Rule("Mating", Min = StomachOrgan.Smallest, Max = 1.5f)]
     public float MostDistantStomach { get; set; } = 0.5f;
 
     /// <summary>

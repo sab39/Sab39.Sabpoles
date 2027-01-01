@@ -14,7 +14,7 @@ enjoys or whatever unblocks something he does.
   - Ideally, source-generating how mutations are saved: `save-format.md`.
   - A mutation that does nothing but make sabpoles different, which a world's founders pick up over time.
 - Dropped for now, but to come back: satisfaction that evolves (`brains.md`), and founders from files, with more than one genesis (`mutations.md`).
-- Carnivores and herbivores staying separate species for as long as a world lasts, which they start out as, and some carnivores getting claws: `carnivores-and-health.md`. Then whether dormant stomachs are any use. The trials are listed in `ecosystem-stability.local.md`.
+- Carnivores and herbivores staying separate species for as long as a world lasts, which they start out as, and some carnivores getting claws: `carnivores-and-health.md`. The trials are listed in `ecosystem-stability.local.md`.
 - How learning and the structure of brains are inherited, which gets a thread of its own: "Learning and inheritance" in `brains.md`.
 - Worlds that are stable by themselves, which isn't urgent any more: `ecosystem-stability.md`.
   - To decide before the next search for good settings: whether it runs with balancing on, and how that counts: `running-worlds.md`.

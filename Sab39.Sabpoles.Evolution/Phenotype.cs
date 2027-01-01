@@ -111,7 +111,7 @@ public sealed class Phenotype
             {
                 // Looked for again each time, since the last mutation might have removed it, or left it with nothing to do.
                 if (child.Body.Find(id) is not { } organ) break;
-                if (organ.IsUseless && !type.HappensToUseless) continue;
+                if (organ.IsUseless) break;
 
                 if (type.GetMutationFor(new(type, world, child, organ, random)) is { } mutation) child.Add(mutation);
             }

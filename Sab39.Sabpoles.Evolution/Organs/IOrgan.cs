@@ -59,8 +59,8 @@ public interface IOrgan : IEntity<IOrgan, IOrganType>
     IReadOnlyList<OrganId> Needs => [];
 
     /// <summary>
-    /// Whether this can't do anything as things are, because of what else there is or isn't. If so it might as well not be there, and hardly any mutations happen
-    /// to it (see <see cref="IMutationType.HappensToUseless"/>), but it could still come to be of use.
+    /// Whether this can't do anything as things are, because of what else there is or isn't. If so it might as well not be there, and no mutations happen
+    /// to it, but it could still come to be of use.
     /// </summary>
     bool IsUseless => false;
 }

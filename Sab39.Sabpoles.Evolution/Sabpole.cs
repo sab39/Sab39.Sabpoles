@@ -452,7 +452,7 @@ public sealed class Sabpole : IMover
         // What one its size could usually hold.
         var usual = World.Get<BodySettings>().EnergyPerArea * Area;
         var richness = ((rules.CorpseRichness * UsualCapacity) + (rules.CorpseEnergyRichness * float.Max(0, Energy))) / usual;
-        if (Body.Stomach is { } stomach) richness *= float.Exp2(-(stomach.Size.Value - StomachOrgan.LeastWorking) / rules.CorpseHalvingStomach);
+        if (Body.Stomach is { } stomach) richness *= float.Exp2(-(stomach.Size.Value - StomachOrgan.Smallest) / rules.CorpseHalvingStomach);
 
         return new(World, Position, Radius, richness);
     }

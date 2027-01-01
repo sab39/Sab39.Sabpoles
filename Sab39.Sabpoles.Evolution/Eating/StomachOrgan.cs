@@ -21,22 +21,12 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     public static OrganId UniqueId { get; } = "stomach";
 
     /// <summary>
-    /// How big it is, for the size of its sabpole. Smaller than <see cref="LeastWorking"/>, it's dormant.
+    /// How big it is, for the size of its sabpole. What a new one starts as is <see cref="MeatSettings.NewStomachSize"/>.
     /// </summary>
     [Gene(Min = Smallest, Max = 1.5f, DriftSize = 0.05f)]
     public Gene Size { get; private init; }
 
-    public const float Smallest = 0.1f;
-
-    /// <summary>
-    /// How big it has to be to do anything at all. What a new one starts as is <see cref="MeatSettings.NewStomachSize"/>.
-    /// </summary>
-    public const float LeastWorking = 0.28f;
-
-    /// <summary>
-    /// Whether it's too small to work. Then it's as if it weren't there, its receptor included: it does nothing, costs nothing and gets in the way of nothing. But it can still grow back over generations.
-    /// </summary>
-    public override bool IsUseless => Size.Value < LeastWorking;
+    public const float Smallest = 0.28f;
 
     /// <summary>
     /// How much of a corpse it eats per second while eating, in units of area.
@@ -55,7 +45,7 @@ public sealed class StomachOrgan(OrganContext context) : OrganBase<SabpoleBody>(
     /// <summary>
     /// How big it is, of the sabpoles that have one.
     /// </summary>
-    public static OrganMeasure SizeMeasure { get; } = new("stomachSize", "Stomach sizes", body => body.Stomach?.Size.Value) { Note = "Of those that have one that's big enough to work." };
+    public static OrganMeasure SizeMeasure { get; } = new("stomachSize", "Stomach sizes", body => body.Stomach?.Size.Value) { Note = "Of those that have one." };
 
     public static IReadOnlyList<OrganMeasure> Measures => [SizeMeasure];
 

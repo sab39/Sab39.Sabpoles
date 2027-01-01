@@ -88,7 +88,7 @@ world is drawn while the dashboard shows.
 
 **The numbers along the top** stay there while the graphs scroll. After the world's age and how many sabpoles there are, the rest scroll
 sideways if they don't fit. A peak is the highest there's been at any time. In the last five simulated minutes, + is how many were
-born, * how many founders were spawned and - how many died. Eyes and claws are counted only among those with any. Stomachs that work come first, then dormant ones.
+born, * how many founders were spawned and - how many died. Eyes and claws are counted only among those with any.
 
 **The graphs** are two to a row if there's room. Drag one by the handle beside its name to move it, or use the arrow
 keys on that, and take it away with its ×. The space after the last of them is for adding another, and for saving which ones are there to a file, loading
@@ -110,7 +110,7 @@ These can be added:
   life. Each point covers the last minute, or longer once there's a lot of history;
 - **what energy is spent on**, as shares;
 - **the world:** plants, their area, how many have trunks and how many are only trunks, how many separate clusters of them have at least 10 sabpoles living in them, nourishment in the ground, and how many corpses there are;
-- **eating meat:** how many have a stomach that works, and how much of their energy came from meat;
+- **eating meat:** how many have a stomach, and how much of their energy came from meat;
 - **claws:** how many have any, and how many have a stomach as well;
 - **how far weights have moved, learned or not:** on average since birth, and how much of that is in connections that have really learned something (see "Learning against chance"). Another has how many connections learning has pushed far enough past chance;
 - **genetics:** how different any two sabpoles are on average, and how many separate groups they're in, which might show species emerging. Comparing
@@ -329,7 +329,7 @@ else can grow over it, and it counts as a plant for currents, eddies and how oft
 moves it, as if it were `CorpseWeight` times as heavy as a sabpole its size. How much meat there is in it is its area times its richness, which stays the same as it shrinks.
 
 **How rich a corpse is** goes by how much energy the sabpole could hold for its size when it wasn't pregnant, compared with usual (`CorpseRichness`), and how much it still had (`CorpseEnergyRichness`). So it's 1 for a usual one that starved and 2 for one that died full, and what's in its stomach doesn't count. All of
-that is halved by every `CorpseHalvingStomach` that its stomach is bigger than the smallest that works, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
+that is halved by every `CorpseHalvingStomach` that its stomach is bigger than the smallest there can be, so a typical carnivore's is worth about a tenth of a herbivore's. That always gives less energy than it was born with, so those that live on meat can't live on each other. Richness is only a number: what anything gets out of it is up to whatever eats it.
 
 Calibrated against the fixed-size plants that came before: a radius-1 fresh plant holds the old 10
 energy, and an adult founder swimming across one at the starting speed eats on average about 94% of
@@ -648,7 +648,7 @@ selective about whom to try with. A count above each sabpole of how many others 
 fertile with exists but is switched off, being expensive; the probe reports the same for the whole population.
 
 **How different they are** (`GeneticDistance`) is mostly by which mutations only one of them has, added up. An ordinary one counts for `MutationDistance`, 0.01. Gaining fins, a tail, a stomach, an eye or a claw counts for 3 times that,
-gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing, so one whose stomach is dormant or lost is exactly as different from any other as if it had never gained it. The genes of anything that's dormant or useless in either of them don't count. **How big their stomachs are counts instead**, whichever mutations they came from: `StomachSizeDistance` for each 1 that one's is bigger than the other's, where one that's dormant or isn't there counts as the smallest that works, and any bigger than `MostDistantStomach` all count as the same. So those with big stomachs and those with none can hardly breed with each other. The values of genes that both have
+gaining a sense of smell or forming a neuron for 2, gaining rods or a cone for 1.5, and gaining or losing a connection for half, as does splitting anything, since that leaves behaviour as it was. It shifts hue by as many times more or less than usual. Losing a connection that's still blank doesn't count at all. Those are only what's usual for each type, which can have some of its mutations count for more or less than others. Each mutation also varies a little of its own, and what it counts for is settled for good when it happens. But it can count for less in some sabpoles than in others, and then two that both have it differ by the difference. Gaining and losing a stomach count for nothing, so one whose stomach is lost is exactly as different from any other as if it had never gained it. The genes of anything that's useless in either of them don't count. **How big their stomachs are counts instead**, whichever mutations they came from: `StomachSizeDistance` for each 1 that one's is bigger than the other's, where having none counts as having the smallest there can be, and any bigger than `MostDistantStomach` all count as the same. So those with big stomachs and those with none can hardly breed with each other. The values of genes that both have
 count a little as well: up to 0.1, by how far apart they are on average compared with how fast each drifts. It goes by what they were born with, not what they've learned, so it's the same all their lives, and each sabpole remembers it for every other it's come up with (`Sabpole.GetGeneticDistance`).
 
 ## Showing sabpoles
@@ -780,8 +780,8 @@ down to almost nothing goes. A dying plant gives energy in proportion to how fre
 - **Meat goes into the stomach**, by the area eaten times the corpse's richness, times how filling meat is (`MeatFilling`) and how plentiful energy is, until that's full. A full stomach of size 1 has `StomachEnergy` in it for each unit of body area, which is a setting apart from how filling meat is. It's digested over time, as long as there's room for the energy, a little slower than sabpoles usually spend it (`DigestedEnergyPerArea`). So even one with plenty in its stomach slowly runs down, until it falls asleep: see "Sleeping". Being bad at digesting only makes the stomach empty sooner.
 - **Being good at eating plants makes digestion less efficient:** every `DigestionHalvingPlantEating` of plant-eating efficiency halves what it gives.
 - **The bigger a stomach is, the better it digests**, sharply better around `HalfDigestingStomach`, 0.5, where it gets half of what it could (`StomachDigestionExponent`). One of 0.4 gets only 7%, and one of 0.6 nearly all.
-- **A stomach gets in the way of eating plants**, sharply more the bigger it is. One of 0.3 leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest that works, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
-- **A stomach smaller than 0.28 is dormant**, as if it weren't there, its receptor and whatever that's connected to included. Its size goes on drifting, so it can come back, and it can be lost altogether like any other. New ones start at `NewStomachSize`, 0.55, which is already enough to live on meat. In between is no good for either.
+- **A stomach gets in the way of eating plants**, sharply more the bigger it is. One of 0.3 leaves about two thirds of how fast its sabpole can, one of 0.4 leaves 40%, and one of 0.6, about twice as big as the smallest, only 5% (`PlantEatingHalvingStomach` and `StomachPlantEatingExponent`).
+- **A stomach is never smaller than 0.28**, so living on plants again takes losing it altogether. New ones start at `NewStomachSize`, 0.55, which is already enough to live on meat. In between is no good for either.
 - **What's in a stomach is on top of the energy a sabpole can hold**, which is as much as without one.
 - **It's heavy when it's full**, by `FullStomachMass` for one of size 1.
 - **There's only one mouth**, and one willingness to eat. It eats any meat it can first, and plants with whatever time that leaves.
@@ -836,4 +836,4 @@ Range is capped at 150, and a new eye's is 80, since everything in range has to 
 less how far away it is as a fraction of `PheromoneReach`. So it fades evenly with distance, and how far away it can be smelt from is in proportion to how strong it is. Smells from several add up, though never to more than 1, and seem to come from the average of where they are,
 by how strongly each is smelt.
 
-**Smells feel good**, for how strong they are and for getting stronger, but getting weaker doesn't feel bad beyond what it takes away. That's only as far as what they're of is any use: fathers as far as it's ready to mother itself, mothers as far as it's ready to father, and meat if it has a stomach that works.
+**Smells feel good**, for how strong they are and for getting stronger, but getting weaker doesn't feel bad beyond what it takes away. That's only as far as what they're of is any use: fathers as far as it's ready to mother itself, mothers as far as it's ready to father, and meat if it has a stomach.

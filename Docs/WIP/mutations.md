@@ -96,7 +96,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   each of those. Anything random is picked in `Create`.
 - Each mutation has a random hue shift, and each sabpole one of its own that isn't passed on, both with a standard deviation of 9 degrees, times its distance weight for a mutation's.
 - **How much a mutation counts towards genetic distance is settled when it's created**, and it keeps that as its `Distance`. By default it's its type's `DistanceWeight`, give or take a little, but a type can give any one mutation a weight of its own by passing it to `CreateOrigin`.
-- **It can count for something else in a particular sabpole**, by `GetDistanceIn`, which is given the `Phenotype` that has it. That a dormant stomach counts as never having had one is Stuart's. That a lost one does too was Claude's choice, as was leaving out the genes of every useless organ. Hue doesn't go by any of this: a dormant stomach's mutation still shifts it.
+- **It can count for something else in a particular sabpole**, by `GetDistanceIn`, which is given the `Phenotype` that has it. That a lost stomach counts as never having had one was Claude's choice, as was leaving out the genes of every useless organ. Hue doesn't go by any of this: a lost stomach's mutation still shifts it.
 - What a sabpole is born as, genome and body, is its `Phenotype`. What organs can do, sense and cost is up to them: see "Organs" in `Docs/how-it-works.md`.
 - **What new organs' genes start as** can go by the world's settings, through `BodyBuilder.World`. Nothing else that a mutation does can, since it has to do the same wherever it ends up.
 - **Mutations have an `ApplyTo` that changes the organ they apply to**, with a `BodyBuilder` to add and remove organs, so what one does is completely open-ended.
@@ -128,7 +128,7 @@ its API and code. It has unit tests in `Sab39.Sabpoles.Evolution.Tests`, with th
   - Splitting, merging and forming a neuron replace organs with new ones, which start with whatever values the old ones had at the time.
   - Each half knows what it was before it split, so that neurons that take the highest or lowest can still add halves up first.
   - Neurons that can't do anything are still in the body, but marked with `IsUseless`. No mutations happen to them, nothing new connects to them, and they
-    shouldn't cost anything. The same goes for stomachs too small to work, and their receptors, except that those can still be lost (`HappensToUseless`).
+    shouldn't cost anything.
   - Chances are for each organ, set to come to about what they used to for a simple sabpole.
 - **Eyes and neurons that evolved separately are never blended**, unlike before.
 - Apart from `Mutations`, `Organs` and `Genes`, folders and namespaces go by theme rather than by kind of type: Brain, with neurons and neural connections as organs and the mutations that create and
