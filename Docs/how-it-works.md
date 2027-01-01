@@ -474,7 +474,7 @@ one is `FirstConnectionBoost` times as likely. Every `NeuronBoostHalving` neuron
 
 | What it happens to | What can happen |
 |---|---|
-| The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws |
+| The body | gain fins, a tail, a stomach, a sense of smell, an eye or a claw; each eye it has already makes another eye half as likely, and the same goes for claws. Only one with fins can gain a stomach, though it keeps it if they're lost |
 | Fins, a tail, a stomach, a sense of smell, a claw | lose them |
 | Any receptor, neurons and effectors included | gain a weak connection to something |
 | A connection | form a neuron of any kind in the middle of it, or lose it if it's blank or its weight is near zero |

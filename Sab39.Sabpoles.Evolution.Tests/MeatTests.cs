@@ -2,6 +2,7 @@ using System.Numerics;
 
 using Sab39.Sabpoles.Evolution.Brains;
 using Sab39.Sabpoles.Evolution.Eating;
+using Sab39.Sabpoles.Evolution.Movement;
 using Sab39.Sabpoles.Evolution.Mutations;
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Evolution.Reproduction;
@@ -462,7 +463,7 @@ public sealed class MeatTests
     public void StomachsCanBeGainedOnceAndLost()
     {
         Random random = new(1);
-        var founder = Founders.Create(TestWorld.Default, random);
+        var founder = Founders.Create(TestWorld.Default, random).Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random);
         var gained = founder.Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
         Assert.IsNotNull(gained.Body.Stomach);
         Assert.HasCount(1, gained.Body.Stomach.Children);
@@ -473,5 +474,19 @@ public sealed class MeatTests
         var lost = gained.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random);
         Assert.IsNull(lost.Body.Stomach);
         Assert.HasCount(founder.Body.GetOrgans<ConnectionOrgan>().Count(), lost.Body.GetOrgans<ConnectionOrgan>().ToList());
+    }
+
+    [TestMethod]
+    public void OnlyThoseWithFinsGainStomachsButTheyKeepThemWithoutFins()
+    {
+        Random random = new(1);
+        var founder = Founders.Create(TestWorld.Default, random);
+        var type = (MutationType<GainStomachMutation>)MutationType<GainStomachMutation>.Instance;
+        Assert.IsNull(type.Create(new(type, TestWorld.Default, founder, founder.Body, random)));
+
+        var gained = founder.Mutate<GainFinsMutation>(SabpoleBody.UniqueId, random).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
+        var finless = gained.Mutate<LoseFinsMutation>(FinsOrgan.UniqueId, random);
+        Assert.IsNull(finless.Body.Find(FinsOrgan.UniqueId));
+        Assert.IsNotNull(finless.Body.Stomach);
     }
 }

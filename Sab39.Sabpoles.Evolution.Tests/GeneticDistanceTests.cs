@@ -64,6 +64,12 @@ public sealed class GeneticDistanceTests
     }
 
     /// <summary>
+    /// The same sabpole with fins, which are always from the same mutation, so that it can gain a stomach.
+    /// </summary>
+    private static Phenotype WithFins(Phenotype sabpole)
+        => sabpole.With(new TestMutation("fins", (body, builder) => builder.AddOrgan<FinsOrgan>(FinsOrgan.UniqueId, body, (nameof(FinsOrgan.Strength), new(1)))));
+
+    /// <summary>
     /// The same sabpole with its stomach a different size.
     /// </summary>
     private static Phenotype WithStomach(Phenotype sabpole, float size)
@@ -73,12 +79,12 @@ public sealed class GeneticDistanceTests
     public void DormantOrLostStomachsMakeNoDifference()
     {
         Random random = new(1);
-        var never = Create(1);
+        var never = WithFins(Create(1));
         var gained = never.Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random);
         var (working, dormant) = (WithStomach(gained, 0.5f), WithStomach(gained, 0.2f));
 
         // With a stomach of its own, from a different mutation.
-        var separate = WithStomach(Create(2, new TestMutation("a")).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), 0.4f);
+        var separate = WithStomach(WithFins(Create(2, new TestMutation("a"))).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), 0.4f);
 
         Phenotype[] withoutOne = [dormant, working.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random), dormant.Mutate<LoseStomachMutation>(StomachOrgan.UniqueId, random)];
         foreach (var sabpole in withoutOne)
@@ -99,7 +105,7 @@ public sealed class GeneticDistanceTests
     public void WhichMutationAStomachCameFromMakesNoDifference()
     {
         Random random = new(1);
-        var (first, second) = (Create(1).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), Create(1).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random));
+        var (first, second) = (WithFins(Create(1)).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random), WithFins(Create(1)).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, random));
 
         Assert.AreEqual(0, GetDistance(first, second), Tolerance);
     }
@@ -108,7 +114,7 @@ public sealed class GeneticDistanceTests
     public void StomachsCountByHowMuchBiggerTheyAreThanTheSmallestThatWorks()
     {
         var world = Settings.CreateWorld();
-        var gained = Create(1).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, new Random(1));
+        var gained = WithFins(Create(1)).Mutate<GainStomachMutation>(SabpoleBody.UniqueId, new Random(1));
         var most = world.Get<MeatSettings>().MostDistantStomach;
         var (big, small, dormant) = (WithStomach(gained, 0.6f), WithStomach(gained, StomachOrgan.LeastWorking), WithStomach(gained, 0.2f));
 
