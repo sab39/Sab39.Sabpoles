@@ -30,6 +30,9 @@
 
    Its brain shows as lines across a small circle in the front of the body, clear of the belly.
 
+   Asleep, its eyes are closed, in the colour of its skin with a line across them, and instead of its
+   brain there's a fluffy white cloud.
+
    The smaller it looks on screen, the less of that is drawn: first the brain, fertility symbol,
    mating signs, irises and pupils go, leaving the eyes plain, then the eyes, fins and pregnancy,
    leaving just the body and tail. Off
@@ -104,10 +107,24 @@
                 <ellipse class="sabpole-signal" cx="0" cy="0" rx="@FatherSignalLength" ry="@FatherSignalWidth"
                          transform="@FatheredByTransform(fatheredBy)" style="@SignalStyle(fatheredBy.Hue, fatheredBy.Age / FatherSignalDuration)" />
             }
-            var points = BrainPoints(sabpole.Body);
-            foreach (var (from, to, weight) in BrainLines())
+            if (sabpole.IsAsleep)
             {
-                <line @key="(from.Value, to.Value)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
+                <defs>
+                    <radialGradient id="@CloudId">
+                        <stop offset="0.5" stop-color="white" stop-opacity="0.95" />
+                        <stop offset="0.75" stop-color="white" stop-opacity="0.5" />
+                        <stop offset="1" stop-color="white" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+                <circle cx="@BrainCentreX" cy="0" r="@CloudRadius" fill="@($"url(#{CloudId})")" />
+            }
+            else
+            {
+                var points = BrainPoints(sabpole.Body);
+                foreach (var (from, to, weight) in BrainLines())
+                {
+                    <line @key="(from.Value, to.Value)" class="sabpole-brain" x1="@Number(points[from].X)" y1="@Number(points[from].Y)" x2="@Number(points[to].X)" y2="@Number(points[to].Y)" style="@BrainLineStyle(weight)" />
+                }
             }
         }
         @if (ShowsCoarseDetail)
@@ -116,8 +133,17 @@
             for (var i = 0; i < eyes.Count; i++)
             {
                 var eye = eyes[i];
-                var stimulation = float.Clamp(SeenBy(eye), 0, 1);
                 var radius = EyeRadius(eye);
+                if (sabpole.IsAsleep)
+                {
+                    <g transform="@EyeTransform(eye, radius)">
+                        <circle class="sabpole-closed-eye" cx="0" cy="0" r="@Number(radius)" style="fill: @Fill" />
+                        <line class="sabpole-eyelid" x1="0" y1="@Number(-radius)" x2="0" y2="@Number(radius)" transform="rotate(@Number(-eye.Direction.Value))" />
+                    </g>
+                    continue;
+                }
+
+                var stimulation = float.Clamp(SeenBy(eye), 0, 1);
                 var iris = IrisRadius(eye, radius);
                 var pupil = PupilRadius(eye, iris);
                 var irisOffset = (radius - iris) * LookFraction;
@@ -172,9 +198,9 @@
     private FinsOrgan? fins => sabpole.Body.GetOrgan<FinsOrgan>();
 
     /// <summary>
-    /// How much an eye saw the last time the brain looked, its rods and cones together. Nothing while it's asleep.
+    /// How much an eye saw the last time the brain looked, its rods and cones together.
     /// </summary>
-    private float SeenBy(EyeOrgan eye) => sabpole.IsAsleep ? 0 : eye.Children.OfType<SensorBase>().Sum(sensor => sabpole.Brain[sensor.Id]);
+    private float SeenBy(EyeOrgan eye) => eye.Children.OfType<SensorBase>().Sum(sensor => sabpole.Brain[sensor.Id]);
 
     /// <summary>
     /// The camera it's being looked at through, for how big it looks on screen.
@@ -648,6 +674,16 @@
     // it doesn't show.
     private const float BrainCentreX = 0.45f;
     private const float BrainRadius = 0.3f;
+
+    /// <summary>
+    /// A bit bigger than the brain, because its edge fades away to nothing.
+    /// </summary>
+    private const float CloudRadius = 0.4f;
+
+    /// <summary>
+    /// The cloud's gradient's ID, unique to this sabpole.
+    /// </summary>
+    private string CloudId => $"sabpole-{sabpole.Serial}-cloud";
 
     /// <summary>
     /// How far from zero a weight has to be to be drawn. Modest, because mutation and learning

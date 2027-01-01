@@ -670,6 +670,8 @@ Eyes, fins and tails are drawn relative to usual sizes that are the same in ever
 
 Each sits on the skin in the direction its field of view points.
 
+Asleep, its eyes are closed: plain circles in the colour of its skin, with a black line across the face.
+
 **Showing the brain.** A small circle in the
 front of the body, clear of the belly, has a point on its rim for each neuron, evenly spaced: inputs
 at the front, with each eye's on the side it looks, effectors at the back, neurons between. Each
@@ -677,6 +679,8 @@ connection whose current weight is at
 least 0.1 from zero is a line between its points, kept modest so anything shows at all: positive
 from #aaa up to white at 1, negative from #555 down to black at -1. Only the 12 furthest from zero
 are drawn, to keep it readable in bigger brains.
+
+While it's asleep, and so not thinking, there's a fluffy white cloud there instead.
 
 ## What existing costs
 
