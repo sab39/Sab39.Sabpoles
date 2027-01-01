@@ -518,7 +518,7 @@ newborn's size is a gene of its own, as a fraction of its adult radius. A founde
 have it born at.
 
 **Showing state.** Colour saturation is proportional to energy as a fraction of capacity, so a
-sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, and there's a red line along its black outline, thicker the worse that is. Only being old doesn't do either. Whenever a claw hurts one, a red drop flies off it and fades (`Splashes`), with an area that goes by how much health it lost and how big it is. Pregnancy shows as a smaller circle in the
+sabpole fades as it starves and dies when it turns grey. It fades to black instead the worse it's hurt, and a red line round its body throbs, there for more of the time the worse that is. Only being old doesn't do either. Whenever a claw hurts one, a red drop flies off it and fades (`Splashes`), with an area that goes by how much health it lost and how big it is. Pregnancy shows as a smaller circle in the
 belly, towards the back and to the right. A stomach shows as an ellipse further forward on the left, as big as its size gene says, filled from the back as far as a line across it. Claws stick out from the skin as far as they're extended, wider the stronger they are. When it could try to mate (full grown, not pregnant, not cooling down), the belly shows a small circle
 with a diagonal arrow and a cross pointing towards the tail: the arrow is as long as readiness to
 father and the cross as readiness to mother, each being the chance that it tries that role on contact, certain
@@ -719,7 +719,7 @@ for twice the storage (`StorageMass`). That makes it slower to get moving, stop 
 **A stomach** costs to have by how big it is, how fast it digests, and how good it is at eating meat, which costs as much as being good at eating plants does. Each goes up faster than evenly by itself.
 
 **Claws** cost much more than eyes, by how strong they are and how far they reach, each going up faster than evenly by itself. A claw that's half extended, as they are by default, costs a bit over half what it does fully extended, and a quarter of that when it's withdrawn (`ClawUpkeep` and
-`WithdrawnClawUpkeep`). Half extended, a new one costs a typical herbivore about a fifteenth of everything it spends. Extending or withdrawing one costs as well, by how strong it is and the square of how fast it moves (`ClawSpeedCostPerArea`), so a quick lunge costs much more than the same done slowly. So does doing any harm, by how much health it takes and how big whoever it takes it from is (`ClawHarmCostPerArea`): killing another its own size costs about a twentieth of what a stomachful of meat gives.
+`WithdrawnClawUpkeep`). Half extended, a new one costs a typical herbivore about a fifteenth of everything it spends. Extending or withdrawing one costs as well, by how strong it is and the square of how fast it moves (`ClawSpeedCostPerArea`), so a quick lunge costs much more than the same done slowly. So does doing any harm, by how much health it takes and how big whoever it takes it from is (`ClawHarmCostPerArea`): killing another its own size costs about a fortieth of what a stomachful of meat gives.
 
 **Each sense of smell** adds a twentieth to what only being alive costs (`ScentUpkeep`), and nothing to pregnancy or giving birth.
 
@@ -799,7 +799,7 @@ circle that big round where it is on the skin:
 
 - **by how much of them is inside**, compared with how big they are, so it takes more to kill bigger ones;
 - **by how strong it is**, and how healthy its owner is;
-- **by the square of how far it's extended** (`ClawExtensionExponent`), as well as that making the circle bigger. So weak ones only scratch by default, and held out all the way they do much more than twice as much as half way. A new one held out all the way kills in a second or two of touching, and half way takes about half a minute;
+- **by the square of how far it's extended** (`ClawExtensionExponent`), as well as that making the circle bigger. So weak ones only scratch by default, and held out all the way they do much more than twice as much as half way. A new one held out all the way kills in a second or less of touching, and half way takes about a quarter of a minute;
 - **more while it's being extended, and less while it's being withdrawn.** Extending one all the way is worth `ClawLungeTime`, a second, of holding it there.
 
 For its first second (`ClawlessTime`), nothing's claws hurt a newborn, nor do its own hurt anybody, since it's born touching its mother. There's nothing to stop claws hurting mates: keeping them in is up to evolution.

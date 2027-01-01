@@ -59,7 +59,7 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 - Whether carnivores last beyond eight hours, and how many worlds keep them that long.
 - Why carnivores get through the crash in some worlds and not in others.
 - Whether eating whole meals before sleeping makes the crash worse, by using up corpses faster.
-- **Whether claws can pay.** Before kills were worth more than natural deaths and claws could kill quickly, carnivores had them no oftener than herbivores, 2 to 5% of either.
+- **Whether claws can pay.** With them doing half as much harm as they do now, nobody ever died of it. They sat about half extended, where they only scratched, so having one never led to a meal. Before kills were worth more than natural deaths and claws could kill quickly, carnivores had them no oftener than herbivores, 2 to 5% of either.
 - **Carnivores are short of finding meat, not of meat.** In four worlds at four hours they ate 5 to 22% of it, while 12 to 31% of them had empty stomachs. They were only within a new claw's reach of a herbivore 3 to 9% of the time they were awake.
 - **Eyes only sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species.
 - **Carnivores are no likelier than herbivores to be able to smell meat.**

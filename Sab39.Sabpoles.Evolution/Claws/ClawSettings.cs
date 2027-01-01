@@ -14,7 +14,7 @@ public sealed class ClawSettings
     /// proportionally less from one that's only partly inside.
     /// </summary>
     [Rule("Claws")]
-    public float ClawDamage { get; set; } = 40;
+    public float ClawDamage { get; set; } = 80;
 
     /// <summary>
     /// How much faster than evenly the harm a claw does goes up with how far it's extended: it goes by that to the power of this, on top of reaching less far. At 2, half extended does a quarter as much.
@@ -65,7 +65,7 @@ public sealed class ClawSettings
     /// Little compared with what eating them gives, but it's all loss for one that can't.
     /// </remarks>
     [Rule("Energy and aging")]
-    public float ClawHarmCostPerArea { get; set; } = 0.1f;
+    public float ClawHarmCostPerArea { get; set; } = 0.05f;
 
     /// <summary>
     /// About how strong a claw has to be for having and moving it to get a lot dearer, in the same way as <see cref="Brains.BrainSettings.SteepNeurons"/>.

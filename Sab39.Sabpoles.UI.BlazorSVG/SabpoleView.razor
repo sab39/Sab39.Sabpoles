@@ -17,7 +17,7 @@
    Claws stick out from the skin where they are, as far as they're extended and wider the stronger they are.
    Fins, tail and eyes go by the genes alone, relative to the founders', so they don't shrink with
    age. Its colour fades towards grey as it runs out of
-   energy, and to black the worse it's hurt, with a red line along its outline that's thicker the worse that is. A pregnancy shows in the belly, in the child's own colour, and a
+   energy, and to black the worse it's hurt, with a red line round its body that throbs, and is there for more of the time the worse that is. A pregnancy shows in the belly, in the child's own colour, and a
    stomach as an ellipse in front of that on the other side, filled as far as a line across it.
 
    When it could try to mate - not pregnant, not cooling down - the belly shows how likely it is to: a
@@ -47,26 +47,15 @@
 }
 @if (this.isDrawn)
 {
-    var injury = InjuryStyle;
     <g transform="@Transform">
         <path class="sabpole-tail" d="@TailPath" transform="@TailSwing" style="fill: @Fill" />
-        @if (injury is not null)
-        {
-            <path class="sabpole-injury" d="@TailPath" transform="@TailSwing" style="@injury" />
-        }
         @* Not without muscles: even fins with no reach would poke out of the body as they flapped. *@
         @if (ShowsCoarseDetail && fins is not null)
         {
-            foreach (var side in new[] { 1, -1 })
-            {
-                <g transform="scale(1 @side)">
-                    <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
-                    @if (injury is not null)
-                    {
-                        <path class="sabpole-injury" d="@FinPath" transform="@FinFlap" style="@injury" />
-                    }
-                </g>
-            }
+            <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+            <g transform="scale(1 -1)">
+                <path class="sabpole-fin" d="@FinPath" transform="@FinFlap" style="fill: @Fill" />
+            </g>
         }
         @if (ShowsCoarseDetail)
         {
@@ -76,7 +65,7 @@
             }
         }
         <ellipse class="sabpole-body" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="fill: @Fill" />
-        @if (injury is not null)
+        @if (InjuryStyle is { } injury)
         {
             <ellipse class="sabpole-injury" cx="0" cy="0" rx="@BodyHalfLength" ry="@BodyHalfWidth" style="@injury" />
         }
@@ -323,9 +312,14 @@
 
     private string Fill => SabpoleColours.Fill(sabpole);
 
-    // How thick the red line along its outline is, from hardly hurt at all to nearly dead. The outline itself is 0.1.
-    private const float ThinnestInjury = 0.04f;
-    private const float ThickestInjury = 0.14f;
+    // How much of the time the red line round its body shows, from hardly hurt at all to nearly dead, counting half of each fade.
+    private const float LeastThrob = 0.2f;
+    private const float MostThrob = 0.8f;
+
+    /// <summary>
+    /// How much of the time from clear to red and back it spends fading.
+    /// </summary>
+    private const float ThrobFade = 0.3f;
 
     /// <summary>
     /// How hurt it can be without that showing, since it's never quite nothing while it's healing.
@@ -333,10 +327,21 @@
     private const float UnnoticeableInjury = 0.005f;
 
     /// <summary>
-    /// How thick that is for this one, or null if it isn't hurt.
+    /// The timing of that for this one, or null if it isn't hurt: clear for a while, a quick fade, and then red for the rest. The animation in the styles plays it forwards and then backwards.
     /// </summary>
+    /// <remarks>
+    /// Changing only the timing doesn't start the animation again. The browser does it all by itself, so nothing has to be drawn again for it here.
+    /// </remarks>
     private string? InjuryStyle
-        => sabpole.Injury < UnnoticeableInjury ? null : string.Create(CultureInfo.InvariantCulture, $"stroke-width: {float.Lerp(ThinnestInjury, ThickestInjury, sabpole.Injury):0.##}");
+    {
+        get
+        {
+            if (sabpole.Injury < UnnoticeableInjury) return null;
+
+            var clear = 1 - float.Lerp(LeastThrob, MostThrob, sabpole.Injury);
+            return string.Create(CultureInfo.InvariantCulture, $"animation-timing-function: linear(0, 0 {100 * (clear - (ThrobFade / 2)):0}%, 1 {100 * (clear + (ThrobFade / 2)):0}%, 1)");
+        }
+    }
 
     // The womb is towards the back on the right, and the stomach further forward on the left, so that neither covers the other up.
     private const float WombX = -0.42f;

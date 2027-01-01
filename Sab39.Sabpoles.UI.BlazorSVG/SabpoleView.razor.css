@@ -9,6 +9,18 @@
 .sabpole-injury {
     fill: none;
     stroke: #f01818;
+    stroke-width: 0.1;
+    animation: sabpole-throb 0.6s infinite alternate;
+}
+
+@keyframes sabpole-throb {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 .sabpole-fetus {
