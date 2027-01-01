@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Sab39.Sabpoles.Evolution.Organs;
 using Sab39.Sabpoles.Universe;
 
@@ -34,6 +36,10 @@ public sealed class Brain
     private readonly int[] sources;
     private readonly float[] weights;
 
+    // What each was born with, kept here because learning goes through all of them every step.
+    private readonly float[] birthWeights;
+    private readonly float[] plasticities;
+
     // What it's trying out on top of each weight, added up over all of these. They overlap, each lot starting a little after the one before.
     private readonly float[] nudges;
     private readonly List<Nudges> trying = [];
@@ -54,8 +60,11 @@ public sealed class Brain
     /// </summary>
     private float chanceSoFar;
 
-    // What came along each connection in the step that's being worked out.
+    // What came along each connection in the step that's being worked out. What it's from never changes, so only the signals are set again.
     private readonly NeuronInput[] signals;
+
+    // The effectors in order, as neurons, or null for any other kind.
+    private readonly NeuronBase?[] neurons;
 
     // One entry per effector, and one more: where its connections start, which is where the ones before it end.
     private readonly int[] starts;
@@ -84,10 +93,13 @@ public sealed class Brain
         this.connections = [.. connections];
         this.sources = [.. connections.Select(connection => this.indices[connection.Source])];
         this.weights = [.. connections.Select(connection => connection.Weight.Value)];
+        this.birthWeights = [.. this.weights];
+        this.plasticities = [.. connections.Select(connection => connection.Plasticity.Value)];
         this.nudges = new float[this.weights.Length];
         this.judging = new float[this.weights.Length];
         this.pushes = new float[this.weights.Length];
-        this.signals = new NeuronInput[this.weights.Length];
+        this.signals = [.. this.sources.Select(source => new NeuronInput(this.receptors[source], 0))];
+        this.neurons = [.. effectors.Select(effector => effector as NeuronBase)];
 
         this.activations = new float[this.receptors.Length];
         this.next = new float[this.receptors.Length];
@@ -136,20 +148,15 @@ public sealed class Brain
     /// </summary>
     public void Step()
     {
-        for (var i = 0; i < this.weights.Length; i++)
-        {
-            var source = this.sources[i];
-            this.signals[i] = new(this.receptors[source], (this.weights[i] + this.nudges[i]) * this.activations[source]);
-        }
+        for (var i = 0; i < this.weights.Length; i++) this.signals[i].Signal = (this.weights[i] + this.nudges[i]) * this.activations[this.sources[i]];
 
         // What only senses holds whatever it last read; everything else is squashed.
         Array.Copy(this.activations, this.next, this.senses.Length);
         for (var i = 0; i < this.starts.Length - 1; i++)
         {
             var incoming = this.signals.AsSpan(this.starts[i]..this.starts[i + 1]);
-            var index = this.senses.Length + i;
 
-            this.next[index] = float.Tanh(this.receptors[index] is NeuronBase neuron ? neuron.Combine(incoming, this.world) : Sum(incoming));
+            this.next[this.senses.Length + i] = float.Tanh(this.neurons[i] is { } neuron ? neuron.Combine(incoming, this.world) : Sum(incoming));
         }
 
         (this.activations, this.next) = (this.next, this.activations);
@@ -212,7 +219,20 @@ public sealed class Brain
         this.nudgeDue = float.Max(0, this.nudgeDue + rules.NudgeInterval);
         Nudges more = new(this.world.Randomness.AsRandom.Next(), rules.NudgeSize, this.connections);
         this.trying.Add(more);
-        for (var i = 0; i < this.nudges.Length; i++) this.nudges[i] += more.Values[i];
+        AddTo(this.nudges, more.Values, 1);
+    }
+
+    /// <summary>
+    /// Adds some values to others, each multiplied by the same amount.
+    /// </summary>
+    /// <remarks>
+    /// As many at once as the processor can, which comes to exactly the same as one at a time.
+    /// </remarks>
+    private static void AddTo(float[] totals, float[] values, float times)
+    {
+        var i = 0;
+        for (; i <= totals.Length - Vector<float>.Count; i += Vector<float>.Count) (new Vector<float>(totals, i) + (new Vector<float>(values, i) * times)).CopyTo(totals, i);
+        for (; i < totals.Length; i++) totals[i] += values[i] * times;
     }
 
     /// <summary>
@@ -229,7 +249,7 @@ public sealed class Brain
 
             if (!isJudging) Array.Clear(this.judging);
             isJudging = true;
-            for (var i = 0; i < this.judging.Length; i++) this.judging[i] += fading * nudges.Values[i];
+            AddTo(this.judging, nudges.Values, fading);
 
             if (nudges.IsDone) this.chanceSoFar += nudges.Chance;
         }
@@ -238,26 +258,68 @@ public sealed class Brain
 
         this.trying.RemoveAll(nudges => nudges.IsDone);
 
-        for (var i = 0; i < this.weights.Length; i++)
+        // As many at once as the processor can, unless any of them never learn or have to be held back. Those go one at a time, which comes to exactly the same otherwise.
+        var place = 0;
+        for (; place <= this.weights.Length - Vector<float>.Count; place += Vector<float>.Count)
         {
-            var plasticity = this.connections[i].Plasticity.Value;
-            if (plasticity <= 0) continue;
-
-            var faded = this.judging[i];
-            var kept = keeping * faded;
-            this.nudges[i] -= faded;
-            this.pushes[i] += kept;
-
-            var change = kept + (rules.KeptNudgeFraction * faded);
-            var drift = this.weights[i] - this.connections[i].Weight.Value;
-            var excess = float.Abs(drift) - plasticity;
-            if (excess > 0 && float.Sign(change) == float.Sign(drift)) change *= float.Exp(-rules.DriftDampingSteepness * excess / plasticity);
-
-            this.weights[i] += change;
+            if (!TryKeepTogether(place, keeping, rules))
+            {
+                for (var i = place; i < place + Vector<float>.Count; i++) Keep(i, keeping, rules);
+            }
         }
+
+        for (; place < this.weights.Length; place++) Keep(place, keeping, rules);
 
         // Or rounding would leave a little behind.
         if (this.trying.Count == 0) Array.Clear(this.nudges);
+    }
+
+    /// <summary>
+    /// Moves one weight by however much of what's being judged for it is kept.
+    /// </summary>
+    private void Keep(int connection, float keeping, BrainSettings rules)
+    {
+        var plasticity = this.plasticities[connection];
+        if (plasticity <= 0) return;
+
+        var faded = this.judging[connection];
+        var kept = keeping * faded;
+        this.nudges[connection] -= faded;
+        this.pushes[connection] += kept;
+
+        var change = kept + (rules.KeptNudgeFraction * faded);
+        var drift = this.weights[connection] - this.birthWeights[connection];
+        var excess = float.Abs(drift) - plasticity;
+        if (excess > 0 && float.Sign(change) == float.Sign(drift)) change *= float.Exp(-rules.DriftDampingSteepness * excess / plasticity);
+
+        this.weights[connection] += change;
+    }
+
+    /// <summary>
+    /// The same as <see cref="Keep"/> for several next to each other at once, as long as they can all learn and none has to be held back.
+    /// </summary>
+    /// <returns>Whether it did. If not, it hasn't changed anything.</returns>
+    private bool TryKeepTogether(int first, float keeping, BrainSettings rules)
+    {
+        Vector<float> plasticity = new(this.plasticities, first);
+        if (!Vector.GreaterThanAll(plasticity, Vector<float>.Zero)) return false;
+
+        Vector<float> faded = new(this.judging, first);
+        Vector<float> weight = new(this.weights, first);
+        var kept = faded * keeping;
+        var change = kept + (faded * rules.KeptNudgeFraction);
+        var drift = weight - new Vector<float>(this.birthWeights, first);
+
+        var isFar = Vector.GreaterThan(Vector.Abs(drift), plasticity);
+        var isGoingFurther = (Vector.GreaterThan(change, Vector<float>.Zero) & Vector.GreaterThan(drift, Vector<float>.Zero))
+            | (Vector.LessThan(change, Vector<float>.Zero) & Vector.LessThan(drift, Vector<float>.Zero));
+        if (!Vector.EqualsAll(isFar & isGoingFurther, Vector<int>.Zero)) return false;
+
+        (new Vector<float>(this.nudges, first) - faded).CopyTo(this.nudges, first);
+        (new Vector<float>(this.pushes, first) + kept).CopyTo(this.pushes, first);
+        (weight + change).CopyTo(this.weights, first);
+
+        return true;
     }
 
     /// <summary>
@@ -290,14 +352,15 @@ public sealed class Brain
         get
         {
             var (learned, notLearned, beyond, count) = (0f, 0f, 0, 0);
-            var chance = Chance;
+            var luck = luckNeeded;
+            var least = this.world.Get<BrainSettings>().BlankKeptWeight;
             for (var i = 0; i < this.weights.Length; i++)
             {
-                if (this.connections[i].Plasticity.Value <= 0) continue;
+                if (this.plasticities[i] <= 0) continue;
 
-                var change = this.weights[i] - this.connections[i].Weight.Value;
-                if (HasLearnedEnough(i, change, chance)) learned += float.Abs(change); else notLearned += float.Abs(change);
-                if (IsBeyondChance(i, chance)) beyond++;
+                var change = this.weights[i] - this.birthWeights[i];
+                if (HasLearnedEnough(i, change, luck, least)) learned += float.Abs(change); else notLearned += float.Abs(change);
+                if (IsBeyondChance(i, luck)) beyond++;
                 count++;
             }
 
@@ -305,18 +368,34 @@ public sealed class Brain
         }
     }
 
-    private bool IsBeyondChance(int connection, float chance)
+    /// <summary>
+    /// How far learning has to have pushed a weight for that to be more than luck, squared: so many times as far as <see cref="Chance"/> says.
+    /// </summary>
+    private float luckNeeded
     {
-        var (push, times) = (this.pushes[connection], this.world.Get<BrainSettings>().BlankKeptBeyondChance);
-        return push * push > times * times * chance;
+        get
+        {
+            var times = this.world.Get<BrainSettings>().BlankKeptBeyondChance;
+            return times * times * Chance;
+        }
+    }
+
+    private bool IsBeyondChance(int connection, float luck)
+    {
+        var push = this.pushes[connection];
+        return push * push > luck;
     }
 
     /// <summary>
     /// Whether a connection has really learned something, which it takes for a blank one to be passed on: it's moved far enough to matter, the way that learning's pushed it, and that's further than
     /// chance would.
     /// </summary>
-    private bool HasLearnedEnough(int connection, float change, float chance)
-        => float.Abs(change) >= this.world.Get<BrainSettings>().BlankKeptWeight && float.Sign(change) == float.Sign(this.pushes[connection]) && IsBeyondChance(connection, chance);
+    /// <param name="connection">Which.</param>
+    /// <param name="change">How far its weight's moved since birth.</param>
+    /// <param name="luck">See <see cref="luckNeeded"/>.</param>
+    /// <param name="least">See <see cref="BrainSettings.BlankKeptWeight"/>.</param>
+    private bool HasLearnedEnough(int connection, float change, float luck, float least)
+        => float.Abs(change) >= least && float.Sign(change) == float.Sign(this.pushes[connection]) && IsBeyondChance(connection, luck);
 
     /// <summary>
     /// Has each connection pass on its birth weight moved <see cref="BrainSettings.LearnedInheritance"/> of the way to what it is now. For just
@@ -327,11 +406,11 @@ public sealed class Brain
     /// </remarks>
     public void NoteWhatToPassOn()
     {
-        var (rules, chance) = (this.world.Get<BrainSettings>(), Chance);
+        var (rules, luck) = (this.world.Get<BrainSettings>(), luckNeeded);
         for (var i = 0; i < this.weights.Length; i++)
         {
-            var change = this.weights[i] - this.connections[i].Weight.Value;
-            this.connections[i].PassedOnChange = this.connections[i].IsBlank && !HasLearnedEnough(i, change, chance) ? 0 : change * rules.LearnedInheritance;
+            var change = this.weights[i] - this.birthWeights[i];
+            this.connections[i].PassedOnChange = this.connections[i].IsBlank && !HasLearnedEnough(i, change, luck, rules.BlankKeptWeight) ? 0 : change * rules.LearnedInheritance;
         }
     }
 

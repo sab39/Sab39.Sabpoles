@@ -183,12 +183,20 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
     private readonly Dictionary<OrganId, IOrgan> index = [];
 
     /// <summary>
+    /// The same in order, each before those that are part of it. Kept until there's a change, since it's gone through many times for every child.
+    /// </summary>
+    internal IReadOnlyList<IOrgan> Organs => this.organs ??= [.. this.children.SelectMany(child => child.GetOrgans<IOrgan>().Prepend(child))];
+
+    private IOrgan[]? organs;
+
+    /// <summary>
     /// Adds an organ to another that's in this body, or to the body itself. Only for <see cref="BodyBuilder"/>.
     /// </summary>
     internal void Add(IOrgan organ, IOrgan parent)
     {
         parent.AddChild(organ);
         this.index.Add(organ.Id, organ);
+        this.organs = null;
     }
 
     /// <summary>
@@ -199,5 +207,6 @@ public sealed partial class SabpoleBody : IActiveOrgan, ITouchingOrgan
         foreach (var gone in organ.GetOrgans<IOrgan>().Prepend(organ)) this.index.Remove(gone.Id);
 
         organ.Parent!.RemoveChild(organ);
+        this.organs = null;
     }
 }

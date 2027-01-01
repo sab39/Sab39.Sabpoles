@@ -20,7 +20,7 @@ public static class OrganExtensions
         /// <summary>
         /// Every organ that's part of this one, however deeply, each before those that are part of it. Not this one itself.
         /// </summary>
-        private IEnumerable<IOrgan> Descendants() => organ.Children.SelectMany(child => child.Descendants().Prepend(child));
+        private IEnumerable<IOrgan> Descendants() => organ is SabpoleBody body ? body.Organs : organ.Children.SelectMany(child => child.Descendants().Prepend(child));
 
         /// <summary>
         /// The organ with this ID that's part of this one, however deeply, or null if there isn't one.

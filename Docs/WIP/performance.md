@@ -34,13 +34,29 @@ One world by itself, a release build, without drawing, with about 490 sabpoles, 
 | `PopulationHistory` | 2% |
 | Corpses decaying and drifting | under 1% |
 
+**An eight-hour-old world** with 535 sabpoles, averaging 10 neurons and 127 connections each, spent its time on these, before learning went through several connections at once and bodies remembered what organs they have. Together those made worlds 7 to 15% faster, the older the more, and allocate about a third as much:
+
+| | |
+|---|---|
+| Learning, nearly all of it judging what's being tried out | 20% |
+| Smell | 15% |
+| Living | 11% |
+| Eyes | 10% |
+| Each step of the brain | 8% |
+| Moving | 8% |
+| Making children, mostly whether each organ gets each mutation | 7% |
+| `PopulationHistory`, nearly two thirds of it how much each brain's learned | 4% |
+| Bumping into each other | 3% |
+
+- **Older worlds are slower mostly because of their brains.** That world took about 1.2 times as long for each sabpole as it did at three hours, when they averaged 6 neurons and 90 connections. In ones without much bigger brains, it hardly changes with age.
 - **Smelling for mates goes through everyone in reach**, once for fathers and again for mothers, every time the brain steps. So it costs more the more sabpoles have those senses, and the further they reach.
 - **Eyes cost a lot for the few that have them:** one roughly doubled what a sabpole cost before looking was made about twice as fast, and only one in seven or so has any.
 - **Learning goes through every connection**, so it costs more as brains grow. With blank wires, sabpoles have about 48 connections each by the third hour, and take about twice as long each to simulate as in the first. Without, it's 20, and about one and a half times. It hasn't been profiled since, nor since nudges came four times a second rather than with every step of the brain.
 - **Many worlds at once slow each other down**, even in a process each, so trials run several times slower than this.
-- **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`. It's in `Team Tools\DiagnosticsHub\Collector` in
+- **Measuring it:** use Visual Studio's profiler, which works from the command line. `VSDiagnostics.exe start 1 /attach:PID /loadConfig:...\AgentConfigs\CpuUsageBase.json`, then `stop 1 /output:FILE.diagsession`, and `expandDiagSession FILE.diagsession` to unpack it. It's in `Team Tools\DiagnosticsHub\Collector` in
   Visual Studio's folder. The result opens in Visual Studio, or `expandDiagSession` gets an `.etl` file out of it, which the TraceEvent library can read. Let a world run for a while before attaching, since .NET hasn't optimized everything
   until then, and don't run other worlds at the same time.
+  `dotnet-trace` would do as well, and doesn't need administrator rights either, but isn't installed. Stuart's fine with installing it.
 - **Debug builds used to be about five times slower.** The three simulation projects are optimized even in debug builds now, which makes them as fast as release ones.
 - **A change that's only for speed should leave worlds exactly the same.** Run the same seeds, and some evolved saves, before and after it, and compare every file in what they save.
 
