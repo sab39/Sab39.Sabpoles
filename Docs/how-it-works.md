@@ -51,7 +51,7 @@ chaotic simulation is enough to diverge eventually.
 population, every mutation its sabpoles have, and a pair of JSON files for each sabpole, one for what it was born as and one for its state. Load, on the start screen, opens a
 saved one, which carries on exactly as the original would have, random numbers included: `SeededRandom` is .NET's own seeded algorithm with its
 state exposed. What's in the files is in `WIP/save-format.md`. Only worlds in the current format can be loaded, but settings can be from older ones too. A saved world can be loaded
-with another seed in place of its own, for a different run from the same start. Exit goes back to the start screen without saving.
+with another seed in place of its own, for a different run from the same start. A spinner covers the page until it's loaded. Exit goes back to the start screen without saving.
 
 ## Settings
 

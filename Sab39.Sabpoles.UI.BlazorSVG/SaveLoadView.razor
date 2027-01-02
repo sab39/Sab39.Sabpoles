@@ -2,7 +2,7 @@
 @using Microsoft.JSInterop
 
 @* Buttons that download the world as a file and leave it for the start screen, or if there's no world yet, one that loads
-   one, and what went wrong if it couldn't be loaded. The file input
+   one, and what went wrong if it couldn't be loaded. While it's loading, which can take a minute for a big one, that covers the whole page. The file input
    is hidden, with its label standing in for it as a button. Files are zips, but with an extension of
    their own; plain .zip is taken too, for ones that have been unpacked, edited and zipped up again. *@
 <span>
@@ -18,6 +18,13 @@
     @if (this.problem is not null)
     {
         <span class="sabpoles-problem">Couldn't load that: @this.problem</span>
+    }
+    @if (this.loading is not null)
+    {
+        <div class="sabpoles-loading" role="status">
+            <div class="sabpoles-spinner"></div>
+            <div>Loading @this.loading…</div>
+        </div>
     }
 </span>
 
@@ -52,20 +59,39 @@
 
     private string? problem;
 
+    /// <summary>
+    /// The name of the file that's being loaded, or null if none is.
+    /// </summary>
+    private string? loading;
+
+    /// <summary>
+    /// How long a browser needs to draw that it's loading, before it's too busy to if it's running everything itself.
+    /// </summary>
+    private static readonly TimeSpan drawingTime = TimeSpan.FromMilliseconds(100);
+
     private Task Save(SabpolesSession session) => WorldFiles.Download(this.js, $"sabpoles-{session.Seed}-{session.Ticks}.sabpoles", session.Save);
 
     private async Task Load(InputFileChangeEventArgs args)
     {
-        this.problem = null;
+        // Drawn as soon as this first waits for anything.
+        (this.problem, this.loading) = (null, args.File.Name);
 
         try
         {
             using var file = await WorldFiles.Upload(args.File);
-            await OnLoaded.InvokeAsync(SabpolesSession.Load(file, NewSeed));
+            if (OperatingSystem.IsBrowser()) await Task.Delay(drawingTime);
+
+            // Off this thread if there's another, so that the page isn't stuck until it's done.
+            var seed = NewSeed;
+            await OnLoaded.InvokeAsync(await Task.Run(() => SabpolesSession.Load(file, seed)));
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException)
         {
             this.problem = exception.Message;
+        }
+        finally
+        {
+            this.loading = null;
         }
     }
 }
