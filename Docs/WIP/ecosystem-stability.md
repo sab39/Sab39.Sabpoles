@@ -31,7 +31,7 @@ From trials with nothing wired up, fertility falling off suddenly and losing bla
 - **Generations** get to about 25 in the first hour, 75 by the second and 160 by the fourth.
 - **Senses of smell spread:** two or three each by four hours, out of three. Eyes are on 3 to 20%.
 - **Learning is no better than chance:** see "Learning and inheritance" in `brains.md`. So what they evolve is from mutation and selection.
-- **They're all down to one cluster by the end.** That's the goal that isn't met.
+- **They're all down to one cluster by the end.** That's still so, but since there's been meat to eat, some worlds have turned into two species that live in the same place: see `carnivores-and-health.md`.
 
 ### Clusters and species
 

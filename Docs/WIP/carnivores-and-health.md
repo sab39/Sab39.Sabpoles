@@ -32,7 +32,7 @@ All of this is Stuart's:
 
 ## What makes two species of them
 
-Found by trials of one to eight hours. What each of these does is in `Docs/how-it-works.md`. These are Stuart's: fertility falling off sooner and more steeply, stomachs bringing fins, smells that feel good, sleeping until they're full, breeding going by what's in the stomach, stomachs ruling out plants, dormant ones with no dead zone, and never falling asleep in the middle of a meal. The rest, and nearly all the numbers, are Claude's.
+Found by trials, mostly of four to eight hours. What each of these does is in `Docs/how-it-works.md`. These are Stuart's: fertility falling off sooner and more steeply, stomachs bringing fins, smells that feel good, sleeping until they're full, breeding going by what's in the stomach, stomachs ruling out plants, dormant ones with no dead zone, and never falling asleep in the middle of a meal. The rest, and nearly all the numbers, are Claude's.
 
 Every world goes much the same way. Carnivores boom to between a third and a half of everybody in the first hour, and then it crashes to about 170 to 250 sabpoles at one to two hours. Herbivores recover from that. Whether carnivores do is what most of this is about.
 
@@ -47,19 +47,38 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 - **Carnivores that can only breed with each other mostly don't meet**, when there aren't many. Smells that feel good and are likelier to evolve didn't clearly help with that. Ones that reach two to three times as far didn't look any better early on either, and worlds took about twice as long to run.
 - **A carnivore's corpse has to be worth much less than a herbivore's**, or they take over and live on each other.
 
-**What it gets to:** with breeding going by what's in the stomach, but small stomachs still able to live on plants, three of six worlds had a thriving species of carnivores at eight hours, a quarter to a half of everybody, with about as many children each as herbivores in two of them. With stomachs ruling out plants and dormant ones, carnivores had over one child each at four hours in all six worlds, and about as many as herbivores in two. With meals finished before sleeping, two of six worlds were about half carnivores at six hours, with as many children as herbivores, and the other four were under a quarter, with from half a child to one and two thirds each. Carnivores can last: in a copy of a world of Stuart's, from before that, they were still over half of everybody at eight hours, with as many children as herbivores.
+## What worlds do
 
-**Hardly being able to breed with each other isn't the same as growing apart.** In every world looked at after the first few hours, those living on meat and those living on plants were fertile with each other well under 1% of the time. But in most, including one of Stuart's at five hours that looked very stable, that was all down to `StomachDistance`. Without that they'd have been as alike as any two of the same kind, and no mutation was found in nearly all of one kind and hardly any of the other. So they were one population, with its stomachs switched on or off. In two of ten trials they really had grown apart by eight hours, starting between about four hours and six or seven: 60 to 160 mutations each that the other didn't have, and hardly fertile even without `StomachDistance`. Those two also had the most children per carnivore in their last hour, about 2.5, and next to no dormant stomachs. In one, the carnivores' bodies had grown to a radius of about 2.1, against 1.2 for the herbivores. In the other, carnivores crashed from two thirds of everybody to an eighth in the last hour.
+From ten new worlds run for eight hours with everything as it is now, and then four of those, a world of Stuart's and one that was always small, carried on to anything up to 24 hours, some with a different seed from there. None of them died out. Four of the ten fell low enough after three hours for a few more founders to come.
 
-**Carnivores can go for good, and dormant stomachs don't bring them back once a world's old enough.** Stuart's stable world had none to speak of by 35 hours. They peaked at nearly half of everybody at eight to nine hours, were down to 15% by twelve, and dwindled from there. In a copy carried on from five hours, which went the same way, carnivores had really grown apart by ten hours, with over 50 mutations of their own, and then that whole species died out within an hour and a half of being over half of everybody. What came after were herbivores whose stomachs had woken up, and those weren't up to it:
+**Carnivores and herbivores hardly ever can breed with each other, but mostly haven't grown apart.** After the first few hours, they're fertile with each other well under 1% of the time in nearly every world. But in most that's all down to `StomachDistance`. Without that they'd be as alike as any two of the same kind, and no mutation is in nearly all of one and hardly any of the other. They're one population that some of its members switch sides in, and each that does brings all of its family's mutations across.
 
-- They'd got good at eating plants, which makes digesting meat worse. That gene was 4.8 by then and 6.1 by 24 hours, against 2.5 in the species that died out.
-- Their stomachs only just worked, at 0.52, where digesting is about half as good as it gets. The species that died out had got to 0.76.
-- So they had under half a child each, and the longer herbivores go on getting better at plants, the worse it gets.
+**Sometimes they really do grow apart.** Two of the ten had by eight hours, and Stuart's and the small one did later, at some time between five hours and fourteen. Each kind then has dozens of mutations that the other doesn't, and soon hundreds.
 
-Where the two had grown furthest apart, carnivores lasted: 37 to 53% of everybody from ten hours to 24, with more children each than the herbivores. They'd all but lost the ability to eat plants, at 0.5 against 5, had stomachs of 0.8 to 0.9, and bodies over twice the radius. By then each had about 300 mutations that the other didn't. In another world, carnivores fell to 7% at 20 hours and came back.
+- **Their generations come apart**, which is how to tell at a glance, as two lines on the dashboard's graph of them. A child's generation is one more than the higher of its parents', so hardly any mixed children can have had descendants. Where they haven't grown apart, both kinds' generations are within two or three in a hundred of each other.
+- **They turn into different animals.** In the one that's gone furthest, by 24 hours carnivores are twice the radius of herbivores, 2.2 against 1.05. They've all but lost the ability to eat plants, at 0.5 against 5, have bigger stomachs, and have twice as many neurons. Herbivores have got through half as many generations again. Each has about 300 mutations of its own.
+- **They look different too**, since hues drift separately, but they can drift back together. That says nothing about whether they're mixing.
+- **They live in the same place**, mixed together.
 
-**Nearly everybody ends up in one cluster**, in 4 to 14% of the world, with hardly any plants anywhere else. In 79 worlds of four to eight hours:
+**Growing apart helps carnivores last, but it isn't needed, and it isn't enough.**
+
+- In the world that went furthest, they were from 28% to 64% of everybody the whole time from eight hours to 23 or 24, with more children each than herbivores, with its own seed and with another.
+- In two worlds, carnivores that had grown apart died out soon after a peak of well over half of everybody, and new ones took their place that hadn't. One of those was the same world as another run where they lasted, with a different seed. So that much is luck.
+- Two worlds had thriving carnivores at 18 and 24 hours, about two children each, without ever having grown apart.
+- Those that last swing a lot. In one they were anything from 6% to 84% of everybody.
+
+**Dormant stomachs get carnivores through the early crash, but they're a trap later.** In all five worlds where over 70% of everybody had one, carnivores had under one child each, and were mostly new ones whose stomachs had just woken up. Stuart's had nearly half carnivores at eight to nine hours, 15% at twelve, and hardly any by 35. Those that wake up aren't up to it:
+
+- They've got good at eating plants, which makes digesting meat worse, and herbivores go on getting better at it. In a copy of Stuart's world it was 4.8 by twelve hours and 6.1 by 24, against 2.5 in the carnivores that had died out.
+- Their stomachs only just work, at about 0.52, where digesting is half as good as it gets. Those had got to 0.76. That might matter more: in one of the worlds where carnivores thrived without growing apart, they were as good at plants as herbivores, at 5, but had stomachs of 0.64.
+
+**Plants give less and less** as herbivores get better at eating them, since balancing makes up for it: mostly about a quarter of what they usually would after a day, and a tenth in the world that went furthest.
+
+**Claws come and go, and don't last.** In one world they spread to 61% of everybody by four hours, mostly in a species of herbivore, and nearly a hundred died of them in an hour. They were down to 3% by eight hours, and went with another seed too. Anywhere else they're mostly on 1 to 5%, no oftener in carnivores than in herbivores, and no more than about one death in a thousand is from them. They mostly sit half extended, where they only scratch.
+
+**Eyes only sometimes pay.** Mostly under 15% have any. In one world, three quarters or more of both kinds had them from about three hours to 18, and with another seed as well.
+
+**Nearly everybody ends up in one cluster**, in 4 to 14% of the world, with hardly any plants anywhere else. It's no different later on: all but the small world had two or more clusters for 2% of the time at most from eight hours to 24. In 79 worlds of four to eight hours:
 
 - Two or more separate clusters are the rule in the first hour or two, and then get rarer: about a third of the time in the third hour, and 10 to 20% from the fourth on.
 - No smaller cluster lasted more than an hour and a half beside a bigger one after that. When they ended, about two thirds merged with another and a third died out. New ones still formed after four hours, but only eight that lasted 20 minutes.
@@ -70,26 +89,21 @@ Where the two had grown furthest apart, carnivores lasted: 37 to 53% of everybod
 **Judging a world:**
 
 - **Count carnivores' children, not carnivores.** A world can keep up to about a fifth carnivores that are nearly all new mutants, with far under one child each.
-- **Look for mutations that only one kind has**, as well as at how fertile they are with each other.
+- **Look for two lines of generations, and mutations that only one kind has**, as well as at how fertile they are with each other.
 - **Look at how many share a stomach mutation.** In a real family that's dozens or hundreds, and among new mutants it's two or three.
+- **Don't go by one moment.** An hour can turn two thirds carnivores into an eighth.
 
-**Watching rather than changing things** is what Stuart wants for now, since it works well enough to try to understand what's happening: running the most interesting worlds for much longer, each with its own seed and a few others from the same point.
+**Watching rather than changing things** is what Stuart wants for now, since it works well enough to try to understand what's happening.
 
 **Still open:**
 
-- What keeps most worlds' carnivores and herbivores from really growing apart. Stomachs going dormant and coming back would do it, since each brings all of its family's mutations across, but so would the odd pair that's fertile anyway.
-- **Claws on herbivores.** In one of ten worlds they spread to 61% of everybody by four hours, mostly in one species of herbivore, and nearly a hundred died of them in an hour. But they were down to 3% again by eight hours. In the rest it was 1 to 26 in all.
-- How many worlds keep their carnivores for a day or more, and whether the same world keeps them whatever its seed.
-- Why a species of carnivores that's doing well sometimes dies out straight after its peak.
-- Whether meals lasting as long as they're rich makes hunting pay, or makes life any harder for scavengers. A starved herbivore's worth just what it was before.
-- Whether richer corpses helped carnivores before that. Three worlds carried on from four hours with them, twice each, went from about 1.2 to 2.4 children per carnivore to about 1.4 to 2.3 one or two hours later. Nothing was carried on without them to compare with.
-- Why carnivores get through the crash in some worlds and not in others.
-- Whether eating whole meals before sleeping makes the crash worse, by using up corpses faster.
-- **Whether claws can pay.** With them doing half as much harm as they do now, hardly anybody died of it: 15 of 82,000 deaths in nine worlds. They sat about half extended, where they only scratched, so having one hardly ever led to a meal. Before kills were worth more than natural deaths and claws could kill quickly, carnivores had them no oftener than herbivores, 2 to 5% of either.
-- **Carnivores are short of finding meat, not of meat.** In four worlds at four hours they ate 5 to 22% of it, while 12 to 31% of them had empty stomachs. They were only within a new claw's reach of a herbivore 3 to 9% of the time they were awake.
-- **Eyes only sometimes do.** Most worlds have them on under 15%, but a few have had them on most of a species.
+- What sets off growing apart, and what keeps most worlds from it. Dormant stomachs aren't the only thing that mixes them, since worlds with none still hadn't after a day. Gaining and losing stomachs could do it, and so could the odd pair that's fertile anyway.
+- Why carnivores that are doing well sometimes die out straight after a peak, and why carnivores get through the early crash in some worlds and not in others.
+- **Whether claws can pay for carnivores**, and why they spread among herbivores in the one world and then went.
+- Whether meals lasting as long as they're rich makes hunting pay. There's hardly been any hunting to tell by.
+- **Carnivores are short of finding meat, not of meat.** In four worlds at four hours they ate 5 to 22% of it, while 12 to 31% of them had empty stomachs. They were only within a new claw's reach of a herbivore 3 to 9% of the time they were awake. That's from before richness decided how long a meal lasts.
 - **Carnivores are no likelier than herbivores to be able to smell meat.**
-- What it would take for separate clusters to last. Carnivores and herbivores that have grown apart still live mixed together in the same place.
+- What it would take for separate clusters to last.
 
 ## Provisional choices
 
