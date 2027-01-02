@@ -51,6 +51,14 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 
 **Hardly being able to breed with each other isn't the same as growing apart.** In every world looked at after the first few hours, those living on meat and those living on plants were fertile with each other well under 1% of the time. But in most, including one of Stuart's at five hours that looked very stable, that was all down to `StomachDistance`. Without that they'd have been as alike as any two of the same kind, and no mutation was found in nearly all of one kind and hardly any of the other. So they were one population, with its stomachs switched on or off. In two of ten trials they really had grown apart by eight hours, starting between about four hours and six or seven: 60 to 160 mutations each that the other didn't have, and hardly fertile even without `StomachDistance`. Those two also had the most children per carnivore in their last hour, about 2.5, and next to no dormant stomachs. In one, the carnivores' bodies had grown to a radius of about 2.1, against 1.2 for the herbivores. In the other, carnivores crashed from two thirds of everybody to an eighth in the last hour.
 
+**Carnivores can go for good, and dormant stomachs don't bring them back once a world's old enough.** Stuart's stable world had none to speak of by 35 hours. They peaked at nearly half of everybody at eight to nine hours, were down to 15% by twelve, and dwindled from there. In a copy carried on from five hours, which went the same way, carnivores had really grown apart by ten hours, with over 50 mutations of their own, and then that whole species died out within an hour and a half of being over half of everybody. What came after were herbivores whose stomachs had woken up, and those weren't up to it:
+
+- They'd got good at eating plants, which makes digesting meat worse. That gene was 4.8 by then and 6.1 by 24 hours, against 2.5 in the species that died out.
+- Their stomachs only just worked, at 0.52, where digesting is about half as good as it gets. The species that died out had got to 0.76.
+- So they had under half a child each, and the longer herbivores go on getting better at plants, the worse it gets.
+
+Where the two had grown furthest apart, carnivores lasted: 37 to 53% of everybody from ten hours to 24, with more children each than the herbivores. They'd all but lost the ability to eat plants, at 0.5 against 5, had stomachs of 0.8 to 0.9, and bodies over twice the radius. By then each had about 300 mutations that the other didn't. In another world, carnivores fell to 7% at 20 hours and came back.
+
 **Nearly everybody ends up in one cluster**, in 4 to 14% of the world, with hardly any plants anywhere else. In 79 worlds of four to eight hours:
 
 - Two or more separate clusters are the rule in the first hour or two, and then get rarer: about a third of the time in the third hour, and 10 to 20% from the fourth on.
@@ -71,7 +79,8 @@ Every world goes much the same way. Carnivores boom to between a third and a hal
 
 - What keeps most worlds' carnivores and herbivores from really growing apart. Stomachs going dormant and coming back would do it, since each brings all of its family's mutations across, but so would the odd pair that's fertile anyway.
 - **Claws on herbivores.** In one of ten worlds they spread to 61% of everybody by four hours, mostly in one species of herbivore, and nearly a hundred died of them in an hour. But they were down to 3% again by eight hours. In the rest it was 1 to 26 in all.
-- Whether carnivores last beyond eight hours, and how many worlds keep them that long.
+- How many worlds keep their carnivores for a day or more, and whether the same world keeps them whatever its seed.
+- Why a species of carnivores that's doing well sometimes dies out straight after its peak.
 - Whether meals lasting as long as they're rich makes hunting pay, or makes life any harder for scavengers. A starved herbivore's worth just what it was before.
 - Whether richer corpses helped carnivores before that. Three worlds carried on from four hours with them, twice each, went from about 1.2 to 2.4 children per carnivore to about 1.4 to 2.3 one or two hours later. Nothing was carried on without them to compare with.
 - Why carnivores get through the crash in some worlds and not in others.
